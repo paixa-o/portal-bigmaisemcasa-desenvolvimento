@@ -1,11 +1,19 @@
-const CACHE_NAME = "portal-bigmais-dev-v4.0.5";
+const CACHE_NAME = "portal-bigmais-dev-v4.1.0";
 const ARQUIVOS_CACHE = [
   "./",
   "./index.html",
   "./home.html",
   "./manifest.json",
-  "./global/base.css",
-  "./global/estilo.css",
+  "./entregas/motorista/estilo.css",
+  "./global/css/base.css",
+  "./global/css/componentes.css",
+  "./global/css/layout.css",
+  "./global/css/variaveis.css",
+  "./home/estilo.css",
+  "./login/estilo.css",
+  "./solicitacoes/estorno/estilo.css",
+  "./solicitacoes/impressao.css",
+  "./solicitacoes/painel.css",
   "./global/icon-192.png",
   "./global/icon-512.png",
   "./global/config.js",
