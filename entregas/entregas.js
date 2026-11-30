@@ -199,11 +199,7 @@ function normalizarDataISO(valor) {
 }
 
 function formatarMoedaBR(valor) {
-  const numero = Number(valor) || 0;
-  return numero.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
+  return portalFormatarMoedaBR(valor);
 }
 
 function moedaParaNumero(texto) {
@@ -211,42 +207,15 @@ function moedaParaNumero(texto) {
 }
 
 function mascaraMoedaEntrega(input) {
-  const digitos = input.value.replace(/\D/g, "");
-  if (!digitos) {
-    input.value = "";
-    return;
-  }
-  input.value = formatarMoedaBR(parseInt(digitos, 10) / 100);
+  portalMascaraMoeda(input, false);
 }
 
 function mascaraCPFEntrega(input) {
-  let v = input.value.replace(/\D/g, "").slice(0, 11);
-  v = v.replace(/(\d{3})(\d)/, "$1.$2");
-  v = v.replace(/(\d{3})(\d)/, "$1.$2");
-  v = v.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-  input.value = v;
-  input.setCustomValidity("");
+  portalMascaraCPF(input, true);
 }
 
 function validarCPFEntrega(cpf) {
-  const numeros = String(cpf || "").replace(/\D/g, "");
-  if (numeros.length !== 11 || /^(\d)\1{10}$/.test(numeros)) return false;
-
-  let soma = 0;
-  for (let i = 0; i < 9; i++) {
-    soma += parseInt(numeros.charAt(i), 10) * (10 - i);
-  }
-  let resto = (soma * 10) % 11;
-  if (resto === 10 || resto === 11) resto = 0;
-  if (resto !== parseInt(numeros.charAt(9), 10)) return false;
-
-  soma = 0;
-  for (let i = 0; i < 10; i++) {
-    soma += parseInt(numeros.charAt(i), 10) * (11 - i);
-  }
-  resto = (soma * 10) % 11;
-  if (resto === 10 || resto === 11) resto = 0;
-  return resto === parseInt(numeros.charAt(10), 10);
+  return portalValidarCPFReal(String(cpf || ""));
 }
 
 function verificarCPFEntrega(input) {
@@ -260,23 +229,11 @@ function verificarCPFEntrega(input) {
 }
 
 function mascaraTelefoneEntrega(input) {
-  let v = input.value.replace(/\D/g, "").slice(0, 11);
-  if (v.length > 10) {
-    v = v.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
-  } else if (v.length > 6) {
-    v = v.replace(/(\d{2})(\d{4})(\d{0,4})/, "($1) $2-$3");
-  } else if (v.length > 2) {
-    v = v.replace(/(\d{2})(\d{0,5})/, "($1) $2");
-  }
-  input.value = v;
+  portalMascaraTelefone(input, false);
 }
 
 function obterDataHojeISO() {
-  const agora = new Date();
-  const ano = agora.getFullYear();
-  const mes = String(agora.getMonth() + 1).padStart(2, "0");
-  const dia = String(agora.getDate()).padStart(2, "0");
-  return `${ano}-${mes}-${dia}`;
+  return portalObterHojeISO();
 }
 
 function obterPrimeiroDiaMesISO(dataISO) {

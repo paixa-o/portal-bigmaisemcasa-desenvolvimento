@@ -445,13 +445,20 @@
     </footer>
 
     <script src="../../global/js/config.js"></script>
+    <script src="../../global/js/api.js"></script>
+    <script src="../../global/js/sessao.js"></script>
+    <script src="../../global/js/permissoes.js"></script>
     <script src="../../global/js/auth.js"></script>
+    <script src="../../global/js/pwa.js"></script>
     <script>
       const sessaoDev = exigirAutenticacao("../../index.html");
       if (sessaoDev) {
         exigirPermissao("solicitacoes", "../../home.html");
       }
     </script>
+    <script src="../../global/js/mascaras.js"></script>
+    <script src="../../global/js/validacoes.js"></script>
+    <script src="../../global/js/formatadores.js"></script>
     <script src="devolucao.js"></script>
   </body>
 </html>

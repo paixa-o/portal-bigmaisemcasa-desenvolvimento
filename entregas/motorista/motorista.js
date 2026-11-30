@@ -37,11 +37,7 @@ async function instalarAplicativoMotorista() {
 }
 
 function obterHojeISO() {
-  const d = new Date();
-  const ano = d.getFullYear();
-  const mes = String(d.getMonth() + 1).padStart(2, "0");
-  const dia = String(d.getDate()).padStart(2, "0");
-  return `${ano}-${mes}-${dia}`;
+  return portalObterHojeISO();
 }
 
 function obterPrimeiroDiaMesISO() {
@@ -54,11 +50,8 @@ function formatarDataBR(iso) {
   return `${p[2]}/${p[1]}/${p[0]}`;
 }
 
-function formatarMoeda(v) {
-  return (Number(v) || 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
+function formatarMoeda(valor) {
+  return portalFormatarMoedaBR(valor);
 }
 
 function mostrarErro(msg) {

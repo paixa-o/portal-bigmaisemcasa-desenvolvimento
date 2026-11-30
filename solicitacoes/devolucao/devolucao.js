@@ -152,29 +152,11 @@ async function inicializarDadosAutomaticos() {
 }
 
 function mascaraCPF(input) {
-  let value = input.value.replace(/\D/g, "").slice(0, 11);
-  value = value.replace(/(\d{3})(\d)/, "$1.$2");
-  value = value.replace(/(\d{3})(\d)/, "$1.$2");
-  value = value.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
-  input.value = value;
-  input.setCustomValidity("");
+  portalMascaraCPF(input, true);
 }
 
 function validarCPFReal(cpf) {
-  const numeros = cpf.replace(/\D/g, "");
-  if (numeros.length !== 11 || /^(\d)\1{10}$/.test(numeros)) return false;
-
-  let soma = 0;
-  for (let i = 0; i < 9; i++) soma += parseInt(numeros.charAt(i), 10) * (10 - i);
-  let resto = (soma * 10) % 11;
-  if (resto === 10 || resto === 11) resto = 0;
-  if (resto !== parseInt(numeros.charAt(9), 10)) return false;
-
-  soma = 0;
-  for (let i = 0; i < 10; i++) soma += parseInt(numeros.charAt(i), 10) * (11 - i);
-  resto = (soma * 10) % 11;
-  if (resto === 10 || resto === 11) resto = 0;
-  return resto === parseInt(numeros.charAt(10), 10);
+  return portalValidarCPFReal(cpf);
 }
 
 function verificarCampoCPF(input) {
@@ -188,28 +170,11 @@ function verificarCampoCPF(input) {
 }
 
 function mascaraTelefone(input) {
-  let value = input.value.replace(/\D/g, "").slice(0, 11);
-  if (value.length > 10) {
-    value = value.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
-  } else if (value.length > 6) {
-    value = value.replace(/(\d{2})(\d{4})(\d{0,4})/, "($1) $2-$3");
-  } else if (value.length > 2) {
-    value = value.replace(/(\d{2})(\d{0,5})/, "($1) $2");
-  }
-  input.value = value;
-  input.setCustomValidity("");
+  portalMascaraTelefone(input, true);
 }
 
 function validarTelefoneReal(telefone) {
-  const numeros = telefone.replace(/\D/g, "");
-  if (numeros.length < 10 || numeros.length > 11 || /^(\d)\1+$/.test(numeros)) {
-    return false;
-  }
-  if (numeros.startsWith("0")) return false;
-  if (numeros.length === 11 && numeros.charAt(2) !== "9") return false;
-  if (numeros.length === 10 && numeros.charAt(2) === "9") return false;
-
-  return true;
+  return portalValidarTelefoneReal(telefone);
 }
 
 function verificarCampoTelefone(input) {
@@ -225,10 +190,7 @@ function verificarCampoTelefone(input) {
 }
 
 function mascaraCEP(input) {
-  let value = input.value.replace(/\D/g, "").slice(0, 8);
-  value = value.replace(/(\d{5})(\d)/, "$1-$2");
-  input.value = value;
-  input.setCustomValidity("");
+  portalMascaraCEP(input, true);
 }
 
 async function verificarCampoCEP(input) {

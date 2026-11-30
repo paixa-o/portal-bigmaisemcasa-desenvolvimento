@@ -494,13 +494,20 @@
     </footer>
 
     <script src="../../global/js/config.js"></script>
+    <script src="../../global/js/api.js"></script>
+    <script src="../../global/js/sessao.js"></script>
+    <script src="../../global/js/permissoes.js"></script>
     <script src="../../global/js/auth.js"></script>
+    <script src="../../global/js/pwa.js"></script>
     <script>
       const sessaoEstorno = exigirAutenticacao("../../index.html");
       if (sessaoEstorno) {
         exigirPermissao("solicitacoes", "../../home.html");
       }
     </script>
+    <script src="../../global/js/mascaras.js"></script>
+    <script src="../../global/js/validacoes.js"></script>
+    <script src="../../global/js/formatadores.js"></script>
     <script src="estorno.js"></script>
   </body>
 </html>
