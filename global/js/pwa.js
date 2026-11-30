@@ -1,100 +1,131 @@
-function iniciarDetectorAtualizacaoPWA() {
-  if (!("serviceWorker" in navigator)) return;
+// Um registro por portal, independentemente da profundidade da página.
+(() => {
+  const origemScript = document.currentScript?.src;
+  if (!origemScript || !("serviceWorker" in navigator) || !window.isSecureContext) return;
 
-  const path = window.location.pathname;
-  let swUrl = "./sw.js";
-  if (
-    path.includes("/solicitacoes/devolucao/") ||
-    path.includes("/solicitacoes/estorno/") ||
-    path.includes("/entregas/motorista/")
-  ) {
-    swUrl = "../../sw.js";
-  } else if (
-    path.includes("/solicitacoes/") ||
-    path.includes("/entregas/") ||
-    path.includes("/producao/") ||
-    path.includes("/horas/") ||
-    path.includes("/admin/")
-  ) {
-    swUrl = "../sw.js";
+  const urlWorker = new URL("../../sw.js", origemScript).href;
+  const escopoPortal = new URL("./", urlWorker).href;
+  const escopoLegado = new URL("entregas/", escopoPortal).href;
+  const workerLegado = new URL("sw.js", escopoLegado).href;
+  let controladorAnterior = navigator.serviceWorker.controller;
+  let solicitouAtualizacao = false;
+  let recarregando = false;
+
+  function recarregar() {
+    if (recarregando) return;
+    recarregando = true;
+    window.location.reload();
   }
 
-  let recarregandoPorAtualizacao = false;
+  function mostrarBanner(texto, acao, atualizar = false) {
+    let banner = document.getElementById("banner-atualizacao-portal");
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.id = "banner-atualizacao-portal";
+      banner.setAttribute("role", "status");
+      const mensagem = document.createElement("span");
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.id = "btn-aplicar-atualizacao";
+      banner.append(mensagem, botao);
+      document.body.appendChild(banner);
+    }
+    const mensagem = banner.querySelector("span");
+    const botao = banner.querySelector("button");
+    mensagem.textContent = texto;
+    botao.disabled = false;
+    botao.textContent = atualizar ? "Atualizar" : "Recarregar";
+    botao.onclick = () => acao(botao);
+  }
 
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (recarregandoPorAtualizacao) return;
-    recarregandoPorAtualizacao = true;
-    window.location.reload();
-  });
-
-  navigator.serviceWorker
-    .register(swUrl)
-    .then((reg) => {
-      if (reg.waiting) {
-        mostrarBannerAtualizacao(reg.waiting);
+  function oferecerAtualizacao(reg) {
+    if (!reg.waiting || solicitouAtualizacao) return;
+    mostrarBanner("Nova versão do portal disponível!", (botao) => {
+      // O usuário deve salvar o que estiver fazendo antes de aplicar a atualização.
+      const worker = reg.waiting;
+      if (!worker) return recarregar();
+      solicitouAtualizacao = true;
+      botao.disabled = true;
+      botao.textContent = "Atualizando...";
+      try {
+        worker.postMessage({ tipo: "ATIVAR_NOVA_VERSAO" });
+      } catch (erro) {
+        solicitouAtualizacao = false;
+        console.warn("Não foi possível aplicar a atualização:", erro);
+        oferecerAtualizacao(reg);
       }
+    }, true);
+  }
 
-      reg.addEventListener("updatefound", () => {
-        const novoWorker = reg.installing;
-        if (!novoWorker) return;
+  function oferecerRecarga() {
+    mostrarBanner("Portal atualizado. Salve seu trabalho e recarregue esta página.", recarregar);
+  }
 
-        novoWorker.addEventListener("statechange", () => {
-          if (
-            novoWorker.state === "installed" &&
-            navigator.serviceWorker.controller
-          ) {
-            mostrarBannerAtualizacao(novoWorker);
-          }
-        });
-      });
+  async function removerRegistroLegado(reg) {
+    // Não retira o registro antigo antes de existir um worker principal ativo.
+    if (!reg.active || reg.active.state !== "activated") return;
+    const registros = await navigator.serviceWorker.getRegistrations();
+    for (const antigo of registros) {
+      if (antigo.scope !== escopoLegado) continue;
+      const workers = [antigo.active, antigo.waiting, antigo.installing].filter(Boolean);
+      if (workers.length && workers.every((worker) => worker.scriptURL === workerLegado)) {
+        await antigo.unregister();
+      }
+    }
+    if (navigator.serviceWorker.controller?.scriptURL === workerLegado && !solicitouAtualizacao) {
+      if (reg.waiting) oferecerAtualizacao(reg);
+      else oferecerRecarga();
+    }
+  }
 
-      setInterval(() => reg.update(), 5 * 60 * 1000);
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") reg.update();
-      });
-    })
-    .catch(() => {});
-}
-
-function mostrarBannerAtualizacao(worker) {
-  if (document.getElementById("banner-atualizacao-portal")) return;
-
-  const banner = document.createElement("div");
-  banner.id = "banner-atualizacao-portal";
-  banner.style.cssText = [
-    "position: fixed",
-    "bottom: 18px",
-    "right: 18px",
-    "z-index: 99999",
-    "background: #1e293b",
-    "color: #ffffff",
-    "padding: 12px 16px",
-    "border-radius: 10px",
-    "box-shadow: 0 10px 25px rgba(0,0,0,0.28)",
-    "display: flex",
-    "align-items: center",
-    "gap: 12px",
-    "font-family: inherit",
-    "font-size: 14px",
-  ].join(";");
-
-  banner.innerHTML =
-    "<span>Nova versão do portal disponível!</span>" +
-    '<button type="button" id="btn-aplicar-atualizacao" style="background:#d32f2f;color:#fff;border:none;padding:7px 13px;border-radius:6px;font-weight:600;cursor:pointer;">Atualizar</button>';
-
-  document.body.appendChild(banner);
-
-  document
-    .getElementById("btn-aplicar-atualizacao")
-    .addEventListener("click", (e) => {
-      e.currentTarget.disabled = true;
-      e.currentTarget.textContent = "Atualizando...";
-      worker.postMessage({ tipo: "ATIVAR_NOVA_VERSAO" });
+  async function iniciar() {
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      const atual = navigator.serviceWorker.controller;
+      const haviaControlador = !!controladorAnterior;
+      controladorAnterior = atual;
+      if (!atual) return;
+      // Primeira instalação não precisa recarregar. Outras abas nunca são
+      // recarregadas automaticamente, para evitar perder formulários abertos.
+      if (solicitouAtualizacao) recarregar();
+      else if (haviaControlador) oferecerRecarga();
     });
-}
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", iniciarDetectorAtualizacaoPWA);
-} else {
-  iniciarDetectorAtualizacaoPWA();
-}
+    try {
+      const reg = await navigator.serviceWorker.register(urlWorker, { updateViaCache: "none" });
+      const migrar = () => removerRegistroLegado(reg).catch((erro) => {
+        console.warn("Falha ao migrar o Service Worker antigo:", erro);
+      });
+      const observar = (worker) => {
+        if (!worker) return;
+        const conferir = () => {
+          if (worker.state === "installed") oferecerAtualizacao(reg);
+          if (worker.state === "activated") migrar();
+        };
+        worker.addEventListener("statechange", conferir);
+        conferir();
+      };
+      reg.addEventListener("updatefound", () => observar(reg.installing));
+      observar(reg.installing);
+      observar(reg.active);
+      oferecerAtualizacao(reg);
+      await migrar();
+
+      const verificar = () => reg.update().catch((erro) => {
+        // Desconexão temporária não impede o uso da interface em cache.
+        console.warn("Não foi possível verificar atualização do portal:", erro);
+      });
+      setInterval(verificar, 5 * 60 * 1000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") verificar();
+      });
+    } catch (erro) {
+      console.warn("Falha ao registrar o Service Worker do portal:", erro);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", iniciar, { once: true });
+  } else {
+    iniciar();
+  }
+})();

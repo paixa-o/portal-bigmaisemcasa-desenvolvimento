@@ -1,19 +1,6 @@
 let sessaoMotorista = null;
 let eventoInstalacaoPWA = null;
 
-function configurarPWA() {
-  if (!window.location.protocol.startsWith("http")) return;
-
-  const linkManifest = document.createElement("link");
-  linkManifest.rel = "manifest";
-  linkManifest.href = "../manifest.json";
-  document.head.appendChild(linkManifest);
-
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("../sw.js").catch(function () {});
-  }
-}
-
 window.addEventListener("beforeinstallprompt", function (e) {
   e.preventDefault();
   eventoInstalacaoPWA = e;
@@ -279,7 +266,6 @@ function sairConsultaMotorista() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  configurarPWA();
   document.getElementById("login-data-inicio").value = obterPrimeiroDiaMesISO();
   document.getElementById("login-data-fim").value = obterHojeISO();
   carregarMotoristasAtivos();

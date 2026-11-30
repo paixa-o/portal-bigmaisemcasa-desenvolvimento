@@ -1,6 +1,5 @@
-const CACHE_NAME = "portal-bigmais-dev-v4.2.1";
+const CACHE_NAME = "portal-bigmais-dev-v4.3.0";
 const ARQUIVOS_CACHE = [
-  "./",
   "./index.html",
   "./home.html",
   "./home/home.js",
@@ -11,6 +10,7 @@ const ARQUIVOS_CACHE = [
   "./global/css/componentes.css",
   "./global/css/layout.css",
   "./global/css/variaveis.css",
+  "./global/css/pwa.css",
   "./home/estilo.css",
   "./login/estilo.css",
   "./solicitacoes/estorno/estilo.css",
@@ -74,67 +74,70 @@ const ARQUIVOS_CACHE = [
   "./entregas/motorista/index.html",
   "./entregas/motorista/motorista.js",
   "./entregas/manifest.json",
-  "./entregas/sw.js"
+  "./entregas/motorista/manifest.json"
 ];
 
+const ESCOPO_PORTAL = new URL(self.registration.scope);
+const RECURSOS_PUBLICOS = new Map();
+for (const arquivo of ARQUIVOS_CACHE) {
+  const url = new URL(arquivo, ESCOPO_PORTAL).href;
+  RECURSOS_PUBLICOS.set(url, url);
+  if (url.endsWith("/index.html")) {
+    RECURSOS_PUBLICOS.set(url.slice(0, -"index.html".length), url);
+  }
+}
+
 self.addEventListener("install", (event) => {
+  // Uma instalação só é concluída se todos os recursos essenciais existirem.
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(
-        ARQUIVOS_CACHE.map((url) =>
-          cache.add(url).catch((err) => {
-            console.warn("Falha ao cachear arquivo:", url, err);
-          })
-        )
-      )
+      cache.addAll(ARQUIVOS_CACHE.map((arquivo) =>
+        new Request(new URL(arquivo, ESCOPO_PORTAL), { cache: "reload" })
+      ))
     )
   );
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.tipo === "ATIVAR_NOVA_VERSAO") {
-    self.skipWaiting();
+  if (event.data?.tipo === "ATIVAR_NOVA_VERSAO") {
+    event.waitUntil(self.skipWaiting());
   }
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((nomes) =>
-        Promise.all(
-          nomes
-            .filter((nome) => nome.startsWith("portal-bigmais-dev-") && nome !== CACHE_NAME)
-            .map((nome) => caches.delete(nome))
-        )
-      )
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const nomes = await caches.keys();
+    await Promise.all(nomes
+      .filter((nome) => /^portal-bigmais-dev-v\d+\.\d+\.\d+$/.test(nome) && nome !== CACHE_NAME)
+      .map((nome) => caches.delete(nome)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
-  if (!url.href.startsWith(self.registration.scope)) return;
-  if (url.search) return;
+  if (url.origin !== ESCOPO_PORTAL.origin || !url.href.startsWith(ESCOPO_PORTAL.href)) return;
 
-  event.respondWith(
-    fetch(event.request)
-      .then((resposta) => {
-        if (resposta && resposta.status === 200 &&
-            (event.request.mode === "navigate" || /\.(html|css|js|json|svg|png|jpg|jpeg|webp|ico|woff2?)$/i.test(url.pathname))) {
-          const copia = resposta.clone();
-          event.waitUntil(
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia))
-              .catch((err) => console.warn("Falha ao atualizar cache:", err))
-          );
-        }
-        return resposta;
-      })
-      .catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
-        return (await cache.match(event.request)) || Response.error();
-      })
-  );
+  // Parâmetros de formulários não entram no cache. Somente o HTML estático
+  // conhecido pode ser servido para uma navegação com parâmetros (ex.: ?dev=...).
+  if (url.search && event.request.mode !== "navigate") return;
+  url.search = "";
+  url.hash = "";
+  const recurso = RECURSOS_PUBLICOS.get(url.href);
+  if (!recurso) return;
+  if (event.request.mode === "navigate" && !recurso.endsWith(".html")) return;
+
+  // Mantém HTML, CSS e JS da mesma versão até a atualização ser aceita.
+  // Não grava respostas em tempo de execução (API, consultas ou dados pessoais).
+  event.respondWith((async () => {
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      const resposta = await cache.match(recurso);
+      if (resposta) return resposta;
+    } catch (erro) {
+      console.warn("Falha ao consultar cache do portal:", erro);
+    }
+    return fetch(event.request);
+  })());
 });

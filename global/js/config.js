@@ -1,4 +1,4 @@
-const VERSAO_PORTAL = "v4.2.1";
+const VERSAO_PORTAL = "v4.3.0";
 
 // URL do App da Web gerada no Google Apps Script
 const URL_API_PLANILHA =
