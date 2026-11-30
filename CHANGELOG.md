@@ -2,6 +2,12 @@
 
 Histórico reconstruído a partir dos pacotes de refatoração, não de uma auditoria de todos os commits do GitHub.
 
+## v4.3.2 — Isolamento DEV (etapa 10.9)
+- Onze chaves de armazenamento recebem prefixo exclusivo `bigmais-dev:` sem importar ou apagar dados antigos.
+- URL antiga e usuários predefinidos de produção removidos da configuração DEV.
+- Login e transporte de API bloqueados até a integração segura; CSP impede conexões de dados nas páginas DEV.
+- Cache DEV versionado; produção permanece fora desta alteração.
+
 ## v4.3.1 — Documentação e qualidade (proposta)
 - Documentação técnica e guias de manutenção.
 - Validação estática automatizada antes de publicar.

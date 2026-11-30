@@ -1,5 +1,5 @@
-const CHAVE_ENTREGADORES = "portal_bigmais_entregadores_v1";
-const CHAVE_LANCAMENTOS_ENTREGAS = "portal_bigmais_lancamentos_entregas_v1";
+const CHAVE_ENTREGADORES = "bigmais-dev:portal_bigmais_entregadores_v1";
+const CHAVE_LANCAMENTOS_ENTREGAS = "bigmais-dev:portal_bigmais_lancamentos_entregas_v1";
 const ITENS_POR_PAGINA = 10;
 
 let entregadores = [];

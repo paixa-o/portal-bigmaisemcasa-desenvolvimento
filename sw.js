@@ -1,4 +1,4 @@
-const CACHE_NAME = "portal-bigmais-dev-v4.3.1";
+const CACHE_NAME = "portal-bigmais-dev-v4.3.2";
 const ARQUIVOS_CACHE = [
   "./index.html",
   "./home.html",

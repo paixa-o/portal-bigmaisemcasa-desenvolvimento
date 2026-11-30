@@ -1,6 +1,6 @@
-const CHAVE_CACHE_DEVS_ELEGIVEIS = "bigmais_devs_elegiveis_estorno_v1";
+const CHAVE_CACHE_DEVS_ELEGIVEIS = "bigmais-dev:bigmais_devs_elegiveis_estorno_v1";
 
-let contadorEstorno = parseInt(localStorage.getItem("contador_estorno") || 0, 10);
+let contadorEstorno = parseInt(localStorage.getItem("bigmais-dev:contador_estorno") || 0, 10);
 let listaDevolucoesElegiveisCache = carregarDevsElegiveisLocal();
 let carregandoDevolucoesElegiveis = false;
 let estornoRecemCriado = null;
@@ -69,13 +69,13 @@ async function inicializarDadosEstorno() {
       typeof URL_API_PLANILHA !== "undefined" &&
       URL_API_PLANILHA.startsWith("http")
     ) {
-      const resposta = await fetch(URL_API_PLANILHA);
+      const resposta = await portalFetchApi(URL_API_PLANILHA);
       const dados = await resposta.json();
 
       if (dados && dados.sucesso) {
         if (dados.contadores) {
           contadorEstorno = parseInt(dados.contadores.EST || 0, 10);
-          localStorage.setItem("contador_estorno", contadorEstorno);
+          localStorage.setItem("bigmais-dev:contador_estorno", contadorEstorno);
           atualizarProtocoloEstornoLocal();
         }
 
@@ -574,7 +574,7 @@ Bigmais em Casa, é diferente!`;
     "_blank"
   );
 
-  fetch(URL_API_PLANILHA, {
+  portalFetchApi(URL_API_PLANILHA, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({
@@ -715,7 +715,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     try {
-      const resposta = await fetch(URL_API_PLANILHA, {
+      const resposta = await portalFetchApi(URL_API_PLANILHA, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
@@ -731,7 +731,7 @@ document.addEventListener("DOMContentLoaded", () => {
         novoEstorno.protocolo = resultado.protocoloOficial;
 
         contadorEstorno += 1;
-        localStorage.setItem("contador_estorno", contadorEstorno);
+        localStorage.setItem("bigmais-dev:contador_estorno", contadorEstorno);
 
         // Remove a DEV recém-estornada do cache local imediatamente
         listaDevolucoesElegiveisCache = listaDevolucoesElegiveisCache.filter(

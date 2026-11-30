@@ -150,7 +150,7 @@ Bigmais em Casa, é diferente!`;
       cacheSolicitacoes[indice].whatsappEnviado = true;
       renderizarTabela(false);
 
-      fetch(URL_API_PLANILHA, {
+      portalFetchApi(URL_API_PLANILHA, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
@@ -245,7 +245,7 @@ Bigmais em Casa, é diferente!`;
     cacheSolicitacoes[indice].whatsappEnviado = true;
     renderizarTabela(false);
 
-    fetch(URL_API_PLANILHA, {
+    portalFetchApi(URL_API_PLANILHA, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({

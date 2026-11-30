@@ -68,7 +68,7 @@ async function confirmarCancelamentoModal() {
   botao.textContent = "Cancelando...";
 
   try {
-    const resposta = await fetch(URL_API_PLANILHA, {
+    const resposta = await portalFetchApi(URL_API_PLANILHA, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
@@ -140,7 +140,7 @@ async function reabrirSolicitacao(protocolo) {
   if (!confirmar) return;
 
   try {
-    const resposta = await fetch(URL_API_PLANILHA, {
+    const resposta = await portalFetchApi(URL_API_PLANILHA, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({

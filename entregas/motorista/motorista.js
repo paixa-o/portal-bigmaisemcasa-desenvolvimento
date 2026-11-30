@@ -62,7 +62,7 @@ async function carregarMotoristasAtivos() {
 
     const sep = URL_API_PLANILHA.includes("?") ? "&" : "?";
     const url = `${URL_API_PLANILHA}${sep}acao=listarMotoristasAtivosPublico&t=${Date.now()}`;
-    const resp = await fetch(url);
+    const resp = await portalFetchApi(url);
     const dados = await resp.json();
 
     if (!dados || !dados.sucesso || !Array.isArray(dados.entregadores)) {
@@ -111,7 +111,7 @@ async function buscarEntregasAPI(entregadorId, chapa, dataInicio, dataFim) {
     dataFim: dataFim,
     t: String(Date.now()),
   });
-  const resp = await fetch(`${URL_API_PLANILHA}${sep}${params.toString()}`);
+  const resp = await portalFetchApi(`${URL_API_PLANILHA}${sep}${params.toString()}`);
   return await resp.json();
 }
 

@@ -1,8 +1,14 @@
-const VERSAO_PORTAL = "v4.3.1";
+const VERSAO_PORTAL = "v4.3.2";
 
-// URL do App da Web gerada no Google Apps Script
-const URL_API_PLANILHA =
-  "https://script.google.com/macros/s/AKfycbybrz57VLod4huOF5dyo09YfAEQW_JWMYPTAgGhlTO6hyCmTTzbNts2Wd8FUyRiHFNZcA/exec";
+// Ambiente DEV em manutenção: nenhuma URL da API de produção é permitida.
+const AMBIENTE_PORTAL = "desenvolvimento";
+const API_DEV_LIBERADA = false;
+const URL_API_PLANILHA = "";
+
+// Barreira temporária. Não usa fetch, nem mesmo se receber uma URL válida.
+async function portalFetchApi() {
+  throw new Error("API DEV bloqueada durante a integração segura.");
+}
 
 const CARGOS_HIERARQUIA = [
   { cargo: "Admin", nivel: 6 },
@@ -105,40 +111,5 @@ const PERMISSOES_POR_CARGO = {
   },
 };
 
-const USUARIOS_PREDEFINIDOS = [
-  {
-    id: "admin",
-    nome: "Admin",
-    cargo: "Admin",
-    lojas: ["Admin"],
-    rotulo: "Admin — Administrador Geral",
-  },
-  {
-    id: "guilherme-paixao",
-    nome: "Guilherme Paixão",
-    cargo: "Admin",
-    lojas: ["Loja 9 - Bigmais São Pedro"],
-    rotulo: "Guilherme Paixão — Admin (Loja 9)",
-  },
-  {
-    id: "phillip-abreu",
-    nome: "Phillip Abreu",
-    cargo: "Gerente",
-    lojas: ["Loja 8 - Bigmais Vila Isa", "Loja 9 - Bigmais São Pedro"],
-    rotulo: "Phillip Abreu — Gerente (Lojas 8 e 9)",
-  },
-  {
-    id: "kellen-pires",
-    nome: "Kellen Pires",
-    cargo: "Encarregado",
-    lojas: ["Loja 8 - Bigmais Vila Isa"],
-    rotulo: "Kellen Pires — Encarregado (Loja 8)",
-  },
-  {
-    id: "henrique-freitas",
-    nome: "Henrique Freitas",
-    cargo: "Encarregado",
-    lojas: ["Loja 9 - Bigmais São Pedro"],
-    rotulo: "Henrique Freitas — Encarregado (Loja 9)",
-  },
-];
+// Não publicar nem reutilizar a lista de usuários de produção.
+const USUARIOS_PREDEFINIDOS = [];

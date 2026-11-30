@@ -1,5 +1,5 @@
-const CHAVE_USUARIOS_ADMIN = "portal_bigmais_usuarios_admin_v1";
-const CHAVE_LOJAS_ADMIN = "portal_bigmais_lojas_admin_v1";
+const CHAVE_USUARIOS_ADMIN = "bigmais-dev:portal_bigmais_usuarios_admin_v1";
+const CHAVE_LOJAS_ADMIN = "bigmais-dev:portal_bigmais_lojas_admin_v1";
 
 const LOJAS_INICIAIS_PADRAO = [];
 
@@ -523,7 +523,7 @@ async function enviarRequisicaoAdmin(payload) {
     throw new Error("URL_API_PLANILHA não configurada.");
   }
 
-  const resp = await fetch(URL_API_PLANILHA, {
+  const resp = await portalFetchApi(URL_API_PLANILHA, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload),
@@ -545,7 +545,7 @@ async function sincronizarSolicitacoesReset() {
   try {
     const sep = URL_API_PLANILHA.includes("?") ? "&" : "?";
     const url = `${URL_API_PLANILHA}${sep}acao=listarSolicitacoesReset&t=${Date.now()}`;
-    const resp = await fetch(url);
+    const resp = await portalFetchApi(url);
     if (!resp.ok) return;
     const dados = await resp.json();
     if (dados && dados.sucesso && Array.isArray(dados.solicitacoesReset)) {
@@ -570,7 +570,7 @@ async function sincronizarUsuarios(exibirAlerta = false) {
   try {
     const sep = URL_API_PLANILHA.includes("?") ? "&" : "?";
     const url = `${URL_API_PLANILHA}${sep}acao=listarUsuarios&t=${Date.now()}`;
-    const resp = await fetch(url);
+    const resp = await portalFetchApi(url);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
     const dados = await resp.json();

@@ -250,7 +250,7 @@ async function salvarEdicaoEstorno() {
   };
 
   try {
-    const resposta = await fetch(URL_API_PLANILHA, {
+    const resposta = await portalFetchApi(URL_API_PLANILHA, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({

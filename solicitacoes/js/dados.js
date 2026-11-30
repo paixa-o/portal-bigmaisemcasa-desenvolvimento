@@ -18,7 +18,7 @@ async function carregarSolicitacoesDaPlanilha() {
 
   try {
     const separador = URL_API_PLANILHA.includes("?") ? "&" : "?";
-    const resposta = await fetch(`${URL_API_PLANILHA}${separador}t=${Date.now()}`);
+    const resposta = await portalFetchApi(`${URL_API_PLANILHA}${separador}t=${Date.now()}`);
 
     if (!resposta.ok) {
       throw new Error(`HTTP ${resposta.status} (${resposta.statusText})`);

@@ -26,3 +26,7 @@ O mesmo teste roda no GitHub Actions, sem acesso à API. Verifica sintaxe JS (in
 - Interface em computador e celular.
 
 Não grave dados reais nem envie mensagens de teste enquanto não existir uma API isolada. Um servidor HTTP local não isola a API. Não use Clear site data em uma origem compartilhada sem entender o impacto.
+
+## Etapa 10.9: transição isolada
+
+A versão v4.3.2 é deliberadamente intermediária: login, consultas, gravações e consulta mobile ficam indisponíveis. `URL_API_PLANILHA` fica vazia, `portalFetchApi` rejeita todas as chamadas e `connect-src 'none'` bloqueia conexões, inclusive ViaCEP. Não habilitar antes da integração com a API DEV e revisão do contrato. O cálculo de horas é local. Chaves `bigmais-dev:` não migram nem removem valores antigos. Mesmo domínio não é uma barreira de segurança; abas/PWAs antigos podem conter código e dados antigos. Atualizar apenas o DEV, fechar abas DEV antigas e confirmar a versão. Nunca limpar armazenamento da origem compartilhada.

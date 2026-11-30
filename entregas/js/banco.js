@@ -72,7 +72,7 @@ async function enviarRequisicaoBanco(payload) {
     return null;
   }
 
-  const resp = await fetch(URL_API_PLANILHA, {
+  const resp = await portalFetchApi(URL_API_PLANILHA, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify(payload),
@@ -96,7 +96,7 @@ async function sincronizarComBanco(exibirAlerta = false) {
   try {
     const separador = URL_API_PLANILHA.includes("?") ? "&" : "?";
     const url = `${URL_API_PLANILHA}${separador}acao=listarDadosEntregas&t=${Date.now()}`;
-    const resp = await fetch(url);
+    const resp = await portalFetchApi(url);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 
     const dados = await resp.json();

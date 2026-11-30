@@ -270,7 +270,7 @@ async function buscarProdutoEdicao(tipo) {
 
   try {
     const urlConsulta = `${URL_API_PLANILHA}?acao=buscarProduto&tipo=${tipo}&codigo=${encodeURIComponent(codigo)}`;
-    const resposta = await fetch(urlConsulta);
+    const resposta = await portalFetchApi(urlConsulta);
     const dados = await resposta.json();
 
     const codigoAtualNoCampo =
@@ -424,7 +424,7 @@ async function salvarEdicaoSolicitacao() {
   };
 
   try {
-    const resposta = await fetch(URL_API_PLANILHA, {
+    const resposta = await portalFetchApi(URL_API_PLANILHA, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({

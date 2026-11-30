@@ -1,6 +1,7 @@
-const CHAVE_SESSAO_PORTAL = "bigmais_sessao_usuario_v1";
+const CHAVE_SESSAO_PORTAL = "bigmais-dev:bigmais_sessao_usuario_v1";
 
 function obterSessaoAtual() {
+  if (typeof API_DEV_LIBERADA === "undefined" || !API_DEV_LIBERADA) return null;
   try {
     const raw =
       sessionStorage.getItem(CHAVE_SESSAO_PORTAL) ||
@@ -15,6 +16,9 @@ function obterSessaoAtual() {
 }
 
 function salvarSessaoAtual(usuario, lembrarDispositivo = true) {
+  if (typeof API_DEV_LIBERADA === "undefined" || !API_DEV_LIBERADA) {
+    throw new Error("Sessão DEV indisponível durante a integração segura.");
+  }
   const payload = JSON.stringify({
     id: usuario.id,
     nome: usuario.nome,

@@ -1,6 +1,6 @@
 let contadoresPlanilha = {
-  DEV: parseInt(localStorage.getItem("contador_devolucao") || 0, 10),
-  TRC: parseInt(localStorage.getItem("contador_troca") || 0, 10),
+  DEV: parseInt(localStorage.getItem("bigmais-dev:contador_devolucao") || 0, 10),
+  TRC: parseInt(localStorage.getItem("bigmais-dev:contador_troca") || 0, 10),
 };
 
 const cacheProdutosMemoria = { SKU: {}, EAN: {} };
@@ -133,15 +133,15 @@ async function inicializarDadosAutomaticos() {
       typeof URL_API_PLANILHA !== "undefined" &&
       URL_API_PLANILHA.startsWith("http")
     ) {
-      const resposta = await fetch(URL_API_PLANILHA);
+      const resposta = await portalFetchApi(URL_API_PLANILHA);
       const dados = await resposta.json();
 
       if (dados && dados.sucesso && dados.contadores) {
         contadoresPlanilha.DEV = parseInt(dados.contadores.DEV || 0, 10);
         contadoresPlanilha.TRC = parseInt(dados.contadores.TRC || 0, 10);
 
-        localStorage.setItem("contador_devolucao", contadoresPlanilha.DEV);
-        localStorage.setItem("contador_troca", contadoresPlanilha.TRC);
+        localStorage.setItem("bigmais-dev:contador_devolucao", contadoresPlanilha.DEV);
+        localStorage.setItem("bigmais-dev:contador_troca", contadoresPlanilha.TRC);
 
         atualizarPrefixoProtocoloLocal();
       }
@@ -339,7 +339,7 @@ async function buscarProdutoAutomatico(tipo, moverFocoAoEncontrar = true) {
 
   try {
     const urlConsulta = `${URL_API_PLANILHA}?acao=buscarProduto&tipo=${tipo}&codigo=${encodeURIComponent(codigo)}`;
-    const resposta = await fetch(urlConsulta);
+    const resposta = await portalFetchApi(urlConsulta);
     const dados = await resposta.json();
 
     const codigoAtualNoCampo =
@@ -716,7 +716,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     try {
-      const resposta = await fetch(URL_API_PLANILHA, {
+      const resposta = await portalFetchApi(URL_API_PLANILHA, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
@@ -739,10 +739,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (tipoSolicitacao === "TRC") {
           contadoresPlanilha.TRC += 1;
-          localStorage.setItem("contador_troca", contadoresPlanilha.TRC);
+          localStorage.setItem("bigmais-dev:contador_troca", contadoresPlanilha.TRC);
         } else {
           contadoresPlanilha.DEV += 1;
-          localStorage.setItem("contador_devolucao", contadoresPlanilha.DEV);
+          localStorage.setItem("bigmais-dev:contador_devolucao", contadoresPlanilha.DEV);
         }
 
         alert(

@@ -1,5 +1,5 @@
-const CHAVE_PERFIS_PORTAL = "bigmais_perfis_sistema_v1";
-const CHAVE_PERFIS_EXCLUIDOS_PORTAL = "bigmais_perfis_excluidos_v1";
+const CHAVE_PERFIS_PORTAL = "bigmais-dev:bigmais_perfis_sistema_v1";
+const CHAVE_PERFIS_EXCLUIDOS_PORTAL = "bigmais-dev:bigmais_perfis_excluidos_v1";
 
 /**
  * LISTA CENTRAL DE MÓDULOS DO PORTAL
