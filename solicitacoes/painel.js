@@ -89,18 +89,32 @@ if (elVersaoRodape && typeof VERSAO_PORTAL !== "undefined") {
 }
 
 // Fecha qualquer menu de três pontinhos aberto ao clicar fora, rolar ou redimensionar
+let bloqueioScrollDropdownAte = 0;
+
 document.addEventListener("click", (event) => {
-  if (!event.target.closest(".menu-tres-pontinhos-wrapper")) {
+  if (
+    !event.target.closest(".menu-tres-pontinhos-wrapper") &&
+    !event.target.closest(".dropdown-acoes")
+  ) {
     fecharTodosMenusDropdown();
   }
 });
 
-window.addEventListener("scroll", fecharTodosMenusDropdown, true);
+window.addEventListener(
+  "scroll",
+  () => {
+    if (Date.now() < bloqueioScrollDropdownAte) return;
+    fecharTodosMenusDropdown();
+  },
+  true
+);
+
 window.addEventListener("resize", fecharTodosMenusDropdown);
 
 function fecharTodosMenusDropdown() {
   document.querySelectorAll(".dropdown-acoes.aberto").forEach((menu) => {
     menu.classList.remove("aberto");
+    menu.style.display = "none";
   });
 }
 
@@ -113,21 +127,29 @@ function alternarMenuDropdown(event, protocolo) {
   fecharTodosMenusDropdown();
 
   if (menuAlvo && !estavaAberto) {
+    bloqueioScrollDropdownAte = Date.now() + 180;
+    menuAlvo.style.display = "block";
     menuAlvo.classList.add("aberto");
 
     const rectBotao = botao.getBoundingClientRect();
     const rectMenu = menuAlvo.getBoundingClientRect();
 
-    let left = rectBotao.right - rectMenu.width;
-    if (left < 10) left = 10;
+    const larguraMenu = rectMenu.width || 225;
+    const alturaMenu = rectMenu.height || 220;
 
-    let top = rectBotao.bottom + 4;
-    if (top + rectMenu.height > window.innerHeight - 10) {
-      top = Math.max(10, rectBotao.top - rectMenu.height - 4);
+    let left = rectBotao.right - larguraMenu;
+    if (left < 10) left = 10;
+    if (left + larguraMenu > window.innerWidth - 10) {
+      left = Math.max(10, window.innerWidth - larguraMenu - 10);
     }
 
-    menuAlvo.style.left = `${left}px`;
-    menuAlvo.style.top = `${top}px`;
+    let top = rectBotao.bottom + 4;
+    if (top + alturaMenu > window.innerHeight - 10) {
+      top = Math.max(10, rectBotao.top - alturaMenu - 4);
+    }
+
+    menuAlvo.style.left = `${Math.round(left)}px`;
+    menuAlvo.style.top = `${Math.round(top)}px`;
   }
 }
 
@@ -494,15 +516,31 @@ function abrirModalEmailEstorno(protocolo) {
   const sol = cacheSolicitacoes.find((s) => s.protocolo === protocolo);
   if (!sol) return;
 
-  const valorEstornar = sol.valorDevolvido || sol.valorEstorno || "R$ 0,00";
-  const assunto = `Solicitação de Estorno - Pedido #${sol.numeroPedido}${sol.sequenciaCliente ? ` | SEQ ${sol.sequenciaCliente}` : ""}`;
+  // Evita interpretar a string "false" da planilha como pedido não pago.
+  const flagNaoPago = String(sol.pedidoNaoPago ?? "").trim().toLowerCase();
+  const isNaoPago = sol.pedidoNaoPago === true || flagNaoPago === "true" || flagNaoPago === "1";
+  const valorEstornar = isNaoPago
+    ? "R$ 0,00 (Não pago)"
+    : sol.valorDevolvido || sol.valorEstorno || "R$ 0,00";
+  const valorPedidoExibido = isNaoPago
+    ? "R$ 0,00 (Não pago)"
+    : sol.valorPedido || "Não informado";
+
+  const assunto = isNaoPago
+    ? `Cancelamento / Baixa Fiscal (Pedido Não Pago) - Pedido #${sol.numeroPedido}${sol.sequenciaCliente ? ` | SEQ ${sol.sequenciaCliente}` : ""}`
+    : `Solicitação de Estorno - Pedido #${sol.numeroPedido}${sol.sequenciaCliente ? ` | SEQ ${sol.sequenciaCliente}` : ""}`;
+
   const linhaDev = sol.protocoloDevolucao
     ? `• Protocolo de Devolução: ${sol.protocoloDevolucao} (uso interno do setor)\n`
     : "";
 
+  const blocoFinanceiro = isNaoPago
+    ? `- Situação do Pagamento: PEDIDO NÃO PAGO (Compra cancelada antes do pagamento — sem estorno financeiro)\n- Valor do Pedido: ${valorPedidoExibido}\n- Valor Devolvido (a Estornar): ${valorEstornar}\n- Forma de Pagamento: ${sol.formaPagamento || "Não pago (Compra cancelada)"}`
+    : `- Valor do Pedido: ${valorPedidoExibido}\n- Valor Devolvido (a Estornar): ${valorEstornar}\n- Forma de Pagamento: ${sol.formaPagamento || "Não informada"}`;
+
   const corpo = `Olá,
 
-Segue solicitação de estorno cliente E-Commerce (Bigmais em Casa):
+Segue ${isNaoPago ? "registro de cancelamento de pedido não pago" : "solicitação de estorno"} cliente E-Commerce (Bigmais em Casa):
 
 - Data de Solicitação: ${sol.dataSolicitacao}
 - Loja: ${sol.loja || "Não informada"}
@@ -524,9 +562,7 @@ DADOS FISCAIS E FINANCEIROS:
 - Número do Pedido: #${sol.numeroPedido}
 - Nota Fiscal do Pedido (Nº): ${sol.nfPedido || "Não informada"}
 - Nota Fiscal da Devolução: ${sol.nfDevolucao || "Não informada"}
-- Valor do Pedido: ${sol.valorPedido || "Não informado"}
-- Valor Devolvido (a Estornar): ${valorEstornar}
-- Forma de Pagamento: ${sol.formaPagamento || "Não informada"}
+${blocoFinanceiro}
 
 MOTIVO DA SOLICITAÇÃO:
 
