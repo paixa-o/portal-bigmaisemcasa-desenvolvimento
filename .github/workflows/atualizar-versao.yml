@@ -33,7 +33,7 @@ jobs:
 
           # Se você não escreveu nenhuma versão no commit, incrementa o PATCH automaticamente
           if [ -z "$NOVA_VERSAO" ]; then
-            VERSAO_ATUAL=$(grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' global/config.js | head -n 1)
+            VERSAO_ATUAL=$(grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' global/js/config.js | head -n 1)
             if [ -z "$VERSAO_ATUAL" ]; then
               NOVA_VERSAO="v1.0.0"
             else
@@ -47,11 +47,11 @@ jobs:
 
           echo "Aplicando versão: $NOVA_VERSAO"
 
-          # Atualiza global/config.js e sw.js
-          sed -i -E "s/const VERSAO_PORTAL = \"v[0-9]+\.[0-9]+\.[0-9]+\";/const VERSAO_PORTAL = \"${NOVA_VERSAO}\";/" global/config.js
+          # Atualiza global/js/config.js e sw.js
+          sed -i -E "s/const VERSAO_PORTAL = \"v[0-9]+\.[0-9]+\.[0-9]+\";/const VERSAO_PORTAL = \"${NOVA_VERSAO}\";/" global/js/config.js
           sed -i -E "s/const CACHE_NAME = \"portal-bigmais-dev-v[0-9]+\.[0-9]+\.[0-9]+\";/const CACHE_NAME = \"portal-bigmais-dev-${NOVA_VERSAO}\";/" sw.js
 
-          grep -Fq "const VERSAO_PORTAL = \"${NOVA_VERSAO}\";" global/config.js
+          grep -Fq "const VERSAO_PORTAL = \"${NOVA_VERSAO}\";" global/js/config.js
           grep -Fq "const CACHE_NAME = \"portal-bigmais-dev-${NOVA_VERSAO}\";" sw.js
 
       - name: Salvar versão atualizada no repositório
@@ -60,8 +60,8 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           
           if [[ -n $(git status -s) ]]; then
-            VERSAO_APLICADA=$(grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' global/config.js | head -n 1)
-            git add global/config.js sw.js
+            VERSAO_APLICADA=$(grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' global/js/config.js | head -n 1)
+            git add global/js/config.js sw.js
             git commit -m "chore: atualiza versao para ${VERSAO_APLICADA} [skip ci]"
             git push
           else

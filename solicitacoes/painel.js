@@ -192,7 +192,7 @@ async function carregarSolicitacoesDaPlanilha() {
     !URL_API_PLANILHA.startsWith("http")
   ) {
     corpoTabela.innerHTML =
-      '<tr><td colspan="9" style="text-align:center; padding:25px; color:#d32f2f;">Configure a URL da Planilha Google no arquivo <strong>global/config.js</strong>.</td></tr>';
+      '<tr><td colspan="9" style="text-align:center; padding:25px; color:#d32f2f;">Configure a URL da Planilha Google no arquivo <strong>global/js/config.js</strong>.</td></tr>';
     return;
   }
 
@@ -213,7 +213,7 @@ async function carregarSolicitacoesDaPlanilha() {
       dados = JSON.parse(texto);
     } catch (e) {
       throw new Error(
-        "Resposta não é JSON válido. Verifique se a URL em global/config.js está correta e publicada como 'Qualquer pessoa'."
+        "Resposta não é JSON válido. Verifique se a URL em global/js/config.js está correta e publicada como 'Qualquer pessoa'."
       );
     }
 
