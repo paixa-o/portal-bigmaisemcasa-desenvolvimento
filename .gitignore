@@ -1,0 +1,14 @@
+# Arquivos locais e temporários
+.env
+.env.*
+!.env.example
+*.zip
+*.log
+*.tmp
+*.bak
+backups/
+node_modules/
+__pycache__/
+_site/
+.DS_Store
+Thumbs.db
