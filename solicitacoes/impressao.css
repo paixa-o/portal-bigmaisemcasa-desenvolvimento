@@ -1,0 +1,217 @@
+/* =========================================================
+   IMPRESSÃO DO CANHOTO DE COLETA / TROCA EM 2 VIAS (A4 RETRATO)
+   ========================================================= */
+#area-impressao-canhoto {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 7mm 9mm;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    color: #000000 !important;
+  }
+
+  .cabecalho-portal,
+  .grid-kpis,
+  .secao,
+  .rodape-portal,
+  dialog {
+    display: none !important;
+  }
+
+  #area-impressao-canhoto {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+    height: 279mm;
+  }
+
+  .canhoto-via {
+    border: 1.8px solid #000000;
+    border-radius: 5px;
+    padding: 9px 12px;
+    height: 135mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .canhoto-via-superior {
+    position: relative;
+  }
+
+  .canhoto-via-superior::after {
+    content: "✂ ------------------------------------------------ CORTE AQUI ------------------------------------------------ ✂";
+    position: absolute;
+    bottom: -6.2mm;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 8.5px;
+    letter-spacing: 1px;
+    color: #444444;
+  }
+
+  .canhoto-cabecalho {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1.5px solid #000000;
+    padding-bottom: 5px;
+    margin-bottom: 6px;
+  }
+
+  .canhoto-etiqueta-via {
+    display: inline-block;
+    background-color: #000000;
+    color: #ffffff;
+    font-size: 8.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .canhoto-titulo {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: #000000;
+    letter-spacing: 0.2px;
+  }
+
+  .canhoto-subtitulo {
+    font-size: 10px;
+    color: #222222;
+    margin-top: 1px;
+  }
+
+  .canhoto-box-protocolo {
+    text-align: right;
+    border: 1.5px solid #000000;
+    padding: 3px 9px;
+    border-radius: 4px;
+  }
+
+  .canhoto-grid-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+
+  .canhoto-bloco {
+    border: 1px solid #666666;
+    border-radius: 4px;
+    padding: 4px 8px;
+    font-size: 10px;
+    line-height: 1.32;
+  }
+
+  .canhoto-bloco-titulo {
+    font-size: 8.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #000000;
+    border-bottom: 1px solid #cccccc;
+    margin-bottom: 3px;
+    padding-bottom: 1px;
+  }
+
+  .canhoto-linha-cliente {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .canhoto-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10px;
+    margin-top: 2px;
+  }
+
+  .canhoto-tabela th,
+  .canhoto-tabela td {
+    border: 1px solid #444444;
+    padding: 3.5px 6px;
+    text-align: left;
+  }
+
+  .canhoto-tabela th {
+    background-color: #e5e7eb !important;
+    font-weight: 800;
+    font-size: 9px;
+    text-transform: uppercase;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .canhoto-tabela td {
+    font-size: 10px;
+  }
+
+  .canhoto-box-compra-inteira {
+    border: 2px solid #000000;
+    background-color: #f8fafc !important;
+    border-radius: 4px;
+    padding: 8px 10px;
+    margin-top: 4px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .canhoto-compra-inteira-titulo {
+    font-size: 11.5px;
+    font-weight: 900;
+    color: #000000;
+    margin-bottom: 3px;
+    letter-spacing: 0.2px;
+  }
+
+  .canhoto-compra-inteira-desc {
+    font-size: 10px;
+    color: #111827;
+    line-height: 1.35;
+  }
+
+  .canhoto-rodape {
+    margin-top: 6px;
+    border-top: 1px dashed #666666;
+    padding-top: 5px;
+  }
+
+  .canhoto-termo {
+    font-size: 9.2px;
+    color: #111111;
+    margin-bottom: 16px;
+    line-height: 1.3;
+  }
+
+  .canhoto-assinaturas {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 14px;
+  }
+
+  .canhoto-linha-assinatura {
+    border-top: 1.2px solid #000000;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 700;
+    padding-top: 3px;
+  }
+}
