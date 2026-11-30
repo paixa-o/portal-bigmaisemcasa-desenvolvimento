@@ -1,24 +1,23 @@
-const CACHE_NAME = "portal-bigmais-v4.0.3";
+const CACHE_NAME = "portal-bigmais-dev-v4.0.4";
 const ARQUIVOS_CACHE = [
   "./",
   "./index.html",
   "./home.html",
   "./manifest.json",
   "./global/base.css",
+  "./global/estilo.css",
+  "./global/icon-192.png",
+  "./global/icon-512.png",
   "./global/config.js",
   "./global/auth.js",
-  "./global/painel.js",
-  "./global/icon.sgv",
+  "./global/icon.svg",
   "./global/icon-app.png",
   "./global/logo-bigmais.png",
   "./horas/index.html",
   "./horas/horas.js",
   "./horas/estilo.css",
-  "./producao/index.html",
-  "./producao/painel.js",
-  "./producao/estilo.css",
   "./admin/usuarios.html",
-  "./admin/usuarios.js",
+  "./admin/admin.js",
   "./admin/estilo.css",
   "./solicitacoes/estilo.css",
   "./solicitacoes/index.html",
@@ -62,7 +61,7 @@ self.addEventListener("activate", (event) => {
       .then((nomes) =>
         Promise.all(
           nomes
-            .filter((nome) => nome !== CACHE_NAME)
+            .filter((nome) => nome.startsWith("portal-bigmais-dev-") && nome !== CACHE_NAME)
             .map((nome) => caches.delete(nome))
         )
       )
@@ -75,16 +74,25 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (!url.href.startsWith(self.registration.scope)) return;
+  if (url.search) return;
 
   event.respondWith(
     fetch(event.request)
       .then((resposta) => {
-        if (resposta && resposta.status === 200) {
+        if (resposta && resposta.status === 200 &&
+            (event.request.mode === "navigate" || /\.(html|css|js|json|svg|png|jpg|jpeg|webp|ico|woff2?)$/i.test(url.pathname))) {
           const copia = resposta.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
+          event.waitUntil(
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia))
+              .catch((err) => console.warn("Falha ao atualizar cache:", err))
+          );
         }
         return resposta;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match(event.request)) || Response.error();
+      })
   );
 });
