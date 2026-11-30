@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   bump-version:
-    if: github.repository == 'paixa-o/portal-bigmaisemcasa'
+    if: github.repository == 'paixa-o/portal-bigmaisemcasa-desenvolvimento'
     runs-on: ubuntu-latest
 
     steps:
@@ -18,8 +18,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Calcular e aplicar nova versão
+        env:
+          MSG_COMMIT: ${{ github.event.head_commit.message }}
         run: |
-          MSG_COMMIT="${{ github.event.head_commit.message }}"
           
           # Ignora se o commit foi feito pelo próprio robô para evitar loop
           if [[ "$MSG_COMMIT" == *"[skip ci]"* ]]; then
@@ -28,7 +29,7 @@ jobs:
           fi
 
           # Verifica se você escreveu uma versão na mensagem do commit (ex: v1.5.0)
-          NOVA_VERSAO=$(echo "$MSG_COMMIT" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
+          NOVA_VERSAO=$(echo "$MSG_COMMIT" | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)
 
           # Se você não escreveu nenhuma versão no commit, incrementa o PATCH automaticamente
           if [ -z "$NOVA_VERSAO" ]; then
@@ -48,7 +49,10 @@ jobs:
 
           # Atualiza global/config.js e sw.js
           sed -i -E "s/const VERSAO_PORTAL = \"v[0-9]+\.[0-9]+\.[0-9]+\";/const VERSAO_PORTAL = \"${NOVA_VERSAO}\";/" global/config.js
-          sed -i -E "s/const CACHE_NAME = \"bigmais-em-casa-v[0-9]+\.[0-9]+\.[0-9]+\";/const CACHE_NAME = \"bigmais-em-casa-${NOVA_VERSAO}\";/" sw.js
+          sed -i -E "s/const CACHE_NAME = \"portal-bigmais-dev-v[0-9]+\.[0-9]+\.[0-9]+\";/const CACHE_NAME = \"portal-bigmais-dev-${NOVA_VERSAO}\";/" sw.js
+
+          grep -Fq "const VERSAO_PORTAL = \"${NOVA_VERSAO}\";" global/config.js
+          grep -Fq "const CACHE_NAME = \"portal-bigmais-dev-${NOVA_VERSAO}\";" sw.js
 
       - name: Salvar versão atualizada no repositório
         run: |
