@@ -1,56 +1,26 @@
-
-      const sessao = exigirAutenticacao("index.html");
-
-      function renderizarModulosHome(sessaoAtual) {
-        const grade = document.getElementById("grade-modulos-home");
-        if (!grade || !sessaoAtual) return;
-
-        const listaModulos =
-          typeof MODULOS_PORTAL !== "undefined" ? MODULOS_PORTAL : [];
-
-        const cardsVisiveis = listaModulos.filter(
-          (m) => !m.permissao || possuiPermissao(m.permissao, sessaoAtual)
-        );
-
-        const chaveAtual = cardsVisiveis.map((c) => c.id).join("|");
-        if (grade.dataset.modulosRenderizados === chaveAtual) {
-          return false;
-        }
-
-        grade.dataset.modulosRenderizados = chaveAtual;
-        grade.innerHTML = cardsVisiveis
-          .map(
-            (c) => `
-              <a href="${c.href}" class="card-modulo">
-                <strong>${c.titulo}</strong>
-                <small>${c.descHome}</small>
-              </a>
-            `
-          )
-          .join("");
-        return true;
-      }
-
-      if (sessao) {
-        document.getElementById("nome-usuario-logado").textContent = sessao.nome;
-        const lojasTexto =
-          sessao.lojas && sessao.lojas.length > 0
-            ? sessao.lojas.join(" • ")
-            : "";
-        document.getElementById("detalhe-usuario-logado").textContent =
-          `${sessao.cargo}${lojasTexto ? ` — ${lojasTexto}` : ""}`;
-
-        renderizarModulosHome(sessao);
-
-        if (typeof sincronizarPerfisPlanilha === "function") {
-          sincronizarPerfisPlanilha().then(() => {
-            renderizarModulosHome(sessao);
-          });
-        }
-      }
-
-      const elVersaoHome = document.getElementById("versao-home");
-      if (elVersaoHome && typeof VERSAO_PORTAL !== "undefined") {
-        elVersaoHome.textContent = `Portal Bigmais em Casa • ${VERSAO_PORTAL}`;
-      }
-    
+(() => {
+  const $ = id => document.getElementById(id), grade=$("grade-modulos-home"), sair=$("btn-sair-dev");
+  let consultando=false, encerrando=false;
+  function ocultar(){grade.hidden=true;grade.replaceChildren();$("nome-usuario-logado").textContent="Sessão DEV";$("detalhe-usuario-logado").textContent="";}
+  function render(d){
+    $("nome-usuario-logado").textContent=String(d.usuario.nome);
+    $("detalhe-usuario-logado").textContent=[d.usuario.cargo,...d.lojasAutorizadas].join(" • ");
+    const itens=[["Solicitações",d.permissoes.solicitacoes],["Entregas",d.permissoes.entregas],["Administração",d.permissoes.admin],["Produção",d.permissoes.producao]];
+    grade.replaceChildren();
+    for(const [nome,ok] of itens){if(!ok)continue;const card=document.createElement("div");card.className="card-modulo";card.setAttribute("aria-disabled","true");const t=document.createElement("strong"),s=document.createElement("small");t.textContent=nome;s.textContent="Permitido pelo servidor — integração pendente";card.append(t,s);grade.append(card);}
+    const horas=document.createElement("a");horas.className="card-modulo";horas.href="horas/index.html";horas.textContent="Cálculo de Horas";grade.append(horas);
+    $("aviso-home-dev").textContent="Ambiente DEV — autenticação confirmada. Módulos operacionais bloqueados nesta etapa.";grade.hidden=false;
+  }
+  async function conferir(){
+    if(consultando||encerrando)return;consultando=true;ocultar();
+    try{const d=await devAuthConsultar();if(encerrando)return;if(!d){window.location.replace("index.html?sessao=encerrada");return;}render(d);}
+    catch(_){if(!encerrando)$("aviso-home-dev").textContent="Não foi possível confirmar a sessão. Confira a conexão; os módulos permanecem bloqueados.";}
+    finally{consultando=false;if(!encerrando)sair.disabled=false;}
+  }
+  sair.addEventListener("click",async()=>{if(encerrando)return;encerrando=true;sair.disabled=true;ocultar();const ok=await devAuthSair();window.location.replace(ok?"index.html":"index.html?saida=local");});
+  $("versao-home").textContent=`Portal Bigmais em Casa • ${VERSAO_PORTAL}`;
+  window.addEventListener("pageshow",()=>conferir());
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)conferir();});
+  setInterval(()=>{if(!document.hidden)conferir();},60000);
+  conferir();
+})();

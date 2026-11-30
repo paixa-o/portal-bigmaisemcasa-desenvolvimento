@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
   <head>
-    <meta http-equiv="Content-Security-Policy" content="connect-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="connect-src https://script.google.com/macros/s/AKfycbzgCfuZ0UO5HJljGW0L11O2ZfqS9SvI-38yvOwB_pp0Wt2Q3pU7nA_BCIUCE_00g0eVkA/exec https://script.googleusercontent.com; script-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d32f2f" />
@@ -21,73 +21,41 @@
         </div>
         <h1>Portal Bigmais em Casa</h1>
         <p><strong>Ambiente de desenvolvimento — DEV</strong></p>
-        <p role="status">Login temporariamente indisponível. Estamos integrando a nova API independente. Não utilize credenciais de produção.</p>
+        <p role="status">Use somente as contas fictícias de desenvolvimento. Os módulos operacionais permanecem indisponíveis.</p>
       </div>
 
-      <form id="form-login" style="display: none;" onsubmit="event.preventDefault()" inert>
+      <form id="form-login" autocomplete="on">
         <div class="campo">
-          <label for="select-usuario">Usuário</label>
-          <select id="select-usuario" onchange="aoSelecionarUsuario()">
-            <option value="">Selecione um usuário...</option>
+          <label for="modo-acesso">Tipo de acesso</label>
+          <select id="modo-acesso">
+            <option value="login">Entrar</option>
+            <option value="primeiro-acesso">Primeiro acesso com código</option>
+            <option value="redefinicao">Redefinir senha com código</option>
           </select>
         </div>
-
-        <div id="aviso-primeiro-acesso" class="aviso-primeiro-acesso">
-          <strong>Primeiro acesso detectado:</strong> este usuário ainda não possui senha cadastrada. Crie uma senha (mínimo 6 caracteres) para vincular à Planilha Google.
+        <div class="campo">
+          <label for="input-usuario">Usuário DEV</label>
+          <input id="input-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="120" placeholder="dev.admin" required />
         </div>
-
-        <div id="grupo-senha-login" class="campo">
-          <label for="input-senha">Senha</label>
-          <input
-            type="password"
-            id="input-senha"
-            placeholder="Digite sua senha..."
-            autocomplete="current-password"
-          />
-          <div class="acao-reset-senha">
-            <button
-              type="button"
-              id="btn-solicitar-reset"
-              class="btn-link-reset"
-              onclick="aoSolicitarResetSenha()"
-            >
-              Esqueci minha senha / Solicitar reset ao Admin
-            </button>
-          </div>
-        </div>
-
-        <div id="grupo-cadastro-senha" style="display: none;">
+        <div id="grupo-codigo" hidden>
           <div class="campo">
-            <label for="input-nova-senha">Cadastrar Senha</label>
-            <input
-              type="password"
-              id="input-nova-senha"
-              placeholder="Crie uma senha (mín. 6 caracteres)..."
-              autocomplete="new-password"
-            />
+            <label for="input-codigo">Código temporário fornecido pelo administrador</label>
+            <input id="input-codigo" type="password" autocomplete="off" maxlength="64" disabled />
           </div>
-          <div class="campo">
-            <label for="input-confirmar-senha">Confirmar Senha</label>
-            <input
-              type="password"
-              id="input-confirmar-senha"
-              placeholder="Repita a senha criada..."
-              autocomplete="new-password"
-            />
-          </div>
+          <p class="ajuda-dev">A emissão dos códigos pela interface será integrada na etapa de administração.</p>
         </div>
-
-        <div id="mensagem-erro" class="mensagem-erro"></div>
-        <div id="mensagem-sucesso" class="mensagem-sucesso"></div>
-
-        <label class="opcoes-sessao">
-          <input type="checkbox" id="check-lembrar" checked />
-          <span>Manter conectado neste dispositivo</span>
-        </label>
-
-        <button type="submit" id="btn-submit-login" class="btn-entrar">
-          Entrar
-        </button>
+        <div class="campo">
+          <label for="input-senha">Senha (mínimo 15 caracteres)</label>
+          <input type="password" id="input-senha" autocomplete="current-password" maxlength="256" required />
+        </div>
+        <div id="grupo-confirmacao" hidden class="campo">
+          <label for="input-confirmar-senha">Confirmar nova senha</label>
+          <input type="password" id="input-confirmar-senha" autocomplete="new-password" maxlength="256" disabled />
+        </div>
+        <div id="mensagem-erro" class="mensagem-erro" role="alert"></div>
+        <div id="mensagem-sucesso" class="mensagem-sucesso" role="status"></div>
+        <p class="ajuda-dev">A sessão fica nesta aba e expira em até 8 horas. Utilize um perfil de navegador separado da produção.</p>
+        <button type="submit" id="btn-submit-login" class="btn-entrar" disabled>Entrar</button>
       </form>
 
       <section class="acesso-publico-box" aria-label="Acesso rápido sem login">
@@ -108,14 +76,8 @@
     </main>
 
     <script src="global/js/config.js"></script>
-    <script src="global/js/api.js"></script>
-    <script src="global/js/sessao.js"></script>
-    <script src="global/js/permissoes.js"></script>
-    <script src="global/js/auth.js"></script>
+    <script src="global/js/auth-dev.js"></script>
     <script src="global/js/pwa.js"></script>
-    <script>
-      document.getElementById("versao-login").textContent = `Versão ${VERSAO_PORTAL}`;
-    </script>
-    <!-- Login legado suspenso até integração com a nova API. -->
+    <script src="login/login.js"></script>
   </body>
 </html>

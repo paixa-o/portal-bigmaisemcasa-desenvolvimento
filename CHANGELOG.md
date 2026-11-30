@@ -2,6 +2,12 @@
 
 Histórico reconstruído a partir dos pacotes de refatoração, não de uma auditoria de todos os commits do GitHub.
 
+## v4.3.3 — Autenticação DEV (10.10A)
+- Login, definição de senha por código, consulta de sessão e logout com transporte exclusivo para a API DEV.
+- Token somente em sessionStorage; home confirma a sessão no servidor.
+- Módulos operacionais e transporte legado ainda bloqueados.
+- Implantação DEV precisa ser atualizada e habilitada separadamente.
+
 ## v4.3.2 — Isolamento DEV (etapa 10.9)
 - Onze chaves de armazenamento recebem prefixo exclusivo `bigmais-dev:` sem importar ou apagar dados antigos.
 - URL antiga e usuários predefinidos de produção removidos da configuração DEV.

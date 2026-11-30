@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR">
   <head>
-    <meta http-equiv="Content-Security-Policy" content="connect-src 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="connect-src https://script.google.com/macros/s/AKfycbzgCfuZ0UO5HJljGW0L11O2ZfqS9SvI-38yvOwB_pp0Wt2Q3pU7nA_BCIUCE_00g0eVkA/exec https://script.googleusercontent.com; script-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d32f2f" />
@@ -16,10 +16,10 @@
   <body>
     <header class="barra-topo-home">
       <div class="info-usuario-home">
-        <strong id="nome-usuario-logado">Carregando...</strong>
+        <strong id="nome-usuario-logado">Verificando sessão DEV...</strong>
         <span id="detalhe-usuario-logado"></span>
       </div>
-      <button type="button" class="btn-sair-home" onclick="encerrarSessao('index.html')">
+      <button type="button" class="btn-sair-home" id="btn-sair-dev" disabled>
         Sair
       </button>
     </header>
@@ -30,16 +30,14 @@
         <span>E-Commerce • Bigmais em Casa</span>
       </div>
 
-      <nav class="grade-modulos" id="grade-modulos-home" aria-label="Módulos do Portal"></nav>
+      <p id="aviso-home-dev" role="status">Verificando acesso no servidor.</p>
+      <nav class="grade-modulos" id="grade-modulos-home" aria-label="Módulos do Portal" hidden></nav>
     </main>
 
     <footer class="rodape-home" id="versao-home"></footer>
 
     <script src="global/js/config.js"></script>
-    <script src="global/js/api.js"></script>
-    <script src="global/js/sessao.js"></script>
-    <script src="global/js/permissoes.js"></script>
-    <script src="global/js/auth.js"></script>
+    <script src="global/js/auth-dev.js"></script>
     <script src="global/js/pwa.js"></script>
     <script src="home/home.js"></script>
   </body>
