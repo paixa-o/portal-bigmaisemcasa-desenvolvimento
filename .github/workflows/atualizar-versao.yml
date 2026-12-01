@@ -46,10 +46,21 @@ jobs:
         run: python3 scripts/preparar-versao.py
       - name: Validar código antes da publicação
         run: python3 scripts/validar-projeto.py
+      - name: Executar regressão DEV (sem rede)
+        run: |
+          python3 scripts/testar-infraestrutura-dev.py
+          node scripts/testar-isolamento-dev.js
+          node scripts/testar-comunicacoes-dev.js
+          node scripts/testar-relatorios-dev.js
+          node scripts/testar-interface-relatorios-dev.js
+          node scripts/testar-central-solicitacoes-dev.js
+          node scripts/testar-formularios-dev.js
       - name: Preparar arquivos públicos
         run: python3 scripts/preparar-publicacao.py
       - name: Conferir artefato antes de publicar
-        run: python3 scripts/validar-projeto.py _site
+        run: |
+          python3 scripts/validar-projeto.py _site
+          python3 scripts/conferir-infraestrutura-dev.py artefato _site
       - name: Guardar versão automática no repositório (se mudou)
         if: github.event_name == 'push'
         run: |

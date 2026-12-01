@@ -99,3 +99,8 @@ A API exige `chaveOperacao` aleatória em `criar` (DEV/TRC). O navegador tenta n
 ## 10.13B — Manutenção DEV (v4.3.20)
 
 Rotina exclusiva do editor/acionador do Apps Script. Execute `conferirManutencaoDesenvolvimento` e `preverManutencaoDesenvolvimento` antes de habilitar qualquer remoção. A propriedade `DEV_MANUTENCAO_V1=habilitado` autoriza a limpeza; ausente ou pausado não altera dados. Retenção provisória de 30 dias após expiração e eventual revogação/uso. Apenas Sessoes e CodigosAcesso; 100 linhas e 10 grupos por aba por execução. Registros irregulares, fórmulas e duplicidades ficam para revisão. Auditoria não é expurgada. Não apagar ou restaurar sessões antigas sem revogá-las. Fazer backup privado previamente, não compartilhar hashes nem segredos. Acionador diário opcional criado manualmente no editor, durante período ocioso. A rotina pode ser pausada removendo a propriedade ou trocando o valor para `pausado` e removendo o acionador. Sem alterações na API operacional ou layout.
+
+
+## 10.13C — Infraestrutura (v4.3.21)
+
+O workflow DEV executa os seis grupos de regressão JavaScript e os testes de infraestrutura antes da publicação. O artefato deve conter exatamente a lista autorizada e conteúdo idêntico ao fonte. Nenhuma mudança no Apps Script. Consulte docs/infraestrutura-dev.md para configurar uma origem HTTPS distinta e revisar acessos. A conferência de hostnames é local e não valida DNS, TLS, redirecionamentos, cookies ou implantação real. Até confirmar a separação, manter perfis separados e somente dados fictícios.

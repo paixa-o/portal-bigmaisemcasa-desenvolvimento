@@ -1,3 +1,8 @@
+# v4.3.21 — 10.13C
+
+- Regressão DEV automática antes da publicação; conferência de lista e conteúdo do artefato; roteiro de separação de origens e revisão de acessos.
+- Sem alterações na API, no layout ou nas permissões. A separação real depende da configuração externa.
+
 # v4.3.20 — 10.13B
 
 - Manutenção de sessões e códigos expirados exclusivamente no Apps Script DEV; prévia, retenção provisória de 30 dias, limpeza limitada e auditoria.
