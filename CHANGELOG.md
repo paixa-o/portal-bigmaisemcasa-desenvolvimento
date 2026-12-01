@@ -1,3 +1,8 @@
+## v4.3.13 — 10.10D3
+
+- Histórico DEV com filtros, paginação, totalizadores por função, relatório geral/individual e impressão local.
+- Usa somente os lançamentos já autorizados pelo servidor; sem nova rota, gravação ou envio.
+
 ## v4.3.12 — 10.10D2
 
 - Lançamentos fictícios por loja, cálculo de comissão no servidor, edição/exclusão Admin com revisão e auditoria.
