@@ -7,9 +7,9 @@
     $("detalhe-usuario-logado").textContent=[d.usuario.cargo,...d.lojasAutorizadas].join(" • ");
     const itens=[["Solicitações",d.permissoes.solicitacoes],["Entregas",d.permissoes.entregas],["Administração",d.permissoes.admin],["Produção",d.permissoes.producao]];
     grade.replaceChildren();
-    for(const [nome,ok] of itens){if(!ok)continue;const card=document.createElement("div");card.className="card-modulo";card.setAttribute("aria-disabled","true");const t=document.createElement("strong"),s=document.createElement("small");t.textContent=nome;s.textContent="Permitido pelo servidor — integração pendente";card.append(t,s);grade.append(card);}
+    for(const [nome,ok] of itens){if(!ok)continue;const admin=nome==="Administração";const card=document.createElement(admin?"a":"div");card.className="card-modulo";if(admin)card.href="admin/usuarios.html";else card.setAttribute("aria-disabled","true");const t=document.createElement("strong"),s=document.createElement("small");t.textContent=nome;s.textContent=admin?"Consultar cadastros e emitir códigos":"Permitido pelo servidor — integração pendente";card.append(t,s);grade.append(card);}
     const horas=document.createElement("a");horas.className="card-modulo";horas.href="horas/index.html";horas.textContent="Cálculo de Horas";grade.append(horas);
-    $("aviso-home-dev").textContent="Ambiente DEV — autenticação confirmada. Módulos operacionais bloqueados nesta etapa.";grade.hidden=false;
+    $("aviso-home-dev").textContent="Ambiente DEV — autenticação confirmada. Administração inicial disponível ao Admin; demais módulos bloqueados.";grade.hidden=false;
   }
   async function conferir(){
     if(consultando||encerrando)return;consultando=true;ocultar();

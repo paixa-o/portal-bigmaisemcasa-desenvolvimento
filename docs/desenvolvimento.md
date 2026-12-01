@@ -34,3 +34,7 @@ A versão v4.3.2 é deliberadamente intermediária: login, consultas, gravaçõe
 ## 10.10A — Autenticação DEV
 
 O transporte `global/js/auth-dev.js` usa somente a URL DEV e permite quatro ações. O transporte legado continua bloqueado. A sessão nova usa `sessionStorage` e não habilita módulos antigos. Use um perfil de navegador separado da produção: caminhos diferentes na mesma origem não são uma fronteira de segurança. A API DEV exige a propriedade `DEV_AUTH_WEB_V1=habilitado` e a versão 10.10A do Apps Script. Nunca publique dados reais, segredos ou senhas. Execute `node scripts/testar-isolamento-dev.js` para testes sem rede.
+
+### 10.10B1 — Administração inicial (v4.3.4)
+
+A página `admin/usuarios.html` foi substituída por uma interface DEV sem cache cadastral. Consulta e emissão de códigos usam `devAuthPost` e as rotas `listarUsuarios` e `emitirCodigoAcesso`, exclusivas de Admin no servidor. As contas permanecem limitadas às quatro fictícias. Perfis e lojas aparecem somente para consulta. Não há criação/edição/exclusão nem liberação de outros módulos. A propriedade `DEV_ADMIN_WEB_V1=habilitado` habilita essas duas rotas, desde que `DEV_AUTH_WEB_V1` também esteja habilitada. Remover a primeira propriedade bloqueia a administração sem desligar o login. Não armazenar nem compartilhar códigos temporários; o portal oculta o código ao trocar de aba, ao expirar ou ao sair da página. O antigo transporte continua bloqueado. Testar em perfil de navegador separado da produção.

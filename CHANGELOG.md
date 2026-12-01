@@ -2,6 +2,11 @@
 
 Histórico reconstruído a partir dos pacotes de refatoração, não de uma auditoria de todos os commits do GitHub.
 
+## v4.3.4 — Administração DEV inicial (10.10B1)
+- Consulta administrativa de contas fictícias, perfis e lojas; emissão de códigos temporários.
+- Tela sem cache de dados ou armazenamento de códigos, com autorização no servidor.
+- Demais gravações e módulos permanecem bloqueados.
+
 ## v4.3.3 — Autenticação DEV (10.10A)
 - Login, definição de senha por código, consulta de sessão e logout com transporte exclusivo para a API DEV.
 - Token somente em sessionStorage; home confirma a sessão no servidor.
