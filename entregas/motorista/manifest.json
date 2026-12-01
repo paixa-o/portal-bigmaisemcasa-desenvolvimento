@@ -1,6 +1,6 @@
 {
-  "name": "Minhas Entregas - Bigmais em Casa",
-  "short_name": "Entregas",
+  "name": "Minhas Entregas DEV - Bigmais em Casa",
+  "short_name": "Entregas DEV",
   "description": "Consulta de entregas e comissões por período para motoristas e ajudantes.",
   "start_url": "./",
   "scope": "./",

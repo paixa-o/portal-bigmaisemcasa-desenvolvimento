@@ -1,3 +1,9 @@
+## v4.3.14 — 10.10E
+
+- Acesso individual DEV de motoristas/ajudantes por chapa, código de uso único e senha própria.
+- Consulta exclusiva de lançamentos próprios, sessão em memória, revogação por Admin e inativação.
+- Nenhuma comunicação ou pagamento; armazenamento de credenciais DEV nas propriedades do script.
+
 ## v4.3.13 — 10.10D3
 
 - Histórico DEV com filtros, paginação, totalizadores por função, relatório geral/individual e impressão local.
