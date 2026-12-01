@@ -79,3 +79,7 @@ Instalar API E e habilitar DEV_MOT_WEB_V1=habilitado (depende de D1/D2 e autenti
 ## 10.12A — v4.3.15
 
 Primeira fase da restauração visual: `global/css/painel-dev.css` é carregado somente em tela nos cinco painéis integrados. As interfaces antigas não são reativadas. O aplicativo mantém sessão em memória e acesso individual. Nenhuma mudança no Apps Script; backend permanece 10.10E.
+
+## 10.12B — v4.3.16
+
+Recupera os recursos da central original de Solicitações: indicadores sobre todos os registros autorizados, filtros combinados por loja/tipo/status, busca por protocolo ou pedido, paginação de dez registros e detalhes textuais locais. Não consulta dados adicionais. Atualização e ocultação limpam filtros e detalhes; indicadores não representam o filtro atual. A consulta inicial ainda transfere todos os registros autorizados. Mantém formulários fictícios, bloqueios legados, envios externos desabilitados e API 10.10E. Ainda não restaura integralmente os formulários de produção.

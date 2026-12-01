@@ -1,3 +1,8 @@
+# v4.3.16 — Recuperação da central de Solicitações (10.12B)
+
+- Indicadores por status, filtro por loja, busca por protocolo/pedido, paginação de dez registros e detalhes locais.
+- Sem novas rotas, sem dados reais ou envio externo; preserva as operações DEV.
+
 # v4.3.15 — Identidade visual DEV (10.12A)
 
 - Camada visual comum nos cinco painéis seguros; cabeçalho, tabelas, controles e estados responsivos.

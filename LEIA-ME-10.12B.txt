@@ -1,0 +1,21 @@
+PORTAL BIGMAIS EM CASA — DESENVOLVIMENTO
+Etapa 10.12B — v4.3.16 — Recuperação da central de Solicitações
+
+1. Confirme a versão v4.3.15 no ambiente DEV e faça backup dos arquivos locais.
+2. Extraia este ZIP na raiz do repositório portal-bigmaisemcasa-desenvolvimento, substituindo arquivos existentes.
+3. Não altere o Apps Script, as propriedades, a planilha ou o ambiente de produção.
+4. Commit: v4.3.16 - Recuperacao da central de solicitacoes DEV
+5. Sincronize e confira o GitHub Actions e a versão no portal DEV.
+
+TESTES OPERACIONAIS (somente dados fictícios)
+- Entre como dev.admin, abra Solicitações e confira os cinco indicadores. Eles representam todos os registros autorizados, não apenas os filtrados.
+- Teste busca por protocolo/pedido, loja, tipo e status combinados; limpe os filtros.
+- Havendo mais de dez registros, confira Próxima e Anterior; filtros voltam à primeira página.
+- Abra Detalhes de uma DEV/TRC e de um EST; confira campos, produtos e valores. Feche os detalhes.
+- Confira criação, edição, conferência, cancelamento, reabertura, comprovante e prévias de comunicação existentes.
+- Entre como operador A/B e confira que não aparecem registros de outra loja.
+- Troque de aba e volte; os dados são limpos e consultados novamente.
+- Confira a interface no celular.
+
+Testes locais: node scripts/testar-central-solicitacoes-dev.js (12); node scripts/testar-isolamento-dev.js (32); node scripts/testar-comunicacoes-dev.js (16); node scripts/testar-relatorios-dev.js (21); node scripts/testar-interface-relatorios-dev.js (11); python scripts/validar-projeto.py.
+Nenhum teste usa API real. A paginação é local e não reduz o volume inicial transferido. Não restaura os formulários de produção nem envios externos. Em caso de regressão, reverta o commit DEV, sem alterar o backend.
