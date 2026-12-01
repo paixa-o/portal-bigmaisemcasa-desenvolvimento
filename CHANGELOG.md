@@ -1,3 +1,8 @@
+## v4.3.12 — 10.10D2
+
+- Lançamentos fictícios por loja, cálculo de comissão no servidor, edição/exclusão Admin com revisão e auditoria.
+- Operador apenas lança para entregador já vinculado por lançamento válido da loja. Sem pagamentos ou consulta mobile.
+
 ## v4.3.11 — 10.10D1
 
 - Cadastro DEV de entregadores, exclusivo de Admin, com revisão de edição, tarifa validada e auditoria.

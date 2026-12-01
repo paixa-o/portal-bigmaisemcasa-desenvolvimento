@@ -63,3 +63,7 @@ Prévia local dos modelos de WhatsApp e e-mail financeiro usando registros fict�
 ## 10.10D1 — Cadastro de entregadores (v4.3.11)
 
 Instalar a API DEV D1 antes do portal. Habilitar `DEV_ENT_WEB_V1` com valor `habilitado` após testes. Cadastro global exclusivo de Admin. Chapa `DEV` + seis dígitos; nome `DEV Teste ...`; CPF e telefone vazios. Não usar dados reais. A revisão de conteúdo é obrigatória na edição. Sem lançamentos ou consulta mobile. Para desabilitar, remover apenas a propriedade D1.
+
+## 10.10D2 — Lançamentos (v4.3.12)
+
+Habilitar `DEV_LANC_WEB_V1=habilitado` após testes (depende de D1 e autenticação). Apenas registros fictícios com ID LANC-DEV. Admin realiza primeiro lançamento por entregador/loja; operador autorizado só lança para vínculos existentes. Editar/excluir exige Admin e revisão; loja imutável e tarifa histórica mantida se não mudar entregador. Exclusão definitiva apenas em DEV. Sem pagamentos, relatório completo ou aplicativo mobile. Remover propriedade D2 para desabilitar.
