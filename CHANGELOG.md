@@ -1,3 +1,10 @@
+# v4.3.15 — Identidade visual DEV (10.12A)
+
+- Camada visual comum nos cinco painéis seguros; cabeçalho, tabelas, controles e estados responsivos.
+- Cartões de resumo no aplicativo e acesso individual pelo login.
+- CSP, rotas, sessões, regras financeiras e bloqueios legados preservados.
+- Produção e envios reais continuam bloqueados.
+
 ## v4.3.14 — 10.10E
 
 - Acesso individual DEV de motoristas/ajudantes por chapa, código de uso único e senha própria.

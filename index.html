@@ -21,7 +21,7 @@
         </div>
         <h1>Portal Bigmais em Casa</h1>
         <p><strong>Ambiente de desenvolvimento — DEV</strong></p>
-        <p role="status">Use somente as contas fictícias de desenvolvimento. Os módulos operacionais permanecem indisponíveis.</p>
+        <p role="status">Use somente as contas fictícias de desenvolvimento. Os módulos integrados estão disponíveis conforme as permissões da conta.</p>
       </div>
 
       <form id="form-login" autocomplete="on">
@@ -42,7 +42,7 @@
             <label for="input-codigo">Código temporário fornecido pelo administrador</label>
             <input id="input-codigo" type="password" autocomplete="off" maxlength="64" disabled />
           </div>
-          <p class="ajuda-dev">A emissão dos códigos pela interface será integrada na etapa de administração.</p>
+          <p class="ajuda-dev">Solicite o código de uso único ao administrador do ambiente DEV.</p>
         </div>
         <div class="campo">
           <label for="input-senha">Senha (mínimo 15 caracteres)</label>
@@ -58,17 +58,17 @@
         <button type="submit" id="btn-submit-login" class="btn-entrar" disabled>Entrar</button>
       </form>
 
-      <section class="acesso-publico-box" aria-label="Acesso rápido sem login">
-        <div class="acesso-publico-titulo">Acesso rápido (sem login)</div>
+      <section class="acesso-publico-box" aria-label="Acesso rápido">
+        <div class="acesso-publico-titulo">Acesso rápido</div>
         <div class="links-publicos">
           <a href="./horas/index.html" class="btn-link-publico">
             <strong>Cálculo de Horas</strong>
             <small>Calculadora aberta</small>
           </a>
-          <span class="btn-link-publico" aria-disabled="true">
-            <strong>Entregas por Motorista</strong>
-            <small>Indisponível nesta etapa</small>
-          </span>
+          <a href="./entregas/motorista/index.html" class="btn-link-publico">
+            <strong>Minhas Entregas DEV</strong>
+            <small>Acesso individual com chapa e senha</small>
+          </a>
         </div>
       </section>
 

@@ -1,0 +1,66 @@
+/* Identidade visual dos painéis integrados DEV. Baseada em variaveis.css,
+   layout.css e nos cartões do motorista do portal original. Somente tela. */
+.painel-dev { font-family: var(--fonte-padrao); color:#1e293b; background:var(--cor-fundo); min-height:100vh; }
+.painel-dev .cabecalho-dev { max-width:1440px; margin:18px auto 0; width:calc(100% - 36px); padding:15px 25px; border-radius:8px; background:var(--cor-primaria); box-shadow:0 2px 5px #0f172a1a; }
+.painel-dev .cabecalho-dev img { width:auto; height:48px; max-width:145px; padding:6px 10px; object-fit:contain; }
+.painel-dev .cabecalho-dev h1 { font-size:clamp(18px,2.5vw,22px); font-weight:600; }
+.painel-dev .cabecalho-dev a { border:1px solid #ffffffa8; border-radius:6px; padding:8px 14px; text-decoration:none; font-size:14px; background:#ffffff18; }
+.painel-dev .cabecalho-dev a:hover { background:#ffffff30; }
+.painel-dev main { width:100%; max-width:1476px; padding:0 18px; margin:18px auto; }
+.painel-dev section { box-shadow:0 2px 8px #0f172a0b; border-color:#e2e8f0; border-radius:10px; padding:clamp(14px,2vw,24px); min-width:0; }
+.painel-dev section>h2:first-child { margin-top:0; }
+.painel-dev h2 { color:#991b1b; font-weight:650; font-size:19px; }
+.painel-dev .notice { color:#78350f; background:#fffbeb; border:1px solid #fcd34d; border-left:4px solid #d97706; border-radius:6px; font-size:13px; line-height:1.5; }
+.painel-dev #status,.painel-dev #mensagem:not(:empty) { padding:10px 14px; border:1px solid #cbd5e1; background:#fff; border-radius:7px; }
+.painel-dev .note { color:#475569; }
+.painel-dev .actions { align-items:flex-end; }
+.painel-dev button { border:1px solid #b71c1c; background:#b71c1c; font-weight:600; border-radius:6px; min-height:40px; }
+.painel-dev button:hover:not(:disabled) { background:#991b1b; border-color:#991b1b; }
+.painel-dev button:disabled { cursor:not-allowed; }
+.painel-dev :is(#atualizar,#cancelar,#cancelar-edicao,#voltar-cancelamento,#fechar-codigo,#limpar,#anterior,#proxima,#mes) { background:#fff; border-color:#cbd5e1; color:#334155; }
+.painel-dev :is(#atualizar,#cancelar,#cancelar-edicao,#voltar-cancelamento,#fechar-codigo,#limpar,#anterior,#proxima,#mes):hover:not(:disabled) { background:#f1f5f9; border-color:#94a3b8; }
+.painel-dev :is(input:not([type=checkbox]),select,textarea) { font:inherit; color:#1e293b; border:1px solid #cbd5e1; border-radius:7px; padding:9px 11px; max-width:100%; min-width:0; }
+.painel-dev :is(button,a,input,select,textarea):focus-visible { outline:3px solid #2563eb; outline-offset:3px; }
+.painel-dev input[type=checkbox] { accent-color:#b71c1c; width:18px; height:18px; flex-shrink:0; }
+.painel-dev .table-scroll { border-color:#e2e8f0; background:#fff; max-width:100%; }
+.painel-dev th { background:#f1f5f9; color:#334155; font-size:13px; }
+.painel-dev td { font-size:14px; border-color:#e2e8f0; }
+.painel-dev tbody tr:nth-child(even) { background:#f8fafc; }
+.painel-dev td button { margin:2px; font-size:13px; min-height:36px; white-space:normal; }
+.painel-dev .situacao-dev { display:inline-block; font-weight:650; font-size:12px; padding:4px 9px; border-radius:6px; background:#e2e8f0; color:#334155; }
+.painel-dev .situacao-dev[data-situacao="Concluída"],.painel-dev .situacao-dev[data-situacao="Ativo"] { background:#dcfce7; color:#166534; }
+.painel-dev .situacao-dev[data-situacao="Em andamento"] { background:#fef3c7; color:#92400e; }
+.painel-dev .situacao-dev[data-situacao="Cancelada"],.painel-dev .situacao-dev[data-situacao="Inativo"] { background:#fee2e2; color:#991b1b; }
+.painel-dev .situacao-dev[data-situacao="Aguardando Financeiro"] { background:#e0f2fe; color:#075985; }
+.painel-dev .atalhos-dev { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; }
+.painel-dev :is(.atalhos-dev a,#cadastro) { color:#991b1b; border:1px solid #fecaca; padding:9px 12px; border-radius:6px; background:#fff; font-weight:600; text-decoration:none; }
+.painel-dev #codigo-motorista { display:block; width:100%; margin:8px 0; overflow-wrap:anywhere; }
+.painel-dev .kpis-dev>div { background:#fff; border-left:3px solid #cbd5e1; }
+.painel-dev .kpis-dev>div:last-child { border-left-color:#b71c1c; }
+.painel-dev footer { color:#475569; border-top:1px solid #e2e8f0; margin:28px 18px 0; font-size:12px; }
+.motorista-dev main { max-width:760px; }
+.motorista-dev #acesso { max-width:460px; margin-inline:auto; }
+.motorista-dev #login { display:grid; gap:14px; }
+.motorista-dev #login label:not(.check) { display:flex; flex-direction:column; gap:5px; font-weight:600; }
+.motorista-dev #login .check { display:flex; align-items:center; gap:8px; font-size:14px; }
+.motorista-dev #login input:not([type=checkbox]) { width:100%; }
+.motorista-dev #periodo { margin:15px 0; }
+.motorista-dev #periodo .actions>label { flex:1 1 135px; min-width:0; }
+.motorista-dev .resumo-motorista-dev { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:16px 0; }
+.motorista-dev .resumo-motorista-dev>div { display:flex; flex-direction:column; gap:4px; border:1px solid #e2e8f0; background:#f8fafc; padding:12px; border-radius:8px; overflow-wrap:anywhere; }
+.motorista-dev .resumo-motorista-dev small { color:#475569; font-size:12px; font-weight:600; }
+.motorista-dev .resumo-motorista-dev strong { font-size:clamp(18px,3vw,22px); color:#0f172a; }
+.motorista-dev .resumo-motorista-dev>div:last-child strong { color:#166534; }
+@media(max-width:600px){
+ .painel-dev .cabecalho-dev { width:calc(100% - 24px); margin-top:12px; padding:12px; }
+ .painel-dev .cabecalho-dev div { gap:8px; min-width:0; }
+ .painel-dev .cabecalho-dev img { height:40px; max-width:104px; }
+ .painel-dev main { padding:0 12px; }
+ .painel-dev #editor fieldset,.painel-dev .est-grid { grid-template-columns:minmax(0,1fr); }
+ .painel-dev .actions>label { flex:1 1 145px; min-width:0; }
+ .painel-dev .actions>button { flex:1 1 auto; }
+ .painel-dev .actions input,.painel-dev .actions select { width:100%; }
+ .painel-dev td { min-width:80px; }
+ .motorista-dev .resumo-motorista-dev { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+ .motorista-dev .resumo-motorista-dev>div:last-child { grid-column:1/-1; }
+}

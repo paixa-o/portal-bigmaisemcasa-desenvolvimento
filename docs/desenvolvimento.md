@@ -75,3 +75,7 @@ Mantém API D2 e propriedades existentes. Em Entregas, filtros por período incl
 ## 10.10E — Motoristas (v4.3.14)
 
 Instalar API E e habilitar DEV_MOT_WEB_V1=habilitado (depende de D1/D2 e autenticação). Admin emite código de uso único de 30 minutos, invalidando senha e sessão anteriores; entregue privadamente. Motorista define senha de no mínimo 15 caracteres, entra com chapa DEV e consulta até 366 dias inclusivos. Uma sessão por chapa, até 8 horas, em memória; recarregar exige login. Inativar pelo painel remove credencial; reativação exige código novo. A consulta é somente leitura e retorna apenas registros próprios válidos. Credenciais derivadas PBKDF2 e hashes de código/sessão ficam em propriedades privadas DEV; sem senha/token em texto claro. Limite global de autenticação compartilhado com o portal. Não usar edição manual das linhas de cadastro; para produção revisar persistência, capacidade, auditoria e ciclo de sessão. Remover a propriedade E bloqueia rotas, mas não apaga contas. Sem pagamentos.
+
+## 10.12A — v4.3.15
+
+Primeira fase da restauração visual: `global/css/painel-dev.css` é carregado somente em tela nos cinco painéis integrados. As interfaces antigas não são reativadas. O aplicativo mantém sessão em memória e acesso individual. Nenhuma mudança no Apps Script; backend permanece 10.10E.
