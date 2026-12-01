@@ -1,3 +1,9 @@
+# v4.3.17 — Recuperação dos formulários DEV (10.12C)
+
+- Atalhos separados para DEV/TRC, controle da solicitação, tabela de produtos, atalhos de teclado, limpeza do rascunho e prévia financeira local.
+- Bloqueio de produto de pesquisa anterior após alteração do código ou tipo; ações vinculadas à sessão que carregou a lista.
+- Sem alteração de API ou liberação de dados reais.
+
 # v4.3.16 — Recuperação da central de Solicitações (10.12B)
 
 - Indicadores por status, filtro por loja, busca por protocolo/pedido, paginação de dez registros e detalhes locais.

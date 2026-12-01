@@ -83,3 +83,7 @@ Primeira fase da restauração visual: `global/css/painel-dev.css` é carregado 
 ## 10.12B — v4.3.16
 
 Recupera os recursos da central original de Solicitações: indicadores sobre todos os registros autorizados, filtros combinados por loja/tipo/status, busca por protocolo ou pedido, paginação de dez registros e detalhes textuais locais. Não consulta dados adicionais. Atualização e ocultação limpam filtros e detalhes; indicadores não representam o filtro atual. A consulta inicial ainda transfere todos os registros autorizados. Mantém formulários fictícios, bloqueios legados, envios externos desabilitados e API 10.10E. Ainda não restaura integralmente os formulários de produção.
+
+## 10.12C — v4.3.17
+
+Recupera organização dos formulários originais de devolução/troca e estorno sem reativar páginas legadas. Atalhos distintos de modalidade, resumo de protocolo/data/solicitante definidos pelo servidor, tabela de até cinco produtos, Enter para pesquisar e adicionar (não salvar), invalidação de produto ao alterar a busca, limpeza de rascunho com confirmação e prévia de estorno em centavos. Mantém cliente fictício, entrega em loja, motivos predefinidos, API 10.10E e ausência de envio externo. Dados reais, endereço de coleta, observações livres e formulário original integral ainda não liberados. Testar com `node scripts/testar-formularios-dev.js` (DOM simulado); validação real no navegador pendente.
