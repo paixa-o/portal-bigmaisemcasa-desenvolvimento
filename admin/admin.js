@@ -1,12 +1,13 @@
 // 10.10B1. Nenhum cadastro, token adicional ou código é persistido nesta tela.
 (() => {
   const $=id=>document.getElementById(id), painel=$("painel"), status=$("status"), atualizar=$("atualizar"), codigo=$("codigo-valor");
-  let ocupado=false, epoch=0, expira=0, admin=false;
+  let ocupado=false, epoch=0, expira=0, admin=false, escrita=false, dados=null, montarPayload=null;
   function mensagem(t){status.textContent=t;}
   function limparCodigo(){codigo.value="";$("codigo-info").textContent="";$("codigo-painel").hidden=true;expira=0;}
-  function ocultar(){admin=false;epoch++;painel.hidden=true;for(const id of ["usuarios","perfis","lojas"])$(id).replaceChildren();limparCodigo();}
+  function fecharEditor(){montarPayload=null;$("campos").replaceChildren();$("editor").hidden=true;}
+  function ocultar(){fecharEditor();dados=null;escrita=false;$("novos").hidden=true;admin=false;epoch++;painel.hidden=true;for(const id of ["usuarios","perfis","lojas"])$(id).replaceChildren();limparCodigo();}
   function linha(id,campos){const tr=document.createElement("tr");for(const v of campos){const td=document.createElement("td");td.textContent=String(v??"");tr.append(td);}$(id).append(tr);return tr;}
-  function controles(){atualizar.disabled=ocupado;for(const b of painel.querySelectorAll("button"))b.disabled=ocupado;}
+  function controles(){atualizar.disabled=ocupado;$("campos").disabled=ocupado;for(const b of painel.querySelectorAll("button"))b.disabled=ocupado;}
   function atual(s,e){return epoch===e&&devAuthLer()?.token===s.token&&!document.hidden;}
   async function carregar(){
     if(ocupado)return;ocultar();ocupado=true;controles();mensagem("Verificando autorização no servidor...");const s=devAuthLer(),e=epoch;
@@ -18,14 +19,49 @@
       atualizar.hidden=false;
       const r=await devAuthPost({acao:"listarUsuarios",token:s.token});if(!atual(s,e))return;
       if(!r.sucesso||![r.usuarios,r.perfis,r.lojas].every(Array.isArray)){mensagem("Administração indisponível. Confira a habilitação no Apps Script.");return;}
-      for(const u of r.usuarios){const tr=linha("usuarios",[u.usuarioId,u.nome,u.cargo,u.lojas,u.status,u.cadastrado?"Cadastrada":"Sem senha"]),td=document.createElement("td");if(u.status==="Ativo"){const b=document.createElement("button");b.type="button";b.textContent=u.cadastrado?"Redefinir senha":"Primeiro acesso";b.addEventListener("click",()=>emitir(u));td.append(b);}else td.textContent="Inativo";tr.append(td);}
+      dados=r;escrita=r.escritasLiberadas===true;$("novos").hidden=!escrita;$("escrita-status").textContent=escrita?"Edição liberada somente para novos cadastros fictícios.":"Edição desabilitada no servidor.";
+      for(const u of r.usuarios){const tr=linha("usuarios",[u.usuarioId,u.nome,u.cargo,u.lojas,u.status,u.cadastrado?"Cadastrada":"Sem senha"]),td=document.createElement("td");if(u.status==="Ativo"){const b=document.createElement("button");b.type="button";b.textContent=u.cadastrado?"Redefinir senha":"Primeiro acesso";b.addEventListener("click",()=>emitir(u));td.append(b);}else td.textContent="Inativo";if(escrita&&u.editavel)td.append(botao("Editar",()=>editor("usuario",u)));tr.append(td);}
       const sim=v=>v===true?"Sim":"Não";
-      for(const f of r.perfis)linha("perfis",[f.nome,f.nivel,sim(f.solicitacoes),sim(f.entregas),sim(f.producao),sim(f.criarUsuarios)]);
-      for(const l of r.lojas)linha("lojas",[l.numero,l.nome]);
+      for(const f of r.perfis){const tr=linha("perfis",[f.nome,f.nivel,sim(f.solicitacoes),sim(f.entregas),sim(f.producao),sim(f.criarUsuarios)]);acoes(tr,f,"perfil");}
+      for(const l of r.lojas){const tr=linha("lojas",[l.numero,l.nome]);acoes(tr,l,"loja");}
       admin=true;painel.hidden=false;mensagem("Cadastros conferidos no servidor.");
     }catch(_){mensagem("Não foi possível consultar a administração. Verifique a conexão e atualize.");atualizar.hidden=false;}
     finally{ocupado=false;controles();if(epoch!==e&&!document.hidden)carregar();}
   }
+  function botao(txt,fn){const b=document.createElement("button");b.type="button";b.textContent=txt;b.addEventListener("click",fn);return b;}
+  function acoes(tr,obj,tipo){const td=document.createElement("td");if(escrita&&obj.editavel){td.append(botao("Editar",()=>editor(tipo,obj)),botao("Excluir",()=>gravar({acao:tipo==="perfil"?"excluirPerfil":"excluirLoja",id:obj.id},"Excluir este cadastro de teste?")));}else td.textContent="Preservado";tr.append(td);}
+  const slug=v=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+  function campo(nome,valor="",opts={}){const l=document.createElement("label"),e=document.createElement(opts.opcoes?"select":"input");l.textContent=nome;
+    if(opts.opcoes){e.multiple=!!opts.multiple;for(const v of opts.opcoes){const o=document.createElement("option");o.value=v;o.textContent=v;o.selected=Array.isArray(valor)?valor.includes(v):v===valor;e.append(o);}}
+    else{e.type=opts.tipo||"text";if(e.type==="checkbox"){l.className="check";e.checked=!!valor;}else{e.value=valor;e.readOnly=!!opts.fixo;if(opts.pattern)e.pattern=opts.pattern;if(opts.max)e.maxLength=opts.max;if(opts.min!==undefined)e.min=opts.min;if(opts.limite!==undefined)e.max=opts.limite;}}
+    e.required=!!opts.required;l.append(e);$("campos").append(l);return e;
+  }
+  function editor(tipo,obj=null){if(ocupado||!admin||!escrita||!dados)return;fecharEditor();limparCodigo();$("editor-titulo").textContent=(obj?"Editar ":"Novo ")+tipo+" de teste";
+    if(tipo==="usuario"){
+      const id=campo("Login (dev.teste.nome)",obj?.usuarioId||"dev.teste.",{fixo:!!obj,required:true,pattern:"dev\\.teste\\.[a-z0-9][a-z0-9\\-]{0,39}"});
+      const nome=campo("Nome (DEV Teste ...)",obj?.nome||"DEV Teste ",{required:true,max:160});
+      const perfis=dados.perfis.filter(f=>!['admin','administrador'].includes(slug(f.nome))).map(f=>f.nome);
+      const cargo=campo("Perfil",obj?.cargo||"",{opcoes:perfis,required:true});
+      const rotulos=dados.lojas.filter(l=>/^\d{1,6}$/.test(l.numero)&&!['admin','admin (geral)'].includes(l.nome.toLowerCase())).map(l=>/^loja\s/i.test(l.nome)?l.nome:"Loja "+l.numero+" - "+l.nome);
+      const lojas=campo("Lojas (Ctrl para múltiplas)",obj?obj.lojas.split(',').map(x=>x.trim()):[],{opcoes:rotulos,multiple:true,required:true});
+      const st=campo("Status",obj?.status||"Ativo",{opcoes:["Ativo","Inativo"],required:true});
+      montarPayload=()=>({acao:"salvarUsuarioAdmin",modo:obj?"editar":"criar",usuario:{usuarioId:id.value.trim(),nome:nome.value.trim(),cargo:cargo.value,lojas:Array.from(lojas.selectedOptions,o=>o.value),status:st.value}});
+    }else if(tipo==="perfil"){
+      const nome=campo("Nome (DEV Teste ...)",obj?.nome||"DEV Teste ",{fixo:!!obj,required:true,max:80});const nivel=campo("Nível (1 a 5)",obj?.nivel||1,{tipo:"number",min:1,limite:5,required:true});
+      const sol=campo("Solicitações",obj?.solicitacoes,{tipo:"checkbox"}),ent=campo("Entregas",obj?.entregas,{tipo:"checkbox"}),prod=campo("Produção",obj?.producao,{tipo:"checkbox"});
+      montarPayload=()=>({acao:"salvarPerfil",modo:obj?"editar":"criar",perfil:{id:slug(nome.value),nome:nome.value.trim(),nivel:Number(nivel.value),protegido:false,solicitacoes:sol.checked,entregas:ent.checked,producao:prod.checked,criarUsuarios:false}});
+    }else{
+      const numero=campo("Número fictício (900000 a 999999)",obj?.numero||"",{fixo:!!obj,pattern:"9[0-9]{5}",required:true});const nome=campo("Nome (DEV Teste ...)",obj?.nome||"DEV Teste ",{fixo:!!obj,required:true,max:120});const endereco=campo("Endereço fictício (opcional)",obj?.endereco||"",{max:300});
+      montarPayload=()=>({acao:"salvarLoja",modo:obj?"editar":"criar",loja:{id:"dev-teste-"+numero.value,numero:numero.value,nome:nome.value.trim(),endereco:endereco.value.trim(),cnpj:""}});
+    }$("editor").hidden=false;$("editor").scrollIntoView({block:"nearest"});
+  }
+  async function gravar(p,confirmacao){if(ocupado||!admin||!escrita||!window.confirm(confirmacao))return;const s=devAuthLer();if(!s){ocultar();location.replace("../index.html?sessao=encerrada");return;}limparCodigo();ocupado=true;controles();const e=epoch;mensagem("Salvando no servidor...");let recarregar=false;
+    try{const r=await devAuthPost({...p,token:s.token});if(!atual(s,e))return;if(r.sucesso){recarregar=true;mensagem("Cadastro salvo.");}else if(r.incerto){ocultar();mensagem("Resultado indeterminado. Atualize os cadastros antes de repetir.");}else mensagem("Operação recusada. Confira os campos, permissões e vínculos.");}
+    catch(_){ocultar();mensagem("Não foi possível confirmar a gravação. Atualize os cadastros antes de repetir.");}
+    finally{ocupado=false;controles();if(recarregar||(epoch!==e&&!document.hidden&&admin))carregar();}
+  }
+  $("novo-usuario").addEventListener("click",()=>editor("usuario"));$("novo-perfil").addEventListener("click",()=>editor("perfil"));$("nova-loja").addEventListener("click",()=>editor("loja"));$("cancelar-edicao").addEventListener("click",fecharEditor);
+  $("form-editor").addEventListener("submit",e=>{e.preventDefault();if(montarPayload)gravar(montarPayload(),"Salvar este cadastro fictício?");});
   async function emitir(u){
     if(ocupado||!admin)return;const s=devAuthLer();if(!s){ocultar();location.replace("../index.html?sessao=encerrada");return;}
     if(!window.confirm("Gerar um código de uso único para "+u.usuarioId+"?"))return;

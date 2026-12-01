@@ -2,6 +2,11 @@
 
 Histórico reconstruído a partir dos pacotes de refatoração, não de uma auditoria de todos os commits do GitHub.
 
+## v4.3.5 — Administração de cadastros fictícios (DEV)
+
+- Criação e edição de contas dev.teste.*, perfis DEV Teste e lojas fictícias. Exclusão de perfil e loja sem vínculos.
+- Rotas operacionais seguem bloqueadas.
+
 ## v4.3.4 — Administração DEV inicial (10.10B1)
 - Consulta administrativa de contas fictícias, perfis e lojas; emissão de códigos temporários.
 - Tela sem cache de dados ou armazenamento de códigos, com autorização no servidor.

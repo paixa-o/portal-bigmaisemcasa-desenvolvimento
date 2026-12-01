@@ -38,3 +38,6 @@ O transporte `global/js/auth-dev.js` usa somente a URL DEV e permite quatro aç�
 ### 10.10B1 — Administração inicial (v4.3.4)
 
 A página `admin/usuarios.html` foi substituída por uma interface DEV sem cache cadastral. Consulta e emissão de códigos usam `devAuthPost` e as rotas `listarUsuarios` e `emitirCodigoAcesso`, exclusivas de Admin no servidor. As contas permanecem limitadas às quatro fictícias. Perfis e lojas aparecem somente para consulta. Não há criação/edição/exclusão nem liberação de outros módulos. A propriedade `DEV_ADMIN_WEB_V1=habilitado` habilita essas duas rotas, desde que `DEV_AUTH_WEB_V1` também esteja habilitada. Remover a primeira propriedade bloqueia a administração sem desligar o login. Não armazenar nem compartilhar códigos temporários; o portal oculta o código ao trocar de aba, ao expirar ou ao sair da página. O antigo transporte continua bloqueado. Testar em perfil de navegador separado da produção.
+
+### 10.10B2 — v4.3.5
+A edição administrativa depende de DEV_ADMIN_ESCRITA_V1=habilitado no Apps Script DEV. As contas iniciais e os perfis e lojas preservados são somente leitura. Crie apenas cadastros DEV Teste; não use dados reais. Excluir perfil/loja depende de vínculos; usuários são inativados.
