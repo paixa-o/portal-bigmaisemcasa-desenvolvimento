@@ -59,3 +59,7 @@ Estornos fictícios por DEV_EST_WEB_V1=habilitado, dependente das habilitações
 
 ### 10.10C4 — Comunicações (v4.3.10)
 Prévia local dos modelos de WhatsApp e e-mail financeiro usando registros fictícios já retornados pela consulta autorizada. Sem destinatários, links de envio, persistência ou atualização de WhatsAppEnviado. A cópia explícita pode deixar texto na área de transferência. Fechar, recarregar ou ocultar a aba limpa a prévia. API C3 e propriedades permanecem inalteradas. Para produção, revisar modelos originais, destinatários, dados mínimos, confirmação manual de envio e auditoria. Testes: `node scripts/testar-comunicacoes-dev.js` e `node scripts/testar-isolamento-dev.js`.
+
+## 10.10D1 — Cadastro de entregadores (v4.3.11)
+
+Instalar a API DEV D1 antes do portal. Habilitar `DEV_ENT_WEB_V1` com valor `habilitado` após testes. Cadastro global exclusivo de Admin. Chapa `DEV` + seis dígitos; nome `DEV Teste ...`; CPF e telefone vazios. Não usar dados reais. A revisão de conteúdo é obrigatória na edição. Sem lançamentos ou consulta mobile. Para desabilitar, remover apenas a propriedade D1.

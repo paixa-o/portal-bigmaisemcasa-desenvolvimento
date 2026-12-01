@@ -1,3 +1,9 @@
+## v4.3.11 — 10.10D1
+
+- Cadastro DEV de entregadores, exclusivo de Admin, com revisão de edição, tarifa validada e auditoria.
+- Sem CPF/telefone, lançamentos, relatórios ou aplicativo de motoristas.
+- P2 e isolamento do transporte preservados.
+
 # Histórico de alterações
 
 Histórico reconstruído a partir dos pacotes de refatoração, não de uma auditoria de todos os commits do GitHub.
