@@ -2,6 +2,11 @@
 
 Histórico reconstruído a partir dos pacotes de refatoração, não de uma auditoria de todos os commits do GitHub.
 
+## v4.3.9 — Estornos fictícios DEV
+
+- Estornos vinculados a devoluções concluídas, revisão, auditoria e status financeiro simulado.
+- Comprovante de teste local; sem comunicação externa.
+
 ## v4.3.8 — Solicitações DEV (10.10C2)
 
 - Edição, conferência, conclusão, cancelamento e reabertura de DEV/TRC fictícias.

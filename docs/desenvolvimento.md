@@ -53,3 +53,6 @@ Consulta e criação fictícia DEV/TRC pela API DEV com `DEV_SOL_WEB_V1=habilita
 ## 10.10C2 — Edição e status DEV
 
 `DEV_SOL_STATUS_V1=habilitado` requer também as propriedades de autenticação e Solicitações C1. Apenas DEV/TRC fictícias. Edição de registros em andamento, conferência com até cinco itens, cancelamento com motivo de teste, reabertura de concluídas ou canceladas. Cada gravação valida a impressão digital do registro dentro do lock; se mudou, consultar novamente. Não é um contador monotônico de revisão. Estornos e WhatsApp permanecem bloqueados. Nenhum cache persistente.
+
+### 10.10C3 (v4.3.9)
+Estornos fictícios por DEV_EST_WEB_V1=habilitado, dependente das habilitações C1/C2. Financeiro e conclusão de EST reservados a Admin. Sem pagamentos ou envio externo; comprovante local sem validade.

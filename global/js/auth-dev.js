@@ -1,7 +1,7 @@
 // Transporte exclusivo da autenticação DEV. Não habilita o transporte legado.
 const DEV_AUTH_URL = "https://script.google.com/macros/s/AKfycbzgCfuZ0UO5HJljGW0L11O2ZfqS9SvI-38yvOwB_pp0Wt2Q3pU7nA_BCIUCE_00g0eVkA/exec";
 const DEV_AUTH_STORAGE = "bigmais-dev:auth-token-v1";
-const DEV_AUTH_ROTAS = Object.freeze(["login", "definirSenha", "sessaoAtual", "logout", "listarUsuarios", "emitirCodigoAcesso", "salvarUsuarioAdmin", "salvarPerfil", "excluirPerfil", "salvarLoja", "excluirLoja", "listarSolicitacoes", "buscarProduto", "criar", "editar", "atualizarStatus"]);
+const DEV_AUTH_ROTAS = Object.freeze(["login", "definirSenha", "sessaoAtual", "logout", "listarUsuarios", "emitirCodigoAcesso", "salvarUsuarioAdmin", "salvarPerfil", "excluirPerfil", "salvarLoja", "excluirLoja", "listarSolicitacoes", "buscarProduto", "criar", "editar", "atualizarStatus", "criarEstorno", "editarEstorno", "statusEstorno"]);
 const devAuthTokenValido = v => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
 const devAuthSenhaValida = v => typeof v === "string" && Array.from(v).length >= 15 && new TextEncoder().encode(v).length <= 256;
 async function devAuthPost(payload) {
