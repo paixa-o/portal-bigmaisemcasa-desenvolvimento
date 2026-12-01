@@ -2,6 +2,12 @@
 
 Histórico reconstruído a partir dos pacotes de refatoração, não de uma auditoria de todos os commits do GitHub.
 
+## v4.3.7 — Solicitações DEV (10.10C1)
+
+- Consulta por loja e criação de DEV/TRC fictícias, entrega em loja, compra inteira ou até cinco itens.
+- Busca exata por SKU/EAN; cliente fictício definido no servidor; sem comunicações externas.
+- Estorno, edição, mudança de status e demais módulos ainda bloqueados.
+
 ## v4.3.6 — Otimização inicial de desempenho (DEV)
 
 - Administração consulta diretamente o servidor em uma requisição, sem cache de autorização.

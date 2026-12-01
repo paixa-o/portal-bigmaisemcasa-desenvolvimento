@@ -45,3 +45,7 @@ A edição administrativa depende de DEV_ADMIN_ESCRITA_V1=habilitado no Apps Scr
 ### v4.3.6 — desempenho P1
 
 A Administração abre com uma chamada `listarUsuarios`, que autentica e autoriza no servidor. Nenhum cache de sessão ou permissão foi acrescentado. Tempos exibidos na tela são de ponta a ponta para cada consulta ou gravação bem-sucedida; o tempo da gravação não inclui a recarga subsequente. Compare cinco consultas usando o mesmo navegador e conexão. O backend mantém locks, PBKDF2 e auditoria; a leitura de cadastros evita buscas redundantes e cada plano administrativo carrega apenas as abas necessárias.
+
+## 10.10C1 — Solicitações DEV
+
+Consulta e criação fictícia DEV/TRC pela API DEV com `DEV_SOL_WEB_V1=habilitado`. Pedido DEV-TESTE- seguido de dígitos; cliente fixo no servidor; entrega em loja. Compra inteira ou até cinco itens verificados no catálogo. Nenhuma comunicação externa. Formulários legados e outras operações continuam bloqueados. Sem cache de autorização ou catálogo no navegador.
