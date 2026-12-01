@@ -1,4 +1,4 @@
-const CACHE_NAME = "portal-bigmais-dev-v4.3.18";
+const CACHE_NAME = "portal-bigmais-dev-v4.3.19";
 const ARQUIVOS_CACHE = [
   "./index.html",
   "./home.html",
@@ -14,9 +14,6 @@ const ARQUIVOS_CACHE = [
   "./global/css/pwa.css",
   "./home/estilo.css",
   "./login/estilo.css",
-  "./solicitacoes/estorno/estilo.css",
-  "./solicitacoes/impressao.css",
-  "./solicitacoes/painel.css",
   "./global/assets/icon-192.png",
   "./global/assets/icon-512.png",
   "./global/js/config.js",
@@ -38,31 +35,12 @@ const ARQUIVOS_CACHE = [
   "./admin/usuarios.html",
   "./admin/admin.js",
   "./admin/estilo.css",
-  "./solicitacoes/estilo.css",
   "./solicitacoes/index.html",
   "./solicitacoes/consulta-dev.js",
   "./solicitacoes/comunicacoes-dev.js",
   "./solicitacoes/consulta-dev.css",
-  "./solicitacoes/js/estado.js",
-  "./solicitacoes/js/ordenacao.js",
-  "./solicitacoes/js/versao.js",
-  "./solicitacoes/js/menus.js",
-  "./solicitacoes/js/protocolos.js",
-  "./solicitacoes/js/indicadores.js",
-  "./solicitacoes/js/dados.js",
-  "./solicitacoes/js/tabela.js",
-  "./solicitacoes/js/email-status.js",
-  "./solicitacoes/js/edicao-estorno.js",
-  "./solicitacoes/js/impressao.js",
-  "./solicitacoes/js/edicao-solicitacao.js",
-  "./solicitacoes/js/conferencia.js",
-  "./solicitacoes/js/cancelamento.js",
-  "./solicitacoes/js/comunicacao.js",
-  "./solicitacoes/painel.js",
   "./solicitacoes/devolucao/index.html",
-  "./solicitacoes/devolucao/devolucao.js",
   "./solicitacoes/estorno/index.html",
-  "./solicitacoes/estorno/estorno.js",
   "./entregas/estilo.css",
   "./entregas/index.html",
   "./entregas/cadastro-dev.js",
@@ -70,17 +48,6 @@ const ARQUIVOS_CACHE = [
   "./entregas/lancamentos-dev.js",
   "./entregas/relatorios-dev.js",
   "./entregas/relatorios-dev.css",
-  "./entregas/js/estado.js",
-  "./entregas/js/banco.js",
-  "./entregas/js/utilitarios.js",
-  "./entregas/js/interface.js",
-  "./entregas/js/seletores.js",
-  "./entregas/js/edicao-lancamento.js",
-  "./entregas/js/entregadores.js",
-  "./entregas/js/lancamentos.js",
-  "./entregas/js/historico.js",
-  "./entregas/js/relatorios.js",
-  "./entregas/entregas.js",
   "./entregas/motorista/index.html",
   "./entregas/motorista/motorista.js",
   "./entregas/manifest.json",
@@ -134,6 +101,11 @@ self.addEventListener("fetch", (event) => {
   if (url.search && event.request.mode !== "navigate") return;
   url.search = "";
   url.hash = "";
+  const relativo = url.pathname.slice(ESCOPO_PORTAL.pathname.length);
+  if (relativo.startsWith("solicitacoes/js/") || relativo.startsWith("entregas/js/") || ["solicitacoes/painel.js", "solicitacoes/devolucao/devolucao.js", "solicitacoes/estorno/estorno.js", "entregas/entregas.js", "producao/producao.js"].includes(relativo)) {
+    event.respondWith(Promise.resolve(new Response("Recurso legado desativado no DEV.", {status:410,headers:{"Content-Type":"text/plain;charset=utf-8","Cache-Control":"no-store"}})));
+    return;
+  }
   const recurso = RECURSOS_PUBLICOS.get(url.href);
   if (!recurso) return;
   if (event.request.mode === "navigate" && !recurso.endsWith(".html")) return;

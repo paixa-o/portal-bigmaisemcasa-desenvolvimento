@@ -2,7 +2,7 @@
 
 ## Padrão para novos módulos
 
-Comece com `nome-modulo/index.html`, `estilo.css` e `nome-modulo.js`. Use arquivos globais apenas para recursos compartilhados e evite duplicar regras. Divida scripts por responsabilidade quando necessário. Registre a nova pasta na lista de diretórios públicos de `scripts/preparar-publicacao.py` e `scripts/validar-projeto.py`; revise também a lista do SW e as permissões do portal.
+Comece com `nome-modulo/index.html`, `estilo.css` e `nome-modulo.js`. Use arquivos globais apenas para recursos compartilhados e evite duplicar regras. Divida scripts por responsabilidade quando necessário. Registre cada arquivo novo na lista explícita `scripts/publicacao-dev.txt`, confira os diretórios aceitos por `scripts/validar-projeto.py` e revise a lista do SW e as permissões. Não autorize scripts legados.
 
 Preserve nomes de funções e contratos de dados durante refatorações. Não misture mudanças de regra de negócio com simples reorganização. Não crie dependências desnecessárias.
 
@@ -91,3 +91,6 @@ Recupera organização dos formulários originais de devolução/troca e estorno
 ## Desempenho P3 — v4.3.18
 
 Atualizar primeiro Apps Script DEV. Diagnóstico conserva `otimizacao: P2` por compatibilidade e acrescenta `otimizacaoConsultas: P3`. Sessão validada em quatro leituras de blocos; cabeçalhos literais validados pelo leitor P2. Consultas puras usam o mesmo script lock sem flush de gravações; todas as mutações mantêm lock/flush anterior. Sem cache persistente, sem mudança do custo PBKDF2, sem novas rotas. Dados iniciais e paginação continuam como antes; paginação no servidor e retenção de sessões exigem revisão de arquitetura e testes de volume antes da produção. Medir consultas no Google real: primeira separada, cinco repetições, mediana e média.
+
+## 10.13A — Proteção das criações e publicação
+A API exige `chaveOperacao` aleatória em `criar` (DEV/TRC). O navegador tenta no máximo uma repetição automática da mesma operação em caso de falha de transporte ou resultado indeterminado. Não reutilize chave para uma criação nova. Se o resultado continuar indeterminado, confira o pedido na lista antes de criar outra solicitação; recarregar ou fechar a aba perde a chave em memória. Outros fluxos não são repetidos automaticamente. O servidor mantém a chave, o autor e o hash do conteúdo no JSON da própria linha, sob lock. A lista de publicação é explícita; formulários antigos são substituídos por atalhos seguros; códigos legados permanecem no repositório, não no artefato Pages.

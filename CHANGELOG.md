@@ -1,3 +1,9 @@
+# v4.3.19 — 10.13A
+
+- Criação DEV/TRC com chave idempotente validada pelo servidor; repetição única em caso de falha.
+- Publicação por lista explícita e desativação das entradas legadas de devolução e estorno.
+- Preserva P3 e não habilita dados ou comunicações reais.
+
 # v4.3.18 — Desempenho P3 (DEV)
 
 - Consulta de sessão em blocos; mesmo lock e validações atualizadas a cada requisição.

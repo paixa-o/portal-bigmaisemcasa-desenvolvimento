@@ -6,7 +6,7 @@ No GitHub, repositório `paixa-o/portal-bigmaisemcasa-desenvolvimento` → Setti
 
 O arquivo `.github/workflows/atualizar-versao.yml` passa a concentrar versionamento, validação, preparação e publicação. Só executa para a `main` do repositório de desenvolvimento. Não usa `BIGMAIS_TOKEN` nem sincroniza com a produção.
 
-O fluxo é disparado após um push (não pelo commit local isolado). O VS Code usa `git.postCommitCommand: sync` para sincronizar commits feitos pela interface. A mensagem pode incluir uma versão maior que a anterior (`vX.Y.Z`); sem ela, o patch é incrementado. O workflow mantém `global/js/config.js` e `sw.js` alinhados, valida o código e o artefato, registra a versão se necessário e publica o artefato validado. A publicação explícita evita depender de um novo build provocado por um commit do robô. Documentação e scripts não são incluídos no artefato.
+O fluxo é disparado após um push (não pelo commit local isolado). O VS Code usa `git.postCommitCommand: sync` para sincronizar commits feitos pela interface. A mensagem pode incluir uma versão maior que a anterior (`vX.Y.Z`); sem ela, o patch é incrementado. O workflow mantém `global/js/config.js` e `sw.js` alinhados, valida o código e o artefato, registra a versão se necessário e publica o artefato validado. A publicação explícita evita depender de um novo build provocado por um commit do robô. Documentação e ferramentas não são incluídas no artefato. A partir da v4.3.19, `scripts/publicacao-dev.txt` é a lista explícita de arquivos permitidos; arquivos legados permanecem no repositório, mas não no artefato. A validação do artefato continua obrigatória.
 
 ## Como confirmar
 
