@@ -5,26 +5,24 @@
   function mensagem(t){status.textContent=t;}
   function limparCodigo(){codigo.value="";$("codigo-info").textContent="";$("codigo-painel").hidden=true;expira=0;}
   function fecharEditor(){montarPayload=null;$("campos").replaceChildren();$("editor").hidden=true;}
-  function ocultar(){fecharEditor();dados=null;escrita=false;$("novos").hidden=true;admin=false;epoch++;painel.hidden=true;for(const id of ["usuarios","perfis","lojas"])$(id).replaceChildren();limparCodigo();}
+  function ocultar(){$("tempo-consulta").textContent="";fecharEditor();dados=null;escrita=false;$("novos").hidden=true;admin=false;epoch++;painel.hidden=true;for(const id of ["usuarios","perfis","lojas"])$(id).replaceChildren();limparCodigo();}
   function linha(id,campos){const tr=document.createElement("tr");for(const v of campos){const td=document.createElement("td");td.textContent=String(v??"");tr.append(td);}$(id).append(tr);return tr;}
   function controles(){atualizar.disabled=ocupado;$("campos").disabled=ocupado;for(const b of painel.querySelectorAll("button"))b.disabled=ocupado;}
   function atual(s,e){return epoch===e&&devAuthLer()?.token===s.token&&!document.hidden;}
   async function carregar(){
-    if(ocupado)return;ocultar();ocupado=true;controles();mensagem("Verificando autorização no servidor...");const s=devAuthLer(),e=epoch;
+    if(ocupado)return;ocultar();ocupado=true;controles();mensagem("Verificando autorização no servidor...");const s=devAuthLer(),e=epoch,inicio=performance.now();
     try{
       if(!s){location.replace("../index.html?sessao=encerrada");return;}
-      const sess=await devAuthConsultar();if(!sess){location.replace("../index.html?sessao=encerrada");return;}
-      if(!atual(s,e))return;
-      if(sess.permissoes.admin!==true){mensagem("Acesso restrito ao administrador.");atualizar.hidden=true;return;}
+      // listarUsuarios valida token e Admin no servidor; não repetir sessaoAtual.
       atualizar.hidden=false;
       const r=await devAuthPost({acao:"listarUsuarios",token:s.token});if(!atual(s,e))return;
-      if(!r.sucesso||![r.usuarios,r.perfis,r.lojas].every(Array.isArray)){mensagem("Administração indisponível. Confira a habilitação no Apps Script.");return;}
+      if(!r.sucesso||![r.usuarios,r.perfis,r.lojas].every(Array.isArray)){mensagem("Acesso negado ou administração indisponível. Confira sua sessão e a habilitação no Apps Script.");return;}
       dados=r;escrita=r.escritasLiberadas===true;$("novos").hidden=!escrita;$("escrita-status").textContent=escrita?"Edição liberada somente para novos cadastros fictícios.":"Edição desabilitada no servidor.";
       for(const u of r.usuarios){const tr=linha("usuarios",[u.usuarioId,u.nome,u.cargo,u.lojas,u.status,u.cadastrado?"Cadastrada":"Sem senha"]),td=document.createElement("td");if(u.status==="Ativo"){const b=document.createElement("button");b.type="button";b.textContent=u.cadastrado?"Redefinir senha":"Primeiro acesso";b.addEventListener("click",()=>emitir(u));td.append(b);}else td.textContent="Inativo";if(escrita&&u.editavel)td.append(botao("Editar",()=>editor("usuario",u)));tr.append(td);}
       const sim=v=>v===true?"Sim":"Não";
       for(const f of r.perfis){const tr=linha("perfis",[f.nome,f.nivel,sim(f.solicitacoes),sim(f.entregas),sim(f.producao),sim(f.criarUsuarios)]);acoes(tr,f,"perfil");}
       for(const l of r.lojas){const tr=linha("lojas",[l.numero,l.nome]);acoes(tr,l,"loja");}
-      admin=true;painel.hidden=false;mensagem("Cadastros conferidos no servidor.");
+      admin=true;painel.hidden=false;mensagem("Cadastros conferidos no servidor.");$("tempo-consulta").textContent="Última consulta: "+((performance.now()-inicio)/1000).toFixed(2).replace(".",",")+" s (1 requisição).";
     }catch(_){mensagem("Não foi possível consultar a administração. Verifique a conexão e atualize.");atualizar.hidden=false;}
     finally{ocupado=false;controles();if(epoch!==e&&!document.hidden)carregar();}
   }
@@ -55,8 +53,8 @@
       montarPayload=()=>({acao:"salvarLoja",modo:obj?"editar":"criar",loja:{id:"dev-teste-"+numero.value,numero:numero.value,nome:nome.value.trim(),endereco:endereco.value.trim(),cnpj:""}});
     }$("editor").hidden=false;$("editor").scrollIntoView({block:"nearest"});
   }
-  async function gravar(p,confirmacao){if(ocupado||!admin||!escrita||!window.confirm(confirmacao))return;const s=devAuthLer();if(!s){ocultar();location.replace("../index.html?sessao=encerrada");return;}limparCodigo();ocupado=true;controles();const e=epoch;mensagem("Salvando no servidor...");let recarregar=false;
-    try{const r=await devAuthPost({...p,token:s.token});if(!atual(s,e))return;if(r.sucesso){recarregar=true;mensagem("Cadastro salvo.");}else if(r.incerto){ocultar();mensagem("Resultado indeterminado. Atualize os cadastros antes de repetir.");}else mensagem("Operação recusada. Confira os campos, permissões e vínculos.");}
+  async function gravar(p,confirmacao){if(ocupado||!admin||!escrita||!window.confirm(confirmacao))return;const s=devAuthLer();if(!s){ocultar();location.replace("../index.html?sessao=encerrada");return;}limparCodigo();ocupado=true;controles();const e=epoch,inicio=performance.now();mensagem("Salvando no servidor...");let recarregar=false;
+    try{const r=await devAuthPost({...p,token:s.token});if(!atual(s,e))return;if(r.sucesso){recarregar=true;$("tempo-gravacao").textContent="Última gravação: "+((performance.now()-inicio)/1000).toFixed(2).replace(".",",")+" s (sem a consulta seguinte).";mensagem("Cadastro salvo.");}else if(r.incerto){ocultar();mensagem("Resultado indeterminado. Atualize os cadastros antes de repetir.");}else mensagem("Operação recusada. Confira os campos, permissões e vínculos.");}
     catch(_){ocultar();mensagem("Não foi possível confirmar a gravação. Atualize os cadastros antes de repetir.");}
     finally{ocupado=false;controles();if(recarregar||(epoch!==e&&!document.hidden&&admin))carregar();}
   }

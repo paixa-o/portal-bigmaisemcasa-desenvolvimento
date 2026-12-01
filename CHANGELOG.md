@@ -2,6 +2,12 @@
 
 Histórico reconstruído a partir dos pacotes de refatoração, não de uma auditoria de todos os commits do GitHub.
 
+## v4.3.6 — Otimização inicial de desempenho (DEV)
+
+- Administração consulta diretamente o servidor em uma requisição, sem cache de autorização.
+- Tempos de consulta e gravação visíveis na página.
+- Segurança e módulos bloqueados preservados.
+
 ## v4.3.5 — Administração de cadastros fictícios (DEV)
 
 - Criação e edição de contas dev.teste.*, perfis DEV Teste e lojas fictícias. Exclusão de perfil e loja sem vínculos.

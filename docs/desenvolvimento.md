@@ -41,3 +41,7 @@ A página `admin/usuarios.html` foi substituída por uma interface DEV sem cache
 
 ### 10.10B2 — v4.3.5
 A edição administrativa depende de DEV_ADMIN_ESCRITA_V1=habilitado no Apps Script DEV. As contas iniciais e os perfis e lojas preservados são somente leitura. Crie apenas cadastros DEV Teste; não use dados reais. Excluir perfil/loja depende de vínculos; usuários são inativados.
+
+### v4.3.6 — desempenho P1
+
+A Administração abre com uma chamada `listarUsuarios`, que autentica e autoriza no servidor. Nenhum cache de sessão ou permissão foi acrescentado. Tempos exibidos na tela são de ponta a ponta para cada consulta ou gravação bem-sucedida; o tempo da gravação não inclui a recarga subsequente. Compare cinco consultas usando o mesmo navegador e conexão. O backend mantém locks, PBKDF2 e auditoria; a leitura de cadastros evita buscas redundantes e cada plano administrativo carrega apenas as abas necessárias.
