@@ -1,3 +1,9 @@
+# v4.3.18 — Desempenho P3 (DEV)
+
+- Consulta de sessão em blocos; mesmo lock e validações atualizadas a cada requisição.
+- Consultas puramente de leitura não executam flush; gravações preservam o procedimento anterior.
+- Sem alteração do contrato, filtros, dados fictícios ou rotas existentes.
+
 # v4.3.17 — Recuperação dos formulários DEV (10.12C)
 
 - Atalhos separados para DEV/TRC, controle da solicitação, tabela de produtos, atalhos de teclado, limpeza do rascunho e prévia financeira local.

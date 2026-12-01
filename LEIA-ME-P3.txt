@@ -1,0 +1,7 @@
+PORTAL BIGMAIS EM CASA — DEV v4.3.18 / P3
+1. Primeiro instale e teste o pacote Apps Script P3. Não altere produção.
+2. Extraia este ZIP na raiz do repositório de desenvolvimento, substituindo os arquivos.
+3. Commit: v4.3.18 - Otimizacao de consultas P3 DEV
+4. Confirme e sincronize. Confira GitHub Actions e versão exibida no portal.
+5. Faça cinco consultas consecutivas em Administração, Solicitações e Entregas; anote os tempos. Compare cada módulo com sua própria linha de base, em condições similares. Confira login, logout, criação/edição e isolamento entre lojas; teste também acesso individual dos motoristas.
+6. O pacote de front-end somente atualiza versão/cache e documentação. O ganho depende da implantação Apps Script P3. Nenhuma alteração de propriedades.

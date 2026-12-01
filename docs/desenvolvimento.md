@@ -87,3 +87,7 @@ Recupera os recursos da central original de Solicitações: indicadores sobre to
 ## 10.12C — v4.3.17
 
 Recupera organização dos formulários originais de devolução/troca e estorno sem reativar páginas legadas. Atalhos distintos de modalidade, resumo de protocolo/data/solicitante definidos pelo servidor, tabela de até cinco produtos, Enter para pesquisar e adicionar (não salvar), invalidação de produto ao alterar a busca, limpeza de rascunho com confirmação e prévia de estorno em centavos. Mantém cliente fictício, entrega em loja, motivos predefinidos, API 10.10E e ausência de envio externo. Dados reais, endereço de coleta, observações livres e formulário original integral ainda não liberados. Testar com `node scripts/testar-formularios-dev.js` (DOM simulado); validação real no navegador pendente.
+
+## Desempenho P3 — v4.3.18
+
+Atualizar primeiro Apps Script DEV. Diagnóstico conserva `otimizacao: P2` por compatibilidade e acrescenta `otimizacaoConsultas: P3`. Sessão validada em quatro leituras de blocos; cabeçalhos literais validados pelo leitor P2. Consultas puras usam o mesmo script lock sem flush de gravações; todas as mutações mantêm lock/flush anterior. Sem cache persistente, sem mudança do custo PBKDF2, sem novas rotas. Dados iniciais e paginação continuam como antes; paginação no servidor e retenção de sessões exigem revisão de arquitetura e testes de volume antes da produção. Medir consultas no Google real: primeira separada, cinco repetições, mediana e média.
