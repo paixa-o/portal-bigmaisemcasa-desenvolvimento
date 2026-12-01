@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const ctx=vm.createContext({});vm.runInContext('const devAuthTokenValido=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);',ctx);vm.runInContext(read('solicitacoes/comunicacoes-dev.js'),ctx);
+const montar=(o,c)=>{ctx.o=o;ctx.c=c;return vm.runInContext('devComMontar(o,c)',ctx);};
+const dev={tipo:'DEV',status:'Em andamento',numeroPedido:'DEV-TESTE-101',protocolo:'DEV-TESTE',loja:'Loja 1',revisao:'a'.repeat(64),compraInteira:false,produtos:[{sku:'001',descricao:'Produto teste',quantidade:'2',unidade:'Un'}]};
+const est={...dev,tipo:'EST',protocoloDevolucao:dev.protocolo,valorPedido:'R$ 100,00',valorDevolvido:'R$ 25,00',valorEstorno:'R$ 25,00',nfPedido:'101',nfDevolucao:'102',sequenciaCliente:'1',formaPagamento:'PIX'};
+let n=0;function t(nome,f){f();n++;console.log(nome+' | OK');}
+t('DEV em andamento',()=>assert.match(montar(dev,'whatsapp').texto,/devolução.*em andamento/));
+t('TRC concluída',()=>assert.match(montar({...dev,tipo:'TRC',status:'Concluída'},'whatsapp').texto,/troca.*concluída/));
+t('Compra inteira e itens',()=>{assert.match(montar({...dev,compraInteira:true},'whatsapp').texto,/Compra inteira/);assert.match(montar(dev,'whatsapp').texto,/2 Un x Produto teste \(SKU: 001\)/);});
+t('Cancelamento não diz que envio foi feito',()=>{const m=montar({...dev,status:'Cancelada',motivoCancelamento:'Teste'},'whatsapp').texto;assert.match(m,/cancelada/);assert.match(m,/Motivo de teste: Teste/);assert.doesNotMatch(m,/foi concluída/);});
+t('EST aguardando financeiro',()=>assert.match(montar({...est,status:'Aguardando Financeiro'},'whatsapp').texto,/etapa financeira simulada/));
+t('EST concluído não afirma pagamento real',()=>assert.match(montar({...est,status:'Concluída'},'whatsapp').texto,/Nenhum pagamento foi realizado/));
+t('EST não pago tem valor zero',()=>{const m=montar({...est,pedidoNaoPago:true},'whatsapp').texto;assert.match(m,/R\$ 0,00/);assert.doesNotMatch(m,/25,00/);});
+t('E-mail fiscal e assunto',()=>{const m=montar(est,'email').texto;for(const v of ['Assunto: [DEV — NÃO ENVIAR]','NF do Pedido: 101','NF da Devolução: 102','R$ 25,00','PIX','Devolução vinculada'])assert.ok(m.includes(v));});
+t('E-mail não pago',()=>{const m=montar({...est,pedidoNaoPago:true},'email').texto;assert.match(m,/Baixa Fiscal/);assert.match(m,/Sem estorno financeiro/);assert.doesNotMatch(m,/25,00/);});
+t('Dados de contato não usados',()=>{const m=montar({...est,cliente:{cpf:'CPF_TESTE',telefone:'TEL_TESTE',nome:'NOME_TESTE'},token:'TOKEN_TESTE'},'email').texto;assert.doesNotMatch(m,/CPF_TESTE|TEL_TESTE|NOME_TESTE|TOKEN_TESTE/);});
+t('Sem revisão ou pedido não fictício negado',()=>{for(const o of [{...dev,revisao:null},{...dev,numeroPedido:'123'},null])assert.equal(montar(o,'whatsapp'),null);});
+t('Canal ou status inválido negado',()=>{assert.equal(montar(dev,'email'),null);assert.equal(montar(dev,'sms'),null);assert.equal(montar({...dev,status:'Aguardando Financeiro'},'whatsapp'),null);});
+t('Aviso no começo e fim',()=>{for(const m of [montar(dev,'whatsapp'),montar(est,'email')]){assert.ok(m.texto.startsWith('SIMULAÇÃO DEV'));assert.ok(m.texto.endsWith('NÃO ENVIAR'));}});
+t('Modelos sem transporte ou persistência',()=>assert.doesNotMatch(read('solicitacoes/comunicacoes-dev.js'),/fetch\s*\(|devAuthPost|window\.open|mailto:|wa\.me|localStorage|sessionStorage|innerHTML/));
+t('UI limpa prévia e copia somente por ação explícita',()=>{const j=read('solicitacoes/consulta-dev.js');assert.ok(j.includes("$('texto-comunicacao').value=''")&&j.includes('comunicacaoSessao=null'));assert.ok(j.includes("$('copiar-comunicacao').addEventListener('click'"));assert.ok(j.includes('vigente(c.s,c.e)'));assert.ok(!j.includes('marcarWhatsApp'));});
+t('Script carregado antes do painel e cacheado',()=>{const h=read('solicitacoes/index.html');assert.ok(h.indexOf('src="comunicacoes-dev.js"')>0&&h.indexOf('src="comunicacoes-dev.js"')<h.indexOf('src="consulta-dev.js"'));assert.ok(read('sw.js').includes('"./solicitacoes/comunicacoes-dev.js"'));});
+console.log(`COMUNICACOES DEV: ${n} testes aprovados; nenhuma rede real.`);

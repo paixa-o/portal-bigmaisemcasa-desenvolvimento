@@ -56,3 +56,6 @@ Consulta e criação fictícia DEV/TRC pela API DEV com `DEV_SOL_WEB_V1=habilita
 
 ### 10.10C3 (v4.3.9)
 Estornos fictícios por DEV_EST_WEB_V1=habilitado, dependente das habilitações C1/C2. Financeiro e conclusão de EST reservados a Admin. Sem pagamentos ou envio externo; comprovante local sem validade.
+
+### 10.10C4 — Comunicações (v4.3.10)
+Prévia local dos modelos de WhatsApp e e-mail financeiro usando registros fictícios já retornados pela consulta autorizada. Sem destinatários, links de envio, persistência ou atualização de WhatsAppEnviado. A cópia explícita pode deixar texto na área de transferência. Fechar, recarregar ou ocultar a aba limpa a prévia. API C3 e propriedades permanecem inalteradas. Para produção, revisar modelos originais, destinatários, dados mínimos, confirmação manual de envio e auditoria. Testes: `node scripts/testar-comunicacoes-dev.js` e `node scripts/testar-isolamento-dev.js`.

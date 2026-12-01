@@ -2,6 +2,11 @@
 
 Histórico reconstruído a partir dos pacotes de refatoração, não de uma auditoria de todos os commits do GitHub.
 
+## v4.3.10 — Prévia de comunicações DEV
+
+- Modelos locais de WhatsApp para DEV/TRC/EST e e-mail financeiro para EST; cópia manual com aviso de simulação.
+- Sem envio, destinatários, alteração de status de comunicação ou chamadas adicionais à API.
+
 ## v4.3.9 — Estornos fictícios DEV
 
 - Estornos vinculados a devoluções concluídas, revisão, auditoria e status financeiro simulado.
