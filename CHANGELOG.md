@@ -1,3 +1,8 @@
+# v4.3.20 — 10.13B
+
+- Manutenção de sessões e códigos expirados exclusivamente no Apps Script DEV; prévia, retenção provisória de 30 dias, limpeza limitada e auditoria.
+- Nenhuma mudança de interface, autorização, contrato de operações ou lista de publicação.
+
 # v4.3.19 — 10.13A
 
 - Criação DEV/TRC com chave idempotente validada pelo servidor; repetição única em caso de falha.

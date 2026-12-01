@@ -94,3 +94,8 @@ Atualizar primeiro Apps Script DEV. Diagnóstico conserva `otimizacao: P2` por c
 
 ## 10.13A — Proteção das criações e publicação
 A API exige `chaveOperacao` aleatória em `criar` (DEV/TRC). O navegador tenta no máximo uma repetição automática da mesma operação em caso de falha de transporte ou resultado indeterminado. Não reutilize chave para uma criação nova. Se o resultado continuar indeterminado, confira o pedido na lista antes de criar outra solicitação; recarregar ou fechar a aba perde a chave em memória. Outros fluxos não são repetidos automaticamente. O servidor mantém a chave, o autor e o hash do conteúdo no JSON da própria linha, sob lock. A lista de publicação é explícita; formulários antigos são substituídos por atalhos seguros; códigos legados permanecem no repositório, não no artefato Pages.
+
+
+## 10.13B — Manutenção DEV (v4.3.20)
+
+Rotina exclusiva do editor/acionador do Apps Script. Execute `conferirManutencaoDesenvolvimento` e `preverManutencaoDesenvolvimento` antes de habilitar qualquer remoção. A propriedade `DEV_MANUTENCAO_V1=habilitado` autoriza a limpeza; ausente ou pausado não altera dados. Retenção provisória de 30 dias após expiração e eventual revogação/uso. Apenas Sessoes e CodigosAcesso; 100 linhas e 10 grupos por aba por execução. Registros irregulares, fórmulas e duplicidades ficam para revisão. Auditoria não é expurgada. Não apagar ou restaurar sessões antigas sem revogá-las. Fazer backup privado previamente, não compartilhar hashes nem segredos. Acionador diário opcional criado manualmente no editor, durante período ocioso. A rotina pode ser pausada removendo a propriedade ou trocando o valor para `pausado` e removendo o acionador. Sem alterações na API operacional ou layout.
