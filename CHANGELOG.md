@@ -2,6 +2,12 @@
 
 Histórico reconstruído a partir dos pacotes de refatoração, não de uma auditoria de todos os commits do GitHub.
 
+## v4.3.8 — Solicitações DEV (10.10C2)
+
+- Edição, conferência, conclusão, cancelamento e reabertura de DEV/TRC fictícias.
+- Controle de alterações concorrentes por impressão digital do registro; validação de catálogo e auditoria no servidor.
+- Estornos e comunicações externas continuam bloqueados.
+
 ## v4.3.7 — Solicitações DEV (10.10C1)
 
 - Consulta por loja e criação de DEV/TRC fictícias, entrega em loja, compra inteira ou até cinco itens.

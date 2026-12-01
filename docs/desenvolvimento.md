@@ -49,3 +49,7 @@ A Administração abre com uma chamada `listarUsuarios`, que autentica e autoriz
 ## 10.10C1 — Solicitações DEV
 
 Consulta e criação fictícia DEV/TRC pela API DEV com `DEV_SOL_WEB_V1=habilitado`. Pedido DEV-TESTE- seguido de dígitos; cliente fixo no servidor; entrega em loja. Compra inteira ou até cinco itens verificados no catálogo. Nenhuma comunicação externa. Formulários legados e outras operações continuam bloqueados. Sem cache de autorização ou catálogo no navegador.
+
+## 10.10C2 — Edição e status DEV
+
+`DEV_SOL_STATUS_V1=habilitado` requer também as propriedades de autenticação e Solicitações C1. Apenas DEV/TRC fictícias. Edição de registros em andamento, conferência com até cinco itens, cancelamento com motivo de teste, reabertura de concluídas ou canceladas. Cada gravação valida a impressão digital do registro dentro do lock; se mudou, consultar novamente. Não é um contador monotônico de revisão. Estornos e WhatsApp permanecem bloqueados. Nenhum cache persistente.
