@@ -185,17 +185,17 @@
 .visual-original-dev #editor:has(#coleta-campos) input[readonly] {font-weight:400;background:#f1f5f9;}
 .visual-original-dev .cabecalho-secao-dev {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
 .visual-original-dev .cabecalho-secao-dev h2 {border:none;margin:0!important;padding:0;}
-.visual-original-dev .admin-original-dev .secao-original-dev{padding:20px;margin-bottom:18px;}
-.visual-original-dev .admin-original-dev .filtros-original-dev {grid-template-columns:minmax(140px,1fr) minmax(160px,1.2fr) minmax(220px,5fr);}
-.visual-original-dev .admin-original-dev td button {font-size:12px;min-height:0;padding:5px 9px;margin:2px 4px 2px 0;}
-.visual-original-dev .admin-original-dev td:last-child,.visual-original-dev .admin-original-dev th:last-child{text-align:right;}
-.visual-original-dev .admin-original-dev .tag-admin-original{display:inline-block;padding:3px 6px;border-radius:4px;background:#e2e8f0;color:#334155;font-size:11px;font-weight:700;}
-.visual-original-dev .admin-original-dev .tag-admin-original + .tag-admin-original {margin-left:4px;}
-.visual-original-dev .admin-original-dev .kpis-dev>div:nth-child(2){border-left-color:#16a34a;}
-.visual-original-dev .admin-original-dev .kpis-dev>div:nth-child(3){border-left-color:#dc2626;}
-.visual-original-dev .admin-original-dev .kpis-dev>div:nth-child(4){border-left-color:#f59e0b;}
-.visual-original-dev .admin-original-dev .kpis-dev>div:nth-child(5){border-left-color:#1976d2;}
-@media(max-width:760px){.visual-original-dev #editor #campos:has(#inteira),.visual-original-dev #editor #coleta-endereco .est-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.visual-original-dev .admin-original-dev .filtros-original-dev{grid-template-columns:1fr;}}
+.visual-original-dev.admin-original-dev .secao-original-dev{padding:20px;margin-bottom:18px;}
+.visual-original-dev.admin-original-dev .filtros-original-dev {grid-template-columns:minmax(140px,1fr) minmax(160px,1.2fr) minmax(220px,5fr);}
+.visual-original-dev.admin-original-dev td button {font-size:12px;min-height:0;padding:5px 9px;margin:2px 4px 2px 0;}
+.visual-original-dev.admin-original-dev td:last-child,.visual-original-dev.admin-original-dev th:last-child{text-align:right;}
+.visual-original-dev.admin-original-dev .tag-admin-original{display:inline-block;padding:3px 6px;border-radius:4px;background:#e2e8f0;color:#334155;font-size:11px;font-weight:700;}
+.visual-original-dev.admin-original-dev .tag-admin-original + .tag-admin-original {margin-left:4px;}
+.visual-original-dev.admin-original-dev .kpis-dev>div:nth-child(2){border-left-color:#16a34a;}
+.visual-original-dev.admin-original-dev .kpis-dev>div:nth-child(3){border-left-color:#dc2626;}
+.visual-original-dev.admin-original-dev .kpis-dev>div:nth-child(4){border-left-color:#f59e0b;}
+.visual-original-dev.admin-original-dev .kpis-dev>div:nth-child(5){border-left-color:#1976d2;}
+@media(max-width:760px){.visual-original-dev #editor #campos:has(#inteira),.visual-original-dev #editor #coleta-endereco .est-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.visual-original-dev.admin-original-dev .filtros-original-dev{grid-template-columns:1fr;}}
 @media(max-width:480px){.visual-original-dev #editor #campos:has(#inteira),.visual-original-dev #editor #coleta-campos,.visual-original-dev #editor #coleta-endereco .est-grid{grid-template-columns:1fr;}.visual-original-dev #editor #coleta-campos .observacao-coleta-dev{grid-column:1;grid-row:auto;}.visual-original-dev #editor #coleta-endereco .est-grid label:last-child{grid-column:1;}}
 }
 
@@ -225,6 +225,208 @@
 .visual-original-dev .barra-sincronizacao-dev #tempo{margin:0;font-size:11px;}
 .visual-original-dev .barra-sincronizacao-dev #atualizar{margin:0;font-size:12px;padding:7px 12px;}
 .visual-original-dev #indicadores>div:nth-child(4){border-left-color:#1976d2;}
-.visual-original-dev .admin-original-dev .cabecalho-secao-dev .actions,.admin-original-dev .cabecalho-secao-dev .actions{margin:0;gap:8px;}
+.visual-original-dev.admin-original-dev .cabecalho-secao-dev .actions,.admin-original-dev .cabecalho-secao-dev .actions{margin:0;gap:8px;}
 .visual-original-dev .cabecalho-secao-dev h2{margin:0;}
+}
+
+/* Regras copiadas do global/estilo.css v4.0.3, apenas escopo DEV acrescentado. */
+@media screen {
+.visual-original-dev .box-pedido-nao-pago {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #f59e0b;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  cursor: pointer;
+  user-select: none;
+}
+.visual-original-dev .box-pedido-nao-pago input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #d97706;
+}
+.visual-original-dev .box-pedido-nao-pago .texto-nao-pago {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #92400e;
+}
+.visual-original-dev .box-pedido-nao-pago small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #78350f;
+}
+.visual-original-dev .tabela-solicitacoes {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.visual-original-dev .tabela-solicitacoes th,
+.visual-original-dev .tabela-solicitacoes td {
+  padding: 12px 10px;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+}
+.visual-original-dev .tabela-solicitacoes th {
+  background-color: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  font-size: 12.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.visual-original-dev .tabela-solicitacoes tbody tr:hover {
+  background-color: #f8fafc;
+}
+.visual-original-dev .badge-funcao-motorista {
+  background-color: #e0f2fe;
+  color: #0369a1;
+}
+.visual-original-dev .badge-funcao-ajudante {
+  background-color: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+.visual-original-dev .badge-loja-entrega {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background-color: #ede9fe;
+  color: #5b21b6;
+  border: 1px solid #ddd6fe;
+}
+.visual-original-dev .badge-vinculada-est {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background-color: #ffedd5;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
+}
+.visual-original-dev .badge-compra-inteira {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  white-space: nowrap;
+}
+.visual-original-dev .acoes-linha {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.visual-original-dev .btn-acao-tabela {
+  border: none;
+  padding: 6px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.visual-original-dev .btn-canhoto {
+  background-color: #4f46e5;
+  color: #ffffff;
+}
+.visual-original-dev .btn-email-fin {
+  background-color: #0284c7;
+  color: #ffffff;
+}
+.visual-original-dev .checkbox-compra-inteira-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: #fefce8;
+  border: 1px solid #fde047;
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin-bottom: 14px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #854d0e;
+}
+.visual-original-dev .checkbox-compra-inteira-box input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: #ca8a04;
+  cursor: pointer;
+  margin: 0;
+}
+/* Adaptação de seletores seguros e precedência das regras originais. */
+.visual-original-dev .central-original-dev:has(#lista) .filtros-original-dev {grid-template-columns:2fr repeat(3,minmax(0,1fr));}
+.visual-original-dev #lista td:last-child{min-width:122px;width:122px;text-align:right;}
+.visual-original-dev #lista td:nth-child(1) {overflow-wrap:normal;}
+.visual-original-dev #lista .protocolo-original-dev,.visual-original-dev #lista .ref-original-dev,.visual-original-dev #lista .badge-loja-entrega,.visual-original-dev #lista .badge-vinculada-est {display:block;width:fit-content;}
+.visual-original-dev #lista .ref-original-dev,.visual-original-dev #lista .valor-original-dev {color:#0369a1;font-weight:700;}
+.visual-original-dev #lista .loja-original-dev {font-weight:600;color:#334155;}
+.visual-original-dev #lista .acoes-linha{flex-wrap:nowrap;}
+.visual-original-dev #lista .acoes-linha>button.btn-acao-tabela {white-space:nowrap;min-height:0;margin:0;border:0;padding:6px 10px;font-size:12px;}
+.visual-original-dev #lista .acoes-linha>button.btn-canhoto{background:#4f46e5;color:#fff;}
+.visual-original-dev #lista .acoes-linha>button.btn-email-fin{background:#0284c7;color:#fff;}
+.visual-original-dev #lista .acoes-linha>button.btn-acao-tabela:hover:not(:disabled){filter:brightness(.9);}
+.visual-original-dev #conteudo-detalhes-sol dd{white-space:pre-line;}
+.visual-original-dev header #nova{color:#d32f2f;background:#fff;border-color:#fff;}
+.visual-original-dev header #nova:hover:not(:disabled){background:#ffebee;}
+.visual-original-dev #indicadores-sol{grid-template-columns:repeat(4,minmax(0,1fr));}
+.visual-original-dev #editor #campos .compra-original-dev{background:#fefce8;border-color:#fde047;color:#854d0e;}
+.visual-original-dev #estorno .pedido-nao-pago-original{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;}
+.visual-original-dev #editor :is(input,select):focus,.visual-original-dev #estorno :is(input,select):focus{outline:none;border-color:#d32f2f;box-shadow:0 0 0 3px rgba(211,47,47,.12);}
+@media(max-width:800px){.visual-original-dev .central-original-dev:has(#lista) .filtros-original-dev{grid-template-columns:repeat(2,minmax(0,1fr));}.visual-original-dev #indicadores-sol{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:480px){.visual-original-dev .central-original-dev:has(#lista) .filtros-original-dev{grid-template-columns:1fr;}}
+}
+
+@media screen {
+.visual-original-dev #editor .dados-coleta-original{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-bottom:20px;align-items:start;}
+.visual-original-dev #editor .dados-coleta-original>.form-bloco,.visual-original-dev #editor .dados-coleta-original>fieldset{margin:0;min-width:0;padding:20px;}
+.visual-original-dev #editor .dados-coleta-original .est-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+.visual-original-dev #editor .dados-coleta-original #coleta-endereco .est-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+.visual-original-dev #editor .dados-coleta-original #coleta-endereco .est-grid label:last-child{grid-column:1/-1;}
+.visual-original-dev #editor #coleta-campos{grid-template-columns:minmax(0,1fr);}
+.visual-original-dev #editor #coleta-campos .observacao-coleta-dev{grid-column:1;grid-row:auto;}
+.visual-original-dev #estorno.modal-operacional-dev{width:min(1040px,calc(100% - 32px));}
+.visual-original-dev #estorno .fiscal-original-dev{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;}
+.visual-original-dev #estorno #valor-integral{grid-column:2;min-height:0;padding:0;border:0;background:transparent;color:#1976d2;text-align:left;font-size:12.5px;box-shadow:none;}
+.visual-original-dev #estorno #valor-integral:hover:not(:disabled){text-decoration:underline;background:transparent;color:#0369a1;}
+.visual-original-dev #estorno .pedido-nao-pago-original{margin-bottom:0;}
+.visual-original-dev #estorno .pedido-nao-pago-original input{width:18px;height:18px;flex-shrink:0;}
+.visual-original-dev #selecionar-estorno .table-scroll{margin-top:16px;}
+.visual-original-dev .cad-toolbar-original{display:flex;justify-content:flex-end;margin-bottom:8px;}
+.visual-original-dev #entregadores-cadastrados .cad-filtros-original{display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:12px;}
+.visual-original-dev #entregadores-cadastrados .cad-filtros-original label{font-size:13px;font-weight:600;min-width:0;}
+.visual-original-dev #cad-painel td:last-child,.visual-original-dev #cad-painel th:last-child{text-align:right;}
+.visual-original-dev #cad-painel td button{margin:2px 4px 2px 0;white-space:nowrap;}
+.visual-original-dev #cad-painel :is(#cad-copiar-link-motorista,#cad-anterior,#cad-proxima){background:#f1f5f9;color:#334155;border-color:#cbd5e1;font-size:12px;min-height:30px;}
+.visual-original-dev #cad-painel .situacao-dev.badge-funcao-motorista{background:#e0f2fe;color:#0369a1;}
+.visual-original-dev #cad-painel .situacao-dev.badge-funcao-ajudante{background:#f1f5f9;color:#334155;}
+@media(max-width:900px){.visual-original-dev #editor .dados-coleta-original{grid-template-columns:1fr;}.visual-original-dev #entregadores-cadastrados .cad-filtros-original{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:540px){.visual-original-dev #editor .dados-coleta-original .est-grid,.visual-original-dev #editor .dados-coleta-original #coleta-endereco .est-grid,.visual-original-dev #estorno .fiscal-original-dev,.visual-original-dev #entregadores-cadastrados .cad-filtros-original{grid-template-columns:1fr;}.visual-original-dev #estorno #valor-integral{grid-column:1;}.visual-original-dev #editor .dados-coleta-original>.form-bloco,.visual-original-dev #editor .dados-coleta-original>fieldset{padding:12px;}}
+}
+
+@media screen {
+.visual-original-dev .meta-historico-dev{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;}
+.visual-original-dev .meta-historico-dev p{margin:0;font-size:12px;}
+.visual-original-dev .meta-historico-dev #limpar-filtros{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;min-height:28px;font-size:12px;padding:4px 9px;}
+.visual-original-dev #novo-estorno{background:#ffffff18;color:white;border:1px solid #ffffffa8;}
+.visual-original-dev #novo-estorno:hover:not(:disabled){background:#ffffff30;}
 }

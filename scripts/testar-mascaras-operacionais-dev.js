@@ -1,0 +1,24 @@
+// Verificações locais, dados numéricos de teste, nenhuma consulta externa.
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),ctx=vm.createContext({});
+for(const f of ['mascaras','validacoes'])vm.runInContext(fs.readFileSync(`${root}/global/js/${f}.js`,'utf8'),ctx);
+let n=0;const t=(name,fn)=>{fn();n++;console.log('OK '+name);};
+const run=(fn,...args)=>ctx[fn](...args),q=(v,u='Kg')=>run('portalQuantidadeDigitada',v,u),m=v=>run('portalMoedaDigitada',v),canon=v=>run('portalMoedaCanonica',v);
+t('digitação de peso desloca três casas',()=>{let v='';for(const digit of '750')v=q(v+digit);assert.equal(v,'0,750');});
+t('gramas mínimos e peso inteiro',()=>{assert.equal(q('1'),'0,001');assert.equal(q('1000'),'1,000');assert.equal(q('1250'),'1,250');});
+t('edição conserva zeros e vírgula',()=>{assert.equal(q('001,250'),'1,250');assert.equal(q('0,750'),'0,750');assert.equal(q(''),'');});
+t('unidades inteiras',()=>{assert.equal(q('0003','Un'),'3');assert.equal(q('20','Un'),'20');});
+t('excesso não é arredondado nem truncado',()=>{assert.equal(q('1234567890'),'1234567890');assert.equal(q('1234567','Un'),'1234567');});
+t('dinheiro desloca duas casas',()=>{let v='';for(const digit of '2590')v=m(v+digit);assert.equal(v,'R$ 25,90');assert.equal(m('1'),'R$ 0,01');});
+t('dinheiro agrupa milhares e mantém centavos',()=>{assert.equal(m('123456'),'R$ 1.234,56');assert.equal(m('R$ 1.234,56'),'R$ 1.234,56');assert.equal(m(''),'');});
+t('API recebe formato canônico sem milhar',()=>{assert.equal(canon('R$ 1.234,56'),'R$ 1234,56');assert.equal(canon('100,00'),'R$ 100,00');});
+t('entrada monetária inválida não é enviada',()=>{for(const s of ['','1,2','-1,00','1.23,45','1000000000,00'])assert.equal(canon(s),null);});
+t('maior valor monetário aceito pelo contrato',()=>{assert.equal(canon(m('99999999999')),'R$ 999999999,99');assert.equal(canon(m('100000000000')),null);});
+const campo=value=>({value,setCustomValidity(v){this.validity=v;}});
+t('CPF: máscara e dígitos verificadores locais',()=>{const c=campo('12345678909');run('portalMascaraCPF',c);assert.equal(c.value,'123.456.789-09');assert.equal(run('portalValidarCPFReal',c.value),true);assert.equal(run('portalValidarCPFReal','123.456.789-00'),false);});
+t('CPF rejeita sentinela DEV e repetidos',()=>{for(const v of ['000.000.000-00','111.111.111-11','123'])assert.equal(run('portalValidarCPFReal',v),false);});
+t('telefone: máscara de 10 e 11 dígitos',()=>{for(const [v,esperado] of [['11987654321','(11) 98765-4321'],['1132345678','(11) 3234-5678']]){const c=campo(v);run('portalMascaraTelefone',c);assert.equal(c.value,esperado);assert.equal(run('portalValidarTelefoneReal',c.value),true);}});
+t('telefone inválido rejeitado por formato',()=>{for(const v of ['00000000000','119123456','11345678901','1191234567'])assert.equal(run('portalValidarTelefoneReal',v),false);});
+t('CEP: máscara e verificação sintática, não existência',()=>{const c=campo('12345678');run('portalMascaraCEP',c);assert.equal(c.value,'12345-678');assert.equal(run('portalValidarCEP',c.value),true);assert.equal(run('portalValidarCEP','00000-000'),false);assert.equal(run('portalValidarCEP','1234'),false);});
+t('CNPJ: máscara numérica do original, não validação cadastral',()=>{const c=campo('12345678000199');run('portalMascaraCNPJ',c);assert.equal(c.value,'12.345.678/0001-99');});
+console.log(`MÁSCARAS OPERACIONAIS: ${n} testes aprovados; sem consulta externa.`);

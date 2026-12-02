@@ -26,3 +26,9 @@ function portalValidarTelefoneReal(telefone) {
 
   return true;
 }
+
+// Mesma verificação de formato anterior à consulta de CEP do portal original.
+function portalValidarCEP(cep) {
+  const numeros = String(cep).replace(/\D/g, "");
+  return numeros.length === 8 && !/^(\d)\1{7}$/.test(numeros);
+}

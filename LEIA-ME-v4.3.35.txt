@@ -1,0 +1,7 @@
+REVISÃO OPERACIONAL DEV — v4.3.35
+Base: v4.3.34 instalada, API v4.3.33. Não aplicar na produção.
+Pacote de revisão, não homologação final. A instalação não é obrigatória neste momento.
+Se desejar avaliar no ambiente de desenvolvimento: faça backup privado, extraia na raiz de portal-bigmaisemcasa-desenvolvimento, confirme a substituição dos arquivos (incluindo .github) e faça commit: v4.3.35 - Revisao de equivalencia DEV.
+Não altere Apps Script, propriedades ou planilha. Acompanhe GitHub Actions e confirme v4.3.35.
+Teste somente com dados fictícios: nova devolução, produto Kg (750 -> 0,750), produto Un, 20 itens na tabela, detalhes, estorno e edição de tarifa. Confira a aparência; não há validação de CEP remoto nem coleta de dados pessoais neste candidato.
+A documentação docs/revisao-equivalencia-v4.3.35.md registra as diferenças e as pendências.

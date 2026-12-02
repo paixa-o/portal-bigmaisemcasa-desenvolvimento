@@ -15,7 +15,7 @@
   function filtrados(){return devCadastros.usuarios(dados?.usuarios||[],{status:$("filtro-status").value,loja:$("filtro-loja").value,busca:$("filtro-busca").value});}
   function prepararFiltros(){for(const [label,v] of devCadastros.indicadores(dados)){const d=document.createElement("div"),l=document.createElement("span"),n=document.createElement("strong");l.textContent=label;n.textContent=String(v);d.append(l,n);$("admin-kpis").append(d);}for(const v of ["",...devCadastros.unicas(dados.usuarios)]){const o=document.createElement("option");o.value=v;o.textContent=v||"Todas";$("filtro-loja").append(o);}}
   function renderUsuarios(){if(!sessaoOk())return;const ls=filtrados(),p=devCadastros.pagina(ls,pagina);pagina=p.atual;$("usuarios").replaceChildren();$("usuarios-total").textContent=ls.length+" usuário(s) no filtro";$("usuarios-pagina").textContent="Página "+p.atual+" de "+p.paginas;
-      for(const u of p.itens){const tr=linha("usuarios",[u.usuarioId,u.nome,u.lojas,u.cargo,u.cadastrado?"Definida pelo usuário":"Sem senha",u.status]),td=document.createElement("td");if(u.status==="Ativo"){const b=document.createElement("button");b.type="button";b.textContent=u.cadastrado?"Liberar nova senha":"Primeiro acesso";b.className="acao-auxiliar-dev";b.addEventListener("click",()=>emitir(u));td.append(b);}else td.textContent="Inativo";if(escrita&&u.editavel)td.prepend(botao("Editar",()=>editor("usuario",u)));tr.append(td);for(const i of [2,4,5]){const cell=tr.children[i],tag=document.createElement("span");tag.className=i===5?"situacao-dev":"tag-admin-original";tag.dataset.situacao=i===5?u.status:"";tag.textContent=cell.textContent;cell.replaceChildren(tag);}}
+      for(const u of p.itens){const tr=linha("usuarios",[u.usuarioId,u.nome,u.lojas,u.cargo,u.cadastrado?"Definida pelo usuário":"Sem senha",u.status]),td=document.createElement("td");if(u.status==="Ativo"){const b=document.createElement("button");b.type="button";b.textContent=u.cadastrado?"Liberar nova senha":"Primeiro acesso";b.className="acao-auxiliar-dev";b.addEventListener("click",()=>emitir(u));td.append(b);}else td.textContent="Inativo";if(escrita&&u.editavel)td.prepend(botao("Editar",()=>editor("usuario",u)));tr.append(td);for(const i of [2,4,5]){const cell=tr.children[i],valores=i===2?String(cell.textContent).split(',').map(v=>v.trim()).filter(Boolean):[cell.textContent];cell.replaceChildren();for(const v of valores){const tag=document.createElement("span");tag.className=i===5?"situacao-dev":"tag-admin-original";tag.dataset.situacao=i===5?u.status:"";tag.textContent=v;cell.append(tag);}}}
 controles();}
   function mudarFiltro(){if(ocupado)return;pagina=1;renderUsuarios();}
 
@@ -29,17 +29,16 @@ controles();}
       const r=await devAuthPost({acao:"listarUsuarios",token:s.token});if(!atual(s,e))return;
       if(!r.sucesso||![r.usuarios,r.perfis,r.lojas].every(Array.isArray)){falha=true;ocultar();mensagem("Acesso negado ou administração indisponível. Confira sua sessão e a habilitação no Apps Script.");return;}
       for(const id of ["perfis","lojas","admin-kpis","filtro-loja"])$(id).replaceChildren();dados=r;escrita=r.escritasLiberadas===true;$("novos").hidden=!escrita;for(const id of ["novo-usuario","novo-perfil","nova-loja"])$(id).hidden=!escrita;$("escrita-status").textContent=escrita?"Edição liberada somente para novos cadastros fictícios.":"Edição desabilitada no servidor.";
-      const sim=v=>v===true?"Sim":"Não";
-      for(const f of r.perfis){const tr=linha("perfis",[f.nome,f.nivel,sim(f.solicitacoes),sim(f.entregas),sim(f.producao),sim(f.criarUsuarios)]);acoes(tr,f,"perfil");}
-      for(const l of r.lojas){const tr=linha("lojas",[l.numero,l.nome,l.endereco||"—"]);acoes(tr,l,"loja");}
+      for(const f of r.perfis){const tr=linha("perfis",[f.nome,'Nível '+f.nivel,'']);const cel=tr.children[2];for(const [k,v] of [['solicitacoes','DEV / TRC / EST'],['entregas','Entregas'],['producao','Produção'],['criarUsuarios','Usuários']])if(f[k]===true){const tag=document.createElement("span");tag.className="tag-admin-original";tag.textContent=v;cel.append(tag);}if(!cel.children.length)cel.textContent='—';acoes(tr,f,"perfil");}
+      for(const l of r.lojas){const tr=linha("lojas",[l.numero,l.nome,l.endereco||"—","—"]);acoes(tr,l,"loja");}
       admin=true;tokenConsulta=s.token;prepararFiltros();if([...$("filtro-loja").children].some(o=>o.value===loja))$("filtro-loja").value=loja;painel.hidden=false;renderUsuarios();mensagem("Cadastros conferidos no servidor.");$("tempo-consulta").textContent="Última consulta: "+((performance.now()-inicio)/1000).toFixed(2).replace(".",",")+" s (1 requisição).";
     }catch(_){if(atual(s,e)){falha=true;ocultar();}mensagem("Não foi possível consultar a administração. Verifique a conexão e atualize.");atualizar.hidden=false;}
     finally{ocupado=false;$("tentar-novamente-admin").hidden=!falha;controles();if(!falha&&epoch!==e&&!document.hidden)carregar();}
   }
   function mostrarFila(r){
     limparFila();$("reset-painel").hidden=false;$("reset-status").textContent=r.solicitacoes.length+" pedido(s) pendente(s)";
-    for(const p of r.solicitacoes){const tr=linha("reset-lista",[p.usuarioId,new Date(p.solicitadoEm).toLocaleString("pt-BR")]),td=document.createElement("td");
-      const u=dados.usuarios.find(x=>x.usuarioId===p.usuarioId&&x.status==="Ativo"&&x.cadastrado===true);
+    for(const p of r.solicitacoes){const cadastrado=dados.usuarios.find(x=>x.usuarioId===p.usuarioId);const tr=linha("reset-lista",[p.usuarioId,cadastrado?.nome||"—",cadastrado?.lojas||"—",new Date(p.solicitadoEm).toLocaleString("pt-BR")]),td=document.createElement("td");
+      const u=cadastrado?.status==="Ativo"&&cadastrado?.cadastrado===true?cadastrado:null;
       if(u)td.append(botao("Emitir código",()=>emitir(u,true)));
       td.append(botao("Marcar atendida",()=>encerrarFila(p,"Atendida")),botao("Recusar",()=>encerrarFila(p,"Recusada")));tr.append(td);
     }

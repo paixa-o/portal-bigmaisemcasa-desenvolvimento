@@ -1,3 +1,10 @@
+## v4.3.35 — Revisão de equivalência operacional (DEV)
+
+- Regras CSS originais reaproveitadas, resumo de itens compacto, ordenação original e atalhos de canhoto/e-mail.
+- Máscaras de quantidade por unidade e moeda, atalhos de teclado, dados fiscais e coleta reorganizados.
+- Cadastro administrativo e de entregadores mais compacto; seleção de devolução elegível para estorno.
+- Candidato de revisão, sem mudança de API. Campos reais e equivalência completa ainda pendentes.
+
 ## v4.3.34 — Navegação e recuperação visual (DEV)
 
 - Módulos reutilizados em memória no menu inicial, com validação periódica da sessão, sem persistir registros.

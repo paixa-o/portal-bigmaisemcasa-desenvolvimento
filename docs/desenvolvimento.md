@@ -154,3 +154,8 @@ Veja `LEIA-ME-CONSOLIDACAO.txt` e `docs/homologacao-consolidada.md`. Atualizaç�
 
 ### v4.3.34 — Navegação retida no DEV
 O home hospeda somente rotas locais autorizadas em quadros descartáveis, sem persistir dados de negócio. A sessão é revalidada a cada cinco minutos enquanto visível e todas as telas são removidas no logout, falha de revalidação, expiração ou mudança de autorização. Cada API mantém as verificações existentes. Abertura direta fora do home conserva a política anterior. A retenção pode mostrar dados desatualizados até atualização manual ou gravação; revisar antes de aceitar dados reais. O cadastro de entregadores integrado é carregado sob demanda e somente para Admin. Os testes locais não confirmam a latência do servidor nem a política real de frames no GitHub Pages.
+
+
+## v4.3.35 — Revisão de equivalência
+
+Candidato de interface sobre v4.3.34, sem alteração no Apps Script. Consulte [a varredura de equivalência](revisao-equivalencia-v4.3.35.md) para a matriz de funções originais, evidências e pendências.
