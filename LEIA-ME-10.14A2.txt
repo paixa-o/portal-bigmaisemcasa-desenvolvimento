@@ -1,6 +1,0 @@
-BIGMAIS EM CASA — v4.3.23 — 10.14A2
-1. Atualize primeiro o Apps Script DEV com o pacote 10.14A2 e confirme diagnóstico fluxoFinanceiroTeste:10.14A2.
-2. Extraia este ZIP na raiz do repositório portal-bigmaisemcasa-desenvolvimento, substituindo arquivos correspondentes. Não extraia na produção.
-3. Commit: v4.3.23 - Fluxo financeiro e comunicacoes DEV. Sincronize. Se commit local estiver à frente da origin/main, git push origin main. Confira GitHub Actions e versão v4.3.23 no portal; aceite a atualização da PWA se oferecida.
-4. Confira estorno em andamento, encaminhado, concluído e cancelado. A interface usa ações autorizadas pelo servidor; com API anterior, ações de edição/status de EST não aparecem. O novo encaminhamento é apenas mudança de status; nenhum e-mail é enviado. Valores permanecem bloqueados após encaminhamento; estorno concluído não reabre. Confira textos de coleta e entrega em loja, e prévias financeiras para cada status. Não copie textos para envio real.
-Sem mudança de layout definitiva, dados pessoais reais ou novos recursos publicados. Produção intocada.

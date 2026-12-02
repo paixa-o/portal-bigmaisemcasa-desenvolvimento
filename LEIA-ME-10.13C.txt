@@ -1,7 +1,0 @@
-10.13C — v4.3.21 — Infraestrutura DEV
-1. Extraia o ZIP na raiz do repositório DEV; substitua os arquivos, inclusive o workflow na pasta .github.
-2. Commit: v4.3.21 - Seguranca da infraestrutura DEV
-3. Confirme e sincronize. Confira GitHub Actions e versão no portal.
-4. Leia docs/infraestrutura-dev.md para revisão de acessos e separação de hostnames.
-Nenhuma alteração no Apps Script, propriedades, planilha ou PROD. Sem mudança estética.
-O pacote não configura DNS ou muda o endereço do portal. Até concluir a separação, use perfis de navegador separados e dados fictícios.

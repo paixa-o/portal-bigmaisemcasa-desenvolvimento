@@ -1,3 +1,8 @@
+# v4.3.25 — 10.14B2: menus e janelas operacionais
+
+- Central de Solicitações com menu de ações expansível por registro e janelas modais para edição, conferência, detalhes, cancelamento, estorno e comunicação.
+- Mantidos contratos, bloqueios DEV, limpeza de dados ao ocultar a página, permissões e comprovante imprimível.
+
 # v4.3.24 — 10.14B: recuperação da identidade visual original
 
 - Cabeçalhos, cartões, filtros, tabelas e ações com o padrão original; histórico dos motoristas em cartões.

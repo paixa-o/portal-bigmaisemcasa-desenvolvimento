@@ -119,3 +119,8 @@ Instalar primeiro o Apps Script 10.14A2. A consulta projeta `fluxoFinanceiroTest
 Os painéis de Administração, Solicitações, Entregadores, Lançamentos e Minhas Entregas recuperam o cabeçalho com marca e subtítulo, cores e componentes do portal original (`global/estilo.css` do ZIP de referência). A camada compartilhada `global/css/painel-dev.css` aplica as regras apenas à tela. Os cartões do motorista preservam data, loja, função, quantidade, tarifa e comissão. Login e menu inicial já mantinham os estilos originais e não foram alterados. O HTML preserva IDs, controles de formulários e política CSP; os scripts mantêm a autorização e transporte seguro. Publicação e cache continuam restritos à lista DEV.
 
 Ainda não é uma réplica integral: menus de ações, janelas modais, formulários separados, campos e relatórios operacionais ainda restritos não foram reativados. Aprovar aparência e funcionamento na implantação antes de homologar. Não modificar Apps Script ou produção.
+
+
+## 10.14B2 — v4.3.25: menus e janelas operacionais
+
+A central recupera menus de ações por registro (expansíveis na própria linha, para não recortar ações na tabela) e modais nativos. Escape encerra o rascunho quando não há operação pendente. Ao ocultar a página, os modais fecham e dados são limpos. O comprovante permanece na seção imprimível. Nenhuma nova rota, persistência ou alteração do Apps Script. Os formulários legados continuam desativados; campos reais, comunicações efetivas, regras financeiras definitivas e separação de origens continuam pendentes.

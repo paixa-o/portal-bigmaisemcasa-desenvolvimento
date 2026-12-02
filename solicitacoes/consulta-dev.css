@@ -15,3 +15,33 @@
 @media print{#detalhes-sol{display:none!important}}
 
 @media screen{.form-bloco,#editor fieldset{border:1px solid #dce1e7;border-radius:8px;padding:14px;margin:12px 0;background:#fff}.form-bloco h3,#editor legend{font-size:16px;color:#991b1b;font-weight:700;margin:0 0 10px}.resumo-editor{display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,3fr);gap:6px 12px;margin:0}.resumo-editor dt{font-weight:600;color:#475569}.resumo-editor dd{margin:0;overflow-wrap:anywhere}#produtos input{min-width:85px;max-width:120px}#produtos button{margin:0}#previa-estorno{display:block;font-size:16px;font-weight:700;color:#334155}#editor #limpar-editor{background:#fff;color:#334155;border:1px solid #cbd5e1}@media(max-width:480px){.resumo-editor{grid-template-columns:1fr;gap:3px}.resumo-editor dd{margin-bottom:6px}}}
+
+/* 10.14B2 — controles operacionais do visual original, sem rotas legadas. */
+@media screen {
+.visual-original-dev .modal-operacional-dev { box-sizing:border-box; width:min(820px,calc(100% - 24px)); max-width:none; max-height:calc(100dvh - 32px); overflow:auto; margin:auto; padding:clamp(16px,3vw,26px); border:1px solid #dce1e7; border-radius:10px; background:#fff; color:#263238; box-shadow:0 12px 48px #0004; }
+.visual-original-dev .modal-operacional-dev::backdrop { background:rgb(15 23 42 / 52%); }
+.visual-original-dev .modal-operacional-dev > h2:first-child { margin:0 0 16px; border-bottom:1px solid #e2e8f0; padding-bottom:12px; color:#b71c1c; }
+.visual-original-dev #detalhes-sol { width:min(650px,calc(100% - 24px)); }
+.visual-original-dev #cancelamento { width:min(480px,calc(100% - 24px)); }
+.visual-original-dev #comunicacao { width:min(700px,calc(100% - 24px)); }
+.modal-status-dev { color:#334155; background:#f1f5f9; border-left:3px solid #1976d2; padding:8px 12px; margin:0 0 12px; overflow-wrap:anywhere; }
+.modal-status-dev:empty { display:none; }
+.visual-original-dev #painel table:has(#lista) td:last-child { min-width:138px; }
+.menu-acoes-dev { min-width:108px; }
+.menu-acoes-dev summary { list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; border:1px solid #1976d2; color:#fff; background:#1976d2; border-radius:5px; padding:7px 12px; font-weight:600; font-size:13px; }
+.menu-acoes-dev summary::-webkit-details-marker { display:none; }
+.menu-acoes-dev summary::after { content:'▾'; }
+.menu-acoes-dev[open] summary::after { content:'▴'; }
+.menu-acoes-dev summary[aria-disabled=true] { opacity:.55; cursor:not-allowed; }
+.menu-acoes-dev summary:focus-visible { outline:3px solid #2563eb; outline-offset:3px; }
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; margin-top:6px; gap:4px; }
+.visual-original-dev #lista td:last-child .menu-acoes-dev button { white-space:normal; text-align:left; line-height:1.35; overflow-wrap:anywhere; }
+}
+@media print { .modal-operacional-dev { display:none!important; } }
+
+@media screen {
+.visual-original-dev .modal-operacional-dev > h2:first-child { padding-right:42px; }
+.visual-original-dev .modal-operacional-dev > h2:focus { outline:none; }
+.visual-original-dev .modal-operacional-dev > .fechar-modal-dev { position:absolute; top:10px; right:12px; width:36px; height:36px; padding:0; display:grid; place-items:center; font-size:26px; line-height:1; color:#475569; background:#fff; border:1px solid #cbd5e1; border-radius:6px; }
+.visual-original-dev .modal-operacional-dev > .fechar-modal-dev:hover:not(:disabled) { color:#b71c1c; background:#fff5f5; }
+}

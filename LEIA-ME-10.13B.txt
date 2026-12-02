@@ -1,2 +1,0 @@
-BIGMAIS DEV — v4.3.20 — manutenção 10.13B
-Extraia dentro do repositório DEV, substituindo arquivos. Commit: v4.3.20 - Manutencao DEV. Confirme e sincronize. Acompanhe Actions e confira versão. Sem mudança de interface ou rotas. Siga o manual do ZIP Apps Script para conferência, backup e habilitação opcional da limpeza. Nunca instalar em produção.

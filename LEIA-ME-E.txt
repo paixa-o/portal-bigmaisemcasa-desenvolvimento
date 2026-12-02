@@ -1,7 +1,0 @@
-ETAPA 10.10E — Portal DEV v4.3.14
-
-Instale primeiro os arquivos Apps Script E. Extraia este ZIP na raiz do repositório de desenvolvimento (substitua arquivos). Commit: v4.3.14 - Integracao segura dos motoristas DEV. Sincronize e confirme a versão.
-
-Admin: Entregas > Cadastro de entregadores > Emitir código em DEV000001 ativo. Copie o código e entregue privadamente ao titular fictício. Em outro perfil de navegador, abra entregas/motorista/index.html, marque Definir nova senha com código do Admin, informe chapa, código e senha de teste própria >=15 caracteres. Desmarque a opção (automaticamente após sucesso) e entre. Consulte período contendo os lançamentos. Repita com DEV000002; verifique que só os lançamentos próprios aparecem. Teste código reutilizado, saída, revogação Admin, inativação e reativação. Para reativar acesso, emita código novo. Não use credenciais reais.
-
-A sessão fica somente em memória e recarregar exige novo login. Sem pagamento, sem dados reais, sem comunicação externa. A interface PWA ainda requer teste de instalação em celular.

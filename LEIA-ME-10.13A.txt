@@ -1,9 +1,0 @@
-BIGMAIS DEV — v4.3.19 | 10.13A
-1. Atualize primeiro o Apps Script 10.13A e confira o diagnóstico. Não altere produção.
-2. Extraia os arquivos na raiz portal-bigmaisemcasa-desenvolvimento, substituindo os existentes. Commit: v4.3.19 - Protecao das criacoes e publicacao DEV. Confirme e sincronize.
-3. Confira GitHub Actions (preparar e publicar) e a versão v4.3.19. Aceite a atualização da PWA e recarregue. O build usa a lista explícita scripts/publicacao-dev.txt (54 arquivos).
-4. Entre como dev.operador.a. Crie uma DEV e uma TRC fictícias; confira os protocolos e as linhas. Edite uma nova solicitação e confirme que continua funcionando. Crie outra solicitação legítima do mesmo pedido: ela deve ter novo protocolo. Confira isolamento por loja. Não teste com dados reais.
-5. A falha de rede é simulada pelos testes locais, sem precisar desconectar sua internet. O navegador tenta novamente uma vez com a mesma chave. Se continuar indeterminado, confira a lista e a aba Solicitacoes antes de criar outra solicitação. Fechar/recarregar perde a chave em memória. Não repita manualmente às cegas.
-6. Abra as URLs antigas solicitacoes/devolucao/index.html e solicitacoes/estorno/index.html; devem exibir aviso e link para central. Os scripts antigos não devem ser servidos (404/410). Teste login, horas, Administração, Entregas e Motoristas. Não exclua arquivos históricos manualmente.
-7. Se a publicação não concluir, não use o formulário antigo; corrija a publicação. Não restaure o servidor antigo sem avaliação da proteção já implantada.
-A proteção não cobre outras gravações ou dados antigos. Os arquivos históricos permanecem no Git; não são publicados no Pages. A retirada de caches antigos depende da ativação do novo service worker. Não é separação definitiva de origem.

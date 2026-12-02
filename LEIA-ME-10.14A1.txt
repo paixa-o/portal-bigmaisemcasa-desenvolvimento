@@ -1,8 +1,0 @@
-10.14A1 — Recuperação funcional de coleta e observações fictícias — v4.3.22
-Instalar primeiro o pacote Apps Script 10.14A1, executar testes e atualizar a implantação DEV existente.
-Extrair este ZIP na raiz do repositório portal-bigmaisemcasa-desenvolvimento, substituir os arquivos.
-Commit: v4.3.22 - Recuperacao funcional de coleta DEV
-Sincronizar (se necessário, git push origin main); verificar GitHub Actions e versão publicada.
-No portal DEV, criar devolução fictícia (número de teste 201), selecionar Coleta fictícia no endereço e observação Simular agendamento de coleta. Salvar, abrir Detalhes, editar a observação para Simular produto embalado, concluir e criar estorno fictício se aplicável. Repetir com troca e Entregue em loja. Conferir isolamento entre lojas e registros anteriores.
-A opção de coleta somente aparece quando a API retorna coletaTesteLiberada:true. Não inserir dados reais. Não realizar coleta, pagamento ou envio de mensagens.
-A aparência integral original ainda será recuperada na etapa 10.14B. Não alterar produção.
