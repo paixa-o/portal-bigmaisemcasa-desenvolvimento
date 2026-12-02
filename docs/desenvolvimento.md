@@ -138,3 +138,7 @@ Instalar `SolicitacoesWeb.gs` e `TestesSolicitacoesWeb.gs` para projetar EAN his
 ## 10.14C3A — Cadastros e PWA (v4.3.28)
 
 Filtros locais, paginação de 20 registros e indicadores totais na Administração. Seleção de entregadores por função/nome/chapa no lançamento somente entre os retornados para a loja. Link do aplicativo e botão de instalação com fallback pelo menu do navegador. Sessões e credenciais não são alteradas. Fila de redefinição pública e vínculo explícito por loja permanecem pendentes. Teste: `node scripts/testar-cadastros-dev.js`.
+
+## 10.14C3B — Redefinições (v4.3.29)
+
+Ativar `DEV_RESET_FILA_V1=habilitado` somente no Apps Script DEV após testes. A fila usa `SolicitacoesResetSenha`; não modifica credenciais. Um pedido pendente por conta; intervalo mínimo de 24 horas a partir do pedido anterior e limite global próprio de 10 solicitações por minuto. A resposta pública não confirma existência, elegibilidade ou registro. Consultar fila manualmente na Administração. Verificar titular por canal confiável antes de emitir código na rota existente; marcar Atendida significa atendimento declarado, não senha alterada. Recusada encerra sem alteração de conta. Não enviar dados ou códigos pelo chat. A fila dos motoristas permanece separada. Revisar proteção contra automação, tempos de resposta e retenção antes de produção.

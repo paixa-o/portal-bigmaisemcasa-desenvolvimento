@@ -13,8 +13,19 @@
     senha.autocomplete = definir ? "new-password" : "current-password";
     btn.textContent = ocupado ? "Aguarde..." : definir ? "Definir senha" : "Entrar";
     btn.disabled = ocupado;
+    $("pedir-reset-dev").disabled=ocupado;
     modo.disabled = usuario.disabled = senha.disabled = ocupado;
   }
+  $("pedir-reset-dev").addEventListener("click",async()=>{
+    if(ocupado)return;
+    const id=usuario.value.trim().toLowerCase();
+    if(!/^dev\.[a-z0-9._-]{1,115}$/.test(id)){aviso(true,"Informe seu usuário DEV.");usuario.focus();return;}
+    senha.value=confirmar.value=codigo.value="";ocupado=true;ajustar();aviso(false,"");
+    try{const r=await devAuthPost({acao:"solicitarRedefinicaoDev",usuarioId:id});
+      aviso(!r.sucesso,r.sucesso?"Se a conta estiver elegível, o pedido poderá ser registrado. Confirme sua identidade com o administrador por um canal conhecido.":"Fila indisponível. Procure o administrador por um canal conhecido.");
+    }catch(_){aviso(true,"Não foi possível confirmar o pedido. Procure o administrador; não repita automaticamente.");}
+    finally{ocupado=false;ajustar();}
+  });
   modo.addEventListener("change",()=>{senha.value=confirmar.value=codigo.value="";aviso(false,"");ajustar();});
   form.addEventListener("submit",async e=>{
     e.preventDefault();if(ocupado)return;

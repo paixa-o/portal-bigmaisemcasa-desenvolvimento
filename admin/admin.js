@@ -5,7 +5,8 @@
   function mensagem(t){status.textContent=t;}
   function limparCodigo(){codigo.value="";$("codigo-info").textContent="";$("codigo-painel").hidden=true;expira=0;}
   function fecharEditor(){montarPayload=null;$("campos").replaceChildren();$("editor").hidden=true;}
-  function ocultar(){tokenConsulta=null;pagina=1;$("admin-kpis").replaceChildren();$("filtro-loja").replaceChildren();$("filtro-status").value="";$("filtro-busca").value="";$("usuarios-total").textContent="";$("usuarios-pagina").textContent="";$("tempo-consulta").textContent="";fecharEditor();dados=null;escrita=false;$("novos").hidden=true;admin=false;epoch++;painel.hidden=true;for(const id of ["usuarios","perfis","lojas"])$(id).replaceChildren();limparCodigo();}
+  function limparFila(){$("reset-painel").hidden=true;$("reset-lista").replaceChildren();$("reset-status").textContent="";}
+  function ocultar(){limparFila();tokenConsulta=null;pagina=1;$("admin-kpis").replaceChildren();$("filtro-loja").replaceChildren();$("filtro-status").value="";$("filtro-busca").value="";$("usuarios-total").textContent="";$("usuarios-pagina").textContent="";$("tempo-consulta").textContent="";fecharEditor();dados=null;escrita=false;$("novos").hidden=true;admin=false;epoch++;painel.hidden=true;for(const id of ["usuarios","perfis","lojas"])$(id).replaceChildren();limparCodigo();}
   function linha(id,campos){const tr=document.createElement("tr");for(const v of campos){const td=document.createElement("td");td.textContent=String(v??"");tr.append(td);}$(id).append(tr);return tr;}
   function sessaoOk(){return admin&&dados&&!document.hidden&&tokenConsulta&&devAuthLer()?.token===tokenConsulta;}
   function controles(){atualizar.disabled=ocupado;$("campos").disabled=ocupado;for(const b of painel.querySelectorAll("button,input,select"))b.disabled=ocupado;$("usuarios-anterior").disabled=ocupado||pagina<=1;$("usuarios-proxima").disabled=ocupado||!sessaoOk()||pagina>=devCadastros.pagina(filtrados(),pagina).paginas;}
@@ -33,6 +34,26 @@ controles();}
     }catch(_){mensagem("Não foi possível consultar a administração. Verifique a conexão e atualize.");atualizar.hidden=false;}
     finally{ocupado=false;controles();if(epoch!==e&&!document.hidden)carregar();}
   }
+  function mostrarFila(r){
+    limparFila();$("reset-painel").hidden=false;$("reset-status").textContent=r.solicitacoes.length+" pedido(s) pendente(s)";
+    for(const p of r.solicitacoes){const tr=linha("reset-lista",[p.usuarioId,new Date(p.solicitadoEm).toLocaleString("pt-BR")]),td=document.createElement("td");
+      const u=dados.usuarios.find(x=>x.usuarioId===p.usuarioId&&x.status==="Ativo"&&x.cadastrado===true);
+      if(u)td.append(botao("Emitir código",()=>emitir(u,true)));
+      td.append(botao("Marcar atendida",()=>encerrarFila(p,"Atendida")),botao("Recusar",()=>encerrarFila(p,"Recusada")));tr.append(td);
+    }
+  }
+  async function consultarFila(){if(ocupado||!sessaoOk())return;const s=devAuthLer(),e=epoch;limparFila();limparCodigo();ocupado=true;controles();$("reset-status").textContent="Consultando...";
+    try{const r=await devAuthPost({acao:"listarRedefinicoesDev",token:s.token});if(!atual(s,e))return;if(r.sucesso&&Array.isArray(r.solicitacoes))mostrarFila(r);else $("reset-status").textContent="Fila indisponível. Confira a habilitação e a sessão.";}
+    catch(_){if(atual(s,e))$("reset-status").textContent="Não foi possível consultar a fila.";}
+    finally{ocupado=false;controles();if(epoch!==e&&!document.hidden)carregar();}
+  }
+  async function encerrarFila(p,status){if(ocupado||!sessaoOk()||!window.confirm(status==="Atendida"?"Confirma que verificou o titular e entregou o código por canal confiável? Isso não confirma que a senha foi alterada.":"Recusar este pedido sem alterar a conta?"))return;
+    const s=devAuthLer(),e=epoch;limparFila();limparCodigo();ocupado=true;controles();$("reset-status").textContent="Encerrando...";let recarregar=false;
+    try{const r=await devAuthPost({acao:"encerrarRedefinicaoDev",token:s.token,id:p.id,status});if(!atual(s,e))return;recarregar=r.sucesso===true;if(!recarregar)$("reset-status").textContent="Não foi possível confirmar. Consulte a fila antes de repetir.";}
+    catch(_){if(atual(s,e))$("reset-status").textContent="Resultado indeterminado. Consulte a fila antes de repetir.";}
+    finally{ocupado=false;controles();if(epoch!==e&&!document.hidden)carregar();else if(recarregar)consultarFila();}
+  }
+  $("reset-atualizar").addEventListener("click",consultarFila);$("reset-fechar").addEventListener("click",limparFila);
   function botao(txt,fn){const b=document.createElement("button");b.type="button";b.textContent=txt;b.className=txt==="Excluir"?"acao-risco-dev":"acao-auxiliar-dev";b.addEventListener("click",fn);return b;}
   function acoes(tr,obj,tipo){const td=document.createElement("td");if(escrita&&obj.editavel){td.append(botao("Editar",()=>editor(tipo,obj)),botao("Excluir",()=>gravar({acao:tipo==="perfil"?"excluirPerfil":"excluirLoja",id:obj.id},"Excluir este cadastro de teste?")));}else td.textContent="Preservado";tr.append(td);}
   const slug=v=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
@@ -67,9 +88,9 @@ controles();}
   }
   $("novo-usuario").addEventListener("click",()=>editor("usuario"));$("novo-perfil").addEventListener("click",()=>editor("perfil"));$("nova-loja").addEventListener("click",()=>editor("loja"));$("cancelar-edicao").addEventListener("click",fecharEditor);
   $("form-editor").addEventListener("submit",e=>{e.preventDefault();if(montarPayload)gravar(montarPayload(),"Salvar este cadastro fictício?");});
-  async function emitir(u){
+  async function emitir(u,daFila=false){
     if(ocupado||!sessaoOk())return;const s=devAuthLer();if(!s){ocultar();location.replace("../index.html?sessao=encerrada");return;}
-    if(!window.confirm("Gerar um código de uso único para "+u.usuarioId+"?"))return;
+    if(!window.confirm((daFila?"Você verificou a identidade do titular por canal conhecido? ":"")+"Gerar um código de uso único para "+u.usuarioId+"?"))return;
     limparCodigo();ocupado=true;controles();const e=epoch;mensagem("Emitindo código...");
     try{
       const r=await devAuthPost({acao:"emitirCodigoAcesso",token:s.token,usuarioId:u.usuarioId,finalidade:u.cadastrado?"redefinicao":"primeiro-acesso"});

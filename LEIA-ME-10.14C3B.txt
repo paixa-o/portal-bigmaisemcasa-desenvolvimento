@@ -1,0 +1,2 @@
+10.14C3B — v4.3.29
+Atualizar primeiro o Apps Script conforme manual do pacote próprio. Extrair este ZIP na raiz do repositório DEV, substituir arquivos (incluindo .github). Commit: v4.3.29 - Fila de redefinicao de senhas DEV. Sincronizar e conferir GitHub Actions e versão no portal. Se o commit ficar pendente, git push origin main. Testar apenas contas fictícias. Nenhum código deve ser compartilhado neste chat. A fila depende da propriedade DEV_RESET_FILA_V1 e não altera o fluxo de senha por código.

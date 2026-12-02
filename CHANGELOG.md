@@ -1,3 +1,9 @@
+# v4.3.29 — 10.14C3B: fila de redefinição DEV
+
+- Pedido no login sem senha ou código; resposta genérica e limites no servidor.
+- Consulta e encerramento exclusivos de Admin, emissão de código separada.
+- Testes de interface da fila na publicação automática.
+
 # v4.3.28 — 10.14C3A: Administração, seletores e instalação DEV
 
 - Indicadores, filtros e paginação de 20 usuários e entregadores.
