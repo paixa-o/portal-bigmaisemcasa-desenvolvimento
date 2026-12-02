@@ -2,7 +2,7 @@
 const devCanhotoAviso='SIMULAÇÃO DEV — SEM VALIDADE — NÃO REALIZAR COLETA OU ENTREGA';
 function devCanhotoMontar(o){
   if(!o||!['DEV','TRC'].includes(o.tipo)||!['Em andamento','Concluída'].includes(o.status)||!devAuthTokenValido(o.revisao)||!/^DEV-TESTE-\d{1,12}$/.test(o.numeroPedido||'')||!['loja','coleta'].includes(o.coletaTeste)||!['padrao','agendar','embalagem'].includes(o.observacaoTeste))return null;
-  if(!Array.isArray(o.produtos)||typeof o.compraInteira!=='boolean'||(!o.compraInteira&&!o.produtos.length)||o.produtos.length>5)return null;
+  if(!Array.isArray(o.produtos)||typeof o.compraInteira!=='boolean'||(!o.compraInteira&&!o.produtos.length)||o.produtos.length>20)return null;
   if(o.produtos.some(p=>!p||typeof p.sku!=='string'||!p.sku||typeof p.descricao!=='string'||!p.descricao||!['Kg','Un'].includes(p.unidade)||typeof p.quantidade!=='string'||!(p.unidade==='Kg'?/^\d{1,6},\d{3}$/:/^\d{1,6}$/).test(p.quantidade)||Number(p.quantidade.replace(',','.'))<=0))return null;
   const loja=o.coletaTeste==='loja',troca=o.tipo==='TRC',acao=troca?'troca':'devolução',texto=v=>String(v??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim()||'—';
   const produtos=o.produtos.map(p=>({sku:texto(p.sku),ean:texto(p.ean),descricao:texto(p.descricao),quantidade:texto(p.quantidade)+' '+p.unidade}));
@@ -18,15 +18,17 @@ function devCanhotoMontar(o){
 }
 function devCanhotoRenderizar(doc,m){
   const el=(tag,txt,cls)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
-  return m.vias.map(v=>{
+  const grupos=[];for(let i=0;i<Math.max(1,m.produtos.length);i+=5)grupos.push(m.produtos.slice(i,i+5));
+  return grupos.flatMap((grupo,i)=>m.vias.map(v=>{
     const via=el('article',undefined,'canhoto-via-dev'),cab=el('div',undefined,'canhoto-cab-dev');
-    cab.append(el('div',v.rotulo,'canhoto-rotulo-dev'),el('h3','BIGMAIS EM CASA — '+v.titulo),el('p',devCanhotoAviso,'canhoto-aviso-dev'));
+    cab.append(el('div',v.rotulo+(grupos.length>1?' — Folha '+(i+1)+' de '+grupos.length:''),'canhoto-rotulo-dev'),el('h3','BIGMAIS EM CASA — '+v.titulo),el('p',devCanhotoAviso,'canhoto-aviso-dev'));
     via.append(cab);const dados=el('div',undefined,'canhoto-dados-dev');for(const [k,x] of m.dados)dados.append(el('div',k+': '+x));via.append(dados);
     const bloco=(t,s)=>{const b=el('div',undefined,'canhoto-bloco-dev');b.append(el('h4',t),el('p',s));return b;};
     via.append(bloco('Dados do cliente fictício',m.cliente),bloco(m.loja?'Modalidade de entrega e motivo':'Endereço de coleta e motivo',m.endereco+' | Motivo: '+m.motivo+' | Obs.: '+m.observacao));
     if(m.compraInteira)via.append(bloco(m.acao.toUpperCase()+' TOTAL — COMPRA INTEIRA',m.produtos.length?'Itens discriminados na conferência gravada.':'Conferir volumes e itens conforme cupom/nota do pedido fictício.'));
-    if(m.produtos.length){const table=el('table',undefined,'canhoto-tabela-dev'),head=el('thead'),tr=el('tr');for(const t of ['OK','SKU','EAN','Descrição do produto',m.concluida?'Qtd. gravada':'Qtd. solic.','Qtd. conf.'])tr.append(el('th',t));head.append(tr);table.append(head);const body=el('tbody');for(const p of m.produtos){const r=el('tr');for(const t of ['☐',p.sku,p.ean,p.descricao,p.quantidade,''])r.append(el('td',t));body.append(r);}table.append(body);via.append(table);}
+    if(grupo.length){const table=el('table',undefined,'canhoto-tabela-dev'),head=el('thead'),tr=el('tr');for(const t of ['OK','SKU','EAN','Descrição do produto',m.concluida?'Qtd. gravada':'Qtd. solic.','Qtd. conf.'])tr.append(el('th',t));head.append(tr);table.append(head);const body=el('tbody');for(const p of grupo){const r=el('tr');for(const t of ['☐',p.sku,p.ean,p.descricao,p.quantidade,''])r.append(el('td',t));body.append(r);}table.append(body);via.append(table);}
+    if(grupos.length>1){via.className+=' canhoto-multiplo-dev';if(i>0&&v===m.vias[0])via.className+=' canhoto-nova-folha-dev';}
     via.append(el('p',v.termo+' Apenas demonstração, sem confirmação real de recebimento.','canhoto-termo-dev'),el('p',m.dataOperacao+': ____/____/20____ às ____:____.','canhoto-data-dev'));
     const ass=el('div',undefined,'canhoto-assinaturas-dev');for(const t of m.assinaturas)ass.append(el('div',t));via.append(ass,el('p','DEV — NÃO ASSINAR OU USAR OPERACIONALMENTE','canhoto-aviso-dev'));return via;
-  });
+  }));
 }

@@ -74,3 +74,5 @@
   #vias-canhoto{width:100%;max-width:none;margin:0}
   .canhoto-aviso-dev{color:black}
 }
+
+@media print{.canhoto-nova-folha-dev{break-before:page;page-break-before:always}}

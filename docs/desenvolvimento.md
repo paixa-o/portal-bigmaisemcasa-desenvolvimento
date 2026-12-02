@@ -142,3 +142,11 @@ Filtros locais, paginação de 20 registros e indicadores totais na Administraç
 ## 10.14C3B — Redefinições (v4.3.29)
 
 Ativar `DEV_RESET_FILA_V1=habilitado` somente no Apps Script DEV após testes. A fila usa `SolicitacoesResetSenha`; não modifica credenciais. Um pedido pendente por conta; intervalo mínimo de 24 horas a partir do pedido anterior e limite global próprio de 10 solicitações por minuto. A resposta pública não confirma existência, elegibilidade ou registro. Consultar fila manualmente na Administração. Verificar titular por canal confiável antes de emitir código na rota existente; marcar Atendida significa atendimento declarado, não senha alterada. Recusada encerra sem alteração de conta. Não enviar dados ou códigos pelo chat. A fila dos motoristas permanece separada. Revisar proteção contra automação, tempos de resposta e retenção antes de produção.
+
+## 10.14D1 — Comunicações simuladas
+
+`DEV_COM_TESTE_V1=habilitado` libera a confirmação manual de teste. Requer sessão, loja autorizada, revisão atual, registro fictício e canal elegível. Copiar/abrir prévia não grava nada; o campo `comunicacoesTeste` no JSON é separado de `WhatsAppEnviado`. A edição ou alteração de status invalida a confirmação; a auditoria é preservada. Sem envio externo ou dados reais.
+
+## Consolidação v4.3.31
+
+Veja `LEIA-ME-CONSOLIDACAO.txt` e `docs/homologacao-consolidada.md`. Atualização direta da v4.3.29, sem instalar a v4.3.30 separadamente. Somente dados fictícios.

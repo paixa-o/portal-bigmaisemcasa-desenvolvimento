@@ -1,3 +1,15 @@
+# v4.3.31 — Consolidação DEV (base v4.3.29)
+
+- Incorpora v4.3.30 sem instalação intermediária.
+- Até 20 produtos, canhotos com pares de vias numerados, motivo/observação controlados e atalho de valor integral.
+- Fechamento global de competência fictícia, com revisão e auditoria, sem reabertura pela interface.
+- Conferência consolidada do servidor e documentação de homologação.
+
+# v4.3.30 — 10.14D1: confirmação de comunicações DEV
+
+- Registro manual de simulação de WhatsApp/e-mail financeiro com auditoria e revisão. Não envia nem altera WhatsAppEnviado.
+- Alteração de conteúdo ou status invalida as confirmações anteriores; histórico na auditoria.
+
 # v4.3.29 — 10.14C3B: fila de redefinição DEV
 
 - Pedido no login sem senha ou código; resposta genérica e limites no servidor.
