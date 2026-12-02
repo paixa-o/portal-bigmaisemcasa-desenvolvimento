@@ -108,3 +108,7 @@ O workflow DEV executa os seis grupos de regressão JavaScript e os testes de in
 ## 10.14A1 — Coleta e observações (v4.3.22)
 
 A API DEV aceita somente opções explícitas de cenário e mapeia o endereço e as observações sintéticas no servidor. O portal habilita a seção com `coletaTesteLiberada: true`; não envia CPF, telefone, endereço livre nem observação livre. A idempotência preserva o hash padrão antigo e inclui os cenários adicionais. A edição por cliente antigo não pode apagar um cenário novo. Os campos reais e os fluxos externos continuam pendentes, assim como a restauração integral da estética e a separação definitiva das origens.
+
+## 10.14A2 — Fluxo financeiro e comunicações DEV (v4.3.23)
+
+Instalar primeiro o Apps Script 10.14A2. A consulta projeta `fluxoFinanceiroTeste: 10.14A2` e `acoesEstorno` por registro. Somente rascunhos podem ser editados; Admin encaminha para revisão simulada e conclui ou cancela. Estornos concluídos não reabrem; cancelados só reabrem quando a devolução permanece concluída e não existe outro estorno ativo vinculado. A validação ocorre no servidor sob lock e no planejador interno. API anterior não libera edição/status de EST na nova interface. Prévia de coleta não promete agendamento real e e-mail indica explicitamente a etapa simulada. Nenhuma comunicação ou movimentação real. Integração ERP, conciliação, regras de reversão, fechamento de comissões, dados reais e isolamento definitivo de origens ainda pendentes. A estética original será recuperada em etapa específica antes da homologação.

@@ -21,4 +21,10 @@ t('Aviso no começo e fim',()=>{for(const m of [montar(dev,'whatsapp'),montar(es
 t('Modelos sem transporte ou persistência',()=>assert.doesNotMatch(read('solicitacoes/comunicacoes-dev.js'),/fetch\s*\(|devAuthPost|window\.open|mailto:|wa\.me|localStorage|sessionStorage|innerHTML/));
 t('UI limpa prévia e copia somente por ação explícita',()=>{const j=read('solicitacoes/consulta-dev.js');assert.ok(j.includes("$('texto-comunicacao').value=''")&&j.includes('comunicacaoSessao=null'));assert.ok(j.includes("$('copiar-comunicacao').addEventListener('click'"));assert.ok(j.includes('vigente(c.s,c.e)'));assert.ok(!j.includes('marcarWhatsApp'));});
 t('Script carregado antes do painel e cacheado',()=>{const h=read('solicitacoes/index.html');assert.ok(h.indexOf('src="comunicacoes-dev.js"')>0&&h.indexOf('src="comunicacoes-dev.js"')<h.indexOf('src="consulta-dev.js"'));assert.ok(read('sw.js').includes('"./solicitacoes/comunicacoes-dev.js"'));});
+t('Coleta fictícia não diz entrega em loja nem agenda',()=>{const m=montar({...dev,coletaTeste:'coleta'},'whatsapp').texto;assert.match(m,/Coleta fictícia.*nenhum agendamento real/);assert.doesNotMatch(m,/Entrega em loja/);});
+t('Entrega em loja mantém texto original',()=>assert.match(montar({...dev,coletaTeste:'loja'},'whatsapp').texto,/Entrega em loja/));
+t('E-mail rascunho não encaminhado',()=>assert.match(montar(est,'email').texto,/Rascunho em preparação — não encaminhado/));
+t('E-mail aguardando sem envio real',()=>assert.match(montar({...est,status:'Aguardando Financeiro'},'email').texto,/nenhum e-mail enviado/));
+t('E-mail concluído sem pagamento ou baixa fiscal real',()=>assert.match(montar({...est,status:'Concluída'},'email').texto,/nenhum pagamento ou baixa fiscal real/));
+t('E-mail cancelado não solicita pagamento',()=>assert.match(montar({...est,status:'Cancelada'},'email').texto,/não executar pagamento ou baixa fiscal/));
 console.log(`COMUNICACOES DEV: ${n} testes aprovados; nenhuma rede real.`);

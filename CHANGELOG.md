@@ -1,3 +1,8 @@
+# v4.3.23 — 10.14A2
+
+- Fluxo financeiro fictício com congelamento após encaminhamento e bloqueio de reabertura de estorno concluído. Ações de edição/status projetadas pelo servidor.
+- Prévia de WhatsApp coerente com coleta ou entrega em loja; e-mail financeiro distingue rascunho, revisão, conclusão e cancelamento. Sem envios ou pagamentos reais.
+
 # v4.3.22 — 10.14A1
 
 - Recuperação funcional: fluxo de entrega em loja ou coleta fictícia, observações predefinidas e identidade de teste visível.
