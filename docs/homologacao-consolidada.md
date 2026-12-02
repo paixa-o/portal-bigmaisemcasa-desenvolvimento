@@ -29,3 +29,7 @@ Base v4.3.29 → v4.3.31, incluindo todas as alterações da v4.3.30 ainda não 
 17 grupos de verificações internas (432 verificações aprovadas), testes de integração de fechamento e comunicação com serviços simulados; 202 testes de front-end incluindo 13 de infraestrutura; validação estática e lista de publicação de 57 arquivos, 55 recursos de cache. Não foram executadas gravações no Google nem teste no navegador implantado. Os novos canhotos multipágina foram verificados por DOM simulado, não por impressão física nem renderização de PDF nesta entrega.
 
 Após o único ciclo de instalação, centralizar o feedback em uma homologação geral; as correções necessárias devem ser reunidas em uma versão candidata, não publicadas individualmente. Migração só depois da aprovação dos bloqueadores. 
+
+
+## Ajustes de experiência — v4.3.32
+Base instalada confirmada: v4.3.31. Preferências do usuário: atualização parcial das solicitações, modal de criação, produtos imediatamente após dados da solicitação, edição de entregas em modal e lançamento inline inspirado no HTML/CSS original. Após confirmar a gravação e atualizar a consulta, mantém data e loja e volta ao campo de pesquisa. Quantidade não provoca gravação automática. Os campos de autor e observação permanecem sob controle do servidor; não há campos livres reais. A equivalência visual integral dos demais módulos continua pendente.

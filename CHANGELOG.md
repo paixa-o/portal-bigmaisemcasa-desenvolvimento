@@ -1,3 +1,10 @@
+# v4.3.32 — Ajustes de interface solicitados
+
+- Atualizar solicitações mantém o painel, filtros e página enquanto aguarda o servidor. Em caso de erro ou perda de sessão, limpa os dados.
+- Produtos abaixo dos dados da solicitação, mantendo modal.
+- Entregas: lançamento inline com seletor por nome/chapa e função, edição em diálogo, retorno à busca após gravação confirmada. Cadastro de entregadores também em diálogo.
+- Sem alteração da API ou do banco.
+
 # v4.3.31 — Consolidação DEV (base v4.3.29)
 
 - Incorpora v4.3.30 sem instalação intermediária.
