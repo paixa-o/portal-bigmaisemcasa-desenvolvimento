@@ -51,6 +51,7 @@ jobs:
           python3 scripts/testar-infraestrutura-dev.py
           node scripts/testar-isolamento-dev.js
           node scripts/testar-comunicacoes-dev.js
+          node scripts/testar-canhoto-dev.js
           node scripts/testar-relatorios-dev.js
           node scripts/testar-rh-dev.js
           node scripts/testar-interface-relatorios-dev.js

@@ -1,3 +1,9 @@
+# v4.3.27 — 10.14C2: canhotos DEV em duas vias
+
+- Modelo original recuperado com vias empresa/loja ou motorista e cliente, compra inteira ou itens, conferência, assinaturas e avisos DEV.
+- Impressão A4 local, EAN histórico quando disponível; limpeza de prévia e validação de sessão antes de imprimir.
+- Testes do canhoto incorporados à publicação.
+
 # v4.3.26 — 10.14C1: relatório mensal RH DEV
 
 - Recuperação de competência e loja, XLSX local com `Resumo_RH` e `Detalhamento_Diario`, prévia de e-mail sem envio.

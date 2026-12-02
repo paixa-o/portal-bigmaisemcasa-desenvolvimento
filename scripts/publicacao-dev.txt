@@ -46,6 +46,7 @@ index.html
 login/estilo.css
 login/login.js
 manifest.json
+solicitacoes/canhoto-dev.js
 solicitacoes/comunicacoes-dev.js
 solicitacoes/consulta-dev.css
 solicitacoes/consulta-dev.js

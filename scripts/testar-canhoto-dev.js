@@ -1,0 +1,21 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const ctx=vm.createContext({devAuthTokenValido:v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v)});vm.runInContext(read('solicitacoes/canhoto-dev.js'),ctx);
+const montar=o=>{ctx.o=o;return vm.runInContext('devCanhotoMontar(o)',ctx);};
+const base={tipo:'DEV',status:'Em andamento',numeroPedido:'DEV-TESTE-201',protocolo:'DEV-261202-0001',loja:'Loja A',dataSolicitacao:'02/12/2026',solicitante:'DEV Operador',motivo:'Produto avariado',revisao:'a'.repeat(64),coletaTeste:'loja',observacaoTeste:'padrao',compraInteira:true,produtos:[]};
+const item={sku:'00123',ean:'0123456',descricao:'Produto fictício',quantidade:'1,250',unidade:'Kg'};
+let n=0;function t(nome,fn){fn();n++;console.log('OK '+nome);}
+t('Duas vias distintas, loja',()=>{const m=montar(base);assert.equal(m.vias.length,2);assert.match(m.vias[0].rotulo,/EMPRESA \/ LOJA/);assert.match(m.vias[1].rotulo,/CLIENTE/);assert.match(m.assinaturas[2],/Atendente/);assert.match(m.dataOperacao,/Entrega/);});
+t('Coleta fictícia',()=>{const m=montar({...base,coletaTeste:'coleta',observacaoTeste:'agendar'});assert.match(m.vias[0].titulo,/RECOLHIMENTO/);assert.match(m.endereco,/00000-000/);assert.match(m.observacao,/agendamento/);assert.match(m.assinaturas[2],/Motorista/);});
+t('Troca em ambas modalidades',()=>{for(const c of ['loja','coleta']){const m=montar({...base,tipo:'TRC',coletaTeste:c});assert.match(m.vias[0].titulo,/TROCA/);assert.match(m.vias[1].titulo,/TROCA/);}});
+t('EAN, zeros e peso preservados',()=>{const p=montar({...base,compraInteira:false,produtos:[item]}).produtos[0];assert.equal(p.ean,'0123456');assert.equal(p.sku,'00123');assert.equal(p.quantidade,'1,250 Kg');});
+t('EAN antigo não inventado',()=>assert.equal(montar({...base,compraInteira:false,produtos:[{...item,ean:undefined}]}).produtos[0].ean,'—'));
+t('Compra inteira com conferência gravada',()=>{const m=montar({...base,status:'Concluída',produtos:[item]});assert.equal(m.compraInteira,true);assert.equal(m.concluida,true);assert.equal(m.produtos.length,1);});
+t('Não aceita EST, cancelada, pedido real ou revisão inválida',()=>{for(const x of [{tipo:'EST'},{status:'Cancelada'},{numeroPedido:'123'},{revisao:null},{coletaTeste:undefined},{observacaoTeste:'livre'}])assert.equal(montar({...base,...x}),null);});
+t('Itens inválidos recusados',()=>{for(const x of [[],[{...item,quantidade:'0,000'}],[{...item,unidade:'X'}],Array(6).fill(item)])assert.equal(montar({...base,compraInteira:false,produtos:x}),null);});
+t('Dados pessoais enviados não usados',()=>{const m=montar({...base,cliente:{nome:'CLIENTE_REAL',cpf:'CPF_REAL'},endereco:{rua:'RUA_REAL'},token:'TOKEN_TESTE'});assert.doesNotMatch(JSON.stringify(m),/CLIENTE_REAL|CPF_REAL|RUA_REAL|TOKEN_TESTE/);});
+class E{constructor(tag){this.tag=tag;this.children=[];this.textContent='';}append(...x){this.children.push(...x);} }ctx.doc={createElement:t=>new E(t)};
+t('DOM textual: aviso em ambas vias, campos, sem HTML executável',()=>{ctx.m=montar({...base,compraInteira:false,produtos:[{...item,descricao:'<img onerror=alert(1)>'}]});const vias=vm.runInContext('devCanhotoRenderizar(doc,m)',ctx);assert.equal(vias.length,2);for(const v of vias){const json=JSON.stringify(v);assert.match(json,/SIMULAÇÃO DEV/);assert.match(json,/NÃO ASSINAR/);assert.match(json,/Qtd. conf./);assert.match(json,/<img onerror=alert\(1\)>/);assert.doesNotMatch(json,/"tag":"img"/);}});
+t('Sem rede, armazenamento ou HTML dinâmico',()=>assert.doesNotMatch(read('solicitacoes/canhoto-dev.js'),/fetch\s*\(|devAuthPost|innerHTML|localStorage|sessionStorage|window\.open/));
+t('Integração de impressão e limpeza',()=>{const j=read('solicitacoes/consulta-dev.js');assert.match(j,/comprovanteValido\(\)\)window\.print/);assert.match(j,/beforeprint/);assert.match(j,/comprovanteSessao=null/);assert.match(j,/\$\('vias-canhoto'\)\.replaceChildren\(\)/);assert.match(read('solicitacoes/consulta-dev.css'),/@page\s*\{size:A4 portrait/);assert.match(read('sw.js'),/solicitacoes\/canhoto-dev.js/);});
+console.log(`CANHOTOS DEV: ${n} testes aprovados; nenhuma rede real.`);
