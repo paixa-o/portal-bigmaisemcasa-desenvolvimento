@@ -1,3 +1,9 @@
+# v4.3.22 — 10.14A1
+
+- Recuperação funcional: fluxo de entrega em loja ou coleta fictícia, observações predefinidas e identidade de teste visível.
+- Compatibilidade com registros e chaves de criação anteriores; API DEV deve ser atualizada para liberar os cenários.
+- Nenhum dado real, envio externo ou pagamento.
+
 # v4.3.21 — 10.13C
 
 - Regressão DEV automática antes da publicação; conferência de lista e conteúdo do artefato; roteiro de separação de origens e revisão de acessos.

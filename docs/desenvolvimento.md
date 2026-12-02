@@ -104,3 +104,7 @@ Rotina exclusiva do editor/acionador do Apps Script. Execute `conferirManutencao
 ## 10.13C — Infraestrutura (v4.3.21)
 
 O workflow DEV executa os seis grupos de regressão JavaScript e os testes de infraestrutura antes da publicação. O artefato deve conter exatamente a lista autorizada e conteúdo idêntico ao fonte. Nenhuma mudança no Apps Script. Consulte docs/infraestrutura-dev.md para configurar uma origem HTTPS distinta e revisar acessos. A conferência de hostnames é local e não valida DNS, TLS, redirecionamentos, cookies ou implantação real. Até confirmar a separação, manter perfis separados e somente dados fictícios.
+
+## 10.14A1 — Coleta e observações (v4.3.22)
+
+A API DEV aceita somente opções explícitas de cenário e mapeia o endereço e as observações sintéticas no servidor. O portal habilita a seção com `coletaTesteLiberada: true`; não envia CPF, telefone, endereço livre nem observação livre. A idempotência preserva o hash padrão antigo e inclui os cenários adicionais. A edição por cliente antigo não pode apagar um cenário novo. Os campos reais e os fluxos externos continuam pendentes, assim como a restauração integral da estética e a separação definitiva das origens.
