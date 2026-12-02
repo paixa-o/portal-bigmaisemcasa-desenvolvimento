@@ -13,6 +13,7 @@ entregas/motorista/manifest.json
 entregas/motorista/motorista.js
 entregas/relatorios-dev.css
 entregas/relatorios-dev.js
+entregas/rh-dev.js
 entregas/sw.js
 global/assets/icon-192.png
 global/assets/icon-512.png

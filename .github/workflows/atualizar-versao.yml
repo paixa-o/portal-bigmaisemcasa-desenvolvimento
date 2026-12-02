@@ -52,6 +52,7 @@ jobs:
           node scripts/testar-isolamento-dev.js
           node scripts/testar-comunicacoes-dev.js
           node scripts/testar-relatorios-dev.js
+          node scripts/testar-rh-dev.js
           node scripts/testar-interface-relatorios-dev.js
           node scripts/testar-central-solicitacoes-dev.js
           node scripts/testar-formularios-dev.js

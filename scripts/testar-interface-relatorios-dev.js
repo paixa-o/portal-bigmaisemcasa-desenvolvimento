@@ -4,9 +4,9 @@ class E{constructor(tag='div'){this.tag=tag;this.children=[];this.hidden=false;t
 const els={};for(const m of html.matchAll(/<([\w]+)[^>]*\bid="([^"]+)"[^>]*>/g)){els[m[2]]=new E(m[1]);els[m[2]].hidden=m[0].includes(' hidden');}
 const doc=new E();doc.getElementById=id=>{assert.ok(els[id],id);return els[id];};doc.createElement=t=>new E(t);doc.querySelectorAll=()=>[];
 const win=new E();let prints=0;win.print=()=>prints++;win.confirm=()=>true;
-const base={data:'2026-12-01',loja:'Loja A',chapa:'DEV000001',nome:'DEV Teste João',funcao:'Motorista',tarifa:3,quantidade:25,comissao:75,revisao:'a'.repeat(64)};const rows=[...Array.from({length:26},(_,i)=>({...base,id:'r'+i})),{...base,id:'aide',chapa:'DEV000002',nome:'DEV Teste Ana',funcao:'Ajudante',tarifa:1.5,comissao:37.5},{...base,id:'other',loja:'Loja B',data:'2026-11-30'}];
+const base={data:'2026-12-01',loja:'Loja A',chapa:'DEV000001',nome:'DEV Teste João',funcao:'Motorista',tarifa:3,quantidade:25,comissao:75,revisao:'a'.repeat(64),lancadoPor:'DEV Teste Operador',observacao:'Registro fictício de desenvolvimento'};const rows=[...Array.from({length:26},(_,i)=>({...base,id:'r'+i})),{...base,id:'aide',chapa:'DEV000002',nome:'DEV Teste Ana',funcao:'Ajudante',tarifa:1.5,comissao:37.5},{...base,id:'other',loja:'Loja B',data:'2026-11-30'}];
 let calls=0;const ctx=vm.createContext({document:doc,window:win,devAuthLer:()=>({token:'a'.repeat(64)}),devAuthPost:async p=>{assert.equal(p.acao,'listarLancamentosDev');calls++;return {sucesso:true,admin:true,lojas:['Loja A','Loja B'],entregadores:[],lancamentos:rows};},VERSAO_PORTAL:'v4.3.13',performance,setInterval:()=>{},location:{replace(){throw Error('redirect');}}});
-for(const f of ['relatorios-dev.js','lancamentos-dev.js'])vm.runInContext(fs.readFileSync(root+'/entregas/'+f,'utf8'),ctx);
+for(const f of ['relatorios-dev.js','rh-dev.js','lancamentos-dev.js'])vm.runInContext(fs.readFileSync(root+'/entregas/'+f,'utf8'),ctx);
 const $=id=>els[id];let n=0;function t(nome,fn){fn();n++;console.log('OK '+nome);}
 setImmediate(()=>{
 t('uma consulta e 25 registros na primeira página',()=>{assert.equal(calls,1);assert.equal($('lista').children.length,25);assert.equal($('pagina').textContent,'Página 1 de 2');});
@@ -19,6 +19,9 @@ t('relatório geral contém todas as páginas',()=>{$('gerar-relatorio').fire();
 t('período inválido bloqueia relatório',()=>{$('inicio').value='2026-12-02';$('fim').value='2026-12-01';$('fim').fire('change');assert.equal($('gerar-relatorio').disabled,true);assert.notEqual($('erro-filtro').textContent,'');});
 t('busca sem acento',()=>{$('limpar').fire();$('busca').value='joao';$('busca').fire('input');assert.equal($('total').textContent,'27 lançamento(s) no filtro');});
 t('nenhuma consulta extra nos filtros/relatório',()=>{$('gerar-relatorio').fire();assert.equal(calls,1);});
-t('ocultar limpa dados e relatório',()=>{doc.hidden=true;doc.fire('visibilitychange');assert.equal($('relatorio').hidden,true);assert.equal($('lista').children.length,0);assert.equal($('relatorio-itens').children.length,0);});
+t('RH abre e filtra competência independente do histórico',()=>{$('abrir-rh').fire();$('rh-mes').value='2026-12';$('rh-mes').fire('change');assert.equal($('rh').hidden,false);assert.match($('rh-status').textContent,/27 lançamento/);assert.equal($('rh-excel').disabled,false);});
+t('RH filtra loja e bloqueia exportação sem registros',()=>{$('rh-loja').value='Loja B';$('rh-loja').fire('change');assert.equal($('rh-excel').disabled,true);assert.equal($('rh-corpo').value,'');$('rh-loja').value='Loja A';$('rh-loja').fire('change');assert.match($('rh-corpo').value,/NÃO ENVIAR/);});
+t('RH fechar limpa dados',()=>{$('rh-fechar').fire();assert.equal($('rh').hidden,true);assert.equal($('rh-assunto').value,'');assert.equal($('rh-loja').children.length,0);assert.equal(calls,1);$('abrir-rh').fire();$('rh-mes').value='2026-12';$('rh-mes').fire('change');});
+t('ocultar limpa dados e relatório',()=>{doc.hidden=true;doc.fire('visibilitychange');assert.equal($('relatorio').hidden,true);assert.equal($('lista').children.length,0);assert.equal($('relatorio-itens').children.length,0);assert.equal($('rh').hidden,true);assert.equal($('rh-corpo').value,'');});
 console.log(`DOM SIMULADO: ${n} testes aprovados.`);
 });

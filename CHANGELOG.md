@@ -1,3 +1,9 @@
+# v4.3.26 — 10.14C1: relatório mensal RH DEV
+
+- Recuperação de competência e loja, XLSX local com `Resumo_RH` e `Detalhamento_Diario`, prévia de e-mail sem envio.
+- Tarifas históricas preservadas, CPF vazio, quantidades por função e aviso DEV. Autor e observação projetados pela API autorizada.
+- Novo teste de regressão na publicação.
+
 # v4.3.25 — 10.14B2: menus e janelas operacionais
 
 - Central de Solicitações com menu de ações expansível por registro e janelas modais para edição, conferência, detalhes, cancelamento, estorno e comunicação.

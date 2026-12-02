@@ -124,3 +124,8 @@ Ainda não é uma réplica integral: menus de ações, janelas modais, formulár
 ## 10.14B2 — v4.3.25: menus e janelas operacionais
 
 A central recupera menus de ações por registro (expansíveis na própria linha, para não recortar ações na tabela) e modais nativos. Escape encerra o rascunho quando não há operação pendente. Ao ocultar a página, os modais fecham e dados são limpos. O comprovante permanece na seção imprimível. Nenhuma nova rota, persistência ou alteração do Apps Script. Os formulários legados continuam desativados; campos reais, comunicações efetivas, regras financeiras definitivas e separação de origens continuam pendentes.
+
+
+## 10.14C1 — Relatório mensal RH (v4.3.26)
+
+Instalar `LancamentosWeb.gs` e `TestesLancamentosWeb.gs` primeiro. `conferirLancamentosWebDesenvolvimento` espera 39 verificações, incluindo diagnóstico. Não há nova rota nem propriedade. A projeção de autor e observação ocorre apenas nos lançamentos fictícios já autorizados por loja. O relatório mensal usa toda a lista autorizada carregada, não os filtros do histórico. Excel OOXML local sem biblioteca externa, duas abas originais, CPF vazio, tarifas variáveis identificadas no resumo e valores históricos no diário. O total geral não soma quantidades de motoristas e ajudantes como entregas únicas. Aviso DEV no nome, nas linhas e no e-mail. A prévia é limpa ao fechar ou ocultar a página, mas arquivos baixados e texto copiado permanecem no dispositivo. Não enviar, não pagar. Fechamento de competência, CPF real, regras financeiras e validação no Excel real pendentes.
