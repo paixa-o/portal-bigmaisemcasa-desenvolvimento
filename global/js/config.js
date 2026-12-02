@@ -1,4 +1,4 @@
-const VERSAO_PORTAL = "v4.3.33";
+const VERSAO_PORTAL = "v4.3.34";
 
 // Ambiente DEV em manutenção: nenhuma URL da API de produção é permitida.
 const AMBIENTE_PORTAL = "desenvolvimento";

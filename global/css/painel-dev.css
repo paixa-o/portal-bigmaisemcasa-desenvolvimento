@@ -168,3 +168,63 @@
 @media screen { .visual-original-dev {font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;background:#f4f6f9;color:#333;} .visual-original-dev main {max-width:none;} .visual-original-dev th,.visual-original-dev td {padding:8px 10px;font-size:13px;} .visual-original-dev .notice {padding:8px 12px;margin:8px 0;font-size:12px;} .visual-original-dev #status {padding:7px 10px;margin:6px 0;font-size:13px;} .visual-original-dev #tempo,.visual-original-dev #tempo-consulta {font-size:12px;margin:4px 0;} }
 
 @media screen { .visual-original-dev header #nova {background:#0284c7;border-color:#0284c7;color:white;} .visual-original-dev header #nova-troca {background:#ffffff24;border-color:#ffffffa8;color:white;} .visual-original-dev .tipo-sol-dev {display:inline-block;padding:4px 10px;border-radius:12px;font-size:11.5px;font-weight:700;white-space:nowrap;} .tipo-sol-dev[data-situacao="DEV"]{background:#e0f2fe;color:#0369a1;} .tipo-sol-dev[data-situacao="TRC"]{background:#f3e8ff;color:#7e22ce;} .tipo-sol-dev[data-situacao="EST"]{background:#ffedd5;color:#c2410c;} .visual-original-dev .central-original-dev:has(#indicadores-sol) th {background:#f8fafc;color:#475569;font-size:12.5px;font-weight:700;text-transform:uppercase;} .visual-original-dev .central-original-dev:has(#indicadores-sol) td {padding:12px 10px;} .visual-original-dev .central-original-dev:has(#indicadores-sol) .situacao-dev {border-radius:12px;font-size:11.5px;} }
+
+/* Prova de restauração baseada no grid e controles do portal ativo. */
+@media screen {
+.visual-original-dev #editor:has(#coleta-campos).modal-operacional-dev {width:min(1280px,calc(100% - 32px));}
+.visual-original-dev #editor #campos:has(#inteira){grid-template-columns:repeat(4,minmax(0,1fr));}
+.visual-original-dev #editor .compra-original-dev {grid-column:1/-1; background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:10px 12px;color:#92400e;}
+.visual-original-dev #editor .compra-original-dev input {width:18px;height:18px;flex:none;accent-color:#d97706;}
+.visual-original-dev #editor #coleta-campos {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+.visual-original-dev #editor #coleta-campos .recebimento-dev {grid-column:1;grid-row:1;}
+.visual-original-dev #editor #coleta-campos .observacao-coleta-dev {grid-column:2;grid-row:1;}
+.visual-original-dev #editor #coleta-endereco {grid-column:1/-1;margin:0;padding:0;border:0;box-shadow:none;}
+.visual-original-dev #editor #coleta-endereco .est-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;}
+.visual-original-dev #editor #coleta-endereco .est-grid label:last-child {grid-column:span 2;}
+.visual-original-dev #editor #coleta-campos>.note {grid-column:1/-1;margin:0;}
+.visual-original-dev #editor:has(#coleta-campos) input[readonly] {font-weight:400;background:#f1f5f9;}
+.visual-original-dev .cabecalho-secao-dev {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.visual-original-dev .cabecalho-secao-dev h2 {border:none;margin:0!important;padding:0;}
+.visual-original-dev .admin-original-dev .secao-original-dev{padding:20px;margin-bottom:18px;}
+.visual-original-dev .admin-original-dev .filtros-original-dev {grid-template-columns:minmax(140px,1fr) minmax(160px,1.2fr) minmax(220px,5fr);}
+.visual-original-dev .admin-original-dev td button {font-size:12px;min-height:0;padding:5px 9px;margin:2px 4px 2px 0;}
+.visual-original-dev .admin-original-dev td:last-child,.visual-original-dev .admin-original-dev th:last-child{text-align:right;}
+.visual-original-dev .admin-original-dev .tag-admin-original{display:inline-block;padding:3px 6px;border-radius:4px;background:#e2e8f0;color:#334155;font-size:11px;font-weight:700;}
+.visual-original-dev .admin-original-dev .tag-admin-original + .tag-admin-original {margin-left:4px;}
+.visual-original-dev .admin-original-dev .kpis-dev>div:nth-child(2){border-left-color:#16a34a;}
+.visual-original-dev .admin-original-dev .kpis-dev>div:nth-child(3){border-left-color:#dc2626;}
+.visual-original-dev .admin-original-dev .kpis-dev>div:nth-child(4){border-left-color:#f59e0b;}
+.visual-original-dev .admin-original-dev .kpis-dev>div:nth-child(5){border-left-color:#1976d2;}
+@media(max-width:760px){.visual-original-dev #editor #campos:has(#inteira),.visual-original-dev #editor #coleta-endereco .est-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.visual-original-dev .admin-original-dev .filtros-original-dev{grid-template-columns:1fr;}}
+@media(max-width:480px){.visual-original-dev #editor #campos:has(#inteira),.visual-original-dev #editor #coleta-campos,.visual-original-dev #editor #coleta-endereco .est-grid{grid-template-columns:1fr;}.visual-original-dev #editor #coleta-campos .observacao-coleta-dev{grid-column:1;grid-row:auto;}.visual-original-dev #editor #coleta-endereco .est-grid label:last-child{grid-column:1;}}
+}
+
+@media screen {
+.visual-original-dev .cabecalho-dev{background:#f50040;margin:16px auto;width:calc(100% - 24px);padding:16px 24px;}
+.visual-original-dev .cabecalho-dev h1{font-size:22px;}
+.visual-original-dev main{padding:0 12px;}
+.visual-original-dev .secao-original-dev{padding:18px 20px;margin:16px 0;border:1px solid #e9edf1;border-radius:8px;box-shadow:0 2px 4px #00000008;}
+.visual-original-dev h2{font-size:16px;}
+.visual-original-dev .secao-original-dev .table-scroll td button{font-size:12px;padding:5px 8px;min-height:0;border-radius:5px;}
+.visual-original-dev .secao-original-dev .table-scroll th{font-size:12px;}
+.visual-original-dev .secao-original-dev .table-scroll td{font-size:13px;padding:10px 9px;}
+.visual-original-dev .notice{font-size:12px;line-height:1.35;}
+.visual-original-dev #entregadores-cadastrados .actions{align-items:end;}
+.visual-original-dev #entregadores-cadastrados .actions label{flex:1;min-width:130px;}
+.visual-original-dev #entregadores-cadastrados .table-scroll{overflow-x:auto;}
+.visual-original-dev #entregadores-cadastrados table{min-width:680px;}
+.visual-original-dev #cad-painel{padding:0;margin:0;border:0;box-shadow:none;}
+.visual-original-dev #cad-editor .actions{justify-content:flex-end;}
+.visual-original-dev #cad-editor fieldset{grid-template-columns:repeat(2,minmax(0,1fr));}
+@media(max-width:650px){.visual-original-dev .cabecalho-dev{padding:12px 14px}.visual-original-dev .cabecalho-dev h1{font-size:18px}.visual-original-dev #cad-editor fieldset{grid-template-columns:1fr}}
+}
+
+@media screen {
+.visual-original-dev .barra-sincronizacao-dev{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:5px 2px;margin:5px 0 12px;}
+.visual-original-dev .barra-sincronizacao-dev #status{margin:0;padding:3px 0;border:0;background:transparent;font-size:12px;box-shadow:none;}
+.visual-original-dev .barra-sincronizacao-dev #tempo{margin:0;font-size:11px;}
+.visual-original-dev .barra-sincronizacao-dev #atualizar{margin:0;font-size:12px;padding:7px 12px;}
+.visual-original-dev #indicadores>div:nth-child(4){border-left-color:#1976d2;}
+.visual-original-dev .admin-original-dev .cabecalho-secao-dev .actions,.admin-original-dev .cabecalho-secao-dev .actions{margin:0;gap:8px;}
+.visual-original-dev .cabecalho-secao-dev h2{margin:0;}
+}

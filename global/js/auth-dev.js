@@ -44,3 +44,14 @@ async function devAuthSair() {
   if (!s) return false;
   try {return (await devAuthPost({acao:"logout",token:s.token})).sucesso === true;} catch (_) {return false;}
 }
+
+// A tela não persiste registros. O host mantém módulos abertos apenas em RAM.
+function devAuthRetemTela() {
+  try { return window.parent!==window && window.parent.devPortalRetencao(window)===true && !!devAuthLer(); }
+  catch (_) {return false;}
+}
+
+function devAuthModuloVisivel() {
+  if(document.hidden)return false;
+  try {return window.parent===window||window.parent.devPortalVisivel(window)===true;}catch(_){return false;}
+}

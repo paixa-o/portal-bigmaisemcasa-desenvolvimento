@@ -1,3 +1,10 @@
+## v4.3.34 — Navegação e recuperação visual (DEV)
+
+- Módulos reutilizados em memória no menu inicial, com validação periódica da sessão, sem persistir registros.
+- Painel integrado de entregas, cadastro administrativo sob demanda e relatório PDF com filtros próprios.
+- Compra inteira desmarcada, coleta horizontal e administração compacta.
+- Sem alteração da API. Primeira consulta e equivalência integral pendentes de validação.
+
 ## v4.3.33 — Agilidade operacional (DEV)
 
 - Retirada das confirmações de salvamento rotineiro. Respostas de gravação de solicitações e lançamentos incluem projeção autorizada dos registros já lidos, evitando nova consulta quando disponível.

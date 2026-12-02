@@ -150,3 +150,7 @@ Ativar `DEV_RESET_FILA_V1=habilitado` somente no Apps Script DEV após testes. A
 ## Consolidação v4.3.31
 
 Veja `LEIA-ME-CONSOLIDACAO.txt` e `docs/homologacao-consolidada.md`. Atualização direta da v4.3.29, sem instalar a v4.3.30 separadamente. Somente dados fictícios.
+
+
+### v4.3.34 — Navegação retida no DEV
+O home hospeda somente rotas locais autorizadas em quadros descartáveis, sem persistir dados de negócio. A sessão é revalidada a cada cinco minutos enquanto visível e todas as telas são removidas no logout, falha de revalidação, expiração ou mudança de autorização. Cada API mantém as verificações existentes. Abertura direta fora do home conserva a política anterior. A retenção pode mostrar dados desatualizados até atualização manual ou gravação; revisar antes de aceitar dados reais. O cadastro de entregadores integrado é carregado sob demanda e somente para Admin. Os testes locais não confirmam a latência do servidor nem a política real de frames no GitHub Pages.
