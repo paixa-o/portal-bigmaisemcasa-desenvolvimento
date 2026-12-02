@@ -30,7 +30,7 @@
   form.addEventListener("submit",async e=>{
     e.preventDefault();if(ocupado)return;
     const id=usuario.value.trim().toLowerCase(), s=senha.value, m=modo.value;
-    if(!/^dev\.[a-z0-9._-]+$/.test(id)||!devAuthSenhaValida(s)){aviso(true,"Use um login DEV e uma senha válida de pelo menos 15 caracteres (até 256 bytes).");return;}
+    if(!/^dev\.[a-z0-9._-]+$/.test(id)||!devAuthSenhaValida(s)){aviso(true,"Use um login DEV e uma senha válida de pelo menos 12 caracteres (até 256 bytes).");return;}
     if(m!=="login"&&(!devAuthTokenValido(codigo.value.trim())||s!==confirmar.value)){aviso(true,"Confira o código temporário e a confirmação da senha.");return;}
     const payload=m==="login"?{acao:"login",usuarioId:id,senha:s}:{acao:"definirSenha",usuarioId:id,senha:s,codigo:codigo.value.trim(),finalidade:m};
     ocupado=true;ajustar();aviso(false,"");

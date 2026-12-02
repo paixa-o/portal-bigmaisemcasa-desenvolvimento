@@ -33,3 +33,7 @@ Após o único ciclo de instalação, centralizar o feedback em uma homologaçã
 
 ## Ajustes de experiência — v4.3.32
 Base instalada confirmada: v4.3.31. Preferências do usuário: atualização parcial das solicitações, modal de criação, produtos imediatamente após dados da solicitação, edição de entregas em modal e lançamento inline inspirado no HTML/CSS original. Após confirmar a gravação e atualizar a consulta, mantém data e loja e volta ao campo de pesquisa. Quantidade não provoca gravação automática. Os campos de autor e observação permanecem sob controle do servidor; não há campos livres reais. A equivalência visual integral dos demais módulos continua pendente.
+
+
+### v4.3.33 — Agilidade
+Os tempos reais informados foram 40,96 s em Solicitações e 33,48 s em Lançamentos. Medir três consultas em cada tela com a versão 4.3.33, anotando total e servidor, e conferir as gravações sem confirmação. A meta de até 3 s ainda não foi demonstrada. Não publicar em produção. As consultas ainda leem as abas completas; a resposta após escrita reaproveita as linhas já lidas. Para segurança, dados são limpos ao ocultar a página ou perder sessão. Política provisória de 12 caracteres somente DEV. A API ainda é pública na internet, embora o uso seja interno.

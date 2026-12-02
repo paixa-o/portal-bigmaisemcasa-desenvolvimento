@@ -1,3 +1,11 @@
+## v4.3.33 — Agilidade operacional (DEV)
+
+- Retirada das confirmações de salvamento rotineiro. Respostas de gravação de solicitações e lançamentos incluem projeção autorizada dos registros já lidos, evitando nova consulta quando disponível.
+- Atualização em lugar, menu original de três pontos e colunas na ordem original.
+- Medição separada do servidor; abertura de planilha reaproveitada somente na requisição. Revisões SHA-256 compatíveis.
+- Mínimo provisório de 12 caracteres somente DEV; credenciais existentes e PBKDF2 preservados.
+- Pendências: medir API implantada; equivalência visual integral; arquitetura e política de produção.
+
 # v4.3.32 — Ajustes de interface solicitados
 
 - Atualizar solicitações mantém o painel, filtros e página enquanto aguarda o servidor. Em caso de erro ou perda de sessão, limpa os dados.

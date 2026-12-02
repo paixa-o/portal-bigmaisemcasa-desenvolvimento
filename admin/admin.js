@@ -19,20 +19,20 @@ controles();}
 
   function atual(s,e){return epoch===e&&devAuthLer()?.token===s.token&&!document.hidden;}
   async function carregar(){
-    if(ocupado||document.hidden)return;ocultar();ocupado=true;controles();mensagem("Verificando autorização no servidor...");const s=devAuthLer(),e=epoch,inicio=performance.now();
+    if(ocupado||document.hidden)return;const manter=sessaoOk(),loja=manter?$("filtro-loja").value:"";if(!manter)ocultar();else{fecharEditor();limparCodigo();limparFila();}ocupado=true;controles();mensagem("Verificando autorização no servidor...");const s=devAuthLer(),e=epoch,inicio=performance.now();let falha=false;
     try{
       if(!s){location.replace("../index.html?sessao=encerrada");return;}
       // listarUsuarios valida token e Admin no servidor; não repetir sessaoAtual.
       atualizar.hidden=false;
       const r=await devAuthPost({acao:"listarUsuarios",token:s.token});if(!atual(s,e))return;
-      if(!r.sucesso||![r.usuarios,r.perfis,r.lojas].every(Array.isArray)){mensagem("Acesso negado ou administração indisponível. Confira sua sessão e a habilitação no Apps Script.");return;}
-      dados=r;escrita=r.escritasLiberadas===true;$("novos").hidden=!escrita;$("escrita-status").textContent=escrita?"Edição liberada somente para novos cadastros fictícios.":"Edição desabilitada no servidor.";
+      if(!r.sucesso||![r.usuarios,r.perfis,r.lojas].every(Array.isArray)){falha=true;ocultar();mensagem("Acesso negado ou administração indisponível. Confira sua sessão e a habilitação no Apps Script.");return;}
+      for(const id of ["perfis","lojas","admin-kpis","filtro-loja"])$(id).replaceChildren();dados=r;escrita=r.escritasLiberadas===true;$("novos").hidden=!escrita;$("escrita-status").textContent=escrita?"Edição liberada somente para novos cadastros fictícios.":"Edição desabilitada no servidor.";
       const sim=v=>v===true?"Sim":"Não";
       for(const f of r.perfis){const tr=linha("perfis",[f.nome,f.nivel,sim(f.solicitacoes),sim(f.entregas),sim(f.producao),sim(f.criarUsuarios)]);acoes(tr,f,"perfil");}
       for(const l of r.lojas){const tr=linha("lojas",[l.numero,l.nome]);acoes(tr,l,"loja");}
-      admin=true;tokenConsulta=s.token;prepararFiltros();painel.hidden=false;renderUsuarios();mensagem("Cadastros conferidos no servidor.");$("tempo-consulta").textContent="Última consulta: "+((performance.now()-inicio)/1000).toFixed(2).replace(".",",")+" s (1 requisição).";
-    }catch(_){mensagem("Não foi possível consultar a administração. Verifique a conexão e atualize.");atualizar.hidden=false;}
-    finally{ocupado=false;controles();if(epoch!==e&&!document.hidden)carregar();}
+      admin=true;tokenConsulta=s.token;prepararFiltros();if([...$("filtro-loja").children].some(o=>o.value===loja))$("filtro-loja").value=loja;painel.hidden=false;renderUsuarios();mensagem("Cadastros conferidos no servidor.");$("tempo-consulta").textContent="Última consulta: "+((performance.now()-inicio)/1000).toFixed(2).replace(".",",")+" s (1 requisição).";
+    }catch(_){if(atual(s,e)){falha=true;ocultar();}mensagem("Não foi possível consultar a administração. Verifique a conexão e atualize.");atualizar.hidden=false;}
+    finally{ocupado=false;controles();if(!falha&&epoch!==e&&!document.hidden)carregar();}
   }
   function mostrarFila(r){
     limparFila();$("reset-painel").hidden=false;$("reset-status").textContent=r.solicitacoes.length+" pedido(s) pendente(s)";
@@ -45,13 +45,13 @@ controles();}
   async function consultarFila(){if(ocupado||!sessaoOk())return;const s=devAuthLer(),e=epoch;limparFila();limparCodigo();ocupado=true;controles();$("reset-status").textContent="Consultando...";
     try{const r=await devAuthPost({acao:"listarRedefinicoesDev",token:s.token});if(!atual(s,e))return;if(r.sucesso&&Array.isArray(r.solicitacoes))mostrarFila(r);else $("reset-status").textContent="Fila indisponível. Confira a habilitação e a sessão.";}
     catch(_){if(atual(s,e))$("reset-status").textContent="Não foi possível consultar a fila.";}
-    finally{ocupado=false;controles();if(epoch!==e&&!document.hidden)carregar();}
+    finally{ocupado=false;controles();if(epoch!==e&&!document.hidden&&devAuthLer()?.token!==s?.token)carregar();}
   }
   async function encerrarFila(p,status){if(ocupado||!sessaoOk()||!window.confirm(status==="Atendida"?"Confirma que verificou o titular e entregou o código por canal confiável? Isso não confirma que a senha foi alterada.":"Recusar este pedido sem alterar a conta?"))return;
     const s=devAuthLer(),e=epoch;limparFila();limparCodigo();ocupado=true;controles();$("reset-status").textContent="Encerrando...";let recarregar=false;
     try{const r=await devAuthPost({acao:"encerrarRedefinicaoDev",token:s.token,id:p.id,status});if(!atual(s,e))return;recarregar=r.sucesso===true;if(!recarregar)$("reset-status").textContent="Não foi possível confirmar. Consulte a fila antes de repetir.";}
     catch(_){if(atual(s,e))$("reset-status").textContent="Resultado indeterminado. Consulte a fila antes de repetir.";}
-    finally{ocupado=false;controles();if(epoch!==e&&!document.hidden)carregar();else if(recarregar)consultarFila();}
+    finally{ocupado=false;controles();if(epoch!==e&&!document.hidden&&devAuthLer()?.token!==s?.token)carregar();else if(recarregar)consultarFila();}
   }
   $("reset-atualizar").addEventListener("click",consultarFila);$("reset-fechar").addEventListener("click",limparFila);
   function botao(txt,fn){const b=document.createElement("button");b.type="button";b.textContent=txt;b.className=txt==="Excluir"?"acao-risco-dev":"acao-auxiliar-dev";b.addEventListener("click",fn);return b;}
@@ -81,7 +81,7 @@ controles();}
       montarPayload=()=>({acao:"salvarLoja",modo:obj?"editar":"criar",loja:{id:"dev-teste-"+numero.value,numero:numero.value,nome:nome.value.trim(),endereco:endereco.value.trim(),cnpj:""}});
     }$("editor").hidden=false;$("editor").scrollIntoView({block:"nearest"});
   }
-  async function gravar(p,confirmacao){if(ocupado||!sessaoOk()||!escrita||!window.confirm(confirmacao))return;const s=devAuthLer();if(!s){ocultar();location.replace("../index.html?sessao=encerrada");return;}limparCodigo();ocupado=true;controles();const e=epoch,inicio=performance.now();mensagem("Salvando no servidor...");let recarregar=false;
+  async function gravar(p,confirmacao){if(ocupado||!sessaoOk()||!escrita||(["excluirPerfil","excluirLoja"].includes(p.acao)&&!window.confirm(confirmacao)))return;const s=devAuthLer();if(!s){ocultar();location.replace("../index.html?sessao=encerrada");return;}limparCodigo();ocupado=true;controles();const e=epoch,inicio=performance.now();mensagem("Salvando no servidor...");let recarregar=false;
     try{const r=await devAuthPost({...p,token:s.token});if(!atual(s,e))return;if(r.sucesso){recarregar=true;$("tempo-gravacao").textContent="Última gravação: "+((performance.now()-inicio)/1000).toFixed(2).replace(".",",")+" s (sem a consulta seguinte).";mensagem("Cadastro salvo.");}else if(r.incerto){ocultar();mensagem("Resultado indeterminado. Atualize os cadastros antes de repetir.");}else mensagem("Operação recusada. Confira os campos, permissões e vínculos.");}
     catch(_){ocultar();mensagem("Não foi possível confirmar a gravação. Atualize os cadastros antes de repetir.");}
     finally{ocupado=false;controles();if(recarregar||(epoch!==e&&!document.hidden&&admin))carregar();}
@@ -99,7 +99,7 @@ controles();}
       const fim=Date.parse(r.expiraEm);if(!devAuthTokenValido(r.codigo)||!(fim>Date.now())){mensagem("Resposta inválida. Confira antes de repetir.");return;}
       expira=fim;codigo.value=r.codigo;$("codigo-info").textContent=u.usuarioId+" — válido até "+new Date(fim).toLocaleString("pt-BR");$("codigo-painel").hidden=false;mensagem("Código emitido. Copie e entregue somente ao titular.");codigo.focus();codigo.select();
     }catch(_){mensagem("Não foi possível confirmar a emissão. Não repita automaticamente.");}
-    finally{ocupado=false;controles();if(epoch!==e&&!document.hidden)carregar();}
+    finally{ocupado=false;controles();if(epoch!==e&&!document.hidden&&devAuthLer()?.token!==s?.token)carregar();}
   }
   $("copiar").addEventListener("click",async()=>{if(!sessaoOk()||!codigo.value||Date.now()>=expira){limparCodigo();return;}try{await navigator.clipboard.writeText(codigo.value);mensagem("Código copiado. Não compartilhe com terceiros.");}catch(_){codigo.focus();codigo.select();mensagem("Selecione e copie o código manualmente.");}});
   $("fechar-codigo").addEventListener("click",limparCodigo);atualizar.addEventListener("click",carregar);
