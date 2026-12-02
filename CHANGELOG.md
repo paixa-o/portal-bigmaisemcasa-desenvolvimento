@@ -1,3 +1,9 @@
+# v4.3.24 — 10.14B: recuperação da identidade visual original
+
+- Cabeçalhos, cartões, filtros, tabelas e ações com o padrão original; histórico dos motoristas em cartões.
+- Preservados os IDs, campos, bloqueios e contratos DEV; sem alteração da API.
+- Aprovação visual pelo usuário pendente; não reativa formulários legados, dados reais ou comunicações externas.
+
 # v4.3.23 — 10.14A2
 
 - Fluxo financeiro fictício com congelamento após encaminhamento e bloqueio de reabertura de estorno concluído. Ações de edição/status projetadas pelo servidor.

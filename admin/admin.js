@@ -26,7 +26,7 @@
     }catch(_){mensagem("Não foi possível consultar a administração. Verifique a conexão e atualize.");atualizar.hidden=false;}
     finally{ocupado=false;controles();if(epoch!==e&&!document.hidden)carregar();}
   }
-  function botao(txt,fn){const b=document.createElement("button");b.type="button";b.textContent=txt;b.addEventListener("click",fn);return b;}
+  function botao(txt,fn){const b=document.createElement("button");b.type="button";b.textContent=txt;b.className=txt==="Excluir"?"acao-risco-dev":"acao-auxiliar-dev";b.addEventListener("click",fn);return b;}
   function acoes(tr,obj,tipo){const td=document.createElement("td");if(escrita&&obj.editavel){td.append(botao("Editar",()=>editor(tipo,obj)),botao("Excluir",()=>gravar({acao:tipo==="perfil"?"excluirPerfil":"excluirLoja",id:obj.id},"Excluir este cadastro de teste?")));}else td.textContent="Preservado";tr.append(td);}
   const slug=v=>v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
   function campo(nome,valor="",opts={}){const l=document.createElement("label"),e=document.createElement(opts.opcoes?"select":"input");l.textContent=nome;

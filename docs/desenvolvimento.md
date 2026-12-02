@@ -112,3 +112,10 @@ A API DEV aceita somente opções explícitas de cenário e mapeia o endereço e
 ## 10.14A2 — Fluxo financeiro e comunicações DEV (v4.3.23)
 
 Instalar primeiro o Apps Script 10.14A2. A consulta projeta `fluxoFinanceiroTeste: 10.14A2` e `acoesEstorno` por registro. Somente rascunhos podem ser editados; Admin encaminha para revisão simulada e conclui ou cancela. Estornos concluídos não reabrem; cancelados só reabrem quando a devolução permanece concluída e não existe outro estorno ativo vinculado. A validação ocorre no servidor sob lock e no planejador interno. API anterior não libera edição/status de EST na nova interface. Prévia de coleta não promete agendamento real e e-mail indica explicitamente a etapa simulada. Nenhuma comunicação ou movimentação real. Integração ERP, conciliação, regras de reversão, fechamento de comissões, dados reais e isolamento definitivo de origens ainda pendentes. A estética original será recuperada em etapa específica antes da homologação.
+
+
+## 10.14B — v4.3.24: identidade visual original
+
+Os painéis de Administração, Solicitações, Entregadores, Lançamentos e Minhas Entregas recuperam o cabeçalho com marca e subtítulo, cores e componentes do portal original (`global/estilo.css` do ZIP de referência). A camada compartilhada `global/css/painel-dev.css` aplica as regras apenas à tela. Os cartões do motorista preservam data, loja, função, quantidade, tarifa e comissão. Login e menu inicial já mantinham os estilos originais e não foram alterados. O HTML preserva IDs, controles de formulários e política CSP; os scripts mantêm a autorização e transporte seguro. Publicação e cache continuam restritos à lista DEV.
+
+Ainda não é uma réplica integral: menus de ações, janelas modais, formulários separados, campos e relatórios operacionais ainda restritos não foram reativados. Aprovar aparência e funcionamento na implantação antes de homologar. Não modificar Apps Script ou produção.

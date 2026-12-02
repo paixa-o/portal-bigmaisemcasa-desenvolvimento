@@ -1,0 +1,10 @@
+ETAPA 10.14B — v4.3.24 — Identidade visual original (DEV)
+
+1. Na pasta portal-bigmaisemcasa-desenvolvimento, confirme a v4.3.23 e extraia este ZIP, substituindo os arquivos existentes.
+2. Commit: v4.3.24 - Recuperacao da identidade visual original DEV
+3. Confirme e sincronize. Se git status informar um commit local pendente, use git push origin main. Não altere o remoto.
+4. Confira GitHub Actions e a versão do portal DEV. Atualize a PWA quando solicitado.
+5. Compare cabeçalhos, logotipo, indicadores, tabelas, filtros, formulários, cores dos botões e cartões de Minhas Entregas com o original, em computador e celular. Teste criação, edição, consulta, conclusão, relatório e saída do motorista com dados fictícios.
+
+Sem alterações de Apps Script, propriedades, banco, implantação ou produção.
+Os testes automatizados e a renderização offline com respostas simuladas não substituem a validação na implantação. A restauração é visual e não reativa formulários legados, dados reais, envios nem operações financeiras reais. A aprovação integral da estética continua pendente.
