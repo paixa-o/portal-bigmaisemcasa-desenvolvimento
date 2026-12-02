@@ -29,6 +29,7 @@ global/css/variaveis.css
 global/js/api.js
 global/js/auth-dev.js
 global/js/auth.js
+global/js/cadastros-dev.js
 global/js/config.js
 global/js/formatadores.js
 global/js/mascaras.js

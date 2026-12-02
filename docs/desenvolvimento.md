@@ -134,3 +134,7 @@ Instalar `LancamentosWeb.gs` e `TestesLancamentosWeb.gs` primeiro. `conferirLanc
 ## 10.14C2 — Canhotos (v4.3.27)
 
 Instalar `SolicitacoesWeb.gs` e `TestesSolicitacoesWeb.gs` para projetar EAN histórico autorizado, sem leituras adicionais. `conferirSolicitacoesWebDesenvolvimento` espera 32 verificações. Ações > Comprovante / canhoto teste em DEV/TRC fictícias reconhecidas, em andamento ou concluídas. Modelo A4 em duas vias, termos e campos de assinatura sem validade operacional, cliente e coleta fixos. Comprovante simples preservado para estornos e canceladas. Quantidades de conclusão são as armazenadas após conferência. Impressão local, sem nova rota ou envio. Limpeza ao fechar/ocultar; antes de imprimir verifica sessão atual. PDFs e papéis gerados permanecem no dispositivo. Não reativa rotas legadas. Dados reais e demais campos operacionais permanecem pendentes.
+
+## 10.14C3A — Cadastros e PWA (v4.3.28)
+
+Filtros locais, paginação de 20 registros e indicadores totais na Administração. Seleção de entregadores por função/nome/chapa no lançamento somente entre os retornados para a loja. Link do aplicativo e botão de instalação com fallback pelo menu do navegador. Sessões e credenciais não são alteradas. Fila de redefinição pública e vínculo explícito por loja permanecem pendentes. Teste: `node scripts/testar-cadastros-dev.js`.

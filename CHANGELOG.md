@@ -1,3 +1,11 @@
+# v4.3.28 — 10.14C3A: Administração, seletores e instalação DEV
+
+- Indicadores, filtros e paginação de 20 usuários e entregadores.
+- Seletor de lançamentos por função/nome/chapa, limitado à loja autorizada.
+- Link copiável do aplicativo e fluxo de instalação PWA, sem persistir sessão.
+- Fila de redefinição de senha permanece pendente; emissão individual pelo Admin preservada.
+- Testes de cadastros incorporados ao fluxo de publicação.
+
 # v4.3.27 — 10.14C2: canhotos DEV em duas vias
 
 - Modelo original recuperado com vias empresa/loja ou motorista e cliente, compra inteira ou itens, conferência, assinaturas e avisos DEV.

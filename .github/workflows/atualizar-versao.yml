@@ -49,6 +49,7 @@ jobs:
       - name: Executar regressão DEV (sem rede)
         run: |
           python3 scripts/testar-infraestrutura-dev.py
+          node scripts/testar-cadastros-dev.js
           node scripts/testar-isolamento-dev.js
           node scripts/testar-comunicacoes-dev.js
           node scripts/testar-canhoto-dev.js
