@@ -1,0 +1,11 @@
+PORTAL BIGMAIS EM CASA — v4.3.46 — EXCLUSIVO DEV
+
+Correção da atualização do portal (PWA), sobre a interface v4.3.45.
+Não altera o Apps Script, o manifesto do servidor, dados, permissões ou cálculos.
+
+1. Faça backup e substitua os arquivos do repositório DEV pelo pacote, preservando .git e configurações locais próprias. Commit: v4.3.46 - Recuperação da atualização PWA DEV.
+2. Aguarde a confirmação de publicação no GitHub Actions antes de abrir o portal.
+3. Salve o trabalho e confirme envios em andamento. Se a versão antiga estiver presa em Atualizando..., feche todas as abas e janelas do portal DEV (inclusive o app instalado), reabra o portal e confira a versão. Se necessário use Ctrl+F5. Não limpe dados do navegador nem repita gravações incertas.
+4. Para futuras atualizações, o botão volta a permitir uma ação após 12 segundos se não houver confirmação. Outras abas não são recarregadas automaticamente. Caso ainda falhe, confira Application > Service Workers no DevTools e envie o estado do registro DEV, sem expor credenciais.
+
+Limitações: a correção resolve a espera indefinida da interface, não garante a instalação do worker em todas as condições de rede/navegador. Não foi reproduzida a causa exata no navegador real. A atualização antiga não recebe o novo temporizador antes de carregar os novos arquivos. O pacote não altera o servidor nem promete ganho de desempenho da API.

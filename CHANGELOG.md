@@ -1,3 +1,10 @@
+## v4.3.46 — Recuperação da atualização do portal (DEV)
+
+- A atualização PWA não depende exclusivamente do evento controllerchange. Observa o estado do worker solicitado, verifica o controlador e encerra a espera após 12 segundos, oferecendo nova tentativa ou recarga manual.
+- Evita recarregar outras abas automaticamente, limpa o temporizador e o observador após cada tentativa e não repete envios de dados.
+- Falhas na limpeza de caches antigos não impedem a tentativa de assumir o controle pelo novo worker. Cache versionado renovado; sem mudança na API, permissões, auditoria ou regras operacionais.
+- 12 cenários novos em simulação local, incorporados à regressão de publicação. Necessária homologação no navegador real; clientes presos na versão anterior precisam fechar todas as abas/janelas DEV e reabrir após publicação.
+
 ## v4.3.45 — Resposta incremental e contatos fictícios (DEV)
 
 - Na criação de entrega, o cliente envia a revisão do histórico visível. Se a revisão ainda corresponder, a API retorna somente o novo lançamento e os metadados atualizados (competências, lojas e entregadores). Caso contrário, retorna a consulta integral. Relatórios e filtros continuam considerando todo o histórico.

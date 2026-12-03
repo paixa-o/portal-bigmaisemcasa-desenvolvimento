@@ -10,10 +10,21 @@
   let controladorAnterior = navigator.serviceWorker.controller;
   let solicitouAtualizacao = false;
   let recarregando = false;
+  let cancelarEspera = null;
+  let workerSolicitado = null;
+  const LIMITE_ATUALIZACAO_MS = 12000;
+
+  function encerrarEspera() {
+    cancelarEspera?.();
+    cancelarEspera = null;
+    solicitouAtualizacao = false;
+    workerSolicitado = null;
+  }
 
   function recarregar() {
     if (recarregando) return;
     recarregando = true;
+    encerrarEspera();
     window.location.reload();
   }
 
@@ -38,26 +49,61 @@
     botao.onclick = () => acao(botao);
   }
 
-  function oferecerAtualizacao(reg) {
-    if (!reg.waiting || solicitouAtualizacao) return;
-    mostrarBanner("Nova versão do portal disponível!", (botao) => {
-      // O usuário deve salvar o que estiver fazendo antes de aplicar a atualização.
-      const worker = reg.waiting;
-      if (!worker) return recarregar();
-      solicitouAtualizacao = true;
-      botao.disabled = true;
-      botao.textContent = "Atualizando...";
-      try {
-        worker.postMessage({ tipo: "ATIVAR_NOVA_VERSAO" });
-      } catch (erro) {
-        solicitouAtualizacao = false;
-        console.warn("Não foi possível aplicar a atualização:", erro);
-        oferecerAtualizacao(reg);
+  function oferecerRecuperacao(reg, texto) {
+    encerrarEspera();
+    // Uma nova tentativa só ocorre após ação explícita do usuário.
+    // Se não houver worker aguardando, a recarga pode assumir o worker ativo.
+    mostrarBanner(texto, (botao) => {
+      if (reg.waiting) aplicarAtualizacao(reg, botao);
+      else recarregar();
+    }, !!reg.waiting);
+    const botao = document.getElementById("btn-aplicar-atualizacao");
+    botao.textContent = reg.waiting ? "Tentar novamente" : "Recarregar";
+  }
+
+  function aplicarAtualizacao(reg, botao) {
+    if (solicitouAtualizacao || recarregando) return;
+    const worker = reg.waiting;
+    if (!worker) return recarregar();
+    solicitouAtualizacao = true;
+    workerSolicitado = worker;
+    botao.disabled = true;
+    botao.textContent = "Atualizando...";
+    const conferir = () => {
+      if (!solicitouAtualizacao) return;
+      if (worker.state === "activated") {
+        if (navigator.serviceWorker.controller === worker) recarregar();
+        else oferecerRecuperacao(reg, "Nova versão ativada. Recarregue para concluir.");
+      } else if (worker.state === "redundant") {
+        oferecerRecuperacao(reg, "Não foi possível concluir a atualização. Tente novamente ou recarregue.");
       }
-    }, true);
+    };
+    const timer = setTimeout(() => {
+      if (!solicitouAtualizacao) return;
+      if (navigator.serviceWorker.controller === worker) return recarregar();
+      oferecerRecuperacao(reg, "A atualização demorou mais que o esperado. Salve seu trabalho e tente novamente.");
+    }, LIMITE_ATUALIZACAO_MS);
+    cancelarEspera = () => {
+      clearTimeout(timer);
+      worker.removeEventListener("statechange", conferir);
+    };
+    worker.addEventListener("statechange", conferir);
+    try {
+      worker.postMessage({ tipo: "ATIVAR_NOVA_VERSAO" });
+      conferir();
+    } catch (erro) {
+      console.warn("Não foi possível aplicar a atualização:", erro);
+      oferecerRecuperacao(reg, "Não foi possível aplicar a atualização. Tente novamente.");
+    }
+  }
+
+  function oferecerAtualizacao(reg) {
+    if (!reg.waiting || solicitouAtualizacao || recarregando) return;
+    mostrarBanner("Nova versão do portal disponível!", (botao) => aplicarAtualizacao(reg, botao), true);
   }
 
   function oferecerRecarga() {
+    if (recarregando) return;
     mostrarBanner("Portal atualizado. Salve seu trabalho e recarregue esta página.", recarregar);
   }
 
@@ -86,8 +132,9 @@
       if (!atual) return;
       // Primeira instalação não precisa recarregar. Outras abas nunca são
       // recarregadas automaticamente, para evitar perder formulários abertos.
-      if (solicitouAtualizacao) recarregar();
-      else if (haviaControlador) oferecerRecarga();
+      if (solicitouAtualizacao) {
+        if (atual === workerSolicitado) recarregar();
+      } else if (haviaControlador) oferecerRecarga();
     });
 
     try {

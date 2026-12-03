@@ -1,4 +1,4 @@
-const CACHE_NAME = "portal-bigmais-dev-v4.3.45";
+const CACHE_NAME = "portal-bigmais-dev-v4.3.46";
 const ARQUIVOS_CACHE = [
   "./index.html",
   "./home.html",
@@ -86,10 +86,16 @@ self.addEventListener("message", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const nomes = await caches.keys();
-    await Promise.all(nomes
-      .filter((nome) => /^portal-bigmais-dev-v\d+\.\d+\.\d+$/.test(nome) && nome !== CACHE_NAME)
-      .map((nome) => caches.delete(nome)));
+    // A troca de controlador não depende da limpeza de caches antigos.
+    // Falhas de limpeza não devem impedir a ativação da versão instalada.
+    try {
+      const nomes = await caches.keys();
+      await Promise.all(nomes
+        .filter((nome) => /^portal-bigmais-dev-v\d+\.\d+\.\d+$/.test(nome) && nome !== CACHE_NAME)
+        .map((nome) => caches.delete(nome)));
+    } catch (erro) {
+      console.warn("Não foi possível limpar caches antigos do portal:", erro);
+    }
     await self.clients.claim();
   })());
 });
