@@ -1,0 +1,5 @@
+v4.3.49 — Menu uniforme, impressão direta e campos obrigatórios DEV
+
+Atualize apenas o portal; preserve .git. Nenhuma mudança no Apps Script.
+Menu branco com cartões rosa pastel. Impressão direta de relatórios com dados completos, correção do CSS de canhotos. Datas do relatório do setor obrigatórias. Campos obrigatórios sinalizados com *, CPF/telefone continuam opcionais e fictícios no DEV. Filtros e opções condicionais preservados.
+Commit: v4.3.49 - Menu uniforme, impressão direta e campos obrigatórios DEV

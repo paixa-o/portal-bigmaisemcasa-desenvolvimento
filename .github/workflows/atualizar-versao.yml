@@ -54,6 +54,7 @@ jobs:
           node scripts/testar-atualizacao-pwa-dev.js
           node scripts/testar-estabilidade-consultas-dev.js
           node scripts/testar-paginacao-final-dev.js
+          node scripts/testar-acabamento4349-dev.js
           node scripts/testar-reset-dev.js
           node scripts/testar-isolamento-dev.js
           node scripts/testar-comunicacoes-dev.js

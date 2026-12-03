@@ -68,7 +68,7 @@
 @page {size:A4 portrait;margin:10mm}
 @media print{
   body{background:white!important;margin:0!important;color:black!important}
-  body header,body footer,body main>*:not(#comprovante),#comprovante>h2,#comprovante .actions,#comprovante .note{display:none!important}
+  body:has(#comprovante:not([hidden])) header,body:has(#comprovante:not([hidden])) footer,body:has(#comprovante:not([hidden])) main>*:not(#comprovante),#comprovante>h2,#comprovante .actions,#comprovante .note{display:none!important}
   main{max-width:none!important;margin:0!important;padding:0!important}
   #comprovante{border:0!important;padding:0!important;margin:0!important;box-shadow:none!important;border-radius:0!important}
   #vias-canhoto{width:100%;max-width:none;margin:0}

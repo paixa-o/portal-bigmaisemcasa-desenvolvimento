@@ -11,7 +11,7 @@
     codigo.disabled = confirmar.disabled = !definir || ocupado;
     codigo.required = confirmar.required = definir;
     senha.autocomplete = definir ? "new-password" : "current-password";
-    $("label-senha-dev").textContent = definir ? "Nova senha (6 caracteres com modo de teste habilitado)" : "Senha";
+    $("label-senha-dev").textContent = definir ? "Nova senha (mín. 6 caracteres no modo de teste) *" : "Senha *";
     btn.textContent = ocupado ? "Aguarde..." : definir ? "Definir senha" : "Entrar";
     btn.disabled = ocupado;
     $("pedir-reset-dev").disabled=ocupado;

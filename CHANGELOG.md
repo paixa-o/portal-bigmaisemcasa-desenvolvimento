@@ -1,3 +1,13 @@
+## v4.3.50 — Contraste e identidade visual DEV
+
+- Home com fundo branco e cartões de vermelho sólido da marca; demais telas com paleta pastel mais saturada, textos e bordas de maior contraste. Login com fundo vermelho e azul escuro, mantendo formulário branco.
+- Alterações de apresentação limitadas ao CSS de tela; impressão, paginação, validação, API e regras de negócio preservadas.
+
+## v4.3.49 — Menu uniforme, impressão direta e campos obrigatórios DEV
+
+- Menu de cor única em fundo branco; impressão direta e correção de conflito CSS.
+- Revisão de campos obrigatórios, opcionais e condicionais.
+
 ## v4.3.48 — Finalização visual e padronização geral (DEV)
 
 - Acabamento compartilhado de tela: identidade rosa da marca, cartões pastel azul, verde, amarelo, rosa e lilás, bordas arredondadas, sombras leves e foco visível. Inclui login, home, administração, entregas, solicitações, motorista e cálculo de horas.

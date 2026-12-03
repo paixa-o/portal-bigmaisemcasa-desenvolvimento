@@ -1,0 +1,4 @@
+v4.3.50 — Contraste e identidade visual DEV
+
+Atualize apenas o portal, preserve .git e configurações locais. Nenhuma mudança no Apps Script. Home de fundo branco com cartões vermelhos; telas internas com indicadores coloridos e contraste reforçado. Impressão, paginação e campos da v4.3.49 preservados.
+Commit: v4.3.50 - Contraste e identidade visual DEV

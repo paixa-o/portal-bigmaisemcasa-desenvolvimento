@@ -3,7 +3,7 @@
  const msg=t=>$('mensagem').textContent=t, moeda=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  const clear=()=>{$('lista').replaceChildren();$('resumo').textContent='';$('nome').textContent='';$('resultado').hidden=true;};
  function reset(){epoch++;sess=null;sim=null;clear();$('painel').hidden=true;$('acesso').hidden=true;$('sim-acesso').hidden=false;$('sim-chapa').value='';$('senha').value='';$('codigo').value='';$('primeiro').checked=false;modo();}
- function modo(){$('campo-codigo').hidden=!$('primeiro').checked;$('codigo').required=$('primeiro').checked;$('senha').autocomplete=$('primeiro').checked?'new-password':'current-password';$('entrar').textContent=$('primeiro').checked?'Definir senha':'Entrar';if(!$('primeiro').checked)$('codigo').value='';}
+ function modo(){$('campo-codigo').hidden=!$('primeiro').checked;$('codigo').required=$('primeiro').checked;$('codigo').disabled=!$('primeiro').checked;$('senha').autocomplete=$('primeiro').checked?'new-password':'current-password';$('entrar').textContent=$('primeiro').checked?'Definir senha':'Entrar';if(!$('primeiro').checked)$('codigo').value='';}
  function controls(){$('entrar').disabled=busy;$('consultar').disabled=busy;$('sim-consultar').disabled=busy||!nomesProntos;$('sim-recarregar').disabled=busy;}
  function valid(s,e){return epoch===e&&!document.hidden&&sess===s&&Date.parse(s.expiraEm)>Date.now();}
  function hoje(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}

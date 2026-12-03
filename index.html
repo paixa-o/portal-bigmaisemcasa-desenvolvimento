@@ -25,33 +25,33 @@
         <p role="status">Use somente as contas fictícias de desenvolvimento. Os módulos integrados estão disponíveis conforme as permissões da conta.</p>
       </div>
 
-      <form id="form-login" autocomplete="on">
+      <form id="form-login" autocomplete="on"><p class="note obrigatorios-nota-dev">* Campos obrigatórios.</p>
         <div class="campo">
           <label for="modo-acesso">Tipo de acesso</label>
-          <select id="modo-acesso">
+          <select id="modo-acesso" required>
             <option value="login">Entrar</option>
             <option value="primeiro-acesso">Primeiro acesso com código</option>
             <option value="redefinicao">Redefinir senha com código</option>
           </select>
         </div>
         <div class="campo">
-          <label for="input-usuario">Usuário DEV</label>
+          <label for="input-usuario">Usuário DEV *</label>
           <input id="input-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="120" placeholder="dev.admin" required />
         </div>
         <div id="grupo-codigo" hidden>
           <div class="campo">
-            <label for="input-codigo">Código temporário fornecido pelo administrador</label>
+            <label for="input-codigo">Código temporário fornecido pelo administrador *</label>
             <input id="input-codigo" type="password" autocomplete="off" maxlength="64" disabled />
           </div>
           <p class="ajuda-dev">Solicite o código de uso único ao administrador do ambiente DEV.</p>
         </div>
         <div class="campo">
-          <label id="label-senha-dev" for="input-senha">Senha</label>
-          <input type="password" id="input-senha" autocomplete="current-password" maxlength="256" required />
+          <label id="label-senha-dev" for="input-senha">Senha *</label>
+          <input type="password" id="input-senha" minlength="6" autocomplete="current-password" maxlength="256" required />
         </div>
         <div id="grupo-confirmacao" hidden class="campo">
-          <label for="input-confirmar-senha">Confirmar nova senha</label>
-          <input type="password" id="input-confirmar-senha" autocomplete="new-password" maxlength="256" disabled />
+          <label for="input-confirmar-senha">Confirmar nova senha *</label>
+          <input type="password" id="input-confirmar-senha" minlength="6" autocomplete="new-password" maxlength="256" disabled />
         </div>
         <div id="mensagem-erro" class="mensagem-erro" role="alert"></div>
         <div id="mensagem-sucesso" class="mensagem-sucesso" role="status"></div>
