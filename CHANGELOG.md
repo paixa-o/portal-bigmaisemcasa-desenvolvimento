@@ -1,3 +1,18 @@
+## v4.3.44 — Simplificação operacional e agilidade (DEV)
+
+- Leitura convencional restaurada: API avançada suspensa após duas medições desfavoráveis no ambiente DEV.
+- Entregas (consulta e criação) e consultas de solicitações: contexto de autorização reaproveitado por até 60 segundos; sessão continua conferida a cada operação. Alterações de cadastros pelo painel invalidam a geração do cache sob lock. Edição/exclusão, fechamento de competências e gravações de solicitações/estornos continuam com autorização completa.
+- Novas entregas: gravação confirmada antes do registro final de auditoria, sem evento pendente e sem releitura do evento. Falhas retornam resultado incerto, sem reenvio automático. Não é transação atômica; uma interrupção entre as gravações pode deixar a entrega sem evento de auditoria.
+- Diagnóstico visual indica cache de autorização e auditoria direta; paginação de 10 registros, preparação contínua e navegação em memória preservadas. Atualização explícita consulta o servidor.
+- Sem fila persistente, paginação no servidor, resposta incremental ou liberação de CPF/telefone reais. Mantém o manifesto anterior e a URL DEV.
+
+## v4.3.43 — Leituras e gravação em lote (DEV)
+
+- Serviço avançado Sheets: agrupa as abas de autorização e consulta; novo lançamento e auditoria em operação atômica quando o lote está habilitado.
+- Ativação somente após comparação real de leitura. Retorno à leitura convencional se o lote falhar; nenhuma repetição automática de gravação incerta.
+- Exibe o modo de leitura/gravação no diagnóstico. Mantém as permissões, locks, histórico, paginação, cálculo de comissões e bloqueios de estornos.
+- Sem fila persistente, paginação no servidor ou alteração do armazenamento de dados pessoais.
+
 ## v4.3.42 — Leituras compartilhadas e diagnóstico global (DEV)
 
 - Padroniza paginação de usuários e entregadores em 10 registros, sem alterar filtros ou totais. Entregas e solicitações já usam 10.

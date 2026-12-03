@@ -1,0 +1,13 @@
+PORTAL BIGMAIS EM CASA — v4.3.43 — EXCLUSIVO DEV
+
+Base: interface v4.3.42 e Apps Script v4.3.39 + v4.3.40 + v4.3.42.
+1. Faça backup da pasta Apps Script e preserve .clasp.json. O ZIP complementar contém seis JS substituídos, dois JS novos e appsscript.json com serviço avançado Sheets v4. Compare o manifesto local antes de substituí-lo; não sobrescreva configurações particulares. Se necessário, adicione o serviço Google Sheets API manualmente. Não use produção.
+2. Execute clasp status | findstr 4343 e clasp push. Abra o editor, execute conferirRevisao4343Dev (23 testes puros), e as revisões anteriores. Se solicitado, autorize o serviço avançado. Em projeto Cloud padrão do Apps Script a API é habilitada automaticamente; em projeto Cloud próprio pode ser necessário habilitar Google Sheets API no console.
+3. Execute ativarLeiturasLote4343Dev. Compara os sete conjuntos reais com o leitor anterior e confere o cabeçalho/IDs de Auditoria. Somente após igualdade ativa a propriedade DEV_LEITURAS_LOTE_4343. Não grava planilhas. Se falhar, mantenha o modo antigo; envie apenas o erro sem dados privados.
+4. Atualize a implantação DEV existente, sem trocar URL. Publique a interface deste ZIP preservando .git. Commit: v4.3.43 - Leituras e gravacao em lote DEV.
+5. Recarregue o portal e teste com dados fictícios. Verifique indicação leitura em lote e gravação em lote, totais, linhas, auditoria, bloqueios e tempos. Na resposta JSON temposServidor, lote_ativo=1 e gravacao_atomica=1 confirmam o caminho. lote_fallback=1 indica retorno à leitura convencional; não repetir operação incerta sem conferir o histórico.
+6. Para desligar a otimização execute desativarLeiturasLote4343Dev; a propriedade é lida a cada operação. Se houver outra falha, restaure a versão anterior da implantação. A antiga escrita é mantida para edição, exclusão e outros módulos.
+
+Otimização: até seis abas operacionais e de autorização em um get do Sheets, e cabeçalho de auditoria em novos lançamentos. Novo lançamento e auditoria em um batchUpdate atômico quando habilitado. Preserva lock, sessão, permissões, comissões, auditoria de sucessos e bloqueio de estornos. Erros de escrita atômica não geram reenvio automático nem registro separado pendente; o resultado é indeterminado até conferir. Não implementa fila persistente, paginação no servidor nem CPF/telefone reais. Não foi medido em ambiente conectado.
+
+Validação local: 275 verificações selecionadas do servidor (23 novas), suítes JS da interface, 13 testes Python e validação estática. Não houve teste contra Sheets real nem gravação de dados reais.
