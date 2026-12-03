@@ -1,3 +1,10 @@
+## v4.3.42 — Leituras compartilhadas e diagnóstico global (DEV)
+
+- Padroniza paginação de usuários e entregadores em 10 registros, sem alterar filtros ou totais. Entregas e solicitações já usam 10.
+- Exibe tempo interno do servidor nas consultas de administração e entregadores quando disponível, preservando compatibilidade com a API anterior.
+- Revisão complementar do Apps Script: leitura compacta de autorização compartilhada; leitura de solicitações, entregas e entregadores em bloco; reaproveita abertura do banco dentro da mesma requisição de administração, sessão e consulta de entregadores. Sem cache entre requisições e sem retirar validações, locks ou auditoria.
+- Sem alteração do contrato de gravação. Não implementa paginação no servidor, fila persistente nem cache de permissões. A velocidade real precisa ser medida.
+
 ## v4.3.41 — Histórico de entregas com 10 registros por página (DEV)
 
 - Limita o histórico de lançamentos a 10 registros por página e mostra a faixa visível e o total.

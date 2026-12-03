@@ -13,7 +13,7 @@ t('indicadores independentes do filtro',()=>assert.deepEqual(c.indicadores({usua
 t('entregador por chapa',()=>assert.deepEqual(c.entregadores(ds,{busca:'000002'}),[ds[1]]));
 t('entregador por nome',()=>assert.deepEqual(c.entregadores(ds,{busca:'joao'}),[ds[0]]));
 t('função e status combinados',()=>assert.deepEqual(c.entregadores(ds,{funcao:'Ajudante',status:'Ativo'}),[]));
-t('paginação completa',()=>{const a=Array.from({length:41},(_,i)=>i);assert.equal(c.pagina(a).itens.length,20);assert.equal(c.pagina(a,2).itens[0],20);assert.deepEqual(c.pagina(a,99).itens,[40]);});
+t('paginação completa',()=>{const a=Array.from({length:41},(_,i)=>i);assert.equal(c.pagina(a).itens.length,10);assert.equal(c.pagina(a,2).itens[0],10);assert.deepEqual(c.pagina(a,99).itens,[40]);});
 t('página vazia e limites',()=>{assert.deepEqual(c.pagina([],0),{atual:1,paginas:1,itens:[]});assert.equal(c.pagina(us,NaN).atual,1);});
 t('filtros não alteram dados',()=>{const s=JSON.stringify(us);c.usuarios(us,{busca:'ana'});c.unicas(us);assert.equal(JSON.stringify(us),s);});
 console.log(`CADASTROS DEV: ${n} testes aprovados.`);

@@ -1,0 +1,11 @@
+PORTAL BIGMAIS EM CASA — v4.3.42 — EXCLUSIVO DEV
+
+Base: v4.3.41 (interface) e revisões 4.3.39 + 4.3.40 (Apps Script).
+1. Preserve o backup do projeto DEV e o .git. Instale primeiro a revisão complementar do Apps Script conforme as instruções da conversa. Não substitua .clasp.json nem publique em produção.
+2. Execute conferirRevisao4342Dev (15 testes puros) e os testes das revisões 4340 e 4339. Atualize a implantação existente somente após aprovação.
+3. Extraia o conteúdo da pasta interna deste ZIP na raiz do repositório de desenvolvimento. Commit sugerido: v4.3.42 - Leituras compartilhadas e desempenho DEV. Publique e recarregue o portal.
+4. Confira o limite de 10 registros em usuários, entregadores, solicitações e histórico de lançamentos; confira filtros, totais e navegação. Perfis, lojas e filas não foram repaginados.
+5. Faça cinco lançamentos fictícios e cinco atualizações de cada página (solicitações, administração e cadastro de entregadores). Envie tempos totais e internos, incluindo temposServidor por etapa, sem tokens. Compare mediana, não apenas uma medição.
+6. A leitura por getDataRange reduz chamadas de metadados, mas ainda lê a área usada das abas e descarta colunas extras. Não reduz o volume do histórico transmitido; paginação segue local. Sem cache persistente, fila automática ou mudança na segurança. CPF e telefone seguem restritos no DEV. Nenhum dado real.
+
+Validação local: 248 testes JavaScript, 13 testes Python de infraestrutura, validação estática; 252 verificações selecionadas do servidor em simulação, incluindo 15 novas. Não houve execução contra a API, planilhas ou navegador real.
