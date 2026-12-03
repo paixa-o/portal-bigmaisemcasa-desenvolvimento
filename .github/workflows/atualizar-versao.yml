@@ -62,6 +62,7 @@ jobs:
           node scripts/testar-relatorios-dev.js
           node scripts/testar-rh-dev.js
           node scripts/testar-interface-relatorios-dev.js
+          TESTE_DELTA=1 node scripts/testar-interface-relatorios-dev.js
           node scripts/testar-central-solicitacoes-dev.js
           node scripts/testar-formularios-dev.js
           node scripts/testar-mascaras-operacionais-dev.js

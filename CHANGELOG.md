@@ -1,3 +1,12 @@
+## v4.3.53 — Consolidação final e confiabilidade DEV
+
+- Verifica histórico recebido antes de atualizar o painel: IDs únicos, datas reais, campos essenciais, quantidades inteiras e coerência da tarifa histórica com a comissão registrada. Não recalcula valores nem grava correções.
+- Invalida a prévia do PDF ao alterar filtros; mantém a prévia ao abrir o e-mail do RH; impede impressão da prévia quando a sessão não é válida ou há operação em curso.
+- Revela a página do primeiro campo obrigatório inválido nas listas paginadas, sem ultrapassar 10 itens visíveis.
+- Refinamento pontual de foco, espaçamento e estados dos botões; mantém home vermelha uniforme, fundo branco e paleta pastel de maior contraste nas telas internas.
+- Inclui regressão incremental na publicação; sem alteração no Apps Script.
+- Candidata final DEV; transição para produção exige os arquivos e configurações reais, backup e aceite operacional.
+
 ## v4.3.52 — Confirmações essenciais DEV
 
 - Encaminhamento financeiro direto com aviso discreto no menu; mantém confirmação da conclusão financeira irreversível.

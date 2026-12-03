@@ -26,4 +26,11 @@ t('limites da página',()=>{assert.equal(R.paginar([],2).atual,1);assert.equal(R
 t('data brasileira sem conversão de fuso',()=>assert.equal(R.dataBR('2026-12-01'),'01/12/2026'));
 t('relatório não usa transporte nem persistência',()=>{const s=fs.readFileSync(path.join(__dirname,'../entregas/relatorios-dev.js'),'utf8');assert.doesNotMatch(s,/\b(fetch|XMLHttpRequest|devAuthPost|localStorage|sessionStorage)\b/);});
 t('interface usa apenas DOM textual; impressão local e aviso',()=>{const j=fs.readFileSync(path.join(__dirname,'../entregas/lancamentos-dev.js'),'utf8'),h=fs.readFileSync(path.join(__dirname,'../entregas/lancamentos-dev.html'),'utf8');assert.doesNotMatch(j,/innerHTML|outerHTML|insertAdjacentHTML|window\.open/);assert.match(j,/window\.print\(\)/);assert.match(h,/SEM VALIDADE FINANCEIRA/);assert.match(j,/function ocultar\(\).*fecharRelatorio\(\)/);});
+t('Histórico válido conserva os valores recebidos',()=>assert.equal(R.conferirHistorico(r),true));
+t('Histórico rejeita IDs repetidos',()=>assert.throws(()=>R.conferirHistorico([base,base]),/repetido/));
+t('Histórico rejeita datas impossíveis',()=>assert.throws(()=>R.conferirHistorico([{...base,data:'2026-02-30'}]),/Data/));
+t('Histórico rejeita comissão divergente sem recalcular',()=>assert.throws(()=>R.conferirHistorico([{...base,comissao:1}]),/Comissão/));
+t('Histórico rejeita tarifa inválida',()=>assert.throws(()=>R.conferirHistorico([{...base,tarifa:'3'}])));
+t('Histórico rejeita identificação vazia',()=>assert.throws(()=>R.conferirHistorico([{...base,id:''}])));
+t('Histórico vazio é válido',()=>assert.equal(R.conferirHistorico([]),true));
 console.log(`RELATÓRIOS DEV: ${n} testes aprovados; sem rede real.`);

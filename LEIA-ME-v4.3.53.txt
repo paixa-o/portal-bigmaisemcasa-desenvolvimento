@@ -1,0 +1,7 @@
+v4.3.53 — Consolidação final e confiabilidade DEV
+
+Atualize somente o portal de desenvolvimento. Preserve .git e configurações locais.
+Commit: v4.3.53 - Consolidacao final e confiabilidade DEV
+Nenhuma alteração no Apps Script. Backend de referência: revisão 4.3.45.
+Leia docs/fechamento-v4.3.53.md antes da transição para produção.
+Este pacote NÃO é destinado à produção; não remove as restrições de dados fictícios.

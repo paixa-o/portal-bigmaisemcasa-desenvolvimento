@@ -9,6 +9,20 @@ const devRelatorios = (() => {
  }
  function centavos(v){const n=Math.round(v*100);if(typeof v!=='number'||!Number.isSafeInteger(n)||n<0||Math.abs(v*100-n)>1e-6)throw Error('Comissão inválida.');return n;}
  function soma(a,b){const n=a+b;if(!Number.isSafeInteger(n))throw Error('Total fora do limite.');return n;}
+ // A resposta do servidor precisa ser coerente antes de substituir o estado exibido.
+ function conferirHistorico(registros){
+  if(!Array.isArray(registros))throw Error('Histórico indisponível.');
+  const ids=new Set();
+  for(const r of registros){
+   if(!r||typeof r.id!=='string'||!r.id.trim()||ids.has(r.id))throw Error('Identificador de lançamento inválido ou repetido.');
+   ids.add(r.id);
+   if(typeof r.data!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(r.data)||!Number.isFinite(Date.parse(r.data))||new Date(r.data).toISOString().slice(0,10)!==r.data)throw Error('Data de lançamento inválida.');
+   if(![r.loja,r.chapa,r.nome].every(v=>typeof v==='string'&&v.trim())||!['Motorista','Ajudante'].includes(r.funcao)||!Number.isSafeInteger(r.quantidade)||r.quantidade<1)throw Error('Lançamento incompleto.');
+   const esperado=centavos(r.tarifa)*r.quantidade;
+   if(!Number.isSafeInteger(esperado)||centavos(r.comissao)!==esperado)throw Error('Comissão histórica inconsistente.');
+  }
+  return true;
+ }
  function resumir(registros,agrupar=true){
   const grupos=new Map(),total={registros:0,motoristas:0,ajudantes:0,centavos:0,centavosMotoristas:0,centavosAjudantes:0};
   for(const r of registros){
@@ -24,6 +38,6 @@ const devRelatorios = (() => {
   return {...total,grupos:[...grupos.values()].map(g=>({...g,dias:g.dias.size})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')||a.chapa.localeCompare(b.chapa)||a.funcao.localeCompare(b.funcao))};
  }
  function paginar(registros,pagina=1,tamanho=10){if(!Number.isSafeInteger(tamanho)||tamanho<1)throw Error('Tamanho inválido.');const paginas=Math.max(1,Math.ceil(registros.length/tamanho));const atual=Math.max(1,Math.min(paginas,Number.isSafeInteger(pagina)?pagina:1));return {atual,paginas,itens:registros.slice((atual-1)*tamanho,atual*tamanho)};}
- return Object.freeze({filtrar,resumir,paginar,dataBR});
+ return Object.freeze({filtrar,resumir,paginar,dataBR,conferirHistorico});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=devRelatorios;

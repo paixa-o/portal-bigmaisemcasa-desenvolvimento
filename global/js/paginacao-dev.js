@@ -39,9 +39,11 @@
     anterior.addEventListener('click', () => {if (pagina > 1) {pagina--; atualizar();}});
     proxima.addEventListener('click', () => {if (pagina < intervalo(itens().length,pagina).paginas) {pagina++; atualizar();}});
     // Um campo inválido em uma página não visível deve voltar a aparecer antes do foco nativo.
+    let revelandoInvalido=false;
     lista.addEventListener('invalid', ev => {
+      if(revelandoInvalido)return;
       const index = itens().findIndex(el => el.contains(ev.target));
-      if (index >= 0) {pagina = Math.floor(index / TAMANHO) + 1; atualizar();}
+      if (index >= 0) {revelandoInvalido=true;pagina = Math.floor(index / TAMANHO) + 1; atualizar();queueMicrotask(()=>{revelandoInvalido=false;});}
     }, true);
     const observer = new MutationObserver(registros => {
       if (!registros.some(r => [...r.addedNodes,...r.removedNodes].some(n => n !== nav))) return;

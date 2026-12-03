@@ -77,3 +77,12 @@
  @media(max-width:640px){.visual-original-dev .cabecalho-dev,.cabecalho-portal{border-radius:18px;}.visual-original-dev :is(section,.secao-original-dev):not(.central-original-dev),.secao{border-radius:18px;}.visual-original-dev :is(.kpis-dev,.indicadores-sol)>div{border-radius:16px;}.card-login,.painel-logo-setor{border-radius:22px;}}
 }
 @media print{.paginacao-auxiliar-dev{display:none!important;}}
+
+/* Fechamento: foco acessível e estados de ação, apenas em tela. */
+@media screen{
+ .visual-original-dev button:focus-visible,.visual-original-dev a:focus-visible{outline:3px solid #244d9c;outline-offset:3px;}
+ .visual-original-dev .actions{row-gap:8px;}
+ .visual-original-dev button:disabled:not(.paginacao-dev button){cursor:not-allowed;}
+ .visual-original-dev .acao-risco-dev{border-color:#b31532;}
+ .visual-original-dev :is(.table-scroll,.tabela-wrapper){scrollbar-color:#9aabc2 #edf1f6;}
+}
