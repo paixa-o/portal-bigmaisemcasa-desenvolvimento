@@ -163,3 +163,7 @@ Candidato de interface sobre v4.3.34, sem alteração no Apps Script. Consulte [
 
 ### v4.3.36 — Revisão operacional
 Consulte `docs/revisao-operacional-v4.3.36.md`. A consulta por nome e chapa é exclusiva de simulação, não autenticação para produção.
+
+## v4.3.37 — revisão de interface
+
+Administração: os seis fluxos de cadastro/edição reutilizam o editor e o contrato da API em um diálogo nativo. Fechar não grava; durante gravação bloqueia fechamento manual. Código temporário em diálogo, sem persistência. Cores semânticas e espaçamentos ajustados em Solicitações, Entregas e Minhas Entregas. Pacote cumulativo da v4.3.35. Se a API da v4.3.36 não foi instalada, a consulta fictícia por nome/chapa exige os três arquivos correspondentes e a propriedade opt-in. Não liberar em produção. Campos pessoais/CEP, estética integral, migração e desempenho real ainda não homologados.

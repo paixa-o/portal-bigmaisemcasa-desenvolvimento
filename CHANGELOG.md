@@ -1,3 +1,11 @@
+## v4.3.37 — Janelas administrativas e hierarquia de ações (DEV)
+
+- Novo e editar usuário, loja e perfil em diálogo nativo, com grade baseada no CSS administrativo original, cancelamento e retorno de erro no próprio formulário.
+- Código temporário em diálogo, limpo ao fechar/ocultar/expirar; preserva as permissões existentes.
+- Cores por ação no menu de solicitações, grade de motivo/observação do estorno e espaçamento das mensagens no aplicativo dos motoristas.
+- Preserva as mudanças da v4.3.36: RH inline e consulta de motoristas fictícios por nome/chapa (depende da API opt-in).
+- Nenhuma nova rota ou campo pessoal liberado. Equivalência completa e latência real seguem pendentes.
+
 ## v4.3.36 — Consulta simulada de motoristas e relatório mensal visível (DEV)
 
 - Competência e loja diretamente no painel, prévia de e-mail separada e cores por ação.

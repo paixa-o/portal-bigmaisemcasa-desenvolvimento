@@ -461,3 +461,71 @@
 .visual-original-dev #entregadores-cadastrados .cad-acoes-topo{display:flex;flex-wrap:wrap;gap:8px;margin:0;}
 .visual-original-dev #entregadores-cadastrados .cad-acoes-topo button{min-height:32px;padding:6px 12px;font-size:12px;}
 .visual-original-dev #entregadores-cadastrados #cad-status,.visual-original-dev #entregadores-cadastrados #cad-tempo{font-size:12px;margin:4px 0;}
+
+/* v4.3.37 — padrão original: grade-form-admin, cartão modal e ações por finalidade.
+   Escopo de tela; mantém o CSS de impressão intacto. */
+@media screen {
+.visual-original-dev.admin-original-dev .cartao-modal-admin-dev {box-sizing:border-box;width:min(700px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 36px);overflow:auto;margin:auto;padding:22px 26px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;color:#1e293b;box-shadow:0 22px 48px rgba(15,23,42,.32);}
+.visual-original-dev.admin-original-dev .cartao-modal-admin-dev::backdrop {background:rgba(15,23,42,.58);backdrop-filter:blur(2px);}
+.visual-original-dev.admin-original-dev .cartao-modal-admin-dev>h2 {font-size:18px;color:#b71c1c;margin:0 0 18px;padding:0 42px 12px 0;border-bottom:1px solid #e2e8f0;}
+.visual-original-dev.admin-original-dev .cartao-modal-admin-dev>.fechar-modal-dev {position:absolute;top:14px;right:16px;width:32px;height:32px;min-height:32px;padding:0;display:grid;place-items:center;line-height:1;font-size:22px;background:#f8fafc;color:#475569;border:1px solid #cbd5e1;border-radius:8px;}
+.visual-original-dev.admin-original-dev .cartao-modal-admin-dev>.fechar-modal-dev:hover:not(:disabled){background:#fef2f2;color:#b71c1c;border-color:#fca5a5;}
+.visual-original-dev.admin-original-dev #editor .grade-form-admin-dev {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;align-items:start;border:0;padding:0;margin:0 0 14px;min-width:0;}
+.visual-original-dev.admin-original-dev #editor .campo-admin-dev {display:flex;flex-direction:column;gap:6px;margin:0;padding:0;min-width:0;color:#334155;font-size:13px;font-weight:600;}
+.visual-original-dev.admin-original-dev #editor .campo-cheio-admin-dev {grid-column:1/-1;}
+.visual-original-dev.admin-original-dev #editor :is(input:not([type=checkbox]),select){box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:8px 12px;margin:0;border:1px solid #cbd5e1;border-radius:7px;font-size:14px;line-height:1.35;}
+.visual-original-dev.admin-original-dev #editor select[multiple]{min-height:110px;padding:8px;}
+.visual-original-dev.admin-original-dev #editor select[multiple] option{padding:5px 7px;}
+.visual-original-dev.admin-original-dev #editor .check-permissao-admin-dev {display:flex;flex-direction:row;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;font-size:13px;}
+.visual-original-dev.admin-original-dev #editor .check-permissao-admin-dev input {margin:0;}
+.visual-original-dev.admin-original-dev .modal-botoes-admin-dev {margin:20px 0 0;padding-top:14px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;gap:10px;}
+.visual-original-dev.admin-original-dev .modal-botoes-admin-dev button{min-height:40px;padding:9px 18px;box-shadow:none;}
+.visual-original-dev.admin-original-dev #retorno-editor-admin:not(:empty){margin:0 0 14px;background:#eff6ff;border-left:3px solid #0066cc;padding:10px 12px;border-radius:5px;}
+.visual-original-dev.admin-original-dev #retorno-editor-admin:empty{display:none;}
+.visual-original-dev.admin-original-dev #codigo-painel label {display:block;margin:0 0 6px;font-size:13px;font-weight:600;}
+.visual-original-dev.admin-original-dev #codigo-painel .actions{gap:10px;margin:14px 0;}
+.visual-original-dev.admin-original-dev #copiar {background:#0066cc;border-color:#0066cc;color:#fff;}
+.visual-original-dev.admin-original-dev #fechar-codigo {background:#f1f5f9;border-color:#cbd5e1;color:#334155;}
+.visual-original-dev .campos-complementares-dev {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:16px 0 20px;padding:16px;border:1px solid #e2e8f0;border-radius:8px;min-width:0;}
+.visual-original-dev .campos-complementares-dev legend{font-size:16px;font-weight:700;color:var(--cor-primaria);padding:0 6px;}
+.visual-original-dev .campos-complementares-dev label{display:flex;flex-direction:column;gap:6px;min-width:0;margin:0;font-size:13px;font-weight:600;}
+.visual-original-dev .campos-complementares-dev select{width:100%;min-width:0;margin:0;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions {padding:7px;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button {border-radius:5px;padding:9px 11px;margin:2px 0;line-height:1.4;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button.acao-auxiliar-dev{color:#005ca9;background:#edf6ff;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button.acao-confirmar-dev,.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button.acao-whatsapp-dev{color:#006b30;background:#e5f7eb;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button.acao-risco-dev{color:#b91c1c;background:#fff0f2;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button.acao-comprovante-dev{color:#6b00bc;background:#f4eaff;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button:hover:not(:disabled){filter:brightness(.94);text-decoration:underline;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button:focus-visible{outline-offset:-2px;}
+.visual-original-dev #comunicacao>label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px;}
+.visual-original-dev #comunicacao #texto-comunicacao{width:100%;margin:0 0 14px;}
+.visual-original-dev #comunicacao .actions{gap:12px;flex-wrap:wrap;margin:0 0 12px;}
+.visual-original-dev #copiar-comunicacao{background:#0066cc;border-color:#0066cc;color:#fff;}
+.visual-original-dev #confirmar-comunicacao-teste{background:#008a32;border-color:#008a32;color:#fff;}
+.visual-original-dev #fechar-comunicacao,.visual-original-dev #voltar-estorno{background:#f1f5f9;border-color:#cbd5e1;color:#334155;}
+.visual-original-dev.motorista-dev .instalar-faixa-dev{align-items:center;gap:12px;margin:0 0 16px;flex-wrap:wrap;}
+.visual-original-dev.motorista-dev .instalar-faixa-dev p{margin:0;flex:1 1 200px;}
+.visual-original-dev.motorista-dev #mensagem:empty{display:none;}
+.visual-original-dev.motorista-dev #mensagem:not(:empty){margin:0 0 16px;padding:12px 14px;}
+.visual-original-dev.motorista-dev #sair{background:#f1f5f9;color:#334155;border-color:#cbd5e1;}
+.visual-original-dev :is(.filtros-original-dev,.filtros-dev,.cad-filtros-original,.est-grid) label{gap:6px;}
+.visual-original-dev :is(#cad-editor,#modal-lancamento) .actions{gap:10px;margin-top:14px;}
+.visual-original-dev :is(#cad-editor,#modal-lancamento) .actions button[type=submit]{background:#008a32;border-color:#008a32;color:#fff;}
+@media(max-width:600px){.visual-original-dev.admin-original-dev .cartao-modal-admin-dev{width:calc(100% - 20px);padding:18px 14px;}.visual-original-dev.admin-original-dev #editor .grade-form-admin-dev,.visual-original-dev .campos-complementares-dev{grid-template-columns:minmax(0,1fr);}.visual-original-dev.motorista-dev .instalar-faixa-dev p{flex:1 1 100%;}}
+}
+
+@media screen{.visual-original-dev.admin-original-dev #retorno-codigo-admin:empty{display:none;}.visual-original-dev.admin-original-dev #retorno-codigo-admin:not(:empty){margin:0 0 14px;background:#eff6ff;border-left:3px solid #0066cc;padding:10px 12px;border-radius:5px;}}
+
+@media screen {
+.visual-original-dev.admin-original-dev :is(#usuarios-anterior,#usuarios-proxima,#limpar-filtros,#reset-fechar){background:#f1f5f9;color:#334155;border-color:#cbd5e1;min-height:32px;padding:6px 12px;font-size:12px;}
+.visual-original-dev.admin-original-dev .cabecalho-secao-dev .actions{align-items:center;}
+.visual-original-dev.admin-original-dev .cabecalho-secao-dev #atualizar{margin:0;}
+.visual-original-dev.admin-original-dev .modal-botoes-admin-dev{align-items:center;}
+.visual-original-dev.admin-original-dev #editor .modal-botoes-admin-dev button{min-height:42px;padding:10px 18px;}
+.visual-original-dev.admin-original-dev #editor .modal-botoes-admin-dev button[type=submit]{background:#008a32;border-color:#008a32;}
+.visual-original-dev.admin-original-dev #editor .modal-botoes-admin-dev button[type=submit]:hover:not(:disabled){background:#006b29;border-color:#006b29;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button.acao-whatsapp-dev{color:#086946;background:#dcfce7;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button.acao-whatsapp-dev:hover:not(:disabled){background:#c4f4db;}
+.visual-original-dev :is(#cad-fechar-codigo,#fechar-codigo,#cad-cancelar,#fechar-relatorio,#rh-fechar,#rh-copiar,#cad-limpar-filtros,#cad-anterior,#cad-proxima,#limpar-filtros){background:#f1f5f9;color:#334155;border-color:#cbd5e1;}
+}
