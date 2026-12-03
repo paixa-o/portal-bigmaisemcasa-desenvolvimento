@@ -1,3 +1,10 @@
+## v4.3.48 — Finalização visual e padronização geral (DEV)
+
+- Acabamento compartilhado de tela: identidade rosa da marca, cartões pastel azul, verde, amarelo, rosa e lilás, bordas arredondadas, sombras leves e foco visível. Inclui login, home, administração, entregas, solicitações, motorista e cálculo de horas.
+- Mantém paginação de 10 registros das listas principais e acrescenta paginação visual às listas de lojas, perfis, redefinições de senha, produtos, devoluções elegíveis, sugestões de entregadores, histórico do motorista, prévias de relatórios e faixas de horas. Remove corte de 50 devoluções elegíveis.
+- Todos os dados continuam disponíveis; paginação adicional é local e não limita cálculos, exportações, opções de seleção nativas ou impressão. Sem mudanças no Apps Script ou na segurança.
+- 284 testes JavaScript, 13 Python, validação estática e 10 listas verificadas em Chromium com dados sintéticos; não houve conexão com a API real. Publicação e cache incluem os novos recursos.
+
 ## v4.3.47 — Estabilidade das consultas e encerramento da homologação (DEV)
 
 - Consultas DEV têm prazo de 20 segundos para resposta completa (incluindo JSON) e aviso de demora após 5 segundos nos quatro painéis principais. O botão é liberado ao terminar ou falhar, sem repetição automática.

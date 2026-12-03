@@ -55,3 +55,5 @@ solicitacoes/devolucao/index.html
 solicitacoes/estorno/index.html
 solicitacoes/index.html
 sw.js
+global/css/acabamento-dev.css
+global/js/paginacao-dev.js

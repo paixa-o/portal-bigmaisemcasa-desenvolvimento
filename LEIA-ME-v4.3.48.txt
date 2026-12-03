@@ -1,0 +1,22 @@
+PORTAL BIGMAIS EM CASA — v4.3.48 DEV
+Finalização visual e padronização geral
+
+INSTALAÇÃO
+1. Faça backup do repositório DEV e preserve a pasta .git.
+2. Extraia o conteúdo do pacote na pasta do repositório, substituindo os arquivos.
+3. Commit: v4.3.48 - Finalização visual e padronização geral DEV
+4. Confirme a publicação no GitHub Actions e abra novamente o portal; confira o rodapé.
+5. Não altere o Apps Script. Mantenha a revisão 4.3.45 do servidor implantada.
+
+ALTERAÇÕES
+- Estilo pastel, cores da marca, cartões arredondados, botões, campos, modais e tabelas padronizados. Sem dependências externas adicionais.
+- Até 10 registros visíveis por página nas listagens operacionais publicadas. As listas principais mantêm a paginação anterior; listas auxiliares ocultam itens fora da página apenas na tela. Todos os registros continuam disponíveis.
+- Seletores nativos, opções de formulário, detalhes textuais, arquivos PDF e exportações preservam seu conteúdo completo. A paginação não reduz leituras no servidor.
+- Conserva estabilidade de consultas, atualização PWA, bloqueios de estornos, cálculos, auditoria e autenticação.
+
+HOMOLOGAÇÃO FINAL
+- Confira a versão no rodapé e a aparência, inclusive em tela pequena.
+- Confira a navegação das listas e faça um lançamento fictício e um teste de devolução/estorno.
+- Confira os relatórios e acesso dos entregadores. Não utilize dados reais no DEV.
+
+VALIDAÇÃO: 284 testes JavaScript e 13 Python aprovados; verificação estática; 10 listas auxiliares testadas em Chromium com 23 registros sintéticos (10/10/3, redução a 7, impressão integral nas prévias). Inspeção visual do painel administrativo em desktop e celular. Não foi testada a API real. A versão não garante menor latência. Produção exige configuração e homologação específica; este pacote é DEV.
