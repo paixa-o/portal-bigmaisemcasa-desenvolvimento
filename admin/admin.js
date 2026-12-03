@@ -26,7 +26,7 @@ controles();}
       if(!s){location.replace("../index.html?sessao=encerrada");return;}
       // listarUsuarios valida token e Admin no servidor; não repetir sessaoAtual.
       atualizar.hidden=false;$("tentar-novamente-admin").hidden=true;
-      const r=await devAuthPost({acao:"listarUsuarios",token:s.token});if(!atual(s,e))return;
+      const r=await devAuthPost({acao:"listarUsuarios",token:s.token},()=>{if(atual(s,e))mensagem(manter?"Consulta demorando. Exibindo os últimos dados confirmados; aguarde ou tente novamente após o limite de 20 s.":"Servidor demorando a responder. A consulta será encerrada após 20 s se não houver retorno.");});if(!atual(s,e))return;
       if(!r.sucesso||![r.usuarios,r.perfis,r.lojas].every(Array.isArray)){falha=true;ocultar();mensagem("Acesso negado ou administração indisponível. Confira sua sessão e a habilitação no Apps Script.");return;}
       for(const id of ["perfis","lojas","admin-kpis","filtro-loja"])$(id).replaceChildren();dados=r;escrita=r.escritasLiberadas===true;$("novos").hidden=!escrita;for(const id of ["novo-usuario","novo-perfil","nova-loja"])$(id).hidden=!escrita;$("escrita-status").textContent=escrita?"Edição liberada somente para novos cadastros fictícios.":"Edição desabilitada no servidor.";
       for(const f of r.perfis){const tr=linha("perfis",[f.nome,'Nível '+f.nivel,'']);const cel=tr.children[2];for(const [k,v] of [['solicitacoes','DEV / TRC / EST'],['entregas','Entregas'],['producao','Produção'],['criarUsuarios','Usuários']])if(f[k]===true){const tag=document.createElement("span");tag.className="tag-admin-original";tag.textContent=v;cel.append(tag);}if(!cel.children.length)cel.textContent='—';acoes(tr,f,"perfil");}

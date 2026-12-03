@@ -1,0 +1,24 @@
+PORTAL BIGMAIS EM CASA — v4.3.47 DEV
+Estabilidade de consultas e encerramento da homologação
+
+INSTALAÇÃO
+- Preserve a pasta .git e faça backup do repositório DEV antes de substituir os arquivos.
+- Commit: v4.3.47 - Estabilidade das consultas DEV
+- Confira GitHub Actions e a publicação. Feche abas/janelas antigas e reabra o portal.
+- Não altere o Apps Script: manter a revisão 4.3.45 já implantada e as configurações da API DEV.
+
+ALTERAÇÕES
+- Aviso de demora após 5 s nos painéis de solicitações, entregas, entregadores e administração.
+- Prazo de 20 s nas consultas, abrangendo o JSON; permite nova tentativa manual. Escritas mantêm 45 s, sem repetição automática.
+- Dados existentes continuam visíveis durante a consulta; em falha ou negativa, aplica-se a ocultação anterior. Não persiste registros adicionais no navegador.
+- Retira autofocus dos diálogos e preserva o foco na abertura. Não altera regras de negócio, permissões, cálculo de comissão ou auditoria.
+
+HOMOLOGAÇÃO FINAL (DEV, DADOS FICTÍCIOS)
+1. Confirmar v4.3.47 no rodapé e abrir os módulos.
+2. Atualizar entregas e solicitações; confirmar que os dados existentes não somem durante uma consulta normal.
+3. Fazer dois lançamentos fictícios, conferir histórico de até 10 itens por página, totais e comissões. Não repetir gravação sem conferir se foi registrada.
+4. Conferir bloqueio de devolução vinculada a estorno ativo e liberação após cancelamento de estorno elegível.
+5. Conferir cadastro fictício de entregador com CPF e telefone marcadores, nunca dados reais.
+6. Em caso de falha de consulta, usar o botão de atualização; não confundir timeout com cancelamento de gravação no servidor.
+
+VALIDAÇÃO: 272 testes JavaScript e 13 Python aprovados localmente. Não houve teste no navegador real nem na API. As metas de latência não são garantidas. Fila persistente e paginação no servidor ficam fora desta entrega. Produção e dados reais exigem homologação/configuração específica; não publique o pacote DEV em produção.

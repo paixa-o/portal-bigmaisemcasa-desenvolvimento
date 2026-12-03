@@ -4,19 +4,30 @@ const DEV_AUTH_STORAGE = "bigmais-dev:auth-token-v1";
 const DEV_AUTH_ROTAS = Object.freeze(["login", "definirSenha", "sessaoAtual", "logout", "listarUsuarios", "emitirCodigoAcesso", "salvarUsuarioAdmin", "salvarPerfil", "excluirPerfil", "salvarLoja", "excluirLoja", "listarSolicitacoes", "buscarProduto", "criar", "editar", "atualizarStatus", "criarEstorno", "editarEstorno", "statusEstorno", "listarEntregadoresDev", "salvarEntregadorDev", "listarLancamentosDev", "salvarLancamentoDev", "editarLancamentoDev", "excluirLancamentoDev", "emitirCodigoMotoristaDev", "revogarMotoristaDev", "definirSenhaMotoristaDev", "loginMotoristaDev", "consultarMotoristaDev", "logoutMotoristaDev", "solicitarRedefinicaoDev", "listarRedefinicoesDev", "encerrarRedefinicaoDev", "confirmarComunicacaoTeste", "fecharCompetenciaDev", "listarNomesMotoristasTesteDev", "consultarEntregasSimuladasDev"]);
 const devAuthTokenValido = v => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
 const devAuthSenhaValida = v => typeof v === "string" && Array.from(v).length >= 6 && new TextEncoder().encode(v).length <= 256;
-async function devAuthPost(payload) {
+// Consultas não alteram registros; escritas conservam o limite anterior e nunca são repetidas.
+const DEV_AUTH_CONSULTAS = Object.freeze(["sessaoAtual", "listarUsuarios", "listarSolicitacoes", "buscarProduto", "listarEntregadoresDev", "listarLancamentosDev", "listarRedefinicoesDev", "consultarMotoristaDev", "listarNomesMotoristasTesteDev", "consultarEntregasSimuladasDev"]);
+async function devAuthPost(payload, aoDemorar) {
   if (!payload || !DEV_AUTH_ROTAS.includes(payload.acao)) throw Error("Operação indisponível nesta etapa.");
+  const consulta = DEV_AUTH_CONSULTAS.includes(payload.acao);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 45000);
+  let timer, aviso;
   try {
-    const r = await fetch(DEV_AUTH_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(payload), mode:"cors", credentials:"omit", redirect:"follow", cache:"no-store", referrerPolicy:"no-referrer", signal:controller.signal});
-    if (!r.ok || !/^application\/json\b/i.test(r.headers.get("Content-Type") || "")) throw Error("Resposta indisponível");
-    const d = await r.json();
-    if (!d || typeof d.sucesso !== "boolean") throw Error("Resposta inválida");
-    return d;
+    // O limite abrange a resposta inteira, inclusive a leitura do JSON.
+    const limite = new Promise((_, reject) => {
+      timer = setTimeout(() => { reject(Error("Tempo de espera excedido")); controller.abort(); }, consulta ? 20000 : 45000);
+    });
+    if (consulta && typeof aoDemorar === "function") aviso = setTimeout(() => { try { aoDemorar(); } catch (_) {} }, 5000);
+    const requisicao = (async () => {
+      const r = await fetch(DEV_AUTH_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(payload), mode:"cors", credentials:"omit", redirect:"follow", cache:"no-store", referrerPolicy:"no-referrer", signal:controller.signal});
+      if (!r.ok || !/^application\/json\b/i.test(r.headers.get("Content-Type") || "")) throw Error("Resposta indisponível");
+      const d = await r.json();
+      if (!d || typeof d.sucesso !== "boolean") throw Error("Resposta inválida");
+      return d;
+    })();
+    return await Promise.race([requisicao, limite]);
   } catch (_) {
-    throw Error("Não foi possível comunicar com a API DEV. Confira a implantação e a conexão. Não repita automaticamente a operação.");
-  } finally { clearTimeout(timer); }
+    throw Error(consulta ? "Consulta indisponível ou tempo de espera excedido. Atualize para tentar novamente." : "Não foi possível comunicar com a API DEV. Confira a implantação e a conexão. Não repita automaticamente a operação.");
+  } finally { clearTimeout(timer); if (aviso !== undefined) clearTimeout(aviso); }
 }
 function devAuthLimpar() {
   try { sessionStorage.removeItem(DEV_AUTH_STORAGE); } catch (_) {}

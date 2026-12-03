@@ -1,3 +1,10 @@
+## v4.3.47 — Estabilidade das consultas e encerramento da homologação (DEV)
+
+- Consultas DEV têm prazo de 20 segundos para resposta completa (incluindo JSON) e aviso de demora após 5 segundos nos quatro painéis principais. O botão é liberado ao terminar ou falhar, sem repetição automática.
+- Mantém na tela os dados já confirmados durante uma atualização, com ações de alteração bloqueadas enquanto a consulta estiver em andamento. Na falha de consulta, a política anterior de ocultação e nova tentativa explícita é preservada; não apresenta dados antigos como novos.
+- Escritas conservam prazo de 45 segundos, sem reenvio automático e com o tratamento anterior de resultado incerto. Navegação em memória, segurança, PWA e regras operacionais preservadas.
+- Remove autofocus declarativo dos diálogos; o foco passa a ser controlado na abertura. 12 novos testes locais incluídos no workflow. Sem mudança no Apps Script; sem garantia de menor latência de rede.
+
 ## v4.3.46 — Recuperação da atualização do portal (DEV)
 
 - A atualização PWA não depende exclusivamente do evento controllerchange. Observa o estado do worker solicitado, verifica o controlador e encerra a espera após 12 segundos, oferecendo nova tentativa ou recarga manual.

@@ -52,6 +52,7 @@ jobs:
           node scripts/testar-cadastros-dev.js
           node scripts/testar-navegacao-dev.js
           node scripts/testar-atualizacao-pwa-dev.js
+          node scripts/testar-estabilidade-consultas-dev.js
           node scripts/testar-reset-dev.js
           node scripts/testar-isolamento-dev.js
           node scripts/testar-comunicacoes-dev.js
