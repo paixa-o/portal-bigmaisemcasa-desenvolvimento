@@ -23,7 +23,7 @@ const devRelatorios = (() => {
   }
   return {...total,grupos:[...grupos.values()].map(g=>({...g,dias:g.dias.size})).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')||a.chapa.localeCompare(b.chapa)||a.funcao.localeCompare(b.funcao))};
  }
- function paginar(registros,pagina=1,tamanho=25){if(!Number.isSafeInteger(tamanho)||tamanho<1)throw Error('Tamanho inválido.');const paginas=Math.max(1,Math.ceil(registros.length/tamanho));const atual=Math.max(1,Math.min(paginas,Number.isSafeInteger(pagina)?pagina:1));return {atual,paginas,itens:registros.slice((atual-1)*tamanho,atual*tamanho)};}
+ function paginar(registros,pagina=1,tamanho=10){if(!Number.isSafeInteger(tamanho)||tamanho<1)throw Error('Tamanho inválido.');const paginas=Math.max(1,Math.ceil(registros.length/tamanho));const atual=Math.max(1,Math.min(paginas,Number.isSafeInteger(pagina)?pagina:1));return {atual,paginas,itens:registros.slice((atual-1)*tamanho,atual*tamanho)};}
  return Object.freeze({filtrar,resumir,paginar,dataBR});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=devRelatorios;

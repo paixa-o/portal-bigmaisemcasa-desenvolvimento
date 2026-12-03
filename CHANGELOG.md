@@ -1,3 +1,9 @@
+## v4.3.41 — Histórico de entregas com 10 registros por página (DEV)
+
+- Limita o histórico de lançamentos a 10 registros por página e mostra a faixa visível e o total.
+- Mantém filtros, ordenação, indicadores, relatórios e exportações sobre o conjunto completo; navegação local sem novas consultas à API.
+- Preserva o servidor da revisão 4.3.40; esta revisão não promete reduzir o tempo de processamento do Apps Script.
+
 ## v4.3.40 — Preparação contínua de entregas e leitura otimizada (DEV)
 
 - Prepara o próximo lançamento enquanto o anterior aguarda o servidor, sem permitir novo envio até confirmação.

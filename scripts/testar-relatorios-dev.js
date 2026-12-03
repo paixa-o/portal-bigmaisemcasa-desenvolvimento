@@ -20,7 +20,8 @@ t('resumo e datas distintas',()=>{const s=R.resumir([...r,{...base,id:'5'}]);con
 t('mesma chapa com função histórica diferente',()=>assert.equal(R.resumir([base,{...base,funcao:'Ajudante'}]).grupos.length,2));
 t('período sem dados',()=>{const s=R.resumir(R.filtrar(r,{inicio:'2027-01-01'}));assert.equal(s.centavos,0);assert.equal(s.grupos.length,0);});
 t('valores inválidos recusados',()=>{for(const v of [NaN,Infinity,-1,.001,'75'])assert.throws(()=>R.resumir([{...base,comissao:v}]));assert.throws(()=>R.resumir([{...base,quantidade:0}]));});
-t('paginação e totais do conjunto inteiro',()=>{const a=Array.from({length:51},(_,i)=>({...base,id:String(i)}));assert.equal(R.paginar(a,1).itens.length,25);assert.equal(R.paginar(a,2).itens.length,25);assert.equal(R.paginar(a,3).itens.length,1);assert.equal(R.resumir(a).centavos,382500);});
+t('paginação e totais do conjunto inteiro',()=>{const a=Array.from({length:51},(_,i)=>({...base,id:String(i)}));assert.equal(R.paginar(a,1).paginas,6);assert.deepEqual(Array.from({length:6},(_,i)=>R.paginar(a,i+1).itens.length),[10,10,10,10,10,1]);assert.deepEqual(Array.from({length:6},(_,i)=>R.paginar(a,i+1).itens).flat(),a);assert.equal(R.resumir(a).centavos,382500);});
+t('22 registros em três páginas sem perda',()=>{const a=Array.from({length:22},(_,i)=>({...base,id:String(i)}));assert.deepEqual([1,2,3].map(p=>R.paginar(a,p).itens.length),[10,10,2]);assert.equal(R.resumir(a).registros,22);});
 t('limites da página',()=>{assert.equal(R.paginar([],2).atual,1);assert.equal(R.paginar(r,99).atual,1);assert.equal(R.paginar(r,-1).atual,1);});
 t('data brasileira sem conversão de fuso',()=>assert.equal(R.dataBR('2026-12-01'),'01/12/2026'));
 t('relatório não usa transporte nem persistência',()=>{const s=fs.readFileSync(path.join(__dirname,'../entregas/relatorios-dev.js'),'utf8');assert.doesNotMatch(s,/\b(fetch|XMLHttpRequest|devAuthPost|localStorage|sessionStorage)\b/);});

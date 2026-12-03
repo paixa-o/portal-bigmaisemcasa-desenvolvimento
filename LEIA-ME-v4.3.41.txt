@@ -1,0 +1,10 @@
+PORTAL BIGMAIS EM CASA — v4.3.41 — EXCLUSIVO DEV
+
+Base: pacote completo v4.3.40. Atualização somente da interface.
+1. Faça backup do repositório DEV. Extraia o conteúdo da pasta interna do ZIP na raiz do repositório, preservando .git e configurações locais.
+2. Commit sugerido: v4.3.41 - Historico de entregas com 10 registros por pagina DEV. Revise as mudanças e publique normalmente. Recarregue o portal após a publicação.
+3. No Histórico de Lançamentos, confira que 22 registros aparecem em três páginas (10, 10, 2). Use Anterior e Próxima. Filtros voltam à página 1. Indicadores, PDF e relatórios RH continuam sobre todos os registros pertinentes, não apenas a página visível.
+4. A preparação contínua da v4.3.40 é mantida. Não é necessário alterar, reenviar ou reimplantar o Apps Script nesta revisão. CPF/telefone continuam restritos no DEV; use apenas dados fictícios. Não publique em produção.
+5. Os tempos relatados nesta conversa não demonstram redução consistente do servidor. A paginação é local, sem reduzir por si só o volume de dados retornado pela API. Para diagnóstico adicional, compare temposServidor da gravação e da consulta, sem enviar tokens.
+
+Validação local: 248 testes JavaScript, 13 testes Python de infraestrutura e validação estática aprovados. Não houve acesso à API real, planilhas ou navegador real.

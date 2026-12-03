@@ -10,9 +10,10 @@ vm.runInContext(fs.readFileSync(root+'/global/js/cadastros-dev.js','utf8'),ctx);
 for(const f of ['relatorios-dev.js','rh-dev.js','lancamentos-dev.js'])vm.runInContext(fs.readFileSync(root+'/entregas/'+f,'utf8'),ctx);
 const $=id=>els[id];let n=0;function t(nome,fn){fn();n++;console.log('OK '+nome);}
 setImmediate(async()=>{
-t('uma consulta e 25 registros na primeira página',()=>{assert.equal(calls,1);assert.equal($('lista').children.length,25);assert.equal($('pagina').textContent,'Página 1 de 2');});
-t('segunda página',()=>{$('proxima').fire();assert.equal($('lista').children.length,3);assert.equal($('proxima').disabled,true);});
-t('filtro de loja',()=>{$('filtro').value='Loja A';$('filtro').fire('change');assert.equal($('total').textContent,'27 lançamento(s) no filtro');});
+t('uma consulta e 10 registros na primeira página',()=>{assert.equal(calls,1);assert.equal($('lista').children.length,10);assert.equal($('pagina').textContent,'Página 1 de 3 · 1–10 de 28');assert.equal($('anterior').disabled,true);});
+t('segunda página com 10 registros',()=>{$('proxima').fire();assert.equal($('lista').children.length,10);assert.equal($('pagina').textContent,'Página 2 de 3 · 11–20 de 28');assert.equal($('proxima').disabled,false);});
+t('última página e retorno sem rede',()=>{$('proxima').fire();assert.equal($('lista').children.length,8);assert.equal($('pagina').textContent,'Página 3 de 3 · 21–28 de 28');assert.equal($('proxima').disabled,true);$('anterior').fire();assert.equal($('lista').children.length,10);assert.equal(calls,1);});
+t('filtro de loja',()=>{$('filtro').value='Loja A';$('filtro').fire('change');assert.equal($('total').textContent,'27 lançamento(s) no filtro');assert.equal($('lista').children.length,10);assert.equal($('pagina').textContent,'Página 1 de 3 · 1–10 de 27');});
 t('filtro de função',()=>{$('funcao').value='Ajudante';$('funcao').fire('change');assert.equal($('lista').children.length,1);});
 t('prévia e impressão local',()=>{$('gerar-relatorio').fire();assert.equal($('relatorio').hidden,false);assert.equal($('relatorio-itens').children.length,1);$('imprimir').fire();assert.equal(prints,1);});
 t('limpar fecha e apaga prévia',()=>{$('limpar').fire();assert.equal($('relatorio').hidden,true);assert.equal($('relatorio-itens').children.length,0);});
