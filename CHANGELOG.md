@@ -1,3 +1,9 @@
+## v4.3.52 — Confirmações essenciais DEV
+
+- Encaminhamento financeiro direto com aviso discreto no menu; mantém confirmação da conclusão financeira irreversível.
+- Remove confirmações repetidas ao concluir conferência, reabrir solicitação comum e registrar comunicação fictícia.
+- Mantém confirmações de cancelamento, descarte de rascunho, reabertura de estorno, exclusão, fechamento de competência e ações de acesso. Sem alterações no servidor.
+
 ## v4.3.51 — Relatórios organizados e impressão direta DEV
 
 - Filtro PDF e prévia juntos, antes do relatório do RH.

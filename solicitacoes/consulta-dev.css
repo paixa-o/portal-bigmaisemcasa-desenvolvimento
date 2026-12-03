@@ -101,3 +101,6 @@
 
 /* O comprovante existe no DOM apenas para impressão direta. */
 @media screen{#comprovante{display:none!important}}
+
+/* Consequência da ação financeira, sem janela de confirmação redundante. */
+.nota-acao-financeira-dev{display:block;font-size:.75rem;line-height:1.35;color:#475569;padding:0 .45rem .35rem;white-space:normal;}

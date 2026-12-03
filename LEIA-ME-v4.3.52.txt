@@ -1,0 +1,4 @@
+v4.3.52 — Confirmações essenciais DEV
+Atualizar somente o portal; preservar .git e configurações locais.
+Encaminhamento financeiro, reabertura de devolução/troca, conclusão da conferência e registro de comunicação simulada sem confirmação duplicada.
+Confirmações críticas e validações preservadas. Nenhuma alteração no Apps Script.
