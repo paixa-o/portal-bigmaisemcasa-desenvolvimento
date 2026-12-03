@@ -430,3 +430,34 @@
 .visual-original-dev #novo-estorno{background:#ffffff18;color:white;border:1px solid #ffffffa8;}
 .visual-original-dev #novo-estorno:hover:not(:disabled){background:#ffffff30;}
 }
+
+/* v4.3.36 — hierarquia visual operacional, consulta individual e RH inline */
+.visual-original-dev .rh-linha-original{display:grid;grid-template-columns:minmax(160px,1fr) minmax(160px,1fr) auto auto;gap:12px;align-items:end;}
+.visual-original-dev .rh-linha-original label{display:flex;flex-direction:column;gap:5px;margin:0;font-size:13px;font-weight:600;}
+.visual-original-dev .rh-linha-original :is(input,select){width:100%;min-width:0;}
+.visual-original-dev .rh-linha-original button{min-height:40px;margin:0;}
+.visual-original-dev #rh{margin:16px 0;}
+.visual-original-dev #rh-email{padding:14px 0;border-top:1px solid #e2e8f0;}
+.visual-original-dev .rh-fechamento-original{margin-top:12px;font-size:13px;color:#475569;}
+.visual-original-dev .rh-fechamento-original summary{cursor:pointer;font-weight:600;}
+.visual-original-dev button.btn-positivo-dev,.visual-original-dev #sim-consultar{background:#008a32;color:#fff;border-color:#008a32;}
+.visual-original-dev button.btn-neutro-dev{background:#f1f5f9;color:#334155;border-color:#cbd5e1;}
+.visual-original-dev.motorista-dev #sim-acesso,.visual-original-dev.motorista-dev #acesso{max-width:none;border-radius:10px;padding:22px;margin:0 0 20px;background:#fff;box-shadow:0 2px 8px rgba(15,23,42,.08);}
+.visual-original-dev.motorista-dev #sim-acesso h2,.visual-original-dev.motorista-dev #acesso h2{font-size:18px;color:#1e293b;margin:0 0 14px;}
+.visual-original-dev.motorista-dev #sim-login{display:grid;gap:14px;}
+.visual-original-dev.motorista-dev #sim-login label{display:flex;flex-direction:column;gap:5px;font-weight:600;}
+.visual-original-dev.motorista-dev #sim-login :is(input,select){width:100%;min-width:0;}
+.visual-original-dev.motorista-dev .motorista-periodo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.visual-original-dev.motorista-dev .motorista-link-dev{background:transparent;color:#0066cc;border:0;padding:8px 0;font-size:13px;}
+.visual-original-dev.motorista-dev #instalar-app{background:#0066cc;border-color:#0066cc;color:#fff;}
+.visual-original-dev.motorista-dev #consultar{background:#0066cc;color:#fff;border-color:#0066cc;}
+.visual-original-dev.motorista-dev .resumo-motorista-dev>div:nth-child(1){border-left:4px solid #0066cc;}
+.visual-original-dev.motorista-dev .resumo-motorista-dev>div:nth-child(2){border-left:4px solid #f59e0b;}
+.visual-original-dev.motorista-dev .resumo-motorista-dev>div:nth-child(3){border-left:4px solid #008a32;}
+.visual-original-dev #cad-painel .cad-toolbar-original{margin-bottom:0;}
+@media(max-width:1000px){.visual-original-dev .rh-linha-original{grid-template-columns:1fr 1fr;}}
+@media(max-width:560px){.visual-original-dev .rh-linha-original{grid-template-columns:1fr;}.visual-original-dev.motorista-dev .motorista-periodo-grid{grid-template-columns:1fr 1fr;gap:8px;}}
+
+.visual-original-dev #entregadores-cadastrados .cad-acoes-topo{display:flex;flex-wrap:wrap;gap:8px;margin:0;}
+.visual-original-dev #entregadores-cadastrados .cad-acoes-topo button{min-height:32px;padding:6px 12px;font-size:12px;}
+.visual-original-dev #entregadores-cadastrados #cad-status,.visual-original-dev #entregadores-cadastrados #cad-tempo{font-size:12px;margin:4px 0;}

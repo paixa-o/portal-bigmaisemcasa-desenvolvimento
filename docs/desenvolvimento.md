@@ -159,3 +159,7 @@ O home hospeda somente rotas locais autorizadas em quadros descartáveis, sem pe
 ## v4.3.35 — Revisão de equivalência
 
 Candidato de interface sobre v4.3.34, sem alteração no Apps Script. Consulte [a varredura de equivalência](revisao-equivalencia-v4.3.35.md) para a matriz de funções originais, evidências e pendências.
+
+
+### v4.3.36 — Revisão operacional
+Consulte `docs/revisao-operacional-v4.3.36.md`. A consulta por nome e chapa é exclusiva de simulação, não autenticação para produção.

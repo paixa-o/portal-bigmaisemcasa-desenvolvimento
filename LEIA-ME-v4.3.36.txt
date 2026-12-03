@@ -1,0 +1,10 @@
+v4.3.36 DEV — instalar apenas se quiser homologar a nova consulta de motoristas e o RH inline.
+Base v4.3.35 instalada e Apps Script v4.3.33. Não instalar na produção.
+1. Faça backup privado do Apps Script e da planilha DEV. Substitua Código.gs e crie ConsultaSimuladaMotoristaDev.gs e TestesConsultaSimuladaMotoristaDev.gs. Não duplique arquivos.
+2. Salve e execute conferirConsultaSimuladaMotoristaDev (17 verificações; nenhuma alteração). Se houver erro, não implante.
+3. Propriedades do script: DEV_MOT_CONSULTA_SIMULADA_V1 = habilitado. Não apagar as anteriores. Somente com dados integralmente fictícios. A consulta por nome e chapa NÃO é autenticação: os registros fictícios são potencialmente acessíveis a quem conheça ou descubra a chapa. Não use esta opção na produção.
+4. Implantar > Gerenciar implantações > Editar > Nova versão, mantendo a URL e a configuração existente. Confira acao=saude: motoristasConsultaSimulada: true.
+5. Depois, extraia o ZIP do portal na raiz de desenvolvimento, confirme substituições inclusive .github, commit v4.3.36 - Consulta motorista e RH DEV, sincronize e confira Actions.
+6. Teste: selecione nome de teste, informe chapa DEV e período; confirme resumo, histórico e saída. Em Entregas, escolha loja e mês diretamente no RH, confira Excel e prévia sem enviar. Inativar entregador ou desligar a propriedade impede novas consultas simuladas. Revogar acesso protegido não impede a simulação. Para preservar o acesso protegido, a senha/código anteriores continuam funcionando pela opção alternativa.
+7. O limite global de 30 chamadas/min da simulação é provisório e pode afetar usuários simultâneos; não protege dados reais. Nenhuma nova aba ou coluna. Nunca importe dados reais no DEV.
+A estética global, campos de dados pessoais/CEP, política definitiva de acesso e desempenho inicial do servidor ainda não foram homologados.

@@ -1,3 +1,9 @@
+## v4.3.36 — Consulta simulada de motoristas e relatório mensal visível (DEV)
+
+- Competência e loja diretamente no painel, prévia de e-mail separada e cores por ação.
+- Consulta simulada por nome e chapa, exclusivamente com registros fictícios e propriedade opt-in.
+- Controles do cadastro de entregadores compactados.
+
 ## v4.3.35 — Revisão de equivalência operacional (DEV)
 
 - Regras CSS originais reaproveitadas, resumo de itens compacto, ordenação original e atalhos de canhoto/e-mail.
