@@ -98,3 +98,6 @@
   .canhoto-via-dev .canhoto-assinaturas-dev{margin-top:auto;padding-top:6mm;}
   .canhoto-via-dev .canhoto-cab-dev,.canhoto-via-dev .canhoto-bloco-dev,.canhoto-via-dev .canhoto-tabela-dev{flex-shrink:0;}
 }
+
+/* O comprovante existe no DOM apenas para impressão direta. */
+@media screen{#comprovante{display:none!important}}

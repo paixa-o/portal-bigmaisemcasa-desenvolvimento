@@ -1,3 +1,9 @@
+## v4.3.51 — Relatórios organizados e impressão direta DEV
+
+- Filtro PDF e prévia juntos, antes do relatório do RH.
+- Canhoto abre diretamente a impressão e é limpo após imprimir ou cancelar.
+- Preserva paginação, filtros, exportação e validações.
+
 ## v4.3.50 — Contraste e identidade visual DEV
 
 - Home com fundo branco e cartões de vermelho sólido da marca; demais telas com paleta pastel mais saturada, textos e bordas de maior contraste. Login com fundo vermelho e azul escuro, mantendo formulário branco.
