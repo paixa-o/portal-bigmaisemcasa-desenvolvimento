@@ -1,3 +1,11 @@
+## v4.3.45 — Resposta incremental e contatos fictícios (DEV)
+
+- Na criação de entrega, o cliente envia a revisão do histórico visível. Se a revisão ainda corresponder, a API retorna somente o novo lançamento e os metadados atualizados (competências, lojas e entregadores). Caso contrário, retorna a consulta integral. Relatórios e filtros continuam considerando todo o histórico.
+- Cadastro de entregadores: cache de autorização por até 60 segundos apenas nas consultas Admin, com validação da sessão em cada requisição; gravações continuam com autorização completa.
+- CPF e telefone opcionais reabilitados apenas para marcadores fictícios fixos, sem coleta de contatos reais. Não alteram as consultas individuais de motoristas.
+- Pequenos refinamentos visuais de campos e foco do teclado. Preserva as regras de devoluções e estornos, a leitura convencional, a auditoria direta e a paginação local de 10 registros.
+- Sem fila persistente, paginação no servidor ou mudança na administração. A projeção e leitura completa continuam no servidor; a resposta incremental diminui o volume transferido, não garante menor latência.
+
 ## v4.3.44 — Simplificação operacional e agilidade (DEV)
 
 - Leitura convencional restaurada: API avançada suspensa após duas medições desfavoráveis no ambiente DEV.

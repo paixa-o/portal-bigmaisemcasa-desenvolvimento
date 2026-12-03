@@ -564,3 +564,9 @@
 .visual-original-dev #cad-lista td:last-child button{margin:3px 5px 3px 0;border-radius:8px;}
 .visual-original-dev .badge-vinculada-est{border-radius:7px;padding:4px 8px;background:#fff1d6;color:#854d0e;}
 }
+
+/* v4.3.45 — detalhe visual leve e acessível. */
+.visual-original-dev .grade-cadastro-entregador-dev select{min-height:42px;border-radius:10px;}
+.visual-original-dev .grade-cadastro-entregador-dev :is(input,select):focus-visible{outline:2px solid #b91c1c;outline-offset:2px;}
+.visual-original-dev .cadastro-contato-nota-dev{padding:9px 12px;border-radius:8px;background:#f8fafc;color:#475569;line-height:1.45;}
+.visual-original-dev .modal-operacional-dev button:focus-visible{outline:2px solid #2563eb;outline-offset:3px;}

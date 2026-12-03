@@ -1,0 +1,18 @@
+PORTAL BIGMAIS EM CASA — v4.3.45 — EXCLUSIVO DEV
+
+Base: interface v4.3.44 e Apps Script com revisões 4.3.39, 4.3.40, 4.3.42, 4.3.43 e 4.3.44 já enviadas. Não publicar em produção.
+
+INSTALAÇÃO
+1. Faça backup da pasta Bigmais-AppsScript. Extraia os cinco JS do ZIP complementar diretamente nela, substituindo os três existentes. Preserve .clasp.json, appsscript.json e os demais arquivos.
+2. No CMD: clasp status | findstr 4345. Confirme AgilidadeDev4345.js e TestesRevisao4345Dev.js; execute clasp push. No editor, atualize F5, execute conferirRevisao4345Dev. Esperado: 20 testes aprovados; nenhuma gravação. Antes de publicar, execute também as funções de revisão anteriores.
+3. Edite a implantação DEV existente, Nova versão, descrição: v4.3.45 - Resposta incremental e contatos fictícios DEV. Mantenha URL e permissões. Não habilite leitura em lote. Cache e auditoria direta da v4.3.44 permanecem.
+4. Somente depois publique o ZIP do portal no repositório de desenvolvimento preservando .git; mesmo texto no commit. Ctrl+F5.
+5. Teste três novos lançamentos sequenciais, com intervalos menores que 60 segundos. Confira a indicação 'resposta incremental', quantidade, comissões, histórico, relatório e fechamento. Teste mudança concorrente a partir de outra sessão autorizada; a próxima gravação deve receber histórico completo, sem perda de registros. Verifique cadastro de entregador, marcadores fictícios e limpeza dos campos. Teste consulta de entregadores duas vezes em menos de 60 segundos. Confira o bloqueio de devolução com estorno ativo e liberação após cancelamento. Não repita gravações incertas sem consultar o histórico.
+
+ESCOLHAS E LIMITAÇÕES
+- Resposta incremental opcional somente na criação: o servidor compara a revisão do histórico anterior (hash da projeção completa) com a do cliente, sob o lock existente. Só retorna o novo lançamento se o histórico coincide e a linha nova está ao final. Metadados sempre atualizados. Caso contrário devolve histórico completo; se a resposta incremental não corresponder no cliente, consulta integral. Editar/excluir não usa delta. Cliente anterior recebe consulta integral; publique servidor antes da interface.
+- Continua lendo/projetando todo o histórico no servidor, incluindo cálculo das competências. O hash adiciona algum processamento; o benefício esperado é menor transferência e processamento de JSON, principalmente com históricos maiores. Não há garantia de ganho real.
+- Cache de autorização do cadastro de entregadores segue TTL máximo de 60 segundos, isolado por escopo, token e geração. Sessão em tempo real e gravação com autorização completa; alterações diretamente na planilha podem demorar até 60 segundos para refletir. Administração permanece sem novo cache.
+- CPF e telefone DEV só aceitam vazio ou 000.000.000-00 e (00) 00000-0000, respectivamente. Não informar dados reais. Campos opcionais por seleção, para testar persistência. Cadastros anteriores com campos vazios continuam compatíveis. A liberação de dados reais exige revisão futura.
+- Mantém auditoria direta da v4.3.44: eventual interrupção entre gravação da entrega e auditoria pode deixar entrega sem evento; não repetir resultado incerto. Mantém bloqueios de estorno e competências, sessão e permissões, paginação local de 10 registros e navegação existente em memória. Não inclui fila persistente, paginação no servidor ou otimização adicional da administração. Refinamento visual restrito a campos e foco.
+- Validação local: 252 verificações selecionadas no servidor (incluindo 20 novas), 248 testes JS regulares, 24 verificações adicionais em execução DOM com modo incremental (23 cenários repetidos), 13 testes Python e validação estática. Simulação local; sem acesso às planilhas reais ou navegador real.
