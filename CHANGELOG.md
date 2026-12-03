@@ -1,3 +1,10 @@
+## v4.3.39 — Agilidade e proteção de devoluções (DEV)
+
+- Reutilização de seletores e do histórico filtrado, indicadores sem agrupamentos desnecessários, sincronização RH independente da paginação.
+- Proteção local de devoluções vinculadas a estornos ativos; validação transacional no Apps Script ainda pendente.
+- CPF e telefone visíveis e desabilitados conforme contrato DEV; explicações das ações de acesso protegido. Refinamento visual leve.
+- Sem mudança de API, permissões, autenticação ou canhotos. Latência real e segurança de ponta a ponta ainda não homologadas.
+
 ## v4.3.38 — Ajustes de cadastro e impressão DEV
 
 - Login com ações distintas; mínimo de seis caracteres apenas mediante opção DEV no servidor.

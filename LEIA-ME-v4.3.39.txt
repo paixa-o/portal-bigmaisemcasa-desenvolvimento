@@ -1,0 +1,9 @@
+PORTAL BIGMAIS EM CASA — v4.3.39 — SOMENTE DESENVOLVIMENTO
+
+Base: RAR v4.3.38 recebido em 03/12/2026. Pacote cumulativo da interface, sem a pasta .git.
+1. Faça backup da pasta DEV e extraia sobre portal-bigmaisemcasa-desenvolvimento, substituindo os arquivos existentes. Não apague a pasta .git do seu repositório.
+2. Commit sugerido: v4.3.39 - Agilidade e proteção de devoluções DEV. Revise o diff antes de publicar.
+3. Teste com dados fictícios: lançamentos consecutivos, edição, exclusão, filtros, relatório RH, cadastro e ações de acesso dos entregadores; devolução vinculada a estorno ativo, estorno cancelado e segundo estorno ativo.
+4. CPF/telefone aparecem nos dois formulários, mas continuam desabilitados. A API D1 exige os campos vazios; nenhum CPF ou telefone é enviado. A integração dos campos depende do Apps Script e da política de dados pessoais.
+5. O bloqueio desta entrega é LOCAL, não uma garantia de segurança no banco. Instale e homologue a proteção transacional no Apps Script antes de qualquer uso operacional; veja docs/revisao-operacional-v4.3.39.md.
+6. A latência de rede/Apps Script não foi medida; o painel mostra tempo total de gravação e tempo do servidor quando a resposta o fornece. Não publicar em produção.
