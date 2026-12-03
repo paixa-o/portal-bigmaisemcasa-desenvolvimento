@@ -529,3 +529,25 @@
 .visual-original-dev #lista td:last-child .menu-acoes-dev .actions button.acao-whatsapp-dev:hover:not(:disabled){background:#c4f4db;}
 .visual-original-dev :is(#cad-fechar-codigo,#fechar-codigo,#cad-cancelar,#fechar-relatorio,#rh-fechar,#rh-copiar,#cad-limpar-filtros,#cad-anterior,#cad-proxima,#limpar-filtros){background:#f1f5f9;color:#334155;border-color:#cbd5e1;}
 }
+
+/* v4.3.38 — grades de cadastro, botões com respiro e seleção simples. */
+.visual-original-dev #lista td:last-child .menu-acoes-dev[open] .actions{padding:9px;border-radius:12px;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button{border-radius:9px;margin:0 0 6px;padding:9px 12px;}
+.visual-original-dev #lista td:last-child .menu-acoes-dev .actions button:last-child{margin-bottom:0;}
+.visual-original-dev .modal-operacional-dev .grade-cadastro-entregador-dev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;align-items:start;border:0;padding:0;margin:16px 0;min-width:0;}
+.visual-original-dev .grade-cadastro-entregador-dev label,.visual-original-dev .campo-busca-estorno-dev{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:600;min-width:0;}
+.visual-original-dev .grade-cadastro-entregador-dev input,.visual-original-dev .grade-cadastro-entregador-dev select,.visual-original-dev .campo-busca-estorno-dev input{width:100%;min-width:0;box-sizing:border-box;}
+.visual-original-dev .campo-busca-estorno-dev{max-width:420px;margin:16px 0;}
+.visual-original-dev #cad-editor .actions,.visual-original-dev .modal-operacional-dev:has(.grade-cadastro-entregador-dev) .actions{justify-content:flex-end;gap:10px;border-top:1px solid #e2e8f0;padding-top:14px;margin-top:16px;}
+.visual-original-dev .lojas-check-admin-dev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;border:1px solid #e2e8f0!important;border-radius:9px;padding:12px!important;margin:0!important;min-width:0;}
+.visual-original-dev .lojas-check-admin-dev legend{font-size:13px;font-weight:700;color:#334155;padding:0 6px;}
+.visual-original-dev .lojas-check-admin-dev label,.visual-original-dev.admin-original-dev #editor .check-permissao-admin-dev{display:flex;align-items:center;justify-content:flex-start;gap:10px;border:1px solid #dce5ed;border-radius:9px;background:#f5f8fb;padding:10px 12px;min-height:42px;cursor:pointer;font-size:13px;}
+.visual-original-dev .lojas-check-admin-dev label:has(input:checked),.visual-original-dev.admin-original-dev #editor .check-permissao-admin-dev:has(input:checked){background:#e5f7eb;border-color:#8bd5a7;color:#166534;}
+.visual-original-dev .lojas-check-admin-dev input[type=checkbox],.visual-original-dev.admin-original-dev #editor .check-permissao-admin-dev input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto;accent-color:#008a32;order:-1;}
+.visual-original-dev #cab-cadastro{background:#fff;color:#d00032;border-color:#fff;}
+@media(max-width:600px){.visual-original-dev .modal-operacional-dev .grade-cadastro-entregador-dev,.visual-original-dev .lojas-check-admin-dev{grid-template-columns:minmax(0,1fr);}}
+.visual-original-dev.admin-original-dev #editor .lojas-check-admin-dev label{flex-direction:row;justify-content:flex-start;align-items:center;text-align:left;}
+.visual-original-dev.admin-original-dev #editor .lojas-check-admin-dev label span{min-width:0;overflow-wrap:anywhere;}
+.visual-original-dev.admin-original-dev #editor .lojas-check-admin-dev legend{font-size:13px;color:#334155;}
+.visual-original-dev #editor .grade-cadastro-entregador-dev{border:0;padding:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;}
+@media(max-width:600px){.visual-original-dev #editor .grade-cadastro-entregador-dev{grid-template-columns:minmax(0,1fr);}}

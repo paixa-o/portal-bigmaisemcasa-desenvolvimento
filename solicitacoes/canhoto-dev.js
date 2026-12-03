@@ -20,7 +20,7 @@ function devCanhotoRenderizar(doc,m){
   const el=(tag,txt,cls)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;};
   const grupos=[];for(let i=0;i<Math.max(1,m.produtos.length);i+=5)grupos.push(m.produtos.slice(i,i+5));
   return grupos.flatMap((grupo,i)=>m.vias.map(v=>{
-    const via=el('article',undefined,'canhoto-via-dev'),cab=el('div',undefined,'canhoto-cab-dev');
+    const via=el('article',undefined,'canhoto-via-dev '+(v===m.vias[0]?'canhoto-primeira-dev':'canhoto-segunda-dev')),cab=el('div',undefined,'canhoto-cab-dev');
     cab.append(el('div',v.rotulo+(grupos.length>1?' — Folha '+(i+1)+' de '+grupos.length:''),'canhoto-rotulo-dev'),el('h3','BIGMAIS EM CASA — '+v.titulo),el('p',devCanhotoAviso,'canhoto-aviso-dev'));
     via.append(cab);const dados=el('div',undefined,'canhoto-dados-dev');for(const [k,x] of m.dados)dados.append(el('div',k+': '+x));via.append(dados);
     const bloco=(t,s)=>{const b=el('div',undefined,'canhoto-bloco-dev');b.append(el('h4',t),el('p',s));return b;};

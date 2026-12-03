@@ -1,3 +1,10 @@
+## v4.3.38 — Ajustes de cadastro e impressão DEV
+
+- Login com ações distintas; mínimo de seis caracteres apenas mediante opção DEV no servidor.
+- Lojas vinculadas por caixas de seleção e controles de perfil destacados.
+- Cadastro de entregador aberto pelo cabeçalho; grade consistente e busca de estorno organizada.
+- Menu de ações com cantos arredondados e espaçamento. Canhoto A4 com duas metades de 138 mm da área imprimível.
+
 ## v4.3.37 — Janelas administrativas e hierarquia de ações (DEV)
 
 - Novo e editar usuário, loja e perfil em diálogo nativo, com grade baseada no CSS administrativo original, cancelamento e retorno de erro no próprio formulário.

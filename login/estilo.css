@@ -260,3 +260,11 @@ input[type="password"]:focus {
 
 [hidden] { display: none !important; }
 .ajuda-dev { font-size: 12px; color: #475569; margin: 0 0 14px; line-height: 1.5; }
+
+/* Ações de acesso: separação e hierarquia. */
+#form-login .btn-entrar{background:#008a32;margin-top:4px;}
+#form-login .btn-entrar:hover:not(:disabled){background:#006b28;}
+#form-login .btn-reset-login{display:block;width:100%;margin:10px 0 10px;padding:11px 14px;border:1px solid #bed3e8;border-radius:8px;background:#eef6ff;color:#005ca9;font:inherit;font-weight:700;cursor:pointer;}
+#form-login .btn-reset-login:hover:not(:disabled){background:#dcecff;}
+#form-login button:disabled{opacity:.65;cursor:not-allowed;}
+#form-login .ajuda-dev{line-height:1.5;margin:10px 0 14px;}

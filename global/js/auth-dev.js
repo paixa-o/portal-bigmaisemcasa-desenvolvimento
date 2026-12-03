@@ -3,7 +3,7 @@ const DEV_AUTH_URL = "https://script.google.com/macros/s/AKfycbzgCfuZ0UO5HJljGW0
 const DEV_AUTH_STORAGE = "bigmais-dev:auth-token-v1";
 const DEV_AUTH_ROTAS = Object.freeze(["login", "definirSenha", "sessaoAtual", "logout", "listarUsuarios", "emitirCodigoAcesso", "salvarUsuarioAdmin", "salvarPerfil", "excluirPerfil", "salvarLoja", "excluirLoja", "listarSolicitacoes", "buscarProduto", "criar", "editar", "atualizarStatus", "criarEstorno", "editarEstorno", "statusEstorno", "listarEntregadoresDev", "salvarEntregadorDev", "listarLancamentosDev", "salvarLancamentoDev", "editarLancamentoDev", "excluirLancamentoDev", "emitirCodigoMotoristaDev", "revogarMotoristaDev", "definirSenhaMotoristaDev", "loginMotoristaDev", "consultarMotoristaDev", "logoutMotoristaDev", "solicitarRedefinicaoDev", "listarRedefinicoesDev", "encerrarRedefinicaoDev", "confirmarComunicacaoTeste", "fecharCompetenciaDev", "listarNomesMotoristasTesteDev", "consultarEntregasSimuladasDev"]);
 const devAuthTokenValido = v => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
-const devAuthSenhaValida = v => typeof v === "string" && Array.from(v).length >= 12 && new TextEncoder().encode(v).length <= 256;
+const devAuthSenhaValida = v => typeof v === "string" && Array.from(v).length >= 6 && new TextEncoder().encode(v).length <= 256;
 async function devAuthPost(payload) {
   if (!payload || !DEV_AUTH_ROTAS.includes(payload.acao)) throw Error("Operação indisponível nesta etapa.");
   const controller = new AbortController();

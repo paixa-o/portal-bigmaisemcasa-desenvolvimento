@@ -167,3 +167,12 @@ Consulte `docs/revisao-operacional-v4.3.36.md`. A consulta por nome e chapa é e
 ## v4.3.37 — revisão de interface
 
 Administração: os seis fluxos de cadastro/edição reutilizam o editor e o contrato da API em um diálogo nativo. Fechar não grava; durante gravação bloqueia fechamento manual. Código temporário em diálogo, sem persistência. Cores semânticas e espaçamentos ajustados em Solicitações, Entregas e Minhas Entregas. Pacote cumulativo da v4.3.35. Se a API da v4.3.36 não foi instalada, a consulta fictícia por nome/chapa exige os três arquivos correspondentes e a propriedade opt-in. Não liberar em produção. Campos pessoais/CEP, estética integral, migração e desempenho real ainda não homologados.
+
+
+### v4.3.38
+
+A partir da v4.3.37, substitua Senhas.gs e DesempenhoAgilidadeDev.gs apenas no projeto DEV. A propriedade opcional DEV_SENHA_CURTA_V1=habilitado permite mínimo de 6 caracteres, somente quando os identificadores do banco de desenvolvimento correspondem aos esperados. Sem essa propriedade, o mínimo continua em 12. O servidor mantém a decisão final; PBKDF2, limite de tentativas, códigos e permissões não foram alterados. Não use senha de produção nem dados reais. Remover a propriedade bloqueia senhas menores que 12; em caso de reversão, redefina-as antes.
+
+O cabeçalho de Entregas abre o cadastro de novo entregador; o link no histórico continua levando à lista para edição. Na primeira abertura do cadastro pode haver uma consulta autorizada; nas seguintes, reutiliza a lista quando disponível. Lojas na Administração agora são marcadas sem Ctrl. Os campos de documentos e CEP continuam limitados à base fictícia; não adicionar informações pessoais. O canhoto mantém duas metades de aproximadamente 138 mm em A4, com margem de 10 mm e linha central tracejada. Até cinco produtos por par de vias; descrições muito longas podem exigir folhas adicionais. Para imprimir desative cabeçalho/rodapé do navegador.
+
+Verificações locais: 239 testes JS, 13 de infraestrutura, 12 asserções de política/hash (incluindo vetor de 4096 iterações e duas execuções de conferirAgilidadeDev), renderização offline de modais e impressão de 1 e 20 produtos. O teste de derivação integral de 600000 iterações excedeu o tempo local e não foi concluído; algoritmo e iterações mantidos. Sem acesso à API implantada.

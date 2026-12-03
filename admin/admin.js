@@ -66,19 +66,21 @@ controles();}
   function editor(tipo,obj=null){if(ocupado||!sessaoOk()||!escrita)return;fecharEditor();limparCodigo();$("editor-titulo").textContent=(obj?"Editar ":tipo==="loja"?"Nova ":"Novo ")+({usuario:"usuário",perfil:"perfil",loja:"loja"}[tipo])+" de teste";
     if(tipo==="usuario"){
       const id=campo("Login (dev.teste.nome)",obj?.usuarioId||"dev.teste.",{fixo:!!obj,required:true,pattern:"dev\\.teste\\.[a-z0-9][a-z0-9\\-]{0,39}"});
-      const nome=campo("Nome (DEV Teste ...)",obj?.nome||"DEV Teste ",{required:true,max:160});
+      const nome=campo("Nome (inicie com DEV Teste)",obj?.nome||"DEV Teste ",{required:true,max:160});
       const perfis=dados.perfis.filter(f=>!['admin','administrador'].includes(slug(f.nome))).map(f=>f.nome);
       const cargo=campo("Perfil",obj?.cargo||"",{opcoes:perfis,required:true});
       const rotulos=dados.lojas.filter(l=>/^\d{1,6}$/.test(l.numero)&&!['admin','admin (geral)'].includes(l.nome.toLowerCase())).map(l=>/^loja\s/i.test(l.nome)?l.nome:"Loja "+l.numero+" - "+l.nome);
       const st=campo("Situação",obj?.status||"Ativo",{opcoes:["Ativo","Inativo"],required:true});
-      const lojas=campo("Lojas (Ctrl para múltiplas)",obj?obj.lojas.split(',').map(x=>x.trim()):[],{opcoes:rotulos,multiple:true,required:true});
-      montarPayload=()=>({acao:"salvarUsuarioAdmin",modo:obj?"editar":"criar",usuario:{usuarioId:id.value.trim(),nome:nome.value.trim(),cargo:cargo.value,lojas:Array.from(lojas.selectedOptions,o=>o.value),status:st.value}});
+      const selecionadas=new Set(obj?obj.lojas.split(',').map(x=>x.trim()):[]), caixas=[];
+      const grupo=document.createElement("fieldset");grupo.className="lojas-check-admin-dev campo-cheio-admin-dev";const legenda=document.createElement("legend");legenda.textContent="Lojas vinculadas (marque uma ou mais)";grupo.append(legenda);
+      for(const rotulo of rotulos){const l=document.createElement("label"),c=document.createElement("input"),texto=document.createElement("span");c.type="checkbox";c.value=rotulo;c.checked=selecionadas.has(rotulo);texto.textContent=rotulo;l.append(c,texto);grupo.append(l);caixas.push(c);}$('campos').append(grupo);
+      montarPayload=()=>{const lojas=caixas.filter(c=>c.checked).map(c=>c.value);if(!lojas.length){mensagem("Marque pelo menos uma loja.");return null;}return {acao:"salvarUsuarioAdmin",modo:obj?"editar":"criar",usuario:{usuarioId:id.value.trim(),nome:nome.value.trim(),cargo:cargo.value,lojas,status:st.value}};};
     }else if(tipo==="perfil"){
-      const nome=campo("Nome (DEV Teste ...)",obj?.nome||"DEV Teste ",{fixo:!!obj,required:true,max:80});const nivel=campo("Nível (1 a 5)",obj?.nivel||1,{tipo:"number",min:1,limite:5,required:true});
+      const nome=campo("Nome (inicie com DEV Teste)",obj?.nome||"DEV Teste ",{fixo:!!obj,required:true,max:80});const nivel=campo("Nível (1 a 5)",obj?.nivel||1,{tipo:"number",min:1,limite:5,required:true});
       const sol=campo("Solicitações",obj?.solicitacoes,{tipo:"checkbox"}),ent=campo("Entregas",obj?.entregas,{tipo:"checkbox"}),prod=campo("Produção",obj?.producao,{tipo:"checkbox"});
       montarPayload=()=>({acao:"salvarPerfil",modo:obj?"editar":"criar",perfil:{id:slug(nome.value),nome:nome.value.trim(),nivel:Number(nivel.value),protegido:false,solicitacoes:sol.checked,entregas:ent.checked,producao:prod.checked,criarUsuarios:false}});
     }else{
-      const numero=campo("Número fictício (900000 a 999999)",obj?.numero||"",{fixo:!!obj,pattern:"9[0-9]{5}",required:true});const nome=campo("Nome (DEV Teste ...)",obj?.nome||"DEV Teste ",{fixo:!!obj,required:true,max:120});const endereco=campo("Endereço fictício (opcional)",obj?.endereco||"",{max:300,cheio:true});
+      const numero=campo("Número da loja (900000 a 999999 no DEV)",obj?.numero||"",{fixo:!!obj,pattern:"9[0-9]{5}",required:true});const nome=campo("Nome (inicie com DEV Teste)",obj?.nome||"DEV Teste ",{fixo:!!obj,required:true,max:120});const endereco=campo("Endereço fictício (opcional)",obj?.endereco||"",{max:300,cheio:true});
       montarPayload=()=>({acao:"salvarLoja",modo:obj?"editar":"criar",loja:{id:"dev-teste-"+numero.value,numero:numero.value,nome:nome.value.trim(),endereco:endereco.value.trim(),cnpj:""}});
     }const d=$("editor");d.hidden=false;d.showModal();d.scrollTop=0;$("editor-titulo").focus();controles();
   }
@@ -88,7 +90,7 @@ controles();}
     finally{ocupado=false;controles();if(recarregar||(epoch!==e&&(!document.hidden||reter())&&admin))carregar();}
   }
   $("novo-usuario").addEventListener("click",()=>editor("usuario"));$("novo-perfil").addEventListener("click",()=>editor("perfil"));$("nova-loja").addEventListener("click",()=>editor("loja"));const cancelarEditor=()=>{if(!ocupado)fecharEditor();};$("cancelar-edicao").addEventListener("click",cancelarEditor);$("fechar-editor-admin").addEventListener("click",cancelarEditor);$("editor").addEventListener("cancel",e=>{e.preventDefault();cancelarEditor();});
-  $("form-editor").addEventListener("submit",e=>{e.preventDefault();if(montarPayload)gravar(montarPayload(),"Salvar este cadastro fictício?");});
+  $("form-editor").addEventListener("submit",e=>{e.preventDefault();if(montarPayload){const p=montarPayload();if(p)gravar(p,"Salvar este cadastro fictício?");}});
   async function emitir(u,daFila=false){
     if(ocupado||!sessaoOk())return;const s=devAuthLer();if(!s){ocultar();location.replace("../index.html?sessao=encerrada");return;}
     if(!window.confirm((daFila?"Você verificou a identidade do titular por canal conhecido? ":"")+"Gerar um código de uso único para "+u.usuarioId+"?"))return;

@@ -1,0 +1,8 @@
+PORTAL BIGMAIS EM CASA — v4.3.38 — SOMENTE DESENVOLVIMENTO
+
+1. Faça backup da pasta DEV. Extraia o ZIP do portal sobre portal-bigmaisemcasa-desenvolvimento, substituindo os arquivos existentes. Pacote cumulativo desde a v4.3.35 (inclui alterações de interface 36 e 37).
+2. Para permitir senhas de seis caracteres, instale o ZIP do Apps Script v4.3.38 conforme seu manual, antes de testar a redefinição. As senhas atuais continuam válidas. O pacote não altera o acesso simplificado dos motoristas: se a API v4.3.36 ainda não estiver instalada, use o respectivo pacote anterior e sua propriedade.
+3. Commit: v4.3.38 - Cadastros e canhotos DEV. Confirme a sincronização e o GitHub Actions.
+4. Teste a abertura de cadastro pelo cabeçalho de Entregas; novo usuário e perfil; busca de estorno; imprimir canhoto em A4, escala 100%, sem cabeçalhos e rodapés. Somente dados fictícios.
+
+Não publicar em produção. A equivalência integral, campos completos de CPF/CEP/CNPJ e desempenho inicial continuam pendentes. As alterações de senha curta são exclusivamente de teste e não se destinam ao portal público com dados reais.
