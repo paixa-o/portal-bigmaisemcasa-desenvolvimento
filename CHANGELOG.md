@@ -1,3 +1,11 @@
+## v4.3.40 — Preparação contínua de entregas e leitura otimizada (DEV)
+
+- Prepara o próximo lançamento enquanto o anterior aguarda o servidor, sem permitir novo envio até confirmação.
+- Preserva data, loja, seleção e quantidade do rascunho após resposta autorizada; se a operação for incerta ou recusada, não reenvia automaticamente e limpa a tela.
+- Não persiste rascunhos, não altera o cálculo de comissões e mantém edição, exclusão, relatórios e fechamento serializados.
+- Revisão complementar do Apps Script: leitura em bloco por aba de autorização, leitura conjunta do ID/status de auditoria, tempos detalhados por aba; sem cache de permissões. Latência real a medir.
+- CPF e telefone permanecem desabilitados no DEV. Fila persistente e recuperação idempotente são etapa futura, não inclusas nesta versão.
+
 ## v4.3.39 — Agilidade e proteção de devoluções (DEV)
 
 - Reutilização de seletores e do histórico filtrado, indicadores sem agrupamentos desnecessários, sincronização RH independente da paginação.

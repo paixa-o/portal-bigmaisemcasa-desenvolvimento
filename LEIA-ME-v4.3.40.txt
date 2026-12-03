@@ -1,0 +1,11 @@
+PORTAL BIGMAIS EM CASA — v4.3.40 — EXCLUSIVO DEV
+
+Base: interface v4.3.39 e Apps Script revisão 4.3.39 (implantação Google 27 reportada).
+1. Faça backup de ambas as pastas. Instale primeiro a revisão complementar do Apps Script v4.3.40. Não apague arquivos não incluídos no patch nem .clasp.json.
+2. No Apps Script, execute conferirRevisao4340Dev (13 testes simulados) e conferirRevisao4339Dev (12 testes de regressão); depois atualize a implantação DEV existente, preservando a URL e permissões.
+3. Extraia este pacote completo da interface sobre o repositório DEV, preservando .git. Commit sugerido: v4.3.40 - Preparação contínua e otimização DEV. Revise as mudanças antes de publicar; aguarde a publicação normal do GitHub Pages e recarregue o navegador.
+4. Teste com dados fictícios. Enquanto o lançamento anterior envia, preencha o próximo: o botão de salvar deve permanecer bloqueado; após confirmação os dados preparados devem permanecer e o botão será liberado. Confira histórico e totais somente confirmados. Em falha, atualize e confira o registro anterior antes de repetir; o rascunho não é persistido nem reenviado.
+5. Compare 5 a 10 lançamentos, tempos totais e temposServidor. aut_Sessoes_ms, aut_Usuarios_ms, aut_Perfis_ms e aut_Lojas_ms são componentes internos de autorizacao_ms, não some duas vezes. A otimização é potencial, não medida em produção.
+6. CPF e telefone continuam bloqueados no DEV. Não publicar em produção. Não há fila persistente nesta revisão.
+
+Validação local: 246 testes JavaScript da interface, 13 testes Python de infraestrutura e validação estática aprovados. Servidor: 236 verificações simuladas, incluindo 13 novas. Nenhuma chamada real à API ou planilha foi feita.
