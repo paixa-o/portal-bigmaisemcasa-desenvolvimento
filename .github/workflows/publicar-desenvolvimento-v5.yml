@@ -1,0 +1,108 @@
+name: Validar e publicar desenvolvimento v5
+on:
+  push:
+    branches: [develop-v5.0.8]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    if: github.repository == 'paixa-o/portal-bigmaisemcasa-desenvolvimento' && github.ref == 'refs/heads/develop-v5.0.8'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar ambiente e selecionar arquivos do portal
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "paixa-o/portal-bigmaisemcasa-desenvolvimento"
+          test "$GITHUB_REF" = "refs/heads/develop-v5.0.8"
+          grep -Fx 'const AMBIENTE_PORTAL = "desenvolvimento";' global/js/config.js
+          grep -Fx 'const URL_API_PLANILHA = "https://script.google.com/macros/s/AKfycbxZl8aQvqx-Gu56XpWPRhXTnnwvmI6-kJVLK2Uwp4cEWRxW-UmGQ-FqbLTMFn4V82Lt3w/exec";' global/js/config.js
+          mkdir -p _site
+          while IFS= read -r file; do
+            test -f "$file" && test ! -L "$file"
+            if [[ "$file" == *.js ]]; then node --check "$file"; fi
+            install -D -m 644 "$file" "_site/$file"
+          done <<'ARQUIVOS'
+          .nojekyll
+          admin/admin.js
+          admin/estilo.css
+          admin/usuarios.html
+          entregas/cadastro-dev.js
+          entregas/estilo.css
+          entregas/index.html
+          entregas/lancamentos-dev.html
+          entregas/lancamentos-dev.js
+          entregas/manifest.json
+          entregas/motorista/estilo.css
+          entregas/motorista/index.html
+          entregas/motorista/manifest.json
+          entregas/motorista/motorista.js
+          entregas/relatorios-dev.css
+          entregas/relatorios-dev.js
+          entregas/rh-dev.js
+          entregas/sw.js
+          global/assets/icon-192.png
+          global/assets/icon-512.png
+          global/assets/icon-app.png
+          global/assets/icon.svg
+          global/assets/logo-bigmais.png
+          global/css/acabamento-dev.css
+          global/css/base.css
+          global/css/componentes.css
+          global/css/layout.css
+          global/css/painel-dev.css
+          global/css/pwa.css
+          global/css/variaveis.css
+          global/js/api.js
+          global/js/auth-dev.js
+          global/js/auth.js
+          global/js/cadastros-dev.js
+          global/js/config.js
+          global/js/formatadores.js
+          global/js/mascaras.js
+          global/js/paginacao-dev.js
+          global/js/permissoes.js
+          global/js/pwa.js
+          global/js/sessao.js
+          global/js/validacoes.js
+          home.html
+          home/estilo.css
+          home/home.js
+          horas/estilo.css
+          horas/horas.js
+          horas/index.html
+          index.html
+          login/estilo.css
+          login/login.js
+          manifest.json
+          solicitacoes/canhoto-dev.js
+          solicitacoes/comunicacoes-dev.js
+          solicitacoes/consulta-dev.css
+          solicitacoes/consulta-dev.js
+          solicitacoes/devolucao/index.html
+          solicitacoes/estorno/index.html
+          solicitacoes/index.html
+          sw.js
+          ARQUIVOS
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+          include-hidden-files: true
+      - uses: actions/deploy-pages@v4
+        id: deployment
