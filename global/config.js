@@ -1,8 +1,7 @@
 const VERSAO_PORTAL = "v4.0.3";
 
 // URL do App da Web gerada no Google Apps Script
-const URL_API_PLANILHA =
-  "https://script.google.com/macros/s/AKfycbybrz57VLod4huOF5dyo09YfAEQW_JWMYPTAgGhlTO6hyCmTTzbNts2Wd8FUyRiHFNZcA/exec";
+const URL_API_PLANILHA = "https://desenvolvimento.invalid/exec";
 
 const CARGOS_HIERARQUIA = [
   { cargo: "Admin", nivel: 6 },
