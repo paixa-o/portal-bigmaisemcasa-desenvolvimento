@@ -1,7 +1,7 @@
 {
   "name": "Minhas Entregas — Desenvolvimento",
   "short_name": "Entregas DEV",
-  "description": "Consulta de entregas e comissões por nome e chapa para motoristas e ajudantes.",
+  "description": "Acesso autenticado à consulta individual de entregas e comissões.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
