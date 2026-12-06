@@ -1,12 +1,17 @@
-Portal v5.0.9 — EXCLUSIVAMENTE DESENVOLVIMENTO
+BIGMAIS — DEV SUPABASE 8 — CANDIDATO À HOMOLOGAÇÃO
 
-1. Feche o servidor local anterior (Ctrl+C). Extraia este ZIP em uma NOVA pasta, sem sobrepor arquivos antigos.
-2. Execute ABRIR-PORTAL.bat e entre com o administrador de testes existente.
-3. Se aparecer aviso de atualização, aplique e recarregue.
+Feche o servidor anterior, extraia o ZIP em uma pasta separada e execute bash ABRIR-PORTAL.sh (Linux) ou ABRIR-PORTAL.bat (Windows). Abra http://127.0.0.1:8788/. Confira DEV Supabase 8 no rodapé. Use somente dados fictícios no ambiente experimental.
 
-Não altere o Apps Script v5.0.8, não recrie a planilha, não execute prepararDesenvolvimento e não publique na produção.
-A versão 5.0.9 é uma atualização do front-end; a API de desenvolvimento permanece na versão 5.0.8.
-O ZIP não contém .git nem workflows. A versão anterior continua disponível.
-A senha permanece com mínimo de 6 caracteres, sem limitar senhas maiores.
-Permissões financeiras e dados permanecem no banco de testes.
-O módulo Produção não está presente na base v5.0.8; não foi criado nesta revisão.
+Revisão 8 (base: DEV Supabase 7; referência: portal ativo v5.0.9):
+- Canhoto e registro de EST: impressão direta pelo botão Imprimir, sem segunda janela de prévia. Canhoto A4 com duas vias por folha, NF e SEQ da DEV quando preenchidas e CPF/CNPJ e telefone formatados. Divisórias arredondadas; erro de variável fora do escopo no registro EST corrigido. Os relatórios continuam com janela independente, como combinado anteriormente.
+- Comunicação: prévia e abertura do WhatsApp para DEV, TRC e EST. No ambiente experimental o número do cadastro não é utilizado para abrir conversas: informe um telefone próprio ou autorizado e confirme. A mensagem continua identificada como teste. Não há envio automático, nem marcação de mensagem enviada ao abrir o link.
+- Comprovante de conclusão: após confirmação bem-sucedida, abre o PDF privado e a mensagem. A opção de compartilhamento de arquivo e texto depende de suporte à Web Share API e do aplicativo escolhido pelo usuário. Se indisponível, use Baixar PDF e Abrir WhatsApp, anexando manualmente. O link wa.me não anexa arquivos automaticamente.
+- Conclusão de estorno: caixa de confirmação de irreversibilidade no lugar da digitação EXP. O contrato existente da Edge Function foi mantido; EXP continua como parâmetro interno do ambiente de teste, sem aparecer para o usuário.
+- CEP: busca automática via ViaCEP em criação e edição de DEV/TRC, mais botão de busca; retorno de logradouro, bairro, município e UF. CEP inexistente impede gravação; em falha de rede, preenchimento manual permitido com validação de formato e UF. Apenas o CEP é transmitido ao ViaCEP, sem dados de identificação do cliente. Reativadas as validações de CPF/CNPJ numérico e telefone, com exceção explícita de zeros nos documentos/telefones fictícios do ambiente experimental.
+- Modais: controles de cancelamento no rodapé, espaçamento e contornos uniformes, ações alinhadas à direita. A remoção de seleção de entregador (x do próprio campo) foi preservada.
+
+Preservados da revisão 7: perfil nomeado, permissões herdadas e extras individuais, cadastro de entregadores, histórico paginado, bloqueio de edição/reabertura de DEV com EST vinculado, consulta fictícia por nome e chapa, comissões, relatórios e integração direta com Supabase. Não foram feitas migrações ou alterações de dados no Supabase nesta revisão. O Apps Script não é necessário.
+
+Validação técnica: sintaxe JS e arquivos referenciados; Chromium com DOM local e respostas simuladas para RPC, ViaCEP, abertura WhatsApp, conclusão de EST e compartilhamento; regressão dos testes de perfis, seleção de entregadores e comissões; PDFs A4 renderizados de um EST, canhoto de compra inteira e canhoto de 20 produtos (4 folhas). Não houve envio real de mensagem nem conclusão real de EST durante os testes. A impressão e a consulta real ao ViaCEP precisam de confirmação no ambiente do usuário.
+
+Pontos ainda não liberados para produção: recuperação de senha por código, edição de EST existente, CNPJ alfanumérico, migração dos PDFs antigos e proteção da consulta de comissões com dados reais. A fidelidade de todas as telas à v5.0.9 não foi homologada integralmente. Não publicar na produção sem revisão final de segurança e testes reais. 

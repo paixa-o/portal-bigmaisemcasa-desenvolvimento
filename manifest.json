@@ -1,12 +1,12 @@
 {
-  "name": "Portal Bigmais em Casa",
-  "short_name": "Bigmais em Casa",
+  "name": "Portal Bigmais em Casa — Desenvolvimento",
+  "short_name": "Bigmais DEV",
   "description": "Portal de operações do Bigmais em Casa: solicitações, entregas, administração e relatórios.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f6f9",
-  "theme_color": "#d32f2f",
+  "theme_color": "#ce003b",
   "orientation": "any",
   "icons": [
     {
@@ -27,5 +27,6 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "./index.html"
 }

@@ -1,0 +1,48 @@
+/* Operational dialogs and print, preserving original visual language. */
+@media screen {
+ dialog:modal .dialogAcoes,dialog:modal .actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin-top:18px;}
+ dialog:modal .dialogAcoes button,dialog:modal .actions button{border-radius:12px;min-height:40px;white-space:normal;line-height:1.3;}
+ dialog:modal .dialogAcoes button.sec,dialog:modal .actions button.sec{border:1px solid #c8d3dd;background:#f5f8fa;color:#334155;}
+ dialog:modal > button.fechar-modal-dev{display:none!important;}
+ #doc53:not([hidden]){max-width:calc(100vw - 32px);}
+ #pdfDialog{width:min(720px,calc(100vw - 32px));}
+ #pdfForm,#pdfResultado{display:flex;flex-direction:column;gap:12px;}
+ #pdfForm[hidden],#pdfResultado[hidden],.whats-dev8[hidden],button[hidden]{display:none!important;}
+ #pdfResultado textarea,#comDev4Texto{width:100%;font:14px/1.55 Arial,sans-serif;min-height:130px;resize:vertical;padding:12px;border:1px solid #b4c2cf;border-radius:12px;}
+ #pdfResultado #pdfLink{display:block;text-align:center;padding:12px;border-radius:12px;}
+ .aviso-irreversivel-dev8{display:flex;align-items:flex-start;gap:12px;padding:15px;border:1px solid #e6bb65;border-left:4px solid #d38a16;background:#fff6dd;border-radius:12px;line-height:1.5;color:#664415;margin:8px 0;}
+ .aviso-irreversivel-dev8 input,.confirm-whats-dev8 input{width:18px!important;height:18px!important;flex:0 0 18px;accent-color:#008f42;margin:3px 0 0!important;}
+ .aviso-irreversivel-dev8 small{display:block;font-weight:400;margin-top:4px;}
+ #pdfSalvar{background:#008b3a!important;border-color:#008b3a!important;}
+ .whats-dev8{border:1px solid #c5ded2;border-radius:14px;padding:14px;background:#f4fbf7;margin-top:12px;}
+ .whats-dev8 h3{color:#087b45;margin:0 0 10px;}.whats-dev8 input[type=tel]{width:100%;margin:4px 0 10px;}
+ .whats-btn-dev8{background:#008d49!important;color:#fff!important;border:1px solid #00743e!important;border-radius:12px!important;}
+ .whats-dev8 .confirm-whats-dev8{display:flex;align-items:flex-start;gap:10px;line-height:1.5;white-space:normal;margin:8px 0;}
+ .cep-linha-dev8{display:flex;align-items:center;gap:8px;}.cep-linha-dev8 input{min-width:0;flex:1;}.cep-linha-dev8 button{flex:0 0 auto;min-height:40px;border-radius:10px!important;}.cep-retorno-dev8{margin:6px 0 0;line-height:1.4;}.cep-retorno-dev8:empty{display:none;}
+ .canhoto-folha-dev{border-radius:15px!important;padding:12px!important;}
+ .canhoto-via-dev{padding:12px 0!important;}
+}
+.canhoto-bloco-dev,.canhoto-aviso-dev,.estorno-bloco-rc2{border-radius:7px;}
+.canhoto-bloco-dev{border-color:#a8b3bd;padding:5px 8px;}.canhoto-aviso-dev{padding:3px 6px;}.canhoto-cab-dev h3{color:#a90032;}
+.estorno-impresso-rc2{border:1px solid #bfcad3;border-radius:13px;padding:14px;}.estorno-bloco-rc2{border:1px solid #c6d0d8;padding:10px;margin:12px 0;}.estorno-bloco-rc2 h4{color:#a90032;margin:0 0 8px;}.estorno-bloco-rc2 dl{margin:0;}
+@page canhotoDev8{size:A4 portrait;margin:9mm 10mm;}
+@media print{
+ body.print53Ativo>#print53{display:block!important;visibility:visible!important;padding:0!important;margin:0!important;}
+ body.print53Ativo>#print53 .canhoto-folha-dev{page:canhotoDev8;box-sizing:border-box;height:278mm!important;padding:0!important;margin:0!important;display:grid!important;grid-template-rows:1fr 1fr;gap:0;border:0!important;}
+ #print53 .canhoto-via-dev{padding:2mm 0!important;min-height:0;line-height:1.15;}
+ #print53 .canhoto-bloco-dev{padding:1mm 2mm;margin:1mm 0;border-radius:2mm;}
+ #print53 .canhoto-aviso-dev{border-radius:1.5mm;padding:1mm 2mm;}
+ #print53 .canhoto-dados-dev{gap:1mm 3mm;}
+ #print53 .canhoto-assinaturas-dev{margin-top:auto;}
+ #print53 .estorno-impresso-rc2{page:canhotoDev8;padding:3mm;border-radius:3mm;}
+ #print53 .estorno-bloco-rc2{break-inside:avoid;}
+}
+
+@media screen{
+ #pdfResultado{padding:14px!important;gap:8px;}
+ #pdfResultado .dialogAcoes,.whats-dev8 .dialogAcoes{margin-top:6px;}
+ #pdfResultado textarea,#comDev4Texto{font-weight:400!important;font-family:Arial,sans-serif!important;line-height:1.45;}
+ .whats-dev8{margin-top:8px;padding:12px;}
+ #pdfDialog .pdf-footer-dev8,#comDev4>.dialogAcoes,#doc53>.actions{position:sticky;bottom:-1px;background:#fff;padding:10px 0 4px;margin-top:12px;border-top:1px solid #e4e9ed;z-index:3;}
+}
+@media print{html:has(body.print53Ativo),body.print53Ativo,body.print53Ativo>#print53{background:#fff!important;box-shadow:none!important;}}

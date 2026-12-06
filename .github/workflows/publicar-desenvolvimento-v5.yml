@@ -1,4 +1,4 @@
-name: Validar e publicar desenvolvimento v5
+name: Validar e publicar DEV Supabase
 on:
   push:
     branches: [develop-v5.0.8]
@@ -24,14 +24,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validar ambiente e selecionar arquivos do portal
+      - name: Validar ambiente e montar site público
         shell: bash
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = "paixa-o/portal-bigmaisemcasa-desenvolvimento"
           test "$GITHUB_REF" = "refs/heads/develop-v5.0.8"
-          grep -Fx 'const AMBIENTE_PORTAL = "desenvolvimento";' global/js/config.js
-          grep -Fx 'const URL_API_PLANILHA = "https://script.google.com/macros/s/AKfycbxZl8aQvqx-Gu56XpWPRhXTnnwvmI6-kJVLK2Uwp4cEWRxW-UmGQ-FqbLTMFn4V82Lt3w/exec";' global/js/config.js
+          grep -Eq 'const AMBIENTE_PORTAL\s*=\s*"desenvolvimento";' global/js/config.js
+          grep -Fq 'https://lnvasplogizmwksncqhs.supabase.co' global/js/portal-supabase.js
           mkdir -p _site
           while IFS= read -r file; do
             test -f "$file" && test ! -L "$file"
@@ -39,66 +39,55 @@ jobs:
             install -D -m 644 "$file" "_site/$file"
           done <<'ARQUIVOS'
           .nojekyll
-          admin/admin.js
-          admin/estilo.css
-          admin/usuarios.html
-          entregas/cadastro-dev.js
-          entregas/estilo.css
-          entregas/index.html
-          entregas/lancamentos-dev.html
-          entregas/lancamentos-dev.js
-          entregas/manifest.json
+          index.html
+          manifest.json
+          sw.js
           entregas/motorista/estilo.css
           entregas/motorista/index.html
           entregas/motorista/manifest.json
+          entregas/motorista/motorista-supabase.css
           entregas/motorista/motorista.js
-          entregas/relatorios-dev.css
-          entregas/relatorios-dev.js
-          entregas/rh-dev.js
-          entregas/sw.js
           global/assets/icon-192.png
           global/assets/icon-512.png
           global/assets/icon-app.png
           global/assets/icon.svg
           global/assets/logo-bigmais.png
           global/css/acabamento-dev.css
+          global/css/administracao-original-dev3.css
           global/css/base.css
           global/css/componentes.css
+          global/css/fidelidade-dev4.css
+          global/css/fidelidade-dev5.css
+          global/css/impressao-dev6.css
           global/css/layout.css
           global/css/painel-dev.css
+          global/css/portal-supabase.css
           global/css/pwa.css
+          global/css/relatorios-original-dev2.css
+          global/css/revisao-dev2.css
+          global/css/revisao-dev6.css
+          global/css/revisao-dev7.css
+          global/css/revisao-dev8.css
           global/css/variaveis.css
-          global/js/api.js
-          global/js/auth-dev.js
-          global/js/auth.js
-          global/js/cadastros-dev.js
           global/js/config.js
-          global/js/formatadores.js
           global/js/mascaras.js
+          global/js/operacional-dev8.js
           global/js/paginacao-dev.js
-          global/js/permissoes.js
+          global/js/portal-supabase.js
           global/js/pwa.js
-          global/js/sessao.js
           global/js/validacoes.js
-          home.html
           home/estilo.css
-          home/home.js
           horas/estilo.css
           horas/horas.js
           horas/index.html
-          index.html
           login/estilo.css
-          login/login.js
-          manifest.json
-          solicitacoes/canhoto-dev.js
           solicitacoes/comunicacoes-dev.js
           solicitacoes/consulta-dev.css
-          solicitacoes/consulta-dev.js
-          solicitacoes/devolucao/index.html
-          solicitacoes/estorno/index.html
-          solicitacoes/index.html
-          sw.js
           ARQUIVOS
+          if grep -RInE 'script\.google\.com/macros|sb_secret_|SUPABASE_SERVICE_ROLE_KEY' _site --include='*.js' --include='*.html' --include='*.json'; then
+            echo 'Dependência antiga ou segredo encontrado; publicação bloqueada.'
+            exit 1
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

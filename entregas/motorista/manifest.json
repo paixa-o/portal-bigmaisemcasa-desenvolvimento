@@ -1,8 +1,8 @@
 {
-  "name": "Minhas Entregas - Bigmais em Casa",
-  "short_name": "Entregas",
+  "name": "Minhas Entregas — Desenvolvimento",
+  "short_name": "Entregas DEV",
   "description": "Consulta de entregas e comissões por nome e chapa para motoristas e ajudantes.",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
@@ -27,5 +27,6 @@
       "type": "image/png",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "./index.html"
 }
