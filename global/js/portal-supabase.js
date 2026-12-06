@@ -3,14 +3,14 @@
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co';
 const $ = id => document.getElementById(id);
 const histPeopleDev2=new Map();let rhPreviewDev2=null;
-let buscaTimer59=null,funcaoEnt59='';
+let funcaoEnt59='';
 const labels = {DEV:'Devolução',TRC:'Troca',EST:'Estorno'};
 let scopeCtx=null;
 let doc53Ctx=null;
 let func48Rows=[],func48Ctx=null,conta48Modelos=[],funcPageDev3=0;
 let key = '', token = '', busy = false, email = '', filters = null, cursors = [null], next = null, expiryTimer, permissions = null, selected = null, fiscalSelected = null;
 function msg(text='', error=false){const m=$('mensagem');if($('acesso').hidden)$('mensagemOrigem57').after(m);else $('login').before(m);m.textContent=text;m.classList.toggle('erro',error);}
-function setBusy(v){busy=v;syncEstMenuDev5();syncDoc53();syncCad();syncAc();syncMinControls();syncEntControls();syncNewControls();syncEditControls();syncEstControls();for(const id of ['chave','email','senha','entrar','sair','loja','tipo','status','busca-sol','solAtualizar59','solConsultar59','limpar-filtros','modo-acesso','pedir-reset-dev','entMes59']) $(id).disabled=v; $('filtros').querySelector('button').disabled=v;$('anterior').disabled=v||cursors.length<2;$('proxima').disabled=v||!next;for(const b of document.querySelectorAll('.encaminhar,.editarFiscal,.converter,.editarCompleta,.criarEstorno,.pdfAcao,.comDev4')) b.disabled=v; $('confirmarEncaminhamento').disabled=v;for(const id of ['nfPedido','seqCliente','salvarFiscal','cancelarFiscal']) $(id).disabled=v;}
+function setBusy(v){busy=v;syncEstMenuDev5();syncDoc53();syncCad();syncAc();syncMinControls();syncEntControls();syncNewControls();syncEditControls();syncEstControls();for(const id of ['chave','email','senha','entrar','sair','loja','tipo','status','busca-sol','solAtualizar59','solConsultar59','limpar-filtros','modo-acesso','pedir-reset-dev','entMes59']) $(id).disabled=v; $('filtros').querySelector('button').disabled=v;syncBuscaManual59();for(const b of document.querySelectorAll('.encaminhar,.editarFiscal,.converter,.editarCompleta,.criarEstorno,.pdfAcao,.comDev4')) b.disabled=v; $('confirmarEncaminhamento').disabled=v;for(const id of ['nfPedido','seqCliente','salvarFiscal','cancelarFiscal']) $(id).disabled=v;}
 async function post(path,body,auth=false){
  const headers={'apikey':key,'Content-Type':'application/json'};
  if(auth) headers.Authorization='Bearer '+token;
@@ -832,11 +832,12 @@ function menus58(){for(const cell of $('linhas').querySelectorAll('td:last-child
 new MutationObserver(menus58).observe($('linhas'),{childList:true});document.addEventListener('click',e=>{if(!e.target.closest('.menu-acoes58'))fecharMenus58();});document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharMenus58();});window.addEventListener('resize',()=>fecharMenus58());window.addEventListener('scroll',e=>{if(!e.target.closest?.('.acoes58'))fecharMenus58();},true);menus58();
 
 // 59 — original controls bound to the already authorized operations.
-function agendarBusca59(){clearTimeout(buscaTimer59);const active=token;buscaTimer59=setTimeout(()=>{if(active&&token===active&&!busy&&!$('painelSolicitacoes').hidden&&!$('portal').hidden)runQuery(currentFilters(),[null]);},350);}
-$('busca-sol').addEventListener('input',agendarBusca59);for(const id of ['loja','tipo','status'])$(id).addEventListener('change',agendarBusca59);
-$('filtros').addEventListener('submit',()=>clearTimeout(buscaTimer59),true);
-$('solAtualizar59').addEventListener('click',()=>{clearTimeout(buscaTimer59);if(token&&!busy)runQuery(currentFilters(),[null]);});
-$('limpar-filtros').addEventListener('click',()=>{if(!token||busy)return;clearTimeout(buscaTimer59);for(const id of ['busca-sol','loja','tipo','status'])$(id).value='';runQuery(currentFilters(),[null]);});
+// Busca manual: alterações de filtro não fazem chamadas HTTP.
+function filtrosPendentes59(){const f=currentFilters();return !!filters&&['p_loja','p_tipo','p_status','p_busca'].some(k=>f[k]!==filters[k]);}
+function syncBuscaManual59(){const pendente=filtrosPendentes59();$('estado-edicao').textContent=pendente?'Filtros alterados. Clique em Buscar para consultar.':'';$('anterior').disabled=busy||pendente||cursors.length<2;$('proxima').disabled=busy||pendente||!next;}
+$('busca-sol').addEventListener('input',syncBuscaManual59);for(const id of ['loja','tipo','status'])$(id).addEventListener('change',syncBuscaManual59);
+$('solAtualizar59').addEventListener('click',()=>{if(token&&!busy&&!filtrosPendentes59())runQuery(currentFilters(),[null]);else syncBuscaManual59();});
+$('limpar-filtros').addEventListener('click',()=>{if(!token||busy)return;for(const id of ['busca-sol','loja','tipo','status'])$(id).value='';syncBuscaManual59();});
 $('modo-acesso').addEventListener('change',()=>{if($('modo-acesso').value==='primeiro-acesso'){if(!busy)$('primeiro51').click();$('modo-acesso').value='login';}});
 $('pedir-reset-dev').addEventListener('click',()=>{if(!busy)msg('Procure o administrador para recuperar seu acesso. Se recebeu um código de primeiro acesso, selecione essa opção.');});
 function resetEntBusca59(){funcaoEnt59='';$('entEdBusca59').value='';$('entEdResumo59').textContent='Nenhum entregador selecionado.';$('entSugDev2').hidden=true;$('entMostrarDev2').setAttribute('aria-expanded','false');$('entEdComissaoVisDev2').value='R$ 0,00';for(const b of document.querySelectorAll('[data-funcao59]'))b.setAttribute('aria-pressed',String(b.dataset.funcao59===''));}
