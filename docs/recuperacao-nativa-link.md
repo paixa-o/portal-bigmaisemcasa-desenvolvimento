@@ -27,3 +27,9 @@ Referências: https://supabase.com/docs/reference/javascript/auth-admin-generate
 - Oito cenários simulados dos novos handlers: pedido, entrada inválida neutra, listagem, encerramento, ausência de sessão, permissão negada, retorno nativo fictício e rejeição de domínio inesperado. Todos apresentaram o comportamento esperado. Sintaxe do JS da interface e 17 IDs conferidos. Não equivalem à compilação Deno/TypeScript nem ao teste real com Supabase Auth.
 - URL de retorno exclusiva do ambiente experimental: https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/recuperar-senha.html . Conferir em Authentication > URL Configuration > Redirect URLs, sem alterar Site URL nem retirar URLs atuais.
 - A autorização SQL e o servidor ainda não foram aplicados/publicados; não mesclar PR, não emitir links reais e não alterar a versão 8.18 até concluir validação. Nenhum usuário ou senha foi alterado.
+
+## Publicação experimental — 06/12/2026
+- A URL de retorno foi cadastrada pelo responsável no Dashboard do projeto experimental.
+- A autorização SQL foi aplicada e sua permissão exclusiva de servidor conferida. A Edge Function bigmais-portal-dev versão 2 foi publicada; o código obtido do servidor corresponde ao rascunho de link nativo. As sete operações anteriores foram preservadas.
+- A publicação da interface DEV é necessária para o teste de ponta a ponta. O workflow inclui exclusivamente a nova página e seu JS na lista de arquivos públicos; os rascunhos SQL e Edge não integram o site.
+- Esta publicação é somente para homologação, não é aprovação do reset nem autorização para publicar em produção. Não foram emitidos links reais nem alteradas senhas durante a implantação. Testar com conta descartável autorizada; verificar recuperação, senha anterior, expiração/reutilização e sessões antigas. A documentação do reset personalizado anterior é histórica e não deve ser usada para implantação.
