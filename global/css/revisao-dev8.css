@@ -64,3 +64,21 @@
 .modal-operacional-dev .contaVinculoDev810{background:#f1f6fb;border:1px solid #c7d7e5;border-radius:12px;padding:12px;margin:8px 0;}
 .modal-operacional-dev .contaVinculoDev810 p{margin:0 0 8px;}
 @media(max-width:600px){.modal-operacional-dev .catBuscaDev810{grid-template-columns:100px minmax(0,1fr);}.modal-operacional-dev .catBuscaDev810>button{grid-column:1/-1;}.modal-operacional-dev .catQtdDev810{grid-template-columns:minmax(0,1fr);}}
+
+#rh-email.modal-operacional-dev{width:min(760px,calc(100vw - 28px));max-width:760px;padding:24px!important;border-radius:22px;box-sizing:border-box;}
+#rh-email .rh-previa-dev811{display:grid;gap:16px;min-width:0;}
+#rh-email .rh-previa-dev811 h2{margin:0;padding:0 0 12px;border-bottom:1px solid #dce1e7;}
+#rh-email .rh-previa-dev811 p{margin:0;line-height:1.45;}
+#rh-email .rh-campo-dev811{display:grid;gap:7px;min-width:0;}
+#rh-email .rh-label-dev811{display:flex;justify-content:space-between;align-items:center;gap:12px;}
+#rh-email .rh-label-dev811 label{margin:0;}
+#rh-email textarea{box-sizing:border-box;width:100%;min-height:64px;font-family:inherit;font-size:14px;font-weight:400!important;line-height:1.55;padding:12px;border:1px solid #c3ccd6;border-radius:9px;background:#fff;color:#26364a;resize:vertical;}
+#rh-email #rh-corpo{min-height:190px;max-height:42vh;}
+#rh-email .actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:0;}
+#rh-email #rh-copiar{background:#006bc5;color:#fff;border-color:#006bc5;border-radius:10px;}
+#rh-email :is(#rh-fechar,#rh-copiar-assunto-dev811){background:#fff;color:#24364a;border:1px solid #c3ccd6;border-radius:10px;}
+#rh-email #rh-copia-status-dev811:empty{display:none;}
+.orientacao-migracao-dev811{border:1px solid #d7e2ee;border-radius:10px;background:#f3f7fb;padding:12px;text-align:left;font-size:13px;margin:6px 0;}
+.orientacao-migracao-dev811 p{margin:5px 0;line-height:1.45;}
+.orientacao-migracao-dev811 button{margin:0!important;}
+@media(max-width:600px){#rh-email.modal-operacional-dev{padding:16px!important;}#rh-email .actions>button{flex:1;}}
