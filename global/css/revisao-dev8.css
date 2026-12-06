@@ -46,3 +46,21 @@
  #pdfDialog .pdf-footer-dev8,#comDev4>.dialogAcoes,#doc53>.actions{position:sticky;bottom:-1px;background:#fff;padding:10px 0 4px;margin-top:12px;border-top:1px solid #e4e9ed;z-index:3;}
 }
 @media print{html:has(body.print53Ativo),body.print53Ativo,body.print53Ativo>#print53{background:#fff!important;box-shadow:none!important;}}
+
+/* DEV 8.10: catálogo operacional compacto e tabela de produtos. */
+.modal-operacional-dev .catOriginalDev810{background:#fff;border:1px solid #dce1e7;border-radius:18px;padding:16px;margin:12px 0;}
+.modal-operacional-dev .catOriginalDev810 h3{color:#c41138;border-bottom:1px solid #e2e8f0;padding-bottom:9px;margin:0 0 12px;}
+.modal-operacional-dev .catBuscaDev810{display:grid;grid-template-columns:minmax(100px,120px) minmax(140px,260px) max-content;gap:10px;align-items:end;}
+.modal-operacional-dev .catQtdDev810{display:grid;grid-template-columns:minmax(140px,250px) max-content;gap:10px;align-items:end;}
+.modal-operacional-dev .catOriginalDev810 :is(.catBuscaDev810,.catQtdDev810)>button,.modal-operacional-dev #contaVincularDev810{background:#006bc5;color:#fff;border-color:#006bc5;border-radius:10px;min-height:42px;padding:9px 14px;}
+.modal-operacional-dev .catOriginalDev810 .catDetalhe{border:0;padding:0;margin:12px 0;background:transparent;}
+.modal-operacional-dev .catOriginalDev810 .catTabelaDev810{overflow:auto;border:1px solid #dce1e7;border-radius:12px;margin-top:16px;}
+.modal-operacional-dev .catTabelaDev810 table{width:100%;min-width:530px;border-collapse:collapse;}
+.modal-operacional-dev .catTabelaDev810 th{background:#d8e3f0;color:#24364b;text-align:left;}
+.modal-operacional-dev .catTabelaDev810 :is(th,td){padding:10px 12px;vertical-align:middle;}
+.modal-operacional-dev .catTabelaDev810 input.catQtdTabelaDev810{width:112px;min-height:38px;}
+.modal-operacional-dev .catTabelaDev810 button.catRemoverDev810{color:#b20b39;background:#fff0f3;border:1px solid #d82255;border-radius:10px;}
+.modal-operacional-dev .catContagemDev810{margin:10px 0 0;}
+.modal-operacional-dev .contaVinculoDev810{background:#f1f6fb;border:1px solid #c7d7e5;border-radius:12px;padding:12px;margin:8px 0;}
+.modal-operacional-dev .contaVinculoDev810 p{margin:0 0 8px;}
+@media(max-width:600px){.modal-operacional-dev .catBuscaDev810{grid-template-columns:100px minmax(0,1fr);}.modal-operacional-dev .catBuscaDev810>button{grid-column:1/-1;}.modal-operacional-dev .catQtdDev810{grid-template-columns:minmax(0,1fr);}}
