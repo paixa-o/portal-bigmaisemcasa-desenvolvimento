@@ -21,7 +21,7 @@ async function post(path,body,auth=false){
  if(!response.ok){let e=new Error('API retornou HTTP '+response.status+'. Confira a configuração ou suas permissões.'); e.status=response.status; e.code=typeof data?.code==='string'?data.code:null;const safe={'Chapa ou CPF ja cadastrado':'Chapa ou CPF já cadastrado em outro funcionário. Confira os dados.','Chapa ja usada como login':'Esta chapa já está vinculada a um login. Confira o cadastro existente.','Usuario ja utilizado':'Este usuário já está em uso. Confira a conta existente.','Funcionario indisponivel ou cadastro alterado':'Funcionário já vinculado ou alterado. Atualize a lista.','Devolucao vinculada a estorno: edicao e reabertura bloqueadas':'DEV vinculada a EST: edição e reabertura bloqueadas.'};if(Object.hasOwn(safe,data?.message))e.message=safe[data.message]; if(response.status===429)e.message='Limite temporário de requisições. Tente novamente mais tarde.';throw e;}
  return {data,ms:Math.round(performance.now()-start)};
 }
-function clearSession(){removerSessaoDev83();if($('escolherEstDev6').open)$('escolherEstDev6').close();fechaJanelasDev6();clearComDev4();$('painelHome54').hidden=true;$('homeCards54').replaceChildren();$('homeUsuario54').textContent='';clearDoc53();fecharRecuperacao819();fecharCodigo51();minDisponivel48=false;$('tabMinhas48').hidden=true;func48Clear();acClear();cadClear();adminStoreList=null;clearMinSession();resetEntregas();clearTimeout(expiryTimer);clearNewSession();clearEditSession();clearEstSession();clearPdfSession();resetFiscal();if($('fiscal').open)$('fiscal').close();permissions=null;selected=null;if($('confirmacao').open)$('confirmacao').close();key='';token='';email='';filters=null;cursors=[null];next=null;$('linhas').replaceChildren();$('chave').value='';$('senha').value='';$('identidade').textContent='';$('total').textContent='—';$('busca-sol').value='';for(const id of ['solAndamento59','solConcluidas59','solCanceladas59','solTotalFiltro59','pagina'])$(id).textContent='—';$('tempoLogin').textContent='—';$('tempoConsulta').textContent='—';$('portal').hidden=true;$('sair').hidden=true;$('acesso').hidden=false;syncAc();syncCad();}
+function clearSession(){removerSessaoDev83();if($('escolherEstDev6').open)$('escolherEstDev6').close();fechaJanelasDev6();clearComDev4();$('painelHome54').hidden=true;$('homeCards54').replaceChildren();$('homeUsuario54').textContent='';clearDoc53();fecharSolicitar819();fecharRecuperacao819();fecharCodigo51();minDisponivel48=false;$('tabMinhas48').hidden=true;func48Clear();acClear();cadClear();adminStoreList=null;clearMinSession();resetEntregas();clearTimeout(expiryTimer);clearNewSession();clearEditSession();clearEstSession();clearPdfSession();resetFiscal();if($('fiscal').open)$('fiscal').close();permissions=null;selected=null;if($('confirmacao').open)$('confirmacao').close();key='';token='';email='';filters=null;cursors=[null];next=null;$('linhas').replaceChildren();$('chave').value='';$('senha').value='';$('identidade').textContent='';$('total').textContent='—';$('busca-sol').value='';for(const id of ['solAndamento59','solConcluidas59','solCanceladas59','solTotalFiltro59','pagina'])$(id).textContent='—';$('tempoLogin').textContent='—';$('tempoConsulta').textContent='—';$('portal').hidden=true;$('sair').hidden=true;$('acesso').hidden=false;syncAc();syncCad();}
 async function logout(){removerSessaoDev83();let failed=false;try {if(token) await post('/auth/v1/logout?scope=local',{},true);}catch{failed=true;}finally{clearSession();}return failed;}
 function contextoValido(d){
  const fail=reason=>{throw Error('Contexto de acesso inválido (55): '+reason+'.');};
@@ -652,13 +652,13 @@ async function carregarUsuariosImportadosDev89(){
  }catch(e){if(token===active){out.textContent=e.message||'Não foi possível consultar os usuários importados.';}}
  finally{setBusy(false);}
 }
-function acClear(){limparUsuariosImportadosDev89();$('acStatusDev').value='true';$('acLojaDev').replaceChildren(new Option('Todas',''));acIndicadoresDev();func48Clear();clearConta46();modelClear();scopeClose();acClose();acData=null;acIndicadoresDev();acPage=0;$('acBusca').value='';$('acLinhas').replaceChildren();$('acInfo').textContent='—';acMessage();$('painelAcessos').hidden=true;}
+function acClear(){limparFila819();limparUsuariosImportadosDev89();$('acStatusDev').value='true';$('acLojaDev').replaceChildren(new Option('Todas',''));acIndicadoresDev();func48Clear();clearConta46();modelClear();scopeClose();acClose();acData=null;acIndicadoresDev();acPage=0;$('acBusca').value='';$('acLinhas').replaceChildren();$('acInfo').textContent='—';acMessage();$('painelAcessos').hidden=true;}
 function loginRotuloExp(v){return String(v||'').replace(/@example\.com$/i,'');}
 function legadoIndividualDev6(r){return r.perfil!=='admin'&&r.acoes.length===0&&func48Rows.some(f=>f.auth_id===r.auth_id&&f.entregador_id);}
 function acFiltered(){const q=normFuncDev87($('acBusca').value),st=$('acStatusDev').value,loja=$('acLojaDev').value;return (acData?.contas||[]).filter(r=>!legadoIndividualDev6(r)&&(!st||String(r.ativo)===st)&&(!loja||r.perfil==='admin'||[r.loja_id,...r.lojas_adicionais].includes(loja))&&[r.nome,(r.login||loginRotuloExp(r.email)),perfilNomeDev7(r),func48Rows.find(x=>x.auth_id===r.auth_id)?.chapa,func48Rows.find(x=>x.auth_id===r.auth_id)?.cargo].some(x=>normFuncDev87(x).includes(q)));}
 function acIndicadoresDev(){const rows=(acData?.contas||[]).filter(r=>!legadoIndividualDev6(r)),lojas=acData?.lojas||[],sel=$('acLojaDev'),v=sel.value;sel.replaceChildren(new Option('Todas',''));for(const l of lojas)sel.add(new Option(l.rotulo,l.id));sel.value=lojas.some(l=>l.id===v)?v:'';for(const [id,n] of [['acTotalDev',rows.length],['acAtivosDev',rows.filter(r=>r.ativo).length],['acInativosDev',rows.filter(r=>!r.ativo).length],['acLojasDev',lojas.length]])$(id).textContent=acData?n:'—';}
 
-function syncAc(){const ok=acAdmin();$('acLojasLinkDev2').hidden=!cadCanRead('lojas');$('acAbrirLojasDev2').disabled=busy||!cadCanRead('lojas');$('acPerfisLinkDev2').hidden=!acCan54('gerenciar_perfis');$('tabAcessos').hidden=!(ok||cadAdmin());$('tabAcessos').disabled=busy||!(ok||cadAdmin());$('acUsuariosDev3').hidden=!ok;$('admin-kpis').hidden=!ok;$('acNoticeDev3').hidden=!ok;$('func48Dialog').hidden=!acRoot54();$('modelosDialog').hidden=!acCan54('gerenciar_perfis');$('painelCadastros').hidden=$('painelAcessos').hidden||!cadAdmin();$('cadTipoWrapDev3').hidden=acRoot54()&&cadCanRead('lojas');for(const id of ['acBusca','acAtualizar'])$(id).disabled=busy||!ok;$('acNovo').hidden=!acRoot54()||!acData?.pendentes.length;$('acNovo').disabled=busy||!acRoot54()||!acData?.pendentes.length;$('acCriarConta46').hidden=!acCan54('cadastrar_usuarios');$('acCriarConta46').disabled=busy||!acCan54('cadastrar_usuarios')||!acData;$('modelosAbrir').hidden=!acCan54('gerenciar_perfis');$('func48Abrir').hidden=!ok;syncConta46();$('acAnterior').disabled=busy||!ok||acPage===0;$('acProxima').disabled=busy||!ok||(acPage+1)*10>=acFiltered().length;for(const b of $('acLinhas').querySelectorAll('button'))b.disabled=busy||!ok||b.dataset.propria==='true';$('acCampos').disabled=busy||!ok||!!acCtx?.uncertain;$('acSalvar').disabled=busy||!ok||!acCtx||!!acCtx?.uncertain;$('acCancelar').disabled=busy;syncScope();syncModels();}
+function syncAc(){syncFila819();const ok=acAdmin();$('acLojasLinkDev2').hidden=!cadCanRead('lojas');$('acAbrirLojasDev2').disabled=busy||!cadCanRead('lojas');$('acPerfisLinkDev2').hidden=!acCan54('gerenciar_perfis');$('tabAcessos').hidden=!(ok||cadAdmin());$('tabAcessos').disabled=busy||!(ok||cadAdmin());$('acUsuariosDev3').hidden=!ok;$('admin-kpis').hidden=!ok;$('acNoticeDev3').hidden=!ok;$('func48Dialog').hidden=!acRoot54();$('modelosDialog').hidden=!acCan54('gerenciar_perfis');$('painelCadastros').hidden=$('painelAcessos').hidden||!cadAdmin();$('cadTipoWrapDev3').hidden=acRoot54()&&cadCanRead('lojas');for(const id of ['acBusca','acAtualizar'])$(id).disabled=busy||!ok;$('acNovo').hidden=!acRoot54()||!acData?.pendentes.length;$('acNovo').disabled=busy||!acRoot54()||!acData?.pendentes.length;$('acCriarConta46').hidden=!acCan54('cadastrar_usuarios');$('acCriarConta46').disabled=busy||!acCan54('cadastrar_usuarios')||!acData;$('modelosAbrir').hidden=!acCan54('gerenciar_perfis');$('func48Abrir').hidden=!ok;syncConta46();$('acAnterior').disabled=busy||!ok||acPage===0;$('acProxima').disabled=busy||!ok||(acPage+1)*10>=acFiltered().length;for(const b of $('acLinhas').querySelectorAll('button'))b.disabled=busy||!ok||b.dataset.propria==='true';$('acCampos').disabled=busy||!ok||!!acCtx?.uncertain;$('acSalvar').disabled=busy||!ok||!acCtx||!!acCtx?.uncertain;$('acCancelar').disabled=busy;syncScope();syncModels();}
 function acValidate(d){const uid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x), validActions=a=>Array.isArray(a)&&a.every(x=>acKeys.includes(x))&&new Set(a).size===a.length;if(!d||!['contas','pendentes','lojas','perfis'].every(k=>Array.isArray(d[k]))||d.contas.some(r=>!uid(r.auth_id)||typeof r.nome!=='string'||typeof r.email!=='string'||!Object.hasOwn(acNames,r.perfil)||typeof r.ativo!=='boolean'||typeof r.propria!=='boolean'||!validActions(r.acoes)||!Array.isArray(r.lojas_adicionais)||r.lojas_adicionais.some(x=>typeof x!=='string'||x===r.loja_id)||new Set(r.lojas_adicionais).size!==r.lojas_adicionais.length||!/^[a-f0-9]{32}$/.test(r.revisao||''))||d.pendentes.some(r=>!uid(r.auth_id)||typeof r.email!=='string')||d.lojas.some(r=>typeof r.id!=='string'||typeof r.rotulo!=='string')||d.perfis.length!==3||d.perfis.some(r=>!Object.hasOwn(acNames,r.id)||!validActions(r.acoes))||new Set(d.perfis.map(r=>r.id)).size!==3)throw Error('Resposta de acessos inválida. Confira o SQL 38.');return d;}
 function acRender(){acIndicadoresDev();const rows=acFiltered();$('acTotalFiltroDev2').textContent=rows.length+' usuário(s) no filtro';acPage=Math.min(acPage,Math.max(0,Math.ceil(rows.length/10)-1));const frag=document.createDocumentFragment();for(const r of rows.slice(acPage*10,(acPage+1)*10)){const tr=document.createElement('tr');const values=[r.login||loginRotuloExp(r.email),r.nome,r.perfil==='admin'?['Todas as lojas']:[r.loja_id,...r.lojas_adicionais].map(id=>acData.lojas.find(l=>l.id===id)?.rotulo||'Loja indisponível'),perfilNomeDev7(r),`${r.acoes.length}/${acKeys.length}`,r.ativo?'Ativo':'Inativo'];for(const [i,value] of values.entries()){const td=document.createElement('td');if(i===2||i===5){for(const v of Array.isArray(value)?value:[value]){const span=document.createElement('span');span.className=i===2?'tag-admin-original':'situacao-dev';span.dataset.situacao=v;span.textContent=v;td.append(span);}}else td.textContent=value;tr.append(td);}const td=document.createElement('td'),b=document.createElement('button');b.type='button';b.className='sec';b.textContent=r.propria?'Seu acesso':'Editar acesso';b.dataset.propria=String(r.propria);b.addEventListener('click',()=>acOpen(r));if(acTarget54(r)&&(acCan54('editar_usuarios')||acCan54('inativar_usuarios')))td.append(b);if(acTarget54(r)&&acCan54('redefinir_senhas')&&r.ativo&&r.perfil!=='admin'){const reset=document.createElement('button');reset.type='button';reset.className='sec';reset.textContent='Redefinir senha';reset.addEventListener('click',()=>abrirRecuperacao819(r));td.append(reset);}if(acTarget54(r)&&acCan54('redefinir_senhas')&&!r.ativo&&r.perfil!=='admin'){const reset=document.createElement('button');reset.type='button';reset.className='sec';reset.textContent='Redefinir senha';reset.addEventListener('click',()=>openConta46(r));td.append(reset);}if(acTarget54(r)&&acCan54('editar_usuarios')&&r.ativo&&r.perfil!=='admin'){const scope=document.createElement('button');scope.type='button';scope.className='sec';scope.textContent='Lojas adicionais';scope.dataset.propria='false';scope.addEventListener('click',()=>scopeOpen(r));td.append(scope);const model=document.createElement('button');model.type='button';model.className='sec';model.textContent='Aplicar perfil';model.addEventListener('click',()=>acOpen(r,true));if(acCan54('gerenciar_perfis'))td.append(model);}if(!td.hasChildNodes())td.textContent='—';tr.append(td);frag.append(tr);}$('acLinhas').replaceChildren(frag);acComplementarDev3(rows.slice(acPage*10,(acPage+1)*10));$('acInfo').textContent=`${rows.length} contas · ${acData?.pendentes.length||0} pendentes · Página ${acPage+1} de ${Math.max(1,Math.ceil(rows.length/10))}`;syncAc();}
 function acError(e){return ({'42501':'Operação não autorizada.','22023':'Dados ou dependências de permissões inválidos.','40001':'Acesso alterado. Feche e atualize a lista.','23514':'Alteração bloqueada para proteger o administrador.'})[e.code]||e.message||'Não foi possível confirmar a operação.';}
@@ -752,13 +752,86 @@ async function chamadaRecuperacao819(op,dados,jwt=''){
  const headers={'apikey':EDGE_PUBLIC_KEY,'Content-Type':'application/json'};
  if(jwt)headers.Authorization='Bearer '+jwt;
  let resp;
- try{resp=await fetch(BASE+'/functions/v1/bigmais-recuperacao-dev',{method:'POST',headers,body:JSON.stringify({op,dados}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(60000)});}
+ const nomes={emitir:'emitirRecuperacaoDev819',recuperar:'recuperarSenhaDev819',solicitar:'solicitarRedefinicaoDev819',listar:'listarRedefinicoesDev819',encerrar:'encerrarRedefinicaoDev819'};if(!Object.hasOwn(nomes,op))throw Error('Operação inválida.');
+ try{resp=await fetch(BASE+'/functions/v1/bigmais-portal-dev',{method:'POST',headers,body:JSON.stringify({op:nomes[op],dados}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(60000)});}
  catch{throw Error('Não foi possível comunicar com o servidor. Confira o resultado antes de repetir.');}
  const r=await resp.json().catch(()=>null);
  if(!resp.ok||!r||typeof r.ok!=='boolean')throw Error('Recuperação indisponível ou não confirmada. Procure o responsável pelo cadastro.');
  if(!r.ok)throw Error(r.mensagem||'Operação não confirmada.');
  return r;
 }
+// Fila de recuperação: solicitação pública de resposta neutra; gestão autorizada.
+function fecharSolicitar819(){
+ if($('solicitar819Dialog').open)$('solicitar819Dialog').close();
+ $('solicitar819Form').reset();$('solicitar819Msg').textContent='';
+}
+function abrirSolicitar819(){
+ if(busy)return;
+ fecharSolicitar819();$('solicitar819Login').value=$('email').value;
+ $('solicitar819Dialog').showModal();
+}
+$('solicitar819Cancelar').addEventListener('click',()=>{if(!busy)fecharSolicitar819()});
+$('solicitar819Dialog').addEventListener('cancel',e=>{e.preventDefault();if(!busy)fecharSolicitar819()});
+$('solicitar819Codigo').addEventListener('click',()=>{
+ if(busy)return;
+ const login=$('solicitar819Login').value;fecharSolicitar819();$('primeiro51').click();$('ativar51Login').value=login;
+});
+$('solicitar819Form').addEventListener('submit',async e=>{
+ e.preventDefault();if(busy)return;
+ const login=$('solicitar819Login').value.trim().toLowerCase();
+ if(!/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(login)){$('solicitar819Msg').textContent='Confira o usuário ou chapa.';return;}
+ setBusy(true);
+ for(const id of ['solicitar819Enviar','solicitar819Cancelar','solicitar819Codigo'])$(id).disabled=true;
+ $('solicitar819Msg').textContent='Enviando...';
+ try{await chamadaRecuperacao819('solicitar',{login});$('solicitar819Msg').textContent='Se a conta estiver elegível, o pedido poderá ser registrado. Confirme sua identidade com o administrador por um canal conhecido.';}
+ catch(e){$('solicitar819Msg').textContent='Não foi possível confirmar o envio. Procure o administrador.';}
+ finally{for(const id of ['solicitar819Enviar','solicitar819Cancelar','solicitar819Codigo'])$(id).disabled=false;setBusy(false);}
+});
+function limparFila819(){$('filaReset819Linhas').replaceChildren();$('filaReset819Msg').textContent='';$('filaReset819').hidden=true;}
+function syncFila819(){
+ const ok=acCan54('redefinir_senhas');
+ $('filaReset819').hidden=!ok;$('filaReset819Atualizar').disabled=busy||!ok;
+ for(const b of $('filaReset819Linhas').querySelectorAll('button'))b.disabled=busy||!ok||b.dataset.bloqueado==='true';
+}
+function renderFila819(rows){
+ const frag=document.createDocumentFragment();
+ for(const item of rows){
+  const tr=document.createElement('tr'),r=acData?.contas.find(x=>x.auth_id===item.auth_id);
+  const data=new Date(item.solicitado_em);
+  for(const value of [item.login||'—',item.nome||'—',item.loja||'—',Number.isFinite(data.getTime())?data.toLocaleString('pt-BR'):'—']){
+   const td=document.createElement('td');td.textContent=value;tr.append(td);
+  }
+  const td=document.createElement('td');
+  const pode=!!r&&r.ativo&&r.perfil!=='admin'&&acTarget54(r)&&r.revisao===item.revisao;
+  for(const [rotulo,acao,permitido] of [['Emitir código',()=>abrirRecuperacao819(r),pode],['Atendida',()=>encerrarFila819(item.id,'Atendida'),true],['Recusar',()=>encerrarFila819(item.id,'Recusada'),true]]){
+   const b=document.createElement('button');b.type='button';b.className='sec';b.textContent=rotulo;b.dataset.bloqueado=String(!permitido);b.disabled=!permitido;b.addEventListener('click',acao);td.append(b);
+  }
+  tr.append(td);frag.append(tr);
+ }
+ $('filaReset819Linhas').replaceChildren(frag);
+ $('filaReset819Msg').textContent=rows.length?rows.length+' pedido(s) pendente(s)'+(rows.length===100?' — limite de exibição.':''):'Nenhuma solicitação pendente.';
+ syncFila819();
+}
+async function carregarFila819(){
+ if(busy||!acCan54('redefinir_senhas'))return;
+ const active=token;setBusy(true);$('filaReset819Msg').textContent='Consultando pedidos...';$('filaReset819Linhas').replaceChildren();
+ try{
+  const r=await chamadaRecuperacao819('listar',{},active);
+  if(token!==active||!acCan54('redefinir_senhas'))return;
+  if(!Array.isArray(r.solicitacoes)||r.solicitacoes.length>100||r.solicitacoes.some(x=>!x||typeof x.id!=='string'||!/^reset-dev819-[0-9a-f-]{36}$/.test(x.id)||typeof x.auth_id!=='string'))throw Error('Resposta inválida.');
+  renderFila819(r.solicitacoes);
+ }catch(e){if(token===active)$('filaReset819Msg').textContent='Não foi possível consultar os pedidos. Atualize para tentar novamente.';}
+ finally{setBusy(false);}
+}
+async function encerrarFila819(id,status){
+ if(busy||!acCan54('redefinir_senhas')||!confirm(status==='Atendida'?'Marcar este pedido como atendido?':'Recusar este pedido?'))return;
+ const active=token;setBusy(true);
+ try{await chamadaRecuperacao819('encerrar',{id,status},active);}
+ catch(e){if(token===active)$('filaReset819Msg').textContent='Encerramento não confirmado. Confira a fila antes de repetir.';return;}
+ finally{setBusy(false);}
+ if(token===active)await carregarFila819();
+}
+$('filaReset819Atualizar').addEventListener('click',carregarFila819);
 function fecharRecuperacao819(){
  recuperar819Ctx=null;
  if($('recuperar819Dialog').open)$('recuperar819Dialog').close();
@@ -991,7 +1064,7 @@ $('busca-sol').addEventListener('input',syncBuscaManual59);for(const id of ['loj
 $('solAtualizar59').addEventListener('click',()=>{if(token&&!busy&&!filtrosPendentes59())runQuery(currentFilters(),[null]);else syncBuscaManual59();});
 $('limpar-filtros').addEventListener('click',()=>{if(!token||busy)return;for(const id of ['busca-sol','loja','tipo','status'])$(id).value='';syncBuscaManual59();});
 $('modo-acesso').addEventListener('change',()=>{if($('modo-acesso').value==='primeiro-acesso'){if(!busy)$('primeiro51').click();$('modo-acesso').value='login';}});
-$('pedir-reset-dev').addEventListener('click',()=>{if(!busy)$('primeiro51').click();});
+$('pedir-reset-dev').addEventListener('click',abrirSolicitar819);
 function orientarMigracaoDev811(){const v=$('email').value.trim();$('orientacaoMigracaoDev811').hidden=!v;}
 $('email').addEventListener('input',orientarMigracaoDev811);$('email').addEventListener('change',orientarMigracaoDev811);$('abrirAtivacaoDev811').addEventListener('click',()=>{if(!busy)$('primeiro51').click();});
 $('codigo51InstrucoesDev811').addEventListener('click',async()=>{if(!$('codigo51').open||!$('codigo51Valor').value)return;const codigo=$('codigo51Valor').value,login=$('codigo51Login').textContent;const texto=['Portal Bigmais em Casa — '+(codigo819Recuperacao?'recuperação de senha':'primeiro acesso'),login,'Código de uso único: '+codigo,'Válido por '+(codigo819Recuperacao?'30 minutos.':'48 horas.'),'Acesse '+new URL('./index.html?primeiro=1',location.href).href,'Informe seu usuário e o código, escolha sua nova senha e confirme.','Não compartilhe este código.'].join('\n');try{await navigator.clipboard.writeText(texto);$('codigo51StatusDev7').textContent='Instruções copiadas. Entregue somente ao funcionário.';}catch{$('codigo51StatusDev7').textContent='Não foi possível copiar as instruções. Utilize Copiar código.';}});
@@ -1039,7 +1112,7 @@ function mountTableDev3(root,t){const wrap=document.createElement('div');wrap.cl
 function funcActionsDev3(a){const f=document.createDocumentFragment();if(acCan54('editar_usuarios')&&acFuncionario54(a))f.append(btnDev3('Editar dados',()=>func48Edit(a)));if(acCan54('cadastrar_usuarios')&&acCan54('editar_usuarios')&&a.entregador_id&&!a.auth_id&&a.situacao==='Ativo')f.append(btnDev3('Habilitar acesso operacional',()=>openConta46(null,a)));if(a.ativacao_pendente&&acCan54('redefinir_senhas')&&acFuncionario54(a))f.append(btnDev3('Novo código',()=>reemitir51(a)));if(a.entregador_id&&cadCanEdit('entregadores')&&temAcao('inativar_entregadores')&&(a.motorista||a.ajudante))f.append(btnDev3('Situação',()=>editarLegadoDev3(a)));return f;}
 function renderFuncTableDev3(root,rows){const t=tableDev3(['Chapa','Nome completo','Função','Lojas vinculadas','Tarifa motorista','Tarifa ajudante','Situação','Ações']);for(const a of rows){const tr=t.tBodies[0].insertRow();const ls=(a.lojas||[]).map(id=>acData?.lojas.find(x=>x.id===id)?.rotulo||id);for(const v of [a.chapa||'—',a.nome,a.cargo||'—',ls.join(' · ')||'—',a.motorista?entMoney.format(Number(a.motorista)):'—',a.ajudante?entMoney.format(Number(a.ajudante)):'—'])tr.insertCell().textContent=v;tr.insertCell().append(tagDev3(a.situacao||'—'));const td=tr.insertCell();td.append(funcActionsDev3(a));if(!td.hasChildNodes())td.textContent='—';}if(!rows.length){const td=t.tBodies[0].insertRow().insertCell();td.colSpan=8;td.textContent='Nenhum funcionário encontrado.';}mountTableDev3(root,t);}
 function acComplementarDev3(rows){for(const [i,r] of rows.entries()){const a=func48Rows.find(x=>x.auth_id===r.auth_id),tr=$('acLinhas').rows[i];if(!a||!tr)continue;const sub=document.createElement('small');sub.className='func-detalhe-dev3';sub.textContent=[a.chapa,a.cargo,a.ativacao_pendente?'Primeiro acesso pendente':null].filter(Boolean).join(' · ');tr.cells[1].append(sub);const td=tr.cells[tr.cells.length-1],actions=funcActionsDev3(a);if(actions.hasChildNodes()&&td.textContent==='—')td.textContent='';td.append(actions);}}
-async function acLoad(){limparUsuariosImportadosDev89();const ok=await acLoadBaseDev3();if(ok&&acRoot54()&&!$('painelAcessos').hidden){await func48Open();await carregarUsuariosImportadosDev89();}return ok;}
+async function acLoad(){limparUsuariosImportadosDev89();const ok=await acLoadBaseDev3();if(ok&&acRoot54()&&!$('painelAcessos').hidden){await func48Open();await carregarUsuariosImportadosDev89();}if(ok&&acCan54('redefinir_senhas')&&!$('painelAcessos').hidden)await carregarFila819();return ok;}
 async function adminRefreshDev3(){if(busy||$('painelAcessos').hidden)return;const t=token;if(acAdmin())await acLoad();if(t!==token||$('painelAcessos').hidden)return;if(cadAdmin()){if(acRoot54()&&cadCanRead('lojas'))$('cadTipo').value='lojas';else if(!cadCanRead($('cadTipo').value))$('cadTipo').value=cadCanRead('lojas')?'lojas':'entregadores';await cadLoad();}if(t===token&&!$('painelAcessos').hidden&&acCan54('gerenciar_perfis'))await modelOpen();}
 async function adminDev3(){if(busy||!(acAdmin()||cadAdmin()))return;setModule('ac');msg();await adminRefreshDev3();}
 async function editarLegadoDev3(a){if(busy||!cadCanEdit('entregadores'))return;const t=token;let row;setBusy(true);try{const {data}=await post('/rest/v1/rpc/bigmais_exp_listar_cadastros',{p_tipo:'entregadores'},true);if(t!==token)return;row=cadValidate(data,'entregadores').find(x=>x.id===a.entregador_id);}catch(e){if(t===token)acMessage(e.message,true);}finally{setBusy(false);}if(!row||t!==token)return;if(!['Motorista','Ajudante'].includes(row.funcao)||!(Number(row.tarifa)>0)){acMessage('Este cadastro utiliza as tarifas funcionais. A alteração de situação pelo editor legado não se aplica.',true);return;}cadTipo='entregadores';cadOpen(row);if(cadCtx){$('cadTitulo').textContent='Editar situação do entregador';for(const [k] of cadFields.entregadores)if(k!=='status'){const field=$('cadF_'+k);if(field.tagName==='SELECT')field.disabled=true;else field.readOnly=true;}$('cadF_status').disabled=!temAcao('inativar_entregadores');}}

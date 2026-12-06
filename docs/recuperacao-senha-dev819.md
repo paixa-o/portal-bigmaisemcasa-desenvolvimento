@@ -1,20 +1,21 @@
-# Recuperação de senha — DEV 8.19 (não publicar ainda)
+# Recuperação de senha — DEV 8.19 (rascunho, não publicar)
 
-A interface de recuperação de conta operacional ativa está preparada nesta branch de revisão. A função de servidor **bigmais-recuperacao-dev** ainda não está publicada. Não fazer merge para a branch de publicação enquanto a função não estiver disponível e validada.
+## Fluxo restaurado
+O Google Apps Script original (5.0.9, ResetSenhaWebDev.js, R29) separa solicitação, administração da fila e emissão do código. A solicitação não emite código, altera senha nem revoga sessão. A interface restaura Primeiro acesso / Já tenho um código e Esqueci minha senha, o painel de pedidos pendentes e a emissão direta pelo menu do funcionário. A fila usa a tabela migrada bigmais_exp.solicitacoes_reset_senha: 120 registros históricos resolvidos preservados. Limite global de 10 solicitações válidas em 60 segundos e intervalo de 24 horas por usuário; duplicatas pendentes bloqueadas e resposta neutra para contas desconhecidas. A fila foi testada em transação revertida no projeto experimental; zero pedidos novos de teste permaneceram.
 
-## Contrato de integração
+## Contrato de integração (ainda não publicado)
+Usar a função existente bigmais-portal-dev, preservando todas as operações atuais. **Não mesclar este PR nem publicar a interface** até a revisão e publicação autorizada dos handlers no servidor e aprovação dos testes. As chamadas são POST JSON com op e dados. Operações administrativas exigem JWT válido, identidade verificada no servidor e permissão redefinir_senhas com escopo autorizado; nunca confiar no ator indicado pelo cliente.
+- solicitarRedefinicaoDev819: dados login; resposta neutra ok:true; não retorna existência, status, identificação nem código.
+- listarRedefinicoesDev819: dados vazios; retorna ok:true e solicitacoes (até 100 pedidos pendentes autorizados). RPC retorna id, usuario_id, nome, loja, solicitado_em, auth_id, ativo, perfil, revisao, login.
+- encerrarRedefinicaoDev819: dados id,status (Atendida/Recusada); ok:true somente se confirmado.
+- emitirRecuperacaoDev819: auth_id,revisao; ok:true, login,codigo (r- e 32 hex),expiraMinutos:30.
+- recuperarSenhaDev819: login,codigo,senha; ok:true somente após confirmação da alteração pelo servidor.
+- Falhas: ok:false, mensagem genérica, sem divulgar existência de contas em rotas públicas.
 
-POST JSON com `op` e `dados`:
-- `emitir`: autenticação do operador no servidor; dados `auth_id`, `revisao`. Resultado: `ok: true`, `login`, `codigo` (prefixo r- e 32 caracteres hexadecimais), `expiraMinutos: 30`.
-- `recuperar`: dados `login`, `codigo`, `senha`. Resultado: `ok: true` somente após confirmação da alteração pelo servidor.
-- Falhas: `ok: false`, mensagem genérica e sem revelar existência de contas.
+RPCs de fila instalados e restritos ao service_role: bigmais_exp_solicitar_reset_dev819(text), bigmais_exp_listar_reset_dev819(uuid), bigmais_exp_encerrar_reset_dev819(uuid,text,text). O ator deve ser derivado de identidade verificada. Nenhum desses RPCs altera senha. RPCs de recuperação existentes: bigmais_exp_emitir_recuperacao_dev818, bigmais_exp_consumir_recuperacao_dev818, bigmais_exp_confirmar_recuperacao_dev818. Não expor chaves secretas ou conteúdo de credenciais em logs ou no navegador.
 
-RPCs experimentais já existentes e restritos ao servidor: `bigmais_exp_emitir_recuperacao_dev818`, `bigmais_exp_consumir_recuperacao_dev818`, `bigmais_exp_confirmar_recuperacao_dev818`. A autorização de emissão deve preservar ator, alvo, revisão, permissão de redefinição, escopo global e conta protegida. O segredo de servidor nunca deve ir ao navegador. Nenhum código, senha ou token deve ser gravado em logs.
-
-## Pendências bloqueantes
-- Publicação e revisão da função de servidor por meio autorizado. A tentativa de publicação anterior foi bloqueada pela ferramenta.
-- Validar concorrência entre emissão, consumo e confirmação (não permitir nova emissão enquanto uma alteração estiver em andamento; tratar falha com procedimento auditado). Verificar política de revogação de sessões do Auth e tokens ainda válidos.
-- Teste de ponta a ponta apenas com conta descartável e autorizada: emissão, substituição, expiração, tentativa por operador sem permissão, conta administrativa, login errado, código inválido, consumo único, mudança efetiva de senha e auditoria. Conferir também primeiro acesso de 48 horas e menu de contas inativas.
-- Conferir a aparência e a navegação no navegador e atualizar a branch de publicação somente depois de aprovar os testes.
-
-Não alterar senhas reais durante validação. Produção permanece intacta.
+## Bloqueios antes de publicar
+- A publicação da função de recuperação foi bloqueada anteriormente. A função principal permanece intocada. Não há handlers novos ativos.
+- Revisar concorrência emissão/consumo/confirmação, falhas e revogação de sessões antigas no Auth. Revalidar segurança, permissões e limites de tentativas de código.
+- Testar com conta descartável autorizada: pedido duplicado, expiração, reemissão, uso único, operador sem permissão, conta protegida, senha nova, sessões antigas, auditoria, encerramento da fila e regressões do primeiro acesso.
+- Testar visualmente no navegador e somente então publicar a interface. Nenhuma senha real deve ser usada nos testes. Produção permanece intacta.
