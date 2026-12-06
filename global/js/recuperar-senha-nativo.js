@@ -45,7 +45,7 @@
       login = typeof user.app_metadata?.bigmais_exp_login === 'string' ? user.app_metadata.bigmais_exp_login : '';
       $('conta').textContent = login || user.email;
       form.hidden = false; $('salvar').disabled = false;
-      status('Link validado. Informe e confirme sua nova senha.');
+      status('Link validado. Escolha uma senha diferente da anterior e confirme.');
       $('senha').focus();
     } catch { invalid(); }
   }
@@ -67,7 +67,19 @@
       const response = await request('/user', 'PUT', {password: senha});
       if (!response.ok) {
         if (response.status === 401 || response.status === 403) { invalid(); return; }
-        status('Não foi possível salvar. Confira os requisitos da senha ou solicite outro link.', true);
+        // Exibe somente mensagens conhecidas; nunca apresenta a resposta bruta do Auth.
+        const erro = await response.json().catch(() => null);
+        const codigo = erro?.error_code || erro?.code;
+        if (codigo === 'same_password') {
+          status('A nova senha deve ser diferente da senha anterior. Escolha outra senha e tente novamente.', true);
+        } else if (codigo === 'weak_password') {
+          status('A senha não atende aos requisitos de segurança. Escolha uma senha mais forte e tente novamente.', true);
+        } else if (response.status === 429) {
+          status('Muitas tentativas. Aguarde um momento antes de tentar novamente.', true);
+        } else {
+          status('Não foi possível salvar. Confira os requisitos da senha ou solicite outro link.', true);
+        }
+        $('senha').focus();
         return;
       }
       const result = await response.json();
