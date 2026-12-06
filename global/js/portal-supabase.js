@@ -1029,5 +1029,18 @@ window.addEventListener('resize',()=>{for(const d of document.querySelectorAll('
 new MutationObserver(()=>syncEntEditor()).observe($('painelEntregas'),{attributes:true,attributeFilter:['hidden']});
 
 // Inicialização dos fluxos operacionais restaurados.
-iniciarOperacionalDev8();
-restaurarSessaoDev83();
+async function iniciarPortalDev84(){
+  try{
+    iniciarOperacionalDev8();
+    await restaurarSessaoDev83();
+    // A restauração seleciona o módulo autorizado antes de liberar a primeira tela.
+    visual58();
+  }catch(e){
+    console.error('Falha ao iniciar o portal',e);
+    $('inicializacaoTextoDev84').textContent='Não foi possível iniciar o portal. Recarregue a página.';
+    return;
+  }
+  $('inicializacaoDev84').hidden=true;
+  document.body.removeAttribute('data-inicializando');
+}
+iniciarPortalDev84();
