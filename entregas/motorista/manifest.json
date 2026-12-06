@@ -1,7 +1,7 @@
 {
   "name": "Minhas Entregas — Desenvolvimento",
   "short_name": "Entregas DEV",
-  "description": "Acesso autenticado à consulta individual de entregas e comissões.",
+  "description": "Consulta individual de entregas e comissões por nome e chapa.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
