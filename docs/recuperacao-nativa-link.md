@@ -19,3 +19,11 @@ Esta é uma alternativa ao reset administrativo personalizado do rascunho anteri
 5. Confirmar ausência de regressões em login, ativação e demais módulos. Somente então avaliar publicação. Não houve alteração de configuração do Auth, de usuários, de senhas ou da Edge Function nesta etapa.
 
 Referências: https://supabase.com/docs/reference/javascript/auth-admin-generatelink ; https://supabase.com/docs/reference/javascript/auth-updateuser ; https://supabase.com/docs/guides/auth/sessions ; https://supabase.com/docs/guides/auth/sessions/implicit-flow .
+
+## Avanço de 06/12/2026
+- Interface de administração e fila adaptadas para gerar/copiar link nativo. Primeiro acesso restaurado com os handlers e diálogos da base 8.18; nenhuma chamada do reset personalizado continua no JavaScript.
+- Rascunho de autorização no banco: docs/sql/autorizar-link-nativo819-rascunho.sql (não aplicado). Escopo do administrador, conta ativa não administrativa, revisão de cadastro, intervalo de emissão de 60 segundos e registro da autorização. Não altera senha.
+- Rascunho do servidor: docs/edge/bigmais-portal-dev-link-nativo-rascunho.ts (não implantado). Mantém integralmente as sete operações existentes; inclui a fila e geração nativa de link, sem receber nova senha na operação administrativa.
+- Oito cenários simulados dos novos handlers: pedido, entrada inválida neutra, listagem, encerramento, ausência de sessão, permissão negada, retorno nativo fictício e rejeição de domínio inesperado. Todos apresentaram o comportamento esperado. Sintaxe do JS da interface e 17 IDs conferidos. Não equivalem à compilação Deno/TypeScript nem ao teste real com Supabase Auth.
+- URL de retorno exclusiva do ambiente experimental: https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/recuperar-senha.html . Conferir em Authentication > URL Configuration > Redirect URLs, sem alterar Site URL nem retirar URLs atuais.
+- A autorização SQL e o servidor ainda não foram aplicados/publicados; não mesclar PR, não emitir links reais e não alterar a versão 8.18 até concluir validação. Nenhum usuário ou senha foi alterado.
