@@ -41,6 +41,7 @@ jobs:
           done <<'ARQUIVOS'
           .nojekyll
           index.html
+          recuperar-senha.html
           manifest.json
           versao.json
           sw.js
@@ -77,6 +78,7 @@ jobs:
           global/js/operacional-dev8.js
           global/js/paginacao-dev.js
           global/js/portal-supabase.js
+          global/js/recuperar-senha-nativo.js
           global/js/pwa.js
           global/js/validacoes.js
           home/estilo.css
@@ -91,6 +93,11 @@ jobs:
           node -e 'const fs=require("fs");const v=JSON.parse(fs.readFileSync("_site/versao.json","utf8")).versao; if(typeof v!=="string"||!v||!fs.readFileSync("_site/global/js/config.js","utf8").includes(JSON.stringify(v)))throw Error("Versao divergente do config");for(const p of ["index.html","entregas/motorista/index.html","horas/index.html"]){const h=fs.readFileSync("_site/"+p,"utf8");if(!h.includes("<meta name=\"portal-versao\" content="+JSON.stringify(v)+">"))throw Error("Versao divergente: "+p);}'
           # Contrato de instalação: Portal abre a entrada principal; Minhas Entregas mantém identidade própria.
           node -e 'const fs=require("fs"),assert=require("node:assert/strict");const root=JSON.parse(fs.readFileSync("_site/manifest.json")),ent=JSON.parse(fs.readFileSync("_site/entregas/motorista/manifest.json"));const base=new URL("https://example.invalid/portal/"),driver=new URL("entregas/motorista/",base);assert.equal(new URL(root.start_url,base).href,new URL("index.html",base).href);assert.equal(new URL(root.scope,base).href,base.href);assert.equal(new URL(root.id,base).href,new URL("index.html",base).href);assert.equal(root.launch_handler.client_mode,"navigate-new");assert.equal(new URL(ent.start_url,driver).href,new URL("index.html",driver).href);assert.equal(new URL(ent.scope,driver).href,driver.href);assert.notEqual(new URL(root.id,base).href,new URL(ent.id,driver).href);'
+          # A recuperação usa somente a sessão do próprio funcionário; código do servidor não pertence ao site público.
+          test -f _site/recuperar-senha.html
+          test -f _site/global/js/recuperar-senha-nativo.js
+          grep -Fq 'global/js/recuperar-senha-nativo.js' _site/recuperar-senha.html
+          test ! -d _site/docs
           # O endereço compartilhado antes da reorganização é um contrato público.
           test -f _site/entregas/motorista.html
           test -f _site/entregas/motorista/index.html
