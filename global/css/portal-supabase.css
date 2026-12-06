@@ -62,7 +62,7 @@ body:has(#acesso:not([hidden])){min-height:100vh;background:linear-gradient(135d
 body:has(#acesso:not([hidden]))>header,body:has(#acesso:not([hidden]))>.aviso{display:none}
 body:has(#acesso:not([hidden]))>main{width:100%;max-width:450px;padding:0;margin:0}
 #acesso.login{width:100%;max-width:450px;margin:0;padding:28px 26px;border-radius:12px;background:#fff;box-shadow:0 20px 45px #0005}
-#acesso .loginLogo54 img{height:42px;width:auto;max-width:100%}#acesso .loginLogo54{margin:0 0 12px}#acesso h1{font-size:20px;margin:0 0 4px}#acesso>p{font-size:13px;color:#64748b}#acesso form{margin-top:16px}#acesso label{font-size:13px;color:#334155;margin:6px 0}#acesso input{border:1px solid #cbd5e1;border-radius:7px;padding:11px 12px}#acesso #entrar{background:#008a32;width:100%;font-weight:700;border-radius:7px}#acesso #entrar:hover{background:#006b28}#acesso #mensagem:empty{display:none}#acesso #mensagem{margin:10px 0;border-radius:7px;padding:10px;background:#eef6ff}#acesso #mensagem.erro{background:#fee2e2;color:#991b1b}#acesso::before{content:'AMBIENTE EXPERIMENTAL — NÃO UTILIZAR EM PRODUÇÃO';display:block;background:#fff0ba;color:#602e00;border-radius:8px;text-align:center;padding:10px;font-size:12px;font-weight:700;margin-bottom:16px}
+#acesso .loginLogo54 img{height:42px;width:auto;max-width:100%}#acesso .loginLogo54{margin:0 0 12px}#acesso h1{font-size:20px;margin:0 0 4px}#acesso>p{font-size:13px;color:#64748b}#acesso form{margin-top:16px}#acesso label{font-size:13px;color:#334155;margin:6px 0}#acesso input{border:1px solid #cbd5e1;border-radius:7px;padding:11px 12px}#acesso #entrar{background:#008a32;width:100%;font-weight:700;border-radius:7px}#acesso #entrar:hover{background:#006b28}#acesso #mensagem:empty{display:none}#acesso #mensagem{margin:10px 0;border-radius:7px;padding:10px;background:#eef6ff}#acesso #mensagem.erro{background:#fee2e2;color:#991b1b}
 #entInline57 #entEditor.inline57[open]{display:block;position:static;inset:auto;margin:0 0 16px;width:100%;max-width:none;max-height:none;overflow:visible;box-shadow:none;border:1px solid #dce1e7;border-radius:12px;padding:20px;background:white;color:#27313a}#entInline57 #entEditor.inline57::backdrop{display:none}
 }
 
@@ -635,3 +635,55 @@ body[data-vista59="modulo"]>header.cabecalho-portal{background:linear-gradient(1
 #painelAcessos .admin-filtro-limpar{display:flex;align-items:center;gap:10px;margin:12px 0;}
 @media(max-width:800px){#painelAcessos .acSearch{grid-template-columns:1fr 1fr;}#painelAcessos .kpis-dev{grid-template-columns:1fr 1fr;}}
 }
+
+/* Filtros de entregadores e calculadora incorporada. */
+#painelAcessos #painelCadEntregadores .cad-ent-filtros{grid-template-columns:minmax(180px,2.8fr) minmax(120px,1fr) minmax(120px,1fr) auto;gap:12px;align-items:end}
+.cad-ent-filtros>div{min-width:0}.cad-ent-filtros :is(input,select){width:100%;margin:0}.cad-ent-filtros label{display:block;margin-bottom:6px}.cad-ent-filtros-acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cad-ent-contagem{margin:10px 0;color:#475569}
+#horasPortalDialog{box-sizing:border-box;position:fixed;inset:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;margin:0;padding:0;overflow:hidden;border:0;border-radius:0;box-shadow:none;background:#e9edf3}
+#horasPortalDialog::backdrop{background:#e9edf3}
+#horasPortalDialog[open]{display:block}#horasPortalFrame{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;background:#e9edf3;visibility:hidden}#horasPortalDialog[data-horas-estado="pronto"] #horasPortalFrame{visibility:visible}.horas-portal-carregamento{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#e9edf3}.horas-portal-carregamento p{margin:0;max-width:420px;color:#344259;font-weight:600}.horas-portal-acoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#horasPortalDialog[data-horas-estado="pronto"] .horas-portal-carregamento{display:none}#horasPortalDialog,#horasPortalFrame{animation:none;transition:none}
+body:has(#horasPortalDialog[open]){overflow:hidden}
+@media(max-width:950px){#painelAcessos #painelCadEntregadores .cad-ent-filtros{grid-template-columns:1fr 1fr}.cad-ent-filtros>div:first-child{grid-column:1/-1}.cad-ent-filtros-acoes{grid-column:1/-1;justify-content:flex-end}}
+@media(max-width:480px){.horas-portal-carregamento{padding:18px}.cad-ent-filtros-acoes button{flex:1}}
+
+/* Cadastro funcional: resumo e ações em um único ponto. */
+.func-cadastro-resumo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 18px}.func-cadastro-resumo>div{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border:1px solid #dce1e7;border-radius:12px;background:#f6f8fb}.func-cadastro-resumo span{font-size:.82rem;color:#52606d}.func-cadastro-resumo strong{font-size:.95rem}.func-cadastro-titulo{font-size:1rem;color:#b90034;margin:16px 0 8px}.func-cadastro-resumo button{margin-top:4px}.func-cadastro-resumo [hidden],#cadCampos>[hidden]{display:none!important}#cadCampos>.confirmRegistro{grid-column:1/-1;margin:0 0 8px}@media(max-width:540px){.func-cadastro-resumo{grid-template-columns:1fr}}
+
+/* Central de cadastro funcional: seções independentes na mesma janela. */
+#func48Editor .func-central-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px;padding:5px;background:#eef2f7;border-radius:12px}
+#func48Editor .func-central-nav button{flex:1 1 155px;min-height:40px;margin:0;border:1px solid transparent;border-radius:8px;background:transparent;color:#34465a;font-size:13px;white-space:normal}
+#func48Editor .func-central-nav button[aria-pressed="true"]{background:#fff;border-color:#cbd5e1;color:#b90034;box-shadow:0 1px 3px #172b4d15;font-weight:700}
+#func48Editor #funcCentralMsg:empty{display:none}
+#func48Editor #funcCentralAcessoResumo{margin:0;font-size:12px;line-height:1.5}
+#func48Editor #funcCentralFuncResumo{margin:4px 0 8px}
+#func48Editor .acCheck input{margin-bottom:0}
+#func48Editor #scopeLojas{display:grid;gap:8px;margin:14px 0}
+#func48Editor #scopeLojas .acCheck{background:#eef2f7;border-radius:8px;padding:10px 12px;margin:0}
+#func48Editor #acForm .paginacao,#func48Editor #scopeForm .paginacao{justify-content:flex-end;display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:520px){#func48Editor .func-central-nav button{flex:1 1 100%;text-align:left}#func48Editor .acGrid,#func48Editor .acGroups{grid-template-columns:1fr}}
+
+/* Atualização de dados independente da versão do sistema. */
+.barra-atualizacao6{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;padding:8px 0 12px;color:#475569;font-size:.82rem;}
+.barra-atualizacao6[hidden]{display:none!important;}
+.barra-atualizacao6 button{margin:0;white-space:nowrap;}
+@media(max-width:600px){.barra-atualizacao6{justify-content:space-between;gap:6px;}.barra-atualizacao6 span{flex:1;min-width:120px;}}
+
+#solAtualizar59[hidden],#acAtualizar[hidden]{display:none!important;}
+
+/* r7: toolbar compacta, ações relacionadas agrupadas. */
+@media screen {
+body[data-vista59="modulo"]:has(#painelEntregas:not([hidden]))>main{margin-top:8px;}
+body[data-vista59="modulo"]:has(#painelEntregas:not([hidden])) #barraAtualizacaoDados6{padding:0 0 4px;min-height:0;}
+#painelEntregas.central-original-dev{margin-top:4px;}
+#painelEntregas>.titulo{margin-bottom:6px;}
+#painelEntregas #entResumoFiltro{margin:6px 0 18px;line-height:1.45;}
+#painelEntregas .titulo+ #entResumoFiltro{margin-top:8px;}
+#painelEntregas .entIndicadores{margin-top:0;}
+#painelEntregas #entForm .ent-filtro-acoes7{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
+#painelEntregas #entForm .ent-filtro-grupo7{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+#painelEntregas #entForm .ent-filtro-acoes7 button{margin:0;min-height:40px;white-space:normal;}
+@media(max-width:480px){#painelEntregas #entForm .ent-filtro-acoes7{align-items:stretch;flex-direction:column;}#painelEntregas #entForm .ent-filtro-grupo7{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;}#painelEntregas #entForm .ent-filtro-grupo7 #entConsultar{grid-column:1/-1;}#painelEntregas #entForm .ent-filtro-acoes7 button{width:100%;}}
+}
+
+/* v6.0.6 — aviso de sessão independente do conteúdo em edição. */
+#sessaoAviso606{width:min(440px,calc(100% - 32px));max-width:440px;padding:24px;border:1px solid #dce1e7;border-radius:20px;background:#fff;color:#27313a;box-shadow:0 12px 36px #172b4d30;margin:auto;position:fixed;inset:0;height:fit-content;max-height:calc(100dvh - 32px);overflow:auto}#sessaoAviso606::backdrop{background:#172b4d75}#sessaoAviso606 h2{font-size:18px;color:#b90034;margin:0 0 12px}#sessaoAviso606 p{margin:0 0 14px;line-height:1.5}#sessaoRelogio606{text-align:center;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;color:#344259;margin:14px 0}#sessaoAviso606 .dialogAcoes{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin:12px 0 0}#sessaoAvisoFaixa606{position:fixed;bottom:16px;right:16px;max-width:min(420px,calc(100vw - 32px));background:#fff3c4;color:#634800;border:1px solid #e3c36c;border-radius:12px;padding:12px 16px;z-index:9999;font-size:13px;pointer-events:none}

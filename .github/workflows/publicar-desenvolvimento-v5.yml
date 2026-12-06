@@ -101,8 +101,12 @@ jobs:
           # O endereço compartilhado antes da reorganização é um contrato público.
           test -f _site/entregas/motorista.html
           test -f _site/entregas/motorista/index.html
-          grep -Fq 'content="0; url=./motorista/index.html"' _site/entregas/motorista.html
-          grep -Fq 'href="./motorista/index.html"' _site/entregas/motorista.html
+          grep -Eq 'content="0; url=\./motorista/index\.html(\?_portal=[^"]+)?"' _site/entregas/motorista.html
+          grep -Eq 'href="\./motorista/index\.html(\?_portal=[^"]+)?"' _site/entregas/motorista.html
+          if grep -RInE 'vhjmucuhtgljqskxuhim|https://(bigmaisemcasa|paixa-o)\.github\.io/portal-bigmaisemcasa/' _site --include='*.js' --include='*.html' --include='*.json'; then
+            echo 'Referência ao portal oficial; publicação bloqueada.'
+            exit 1
+          fi
           if grep -RInE 'script\.google\.com/macros|sb_secret_|SUPABASE_SERVICE_ROLE_KEY' _site --include='*.js' --include='*.html' --include='*.json'; then
             echo 'Dependência antiga ou segredo encontrado; publicação bloqueada.'
             exit 1

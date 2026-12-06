@@ -1,2 +1,2 @@
-const VERSAO_PORTAL = "DEV Supabase 8.19";
+const VERSAO_PORTAL = "v6.0.7";
 const AMBIENTE_PORTAL="desenvolvimento";

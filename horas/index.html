@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 
 <html lang="pt-BR">
-<head><meta name="portal-versao" content="DEV Supabase 8.19">
+<head><meta name="portal-versao" content="v6.0.7">
 <meta content="connect-src 'self'" http-equiv="Content-Security-Policy"/>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -9,21 +9,23 @@
 <link href="../manifest.json" rel="manifest"/>
 <meta content="#d32f2f" name="theme-color"/>
 <link href="../global/assets/icon.svg" rel="icon" type="image/svg+xml"/>
-<link href="../global/css/variaveis.css?v=dev8" rel="stylesheet"/>
-<link href="../global/css/base.css?v=dev8" rel="stylesheet"/>
-<link href="../global/css/layout.css?v=dev8" rel="stylesheet"/>
-<link href="../global/css/componentes.css?v=dev8" rel="stylesheet"/>
-<link href="estilo.css?v=dev8" rel="stylesheet"/>
-<link href="../global/css/pwa.css?v=dev8.16" rel="stylesheet"/>
-<link href="../global/css/acabamento-dev.css?v=dev8" rel="stylesheet"/>
+<link href="../global/css/variaveis.css?v=v6.0.7" rel="stylesheet"/>
+<link href="../global/css/base.css?v=v6.0.7" rel="stylesheet"/>
+<link href="../global/css/layout.css?v=v6.0.7" rel="stylesheet"/>
+<link href="../global/css/componentes.css?v=v6.0.7" rel="stylesheet"/>
+<link href="estilo.css?v=v6.0.7" rel="stylesheet"/>
+<link href="../global/css/pwa.css?v=v6.0.7" rel="stylesheet"/>
+<link href="../global/css/acabamento-dev.css?v=v6.0.7" rel="stylesheet"/>
 </head>
 <body>
-<script src="../global/js/config.js?v=dev8.19"></script>
+<script src="../global/js/config.js?v=v6.0.7"></script>
 
 
 
 
-<script src="../global/js/pwa.js?v=dev8.16"></script>
+<script>/* A página principal já gerencia a atualização PWA quando incorporada. */
+if(window.self!==window.top)window.PORTAL_ENSAIO=true;
+</script><script src="../global/js/pwa.js?v=v6.0.7"></script>
 <header class="cabecalho-portal">
 <div class="marca-portal">
 <div class="logo-wrapper">
@@ -37,7 +39,6 @@
 </div>
 </div>
 <div class="acoes-cabecalho">
-<span class="badge-versao-cabecalho" id="badge-versao-portal"></span>
 <a class="btn-cabecalho-secundario" href="../index.html" id="btn-voltar-horas">
           ← Voltar ao Portal
         </a>
@@ -172,7 +173,20 @@
 <span>Portal Bigmais em Casa • Cálculo de Horas</span>
 <span id="versao-sistema"></span>
 </footer>
-<script src="horas.js?v=dev8"></script>
-<script defer="" src="../global/js/paginacao-dev.js?v=dev8"></script>
+<script>if(window.self!==window.top&&new URLSearchParams(location.search).get('incorporado')==='1'){
+ const abertura=new URLSearchParams(location.search).get('abertura');
+ const avisar=tipo=>window.parent.postMessage(abertura?{tipo,abertura}:tipo,location.origin);
+ let ultimaAtividade=0;for(const nome of ['pointerdown','keydown','input','wheel','touchstart'])document.addEventListener(nome,e=>{const agora=Date.now();if(e.isTrusted&&agora-ultimaAtividade>=1000){ultimaAtividade=agora;avisar('bigmais:horas:atividade');}},{capture:true,passive:true});
+ const voltar=document.getElementById('btn-voltar-horas');
+ voltar.addEventListener('click',e=>{e.preventDefault();avisar('bigmais:horas:voltar');});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();avisar('bigmais:horas:voltar');}});
+ window.addEventListener('load',()=>{
+  const saida=document.getElementById('kpi-saida-normal')?.textContent.trim();
+  const linhas=document.getElementById('corpo-tabela-faixas-horas')?.rows.length;
+  const estilos=[...document.querySelectorAll('link[rel="stylesheet"]')].every(l=>!!l.sheet);
+  avisar(estilos&&typeof calcularHoras==='function'&&saida&&saida!=='--:--'&&linhas>0?'bigmais:horas:pronto':'bigmais:horas:erro');
+ },{once:true});
+}</script><script src="horas.js?v=v6.0.7"></script>
+<script defer="" src="../global/js/paginacao-dev.js?v=v6.0.7"></script>
 </body>
 </html>
