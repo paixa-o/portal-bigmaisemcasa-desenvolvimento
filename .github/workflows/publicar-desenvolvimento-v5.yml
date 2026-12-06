@@ -43,6 +43,7 @@ jobs:
           index.html
           manifest.json
           sw.js
+          entregas/motorista.html
           entregas/motorista/estilo.css
           entregas/motorista/index.html
           entregas/motorista/manifest.json
@@ -85,6 +86,11 @@ jobs:
           solicitacoes/comunicacoes-dev.js
           solicitacoes/consulta-dev.css
           ARQUIVOS
+          # O endereço compartilhado antes da reorganização é um contrato público.
+          test -f _site/entregas/motorista.html
+          test -f _site/entregas/motorista/index.html
+          grep -Fq 'content="0; url=./motorista/index.html"' _site/entregas/motorista.html
+          grep -Fq 'href="./motorista/index.html"' _site/entregas/motorista.html
           if grep -RInE 'script\.google\.com/macros|sb_secret_|SUPABASE_SERVICE_ROLE_KEY' _site --include='*.js' --include='*.html' --include='*.json'; then
             echo 'Dependência antiga ou segredo encontrado; publicação bloqueada.'
             exit 1
