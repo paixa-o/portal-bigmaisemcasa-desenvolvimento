@@ -82,3 +82,21 @@
 .orientacao-migracao-dev811 p{margin:5px 0;line-height:1.45;}
 .orientacao-migracao-dev811 button{margin:0!important;}
 @media(max-width:600px){#rh-email.modal-operacional-dev{padding:16px!important;}#rh-email .actions>button{flex:1;}}
+
+/* DEV 8.14 — conferência de produtos, usando o catálogo operacional existente. */
+#doc53[data-acao="conferencia"]{width:min(960px,calc(100vw - 32px));max-width:960px;box-sizing:border-box;}
+#doc53[data-acao="conferencia"] .confIdentDev814{display:grid;grid-template-columns:1fr 1.5fr;gap:12px 18px;background:#f0f5f9;border:1px solid #dce5ee;border-radius:12px;padding:14px;margin:8px 0 16px;}
+#doc53 .confIdentDev814>div{display:grid;gap:4px;min-width:0;}
+#doc53 .confIdentDev814 span{font-size:12px;color:#526477;}
+#doc53 .confIdentDev814 strong{font-size:14px;font-weight:600;overflow-wrap:anywhere;color:#26364a;}
+#doc53[data-acao="conferencia"] #doc53Conteudo{padding:0;}
+#doc53[data-acao="conferencia"] #doc53Campos{padding:0;border:0;min-width:0;margin:0;}
+#doc53 .confNotaDev814{margin:0 0 14px;line-height:1.4;}
+#doc53[data-acao="conferencia"] .catOriginalDev810{margin:0 0 14px;}
+#doc53[data-acao="conferencia"] .acCheck{margin:12px 0;padding:10px;line-height:1.4;}
+#doc53[data-acao="conferencia"] .confAcoesDev814{display:flex;justify-content:flex-end;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid #dce5ee;}
+#doc53[data-acao="conferencia"] #doc53Salvar{background:#008744;border-color:#008744;color:#fff;border-radius:10px;padding:10px 18px;}
+#doc53[data-acao="conferencia"] #doc53Salvar:disabled{opacity:.5;cursor:not-allowed;}
+#doc53 .catQtdTabelaDev810[aria-invalid="true"]{border-color:#c41138;}
+#doc53 #doc53Itens[hidden]{display:none!important;}
+@media(max-width:600px){#doc53[data-acao="conferencia"] .confIdentDev814{grid-template-columns:1fr;}#doc53[data-acao="conferencia"] .confAcoesDev814>button{flex:1;}}
