@@ -101,7 +101,7 @@ Deno.serve(async req=>{
    if(target?.auth_id!==d.auth_id||typeof target.login!=='string'||!/^[^\s]+@example\.com$/i.test(target.email??''))fail('Emissão não autorizada.');
    const redirectTo='https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/recuperar-senha.html';
    // Supabase Auth emite o link de recuperação; não envia email nem recebe uma nova senha nesta operação.
-   const out=await api('/auth/v1/admin/generate_link',SECRET,SECRET,{type:'recovery',email:target.email,redirect_to:redirectTo});
+   const out=await api('/auth/v1/admin/generate_link?redirect_to='+encodeURIComponent(redirectTo),SECRET,SECRET,{type:'recovery',email:target.email});
    if((out?.id||out?.user?.id)!==target.auth_id||typeof out?.action_link!=='string')fail('Emissão não confirmada.');
    let link:URL;
    try{link=new URL(out.action_link)}catch{fail('Emissão não confirmada.')}
