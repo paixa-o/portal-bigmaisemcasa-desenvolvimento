@@ -747,12 +747,12 @@ for(const prefix of ['conta','func']){const [p,g,t]=escopo51Ids(prefix);$(p).add
 function contaTipo51(){const tipo=$('conta50Tipo').value;$('conta50Operacional').hidden=tipo!=='operacional';$('conta46Login').required=tipo==='operacional'&&!conta46Ctx?.row;const pode=acRoot54()||temAcao('alterar_tarifas');$('conta50M').disabled=!pode;$('conta50A').disabled=!pode;$('conta48Motorista').disabled=!pode||!$('conta50M').checked;$('conta48Ajudante').disabled=!pode||!$('conta50A').checked;}
 for(const id of ['conta50Tipo','conta50M','conta50A'])$(id).addEventListener('change',contaTipo51);
 // Recuperação de conta operacional ativa, separada da ativação inicial.
-let recuperar819Ctx=null,codigo819Recuperacao=false;
+let recuperar819Ctx=null;
 async function chamadaRecuperacao819(op,dados,jwt=''){
  const headers={'apikey':EDGE_PUBLIC_KEY,'Content-Type':'application/json'};
  if(jwt)headers.Authorization='Bearer '+jwt;
  let resp;
- const nomes={emitir:'emitirRecuperacaoDev819',recuperar:'recuperarSenhaDev819',solicitar:'solicitarRedefinicaoDev819',listar:'listarRedefinicoesDev819',encerrar:'encerrarRedefinicaoDev819'};if(!Object.hasOwn(nomes,op))throw Error('Operação inválida.');
+ const nomes={emitir:'emitirLinkRecuperacaoNativo819',solicitar:'solicitarRedefinicaoDev819',listar:'listarRedefinicoesDev819',encerrar:'encerrarRedefinicaoDev819'};if(!Object.hasOwn(nomes,op))throw Error('Operação inválida.');
  try{resp=await fetch(BASE+'/functions/v1/bigmais-portal-dev',{method:'POST',headers,body:JSON.stringify({op:nomes[op],dados}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(60000)});}
  catch{throw Error('Não foi possível comunicar com o servidor. Confira o resultado antes de repetir.');}
  const r=await resp.json().catch(()=>null);
@@ -772,20 +772,17 @@ function abrirSolicitar819(){
 }
 $('solicitar819Cancelar').addEventListener('click',()=>{if(!busy)fecharSolicitar819()});
 $('solicitar819Dialog').addEventListener('cancel',e=>{e.preventDefault();if(!busy)fecharSolicitar819()});
-$('solicitar819Codigo').addEventListener('click',()=>{
- if(busy)return;
- const login=$('solicitar819Login').value;fecharSolicitar819();$('primeiro51').click();$('ativar51Login').value=login;
-});
+
 $('solicitar819Form').addEventListener('submit',async e=>{
  e.preventDefault();if(busy)return;
  const login=$('solicitar819Login').value.trim().toLowerCase();
  if(!/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(login)){$('solicitar819Msg').textContent='Confira o usuário ou chapa.';return;}
  setBusy(true);
- for(const id of ['solicitar819Enviar','solicitar819Cancelar','solicitar819Codigo'])$(id).disabled=true;
+ for(const id of ['solicitar819Enviar','solicitar819Cancelar'])$(id).disabled=true;
  $('solicitar819Msg').textContent='Enviando...';
  try{await chamadaRecuperacao819('solicitar',{login});$('solicitar819Msg').textContent='Se a conta estiver elegível, o pedido poderá ser registrado. Confirme sua identidade com o administrador por um canal conhecido.';}
  catch(e){$('solicitar819Msg').textContent='Não foi possível confirmar o envio. Procure o administrador.';}
- finally{for(const id of ['solicitar819Enviar','solicitar819Cancelar','solicitar819Codigo'])$(id).disabled=false;setBusy(false);}
+ finally{for(const id of ['solicitar819Enviar','solicitar819Cancelar'])$(id).disabled=false;setBusy(false);}
 });
 function limparFila819(){$('filaReset819Linhas').replaceChildren();$('filaReset819Msg').textContent='';$('filaReset819').hidden=true;}
 function syncFila819(){
@@ -804,7 +801,7 @@ function renderFila819(rows){
   }
   const td=document.createElement('td');
   const pode=!!r&&r.ativo&&r.perfil!=='admin'&&acTarget54(r)&&r.revisao===item.revisao;
-  for(const [rotulo,acao,permitido] of [['Emitir código',()=>abrirRecuperacao819(r),pode],['Atendida',()=>encerrarFila819(item.id,'Atendida'),true],['Recusar',()=>encerrarFila819(item.id,'Recusada'),true]]){
+  for(const [rotulo,acao,permitido] of [['Gerar link',()=>abrirRecuperacao819(r),pode],['Atendida',()=>encerrarFila819(item.id,'Atendida'),true],['Recusar',()=>encerrarFila819(item.id,'Recusada'),true]]){
    const b=document.createElement('button');b.type='button';b.className='sec';b.textContent=rotulo;b.dataset.bloqueado=String(!permitido);b.disabled=!permitido;b.addEventListener('click',acao);td.append(b);
   }
   tr.append(td);frag.append(tr);
@@ -836,7 +833,7 @@ $('filaReset819Atualizar').addEventListener('click',carregarFila819);
 function fecharRecuperacao819(){
  recuperar819Ctx=null;
  if($('recuperar819Dialog').open)$('recuperar819Dialog').close();
- $('recuperar819Alvo').textContent='';$('recuperar819Msg').textContent='';
+ $('recuperar819Alvo').textContent='';$('recuperar819Msg').textContent='';$('recuperar819Link').value='';$('recuperar819LinkArea').hidden=true;
 }
 function abrirRecuperacao819(r){
  if(busy||!acCan54('redefinir_senhas')||!acTarget54(r)||!r.ativo||r.perfil==='admin')return;
@@ -851,22 +848,24 @@ $('recuperar819Gerar').addEventListener('click',async()=>{
  const r=recuperar819Ctx;
  if(busy||!r||!acCan54('redefinir_senhas')||!acTarget54(r)||!r.ativo||r.perfil==='admin')return;
  const active=token;setBusy(true);$('recuperar819Gerar').disabled=true;$('recuperar819Cancelar').disabled=true;
- $('recuperar819Msg').textContent='Gerando código...';
+ $('recuperar819Msg').textContent='Gerando link...';$('recuperar819LinkArea').hidden=true;$('recuperar819Link').value='';
  try{
   const res=await chamadaRecuperacao819('emitir',{auth_id:r.auth_id,revisao:r.revisao},active);
   if(token!==active||recuperar819Ctx!==r)return;
-  if(!/^r-[a-f0-9]{32}$/.test(res.codigo||'')||res.expiraMinutos!==30||typeof res.login!=='string')throw Error('Código não confirmado. Atualize a lista antes de repetir.');
-  fecharRecuperacao819();mostrarCodigo51(res.login,res.codigo,true);
+  let link;try{link=new URL(res.link)}catch{throw Error('Link não confirmado. Atualize a lista antes de repetir.');}
+  if(link.origin!==new URL(BASE).origin||link.pathname!=='/auth/v1/verify'||link.searchParams.get('type')!=='recovery'||link.searchParams.get('redirect_to')!==new URL('./recuperar-senha.html',location.href).href||!link.searchParams.get('token')||link.username||link.password||link.hash)throw Error('Link não confirmado. Atualize a lista antes de repetir.');
+  $('recuperar819Link').value=link.href;$('recuperar819LinkArea').hidden=false;$('recuperar819Msg').textContent='Link gerado. Copie e entregue ao funcionário em conversa privada.';
  }catch(e){if(token===active&&recuperar819Ctx===r)$('recuperar819Msg').textContent=e.message;}
  finally{$('recuperar819Gerar').disabled=false;$('recuperar819Cancelar').disabled=false;setBusy(false);}
 });
-function fecharCodigo51(){codigo819Recuperacao=false;if($('codigo51').open)$('codigo51').close();$('codigo51Valor').value='';$('codigo51Login').textContent='';$('codigo51StatusDev7').textContent='';}
-function mostrarCodigo51(login,codigo,recuperacao=false){if(!(recuperacao?/^r-[a-f0-9]{32}$/:/^[a-f0-9]{32}$/).test(codigo||''))return;codigo819Recuperacao=recuperacao;$('codigo819Titulo').textContent=recuperacao?'Código de recuperação de senha':'Código de primeiro acesso';$('codigo819Prazo').textContent='Entregue exclusivamente ao funcionário. Válido por '+(recuperacao?'30 minutos':'48 horas')+'; não compartilhe em grupos.';$('codigo51Login').textContent='Usuário ou chapa: '+(login||'Consulte o cadastro');$('codigo51Valor').value=codigo;$('codigo51StatusDev7').textContent='';$('codigo51Copiar').textContent='Copiar código';$('codigo51').showModal();}
+$('recuperar819Copiar').addEventListener('click',async()=>{if(busy||!recuperar819Ctx||!acCan54('redefinir_senhas')||!$('recuperar819Link').value)return;try{await navigator.clipboard.writeText($('recuperar819Link').value);if(recuperar819Ctx)$('recuperar819Msg').textContent='Link copiado. Envie somente ao funcionário.';}catch{$('recuperar819Link').select();$('recuperar819Msg').textContent='Não foi possível copiar automaticamente. Selecione e copie o link.';}});
+function fecharCodigo51(){if($('codigo51').open)$('codigo51').close();$('codigo51Valor').value='';$('codigo51Login').textContent='';$('codigo51StatusDev7').textContent='';}
+function mostrarCodigo51(login,codigo){if(!/^[a-f0-9]{32}$/.test(codigo||''))return;$('codigo51Login').textContent='Usuário ou chapa: '+(login||'Consulte o cadastro');$('codigo51Valor').value=codigo;$('codigo51StatusDev7').textContent='';$('codigo51Copiar').textContent='Copiar código';$('codigo51').showModal();}
 $('codigo51Fechar').addEventListener('click',fecharCodigo51);$('codigo51').addEventListener('cancel',e=>{e.preventDefault();fecharCodigo51();});$('codigo51Copiar').addEventListener('click',copiarCodigoDev7);
 async function reemitir51(a){if(busy||!acCan54('redefinir_senhas')||!acFuncionario54(a)||!a.ativacao_pendente||!confirm('Invalidar o código anterior e gerar outro?'))return;const active=token;setBusy(true);try{const r=await callConta46('reemitirAtivacaoExperimental',{token:active,auth_id:a.auth_id});if(active!==token)return;if(!r?.ok)throw Error(r?.mensagem||'Reemissão não confirmada.');/* lista funcional permanece na administração */mostrarCodigo51(a.login,r.codigo);}catch(e){if(active===token)$('func48Msg').textContent=e.message;}finally{setBusy(false);}}
 function fecharAtivacao51(){if($('ativar51').open)$('ativar51').close();$('ativar51Form').reset();$('ativar51Msg').textContent='';}
 $('primeiro51').addEventListener('click',()=>{if(busy)return;fecharAtivacao51();$('ativar51Login').value=$('email').value;$('ativar51').showModal();});$('ativar51Cancelar').addEventListener('click',()=>{if(!busy)fecharAtivacao51();});$('ativar51').addEventListener('cancel',e=>{e.preventDefault();if(!busy)fecharAtivacao51();});
-$('ativar51Form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const login=$('ativar51Login').value.trim().toLowerCase(),codigo=$('ativar51Codigo').value.trim().toLowerCase(),senha=$('ativar51Senha').value;if(senha!==$('ativar51Senha2').value||senha.length<6){$('ativar51Msg').textContent='Confira a confirmação da senha.';return;}if(!/^(?:r-)?[a-f0-9]{32}$/.test(codigo)){$('ativar51Msg').textContent='Confira o código recebido.';return;}setBusy(true);$('ativar51Salvar').disabled=true;$('ativar51Senha').value='';$('ativar51Senha2').value='';try{const r=/^r-/.test(codigo)?await chamadaRecuperacao819('recuperar',{login,codigo,senha}):await callConta46('ativarFuncionarioExperimental',{login,codigo,senha});if(!r?.ok)throw Error(r?.mensagem||'Ativação não confirmada.');fecharAtivacao51();$('email').value=login;orientarMigracaoDev811();msg('Senha definida. Entre com seu usuário ou chapa.');}catch(err){$('ativar51Msg').textContent=err.message;}finally{$('ativar51Salvar').disabled=false;setBusy(false);}});
+$('ativar51Form').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const login=$('ativar51Login').value.trim().toLowerCase(),codigo=$('ativar51Codigo').value.trim().toLowerCase(),senha=$('ativar51Senha').value;if(senha!==$('ativar51Senha2').value||senha.length<6){$('ativar51Msg').textContent='Confira a confirmação da senha.';return;}setBusy(true);$('ativar51Salvar').disabled=true;$('ativar51Senha').value='';$('ativar51Senha2').value='';try{const r=await callConta46('ativarFuncionarioExperimental',{login,codigo,senha});if(!r?.ok)throw Error(r?.mensagem||'Ativação não confirmada.');fecharAtivacao51();$('email').value=login;orientarMigracaoDev811();msg('Senha definida. Entre com seu usuário ou chapa.');}catch(err){$('ativar51Msg').textContent=err.message;}finally{$('ativar51Salvar').disabled=false;setBusy(false);}});
 $('minAtalho51').addEventListener('click',()=>{if(!busy)location.href='./entregas/motorista/index.html';});
 function minPeriodo51(){const d=new Date(),ini=new Date(d.getFullYear(),d.getMonth(),1),fim=new Date(d.getFullYear(),d.getMonth()+1,0),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;return {p_inicio:iso(ini),p_fim:iso(fim),p_limite:10};}
 
@@ -1068,7 +1067,7 @@ $('modo-acesso').addEventListener('change',()=>{if($('modo-acesso').value==='pri
 $('pedir-reset-dev').addEventListener('click',abrirSolicitar819);
 function orientarMigracaoDev811(){const v=$('email').value.trim();$('orientacaoMigracaoDev811').hidden=!v;}
 $('email').addEventListener('input',orientarMigracaoDev811);$('email').addEventListener('change',orientarMigracaoDev811);$('abrirAtivacaoDev811').addEventListener('click',()=>{if(!busy)$('primeiro51').click();});
-$('codigo51InstrucoesDev811').addEventListener('click',async()=>{if(!$('codigo51').open||!$('codigo51Valor').value)return;const codigo=$('codigo51Valor').value,login=$('codigo51Login').textContent;const texto=['Portal Bigmais em Casa — '+(codigo819Recuperacao?'recuperação de senha':'primeiro acesso'),login,'Código de uso único: '+codigo,'Válido por '+(codigo819Recuperacao?'30 minutos.':'48 horas.'),'Acesse '+new URL('./index.html?primeiro=1',location.href).href,'Informe seu usuário e o código, escolha sua nova senha e confirme.','Não compartilhe este código.'].join('\n');try{await navigator.clipboard.writeText(texto);$('codigo51StatusDev7').textContent='Instruções copiadas. Entregue somente ao funcionário.';}catch{$('codigo51StatusDev7').textContent='Não foi possível copiar as instruções. Utilize Copiar código.';}});
+$('codigo51InstrucoesDev811').addEventListener('click',async()=>{if(!$('codigo51').open||!$('codigo51Valor').value)return;const codigo=$('codigo51Valor').value,login=$('codigo51Login').textContent;const texto=['Portal Bigmais em Casa — primeiro acesso',login,'Código de uso único: '+codigo,'Válido por 48 horas.','Acesse '+new URL('./index.html?primeiro=1',location.href).href,'Informe seu usuário e o código, escolha sua nova senha e confirme.','Não compartilhe este código.'].join('\n');try{await navigator.clipboard.writeText(texto);$('codigo51StatusDev7').textContent='Instruções copiadas. Entregue somente ao funcionário.';}catch{$('codigo51StatusDev7').textContent='Não foi possível copiar as instruções. Utilize Copiar código.';}});
 function resetEntBusca59(){funcaoEnt59='';$('entEdBusca59').value='';$('entEdResumo59').textContent='Nenhum entregador selecionado.';$('entSugDev2').hidden=true;$('entMostrarDev2').setAttribute('aria-expanded','false');$('entEdComissaoVisDev2').value='R$ 0,00';for(const b of document.querySelectorAll('[data-funcao59]'))b.setAttribute('aria-pressed',String(b.dataset.funcao59===''));}
 function normEnt59(v){return String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();}
 function filtraEnt59(){const sel=$('entEdPessoa'),old=sel.value,q=normEnt59($('entEdBusca59').value);const selected=entCatalog.find(x=>entKey48(x)===old);const rows=entCatalog.filter(x=>(!funcaoEnt59||x.funcao===funcaoEnt59)&&(!q||[x.nome,x.chapa,x.funcao,`${x.nome} · ${x.chapa} · ${x.funcao}`].some(v=>normEnt59(v).includes(q))));sel.replaceChildren(new Option('Selecione',''));for(const x of entCatalog)sel.add(new Option(`${x.nome} · ${x.chapa??'—'} · ${x.funcao}`,entKey48(x)));if(selected){sel.value=old; $('entEdBusca59').value=`${selected.nome} · ${selected.chapa??'—'} · ${selected.funcao}`;}
