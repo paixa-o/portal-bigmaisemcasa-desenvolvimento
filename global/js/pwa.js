@@ -187,14 +187,15 @@
   if (typeof PORTAL_ENSAIO !== "undefined" && PORTAL_ENSAIO) return;
   let pedido = null;
   let instalado = false;
-  const modoApp = () => instalado || navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  const modosApp = ['standalone', 'minimal-ui', 'fullscreen', 'window-controls-overlay'].map(modo => window.matchMedia('(display-mode: ' + modo + ')'));
+  const modoApp = () => instalado || navigator.standalone === true || modosApp.some(media => media.matches);
   const elementos = () => [document.getElementById('pwa-instalar'), document.getElementById('pwa-ajuda'), document.getElementById('pwa-controles')];
   const atualizar = () => {
     const [botao, ajuda, controles] = elementos();
     if (!botao || !ajuda || !controles) return;
-    controles.hidden = modoApp();
+    controles.hidden = modoApp() || !pedido;
     botao.textContent = 'Instalar aplicativo';
-    if (modoApp()) ajuda.hidden = true;
+    if (controles.hidden) ajuda.hidden = true;
   };
   window.addEventListener('beforeinstallprompt', (evento) => {
     if (!document.getElementById('pwa-instalar')) return;
@@ -209,22 +210,23 @@
     atualizar();
     botao.addEventListener('click', async () => {
       if (modoApp()) return atualizar();
-      if (!pedido) {
-        ajuda.hidden = !ajuda.hidden;
-        return;
-      }
+      if (!pedido) return atualizar();
       const evento = pedido;
       pedido = null;
       botao.disabled = true;
       try {
         await evento.prompt();
         const escolha = await evento.userChoice;
-        if (escolha?.outcome !== 'accepted') ajuda.hidden = false;
+        if (escolha?.outcome === 'accepted') instalado = true;
       } catch (_) { ajuda.hidden = false; }
       finally { botao.disabled = false; atualizar(); }
     });
-    const media = window.matchMedia('(display-mode: standalone)');
-    if (media.addEventListener) media.addEventListener('change', atualizar);
+    for (const media of modosApp) {
+      if (media.addEventListener) media.addEventListener('change', atualizar);
+      else if (media.addListener) media.addListener(atualizar);
+    }
+    window.addEventListener('pageshow', atualizar);
+    document.addEventListener('visibilitychange', atualizar);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar, {once:true});
   else iniciar();
