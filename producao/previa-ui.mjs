@@ -1,13 +1,13 @@
 import { prepararImportacao } from './importador-csv.mjs?v=v6.0.11';
 
-// Prévia dupla: validação local e no servidor experimental, sem persistência.
+// Prévia dupla e gravação limitada aos pares fictícios de homologação.
 export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose}){
  const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;};
  const dlg=el('dialog',undefined,'dialogAmplo modal-operacional-dev');
  dlg.id='previaProducaoV1';dlg.setAttribute('aria-labelledby','previaProducaoTituloV1');
  const titulo=el('h2','Importar pedidos');titulo.id='previaProducaoTituloV1';
  const intro=el('p','Selecione os relatórios Completo e Rotas da mesma extração.','nota');
- const aviso=el('p','Desenvolvimento — os dois CSVs serão enviados ao servidor experimental somente para validação. Use arquivos autorizados. Nenhum pedido será gravado.','notice');
+ const aviso=el('p','Desenvolvimento — somente os arquivos fictícios autorizados poderão ser gravados. Os demais relatórios permitem apenas prévia. Não utilize dados reais de clientes.','notice');
  const form=el('form');const campos=el('div',undefined,'campos2');
  const labelFile=(rotulo)=>{const l=el('label',rotulo);const f=el('input');f.type='file';f.accept='.csv,text/csv';f.required=true;l.append(f);campos.append(l);return f;};
  const completo=labelFile('Completo (CSV) *'),rotas=labelFile('Rotas (CSV) *');
@@ -15,13 +15,18 @@ export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose}){
  const fechar=el('button','Fechar','sec');fechar.type='button';footer.append(analisar,fechar);
  const estado=el('p');estado.setAttribute('role','status');estado.setAttribute('aria-live','polite');
  const resultado=el('section');resultado.hidden=true;resultado.setAttribute('aria-label','Resumo da importação');
- form.append(campos,footer);dlg.append(titulo,intro,aviso,form,estado,resultado);document.body.append(dlg);
- let geracao=0,encerrado=false,ocupado=false,controller=null;
- const limpar=()=>{geracao++;if(controller)controller.abort();controller=null;resultado.replaceChildren();resultado.hidden=true;estado.textContent='';estado.classList.remove('erro');};
+ const historico=el('section');historico.setAttribute('aria-label','Histórico de homologação');const atualizar=el('button','Consultar histórico','sec');atualizar.type='button';const lotes=el('div');historico.append(el('h3','Histórico de importações de teste'),atualizar,lotes);
+ form.append(campos,footer);dlg.append(titulo,intro,aviso,form,estado,resultado,historico);document.body.append(dlg);
+ let geracao=0,encerrado=false,ocupado=false,controller=null,pendente=null,confirmando=false;
+ const limpar=()=>{pendente=null;geracao++;if(controller)controller.abort();controller=null;resultado.replaceChildren();resultado.hidden=true;estado.textContent='';estado.classList.remove('erro');};
  const encerrar=()=>{if(encerrado)return;encerrado=true;limpar();form.reset();if(dlg.open)dlg.close();dlg.remove();onClose?.();};
  const vivo=(g)=>!encerrado&&g===geracao&&atual();
  const contextoValido=c=>c?.modo==='PREVIA'&&c.gravacao_liberada===false&&typeof c.revisao==='string'&&/^\d+$/.test(c.revisao)&&Array.isArray(c.lojas)&&c.lojas.every(l=>typeof l?.id==='string'&&typeof l.numero==='string'&&typeof l.rotulo==='string');
- function travar(v){ocupado=v;analisar.disabled=v;completo.disabled=v;rotas.disabled=v;}
+ function travar(v){ocupado=v;analisar.disabled=v;completo.disabled=v;rotas.disabled=v;atualizar.disabled=v;fechar.disabled=confirmando;}
+ const dataHora=s=>{const d=new Date(s);return Number.isFinite(d.getTime())?d.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'—';};
+ function linhaLote(r){return el('p','Lote '+r.id+' · '+dataHora(r.concluido_em)+' · '+r.responsavel+' · '+r.pedidos+' pedidos / '+r.itens+' itens · '+r.novos+' novos, '+r.alterados+' atualizados, '+r.inalterados+' inalterados','nota');}
+ async function consultarHistorico(){if(ocupado||encerrado||!atual())return;const g=geracao;travar(true);lotes.textContent='Consultando…';const ctrl=new AbortController();controller=ctrl;const timer=setTimeout(()=>ctrl.abort(),30000);try{const r=await validarServidor({op:'historico'},ctrl.signal);if(!vivo(g))return;if(r.modo!=='HISTORICO'||!Array.isArray(r.lotes))throw Error('Histórico inválido.');lotes.replaceChildren(...(r.lotes.length?r.lotes.map(linhaLote):[el('p','Nenhum lote fictício gravado.','nota')]));}catch(e){if(vivo(g))lotes.textContent='Não foi possível consultar o histórico.';}finally{clearTimeout(timer);if(controller===ctrl)controller=null;if(vivo(g))travar(false);}}
+ atualizar.addEventListener('click',consultarHistorico);
  async function ler(f){
   if(!f||!f.name.toLowerCase().endsWith('.csv')||f.size<1||f.size>10*1024*1024)throw Error('Selecione um CSV válido de até 10 MiB.');
   const b=await f.arrayBuffer();let texto;
@@ -30,7 +35,7 @@ export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose}){
   return {texto,hash,bytes:new Uint8Array(b)};
  }
  function base64(bytes){let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s);}
- function render(r,c,h1,h2){
+ function render(r,c,h1,h2,remoto){
   const s=r.resumo;const h=el('h3','Prévia validada no servidor');const indicadores=el('div',undefined,'indicadores kpis-dev');
   const kpi=(nome,v)=>{const b=el('div',undefined,'painel');b.append(el('span',nome),el('strong',Number(v).toLocaleString('pt-BR')));indicadores.append(b);};
   kpi('Pedidos',s.pedidos);kpi('Linhas de produtos',s.itens);kpi('Pedidos elegíveis à separação',s.elegiveisProducao);kpi('Itens elegíveis',s.itensElegiveis);
@@ -39,11 +44,14 @@ export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose}){
   const lista=el('ul');for(const [status,n] of Object.entries(s.porStatus))lista.append(el('li',status+' — '+n));
   const tipos=el('p',s.entregas+' entregas · '+s.retiradas+' retiradas','nota');
   const hash=el('p','Identificação dos arquivos: '+h1.slice(0,12)+' / '+h2.slice(0,12)+' · Revisão '+c.revisao,'nota');
-  const nota=el('p','Prévia aprovada. A gravação ainda não está disponível.','notice');
+  const nota=el('p',remoto.gravacao_liberada===true?'Prévia aprovada. Confirme a gravação dos pedidos fictícios.':'Prévia aprovada. Somente os dois pares fictícios autorizados podem ser gravados.','notice');
   resultado.replaceChildren(h,indicadores,tipos,tabela,el('h3','Situação dos pedidos'),lista,hash,nota);resultado.hidden=false;
+  if(remoto.gravacao_liberada===true){const confirmar=el('button','Confirmar importação de teste');confirmar.type='button';confirmar.addEventListener('click',confirmarLote);resultado.append(confirmar);}
  }
+ async function confirmarLote(){if(ocupado||encerrado||!atual()||!pendente)return;const p=pendente,g=geracao;if(Math.floor(Date.now()/1000)>=p.expira_em){pendente=null;estado.textContent='Prévia vencida. Valide novamente.';return;}if(!window.confirm('Gravar exclusivamente este lote fictício no desenvolvimento?'))return;confirmando=true;travar(true);const botoes=resultado.querySelectorAll('button');botoes.forEach(b=>b.disabled=true);estado.classList.remove('erro');estado.textContent='Confirmando gravação experimental…';const ctrl=new AbortController();controller=ctrl;const timer=setTimeout(()=>ctrl.abort(),90000);try{const r=await validarServidor({op:'confirmar',completo:p.completo,rotas:p.rotas,revisao:p.revisao,prova:p.prova,confirmacao:'EXP'},ctrl.signal);if(!vivo(g))return;const d=r.resultado;if(r.modo!=='CONCLUIDA'||d?.homologacao!==true||typeof d.importacao_id!=='string'||typeof d.reenvio!=='boolean'||![d.novos,d.alterados,d.inalterados,d.pedidos,d.itens].every(n=>Number.isSafeInteger(n)&&n>=0)||d.novos+d.alterados+d.inalterados!==d.pedidos)throw Error('Resultado da gravação não confirmado.');pendente=null;estado.textContent=d.reenvio?'Reenvio reconhecido. Nenhum pedido duplicado.':'Importação fictícia concluída.';resultado.append(el('h3',d.reenvio?'Resultado do lote original':'Resultado da importação'),linhaLote({...d,id:d.importacao_id}));botoes.forEach(b=>b.remove());lotes.textContent='Clique em Consultar histórico para atualizar.';}catch(e){if(vivo(g)){estado.textContent='Gravação não confirmada. Valide e reenvie os mesmos arquivos; consulte o histórico antes de trocar de lote.';estado.classList.add('erro');pendente=null;botoes.forEach(b=>b.remove());}}finally{clearTimeout(timer);if(controller===ctrl)controller=null;confirmando=false;if(vivo(g))travar(false);}}
+
  completo.addEventListener('change',limpar);rotas.addEventListener('change',limpar);
- fechar.addEventListener('click',encerrar);dlg.addEventListener('cancel',e=>{e.preventDefault();encerrar();});
+ fechar.addEventListener('click',encerrar);dlg.addEventListener('cancel',e=>{e.preventDefault();if(!confirmando)encerrar();});
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(ocupado||encerrado)return;
   limpar();const g=geracao;travar(true);estado.textContent='Verificando acesso e arquivos…';
@@ -61,8 +69,9 @@ export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose}){
    controller=new AbortController();const timeout=setTimeout(()=>controller?.abort(),60000);
    let remoto;try{remoto=await validarServidor({op:'previa',completo:base64(a.bytes),rotas:base64(b.bytes)},controller.signal);}finally{clearTimeout(timeout);controller=null;}
    if(!vivo(g))return;
-   if(remoto?.ok!==true||remoto.modo!=='PREVIA_SERVIDOR'||remoto.gravacao_liberada!==false||remoto.revisao!==final.revisao||remoto.hash_completo!==a.hash||remoto.hash_rotas!==b.hash||JSON.stringify(remoto.resumo)!==JSON.stringify(dados.resumo))throw Error('A prévia do servidor divergiu. Nenhum pedido foi gravado; valide novamente.');
-   render(dados,final,a.hash,b.hash);estado.textContent='Validação local e no servidor concluída. Nenhum dado gravado.';
+   if(remoto?.ok!==true||remoto.modo!=='PREVIA_SERVIDOR'||typeof remoto.gravacao_liberada!=='boolean'||remoto.revisao!==final.revisao||remoto.hash_completo!==a.hash||remoto.hash_rotas!==b.hash||JSON.stringify(remoto.resumo)!==JSON.stringify(dados.resumo))throw Error('A prévia do servidor divergiu. Nenhum pedido foi gravado; valide novamente.');
+   if(remoto.gravacao_liberada===true){if(remoto.homologacao!==true||typeof remoto.prova!=='string'||!Number.isSafeInteger(remoto.expira_em))throw Error('Autorização de homologação inválida.');pendente={completo:base64(a.bytes),rotas:base64(b.bytes),revisao:remoto.revisao,prova:remoto.prova,expira_em:remoto.expira_em};}
+   render(dados,final,a.hash,b.hash,remoto);estado.textContent='Validação local e no servidor concluída. Nenhum dado gravado.';
   }catch(err){if(vivo(g)){estado.textContent=err instanceof Error?err.message:'Não foi possível validar os arquivos.';estado.classList.add('erro');}}
   finally{if(vivo(g))travar(false);else if(!encerrado)encerrar();}
  });
