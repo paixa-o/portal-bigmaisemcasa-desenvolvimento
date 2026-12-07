@@ -88,7 +88,7 @@ function prepararImportacao(completo,rotas){
     if(d.UN==="UN"&&(!Number.isInteger(Number(qtd))||(original!==null&&!Number.isInteger(Number(original)))))err(r,"Quantidade fracionária em unidade UN.");
     if(p.itens.length&&p.detalhes.status_pagamento!==(d.STATUS_PAGAMENTO||null))err(r,"Status de pagamento divergente no pedido.");
     p.detalhes.status_pagamento=d.STATUS_PAGAMENTO||null;
-    p.itens.push({chave_item:"sku:"+d.SKU,sku:d.SKU,ean:d.EAN||null,descricao:d.DESCRICAO,unidade:d.UN,qtd_original:original,qtd_origem:qtd,preco_venda:decimal(r,"PRECO_VENDA",",",2,true),valor_original:decimal(r,"VALOR_ORIGINAL",",",2,true),valor_origem:decimal(r,"VALOR",",",2,true),desconto:decimal(r,"DESCONTO",",",2,true),item_incluido:flag(r,"ITEM_INCLUIDO"),item_cortado:flag(r,"ITEM_CORTADO"),item_ajustado:flag(r,"ITEM_AJUSTADO"),promocao:d.PROMOCAO||null,categorias:d.CATEGORIAS||null,marca:d.MARCA||null,promocao_vinculada:d.PROMOCAO_VINCULADA||null});
+    p.itens.push({chave_item:"sku:"+d.SKU,sku:d.SKU,ean:d.EAN||null,descricao:d.DESCRICAO,unidade:d.UN,qtd_original:original,qtd_origem:qtd,preco_venda:decimal(r,"PRECO_VENDA",",",4,true),valor_original:decimal(r,"VALOR_ORIGINAL",",",2,true),valor_origem:decimal(r,"VALOR",",",2,true),desconto:decimal(r,"DESCONTO",",",2,true),observacao:d.OBSERVACAO||null,item_incluido:flag(r,"ITEM_INCLUIDO"),item_cortado:flag(r,"ITEM_CORTADO"),motivo_corte:d.MOTIVO_CORTE||null,item_ajustado:flag(r,"ITEM_AJUSTADO"),motivo_ajuste:d.MOTIVO_AJUSTE||null,promocao:d.PROMOCAO||null,categorias:d.CATEGORIAS||null,marca:d.MARCA||null,promocao_vinculada:d.PROMOCAO_VINCULADA||null});
   }
   const pedidos=[];let elegiveis=0,itensElegiveis=0,entregas=0,retiradas=0;
   for(const p of porPedido.values()){
