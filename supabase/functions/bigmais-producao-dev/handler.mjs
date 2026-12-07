@@ -1,0 +1,114 @@
+// Servidor experimental: o navegador não fornece dados normalizados nem a autoria.
+// Nenhuma informação do cliente é registrada em logs.
+const BASE='https://lnvasplogizmwksncqhs.supabase.co';
+const ORIGEM='https://paixa-o.github.io';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HASH=/^[0-9a-f]{64}$/;
+const REV=/^(0|[1-9][0-9]{0,18})$/;
+const MAX_RAW=10*1024*1024, MAX_BODY=14*1024*1024, TTL=600;
+const versao='producao-dev-previa-v1';
+const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+const unhex=s=>Uint8Array.from(s.match(/../g),v=>parseInt(v,16));
+class Falha extends Error{constructor(status,msg){super(msg);this.status=status;}}
+const falhar=(status,msg)=>{throw new Falha(status,msg);};
+function chave(env,nome,prefixo){
+ const v=JSON.parse(env(nome)||'{}').default;
+ if(typeof v!=='string'||!v.startsWith(prefixo))falhar(503,'Configuração indisponível.');
+ return v;
+}
+async function lerJson(req){
+ if(!/^application\/json(?:\s*;.*)?$/i.test(req.headers.get('content-type')||''))falhar(415,'Formato de requisição inválido.');
+ const cl=req.headers.get('content-length');
+ if(cl!==null&&(!/^\d+$/.test(cl)||Number(cl)>MAX_BODY))falhar(413,'Arquivos acima do limite.');
+ if(!req.body)falhar(400,'Arquivos ausentes.');
+ const reader=req.body.getReader(),chunks=[];let total=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>MAX_BODY){await reader.cancel();falhar(413,'Arquivos acima do limite.');}chunks.push(value);}}
+ finally{reader.releaseLock();}
+ const bytes=new Uint8Array(total);let off=0;for(const c of chunks){bytes.set(c,off);off+=c.byteLength;}
+ try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));}catch{falhar(400,'Requisição inválida.');}
+}
+function csvBytes(s){
+ if(typeof s!=='string'||s.length<4||s.length>Math.ceil(MAX_RAW/3)*4||s.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(s))falhar(400,'Arquivo CSV inválido.');
+ let bin;try{bin=atob(s);}catch{falhar(400,'Arquivo CSV inválido.');}
+ if(!bin.length||bin.length>MAX_RAW)falhar(413,'Arquivos acima do limite.');
+ const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b;
+}
+function claims(t){
+ try{
+  const s=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+  const bin=atob(s.padEnd(Math.ceil(s.length/4)*4,'='));
+  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(bin,x=>x.charCodeAt(0))));
+ }catch{falhar(401,'Sessão inválida.');}
+}
+function contexto(c){
+ if(c?.modo!=='PREVIA'||c.gravacao_liberada!==false||!REV.test(c.revisao??'')||typeof c.revisao!=='string'||!Array.isArray(c.lojas)||c.lojas.some(l=>typeof l?.id!=='string'||typeof l?.numero!=='string'||typeof l?.rotulo!=='string'))falhar(403,'Acesso à importação indisponível.');
+ return c;
+}
+function escopo(c,pedidos){
+ const ids=new Set(c.lojas.map(l=>l.id));
+ if(pedidos.some(p=>!ids.has(p.pedido.loja_id)))falhar(403,'Há pedidos de lojas não autorizadas.');
+}
+export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now(),gravacao=false}){
+ const enc=new TextEncoder();
+ const sha=async b=>hex(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',b)));
+ const material=(uid,sid,rev,a,b,exp)=>enc.encode([versao,BASE,uid,sid,rev,a,b,String(exp)].join('\n'));
+ async function hmac(secret){return cryptoImpl.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);}
+ return async req=>{
+  const origin=req.headers.get('origin')||'';
+  const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'};
+  if(origin===ORIGEM)headers['Access-Control-Allow-Origin']=origin;
+  const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
+  if(origin&&origin!==ORIGEM)return reply({ok:false,mensagem:'Origem não autorizada.'},403);
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+  if(req.method!=='POST')return reply({ok:false,mensagem:'Método inválido.'},405);
+  try{
+   if(env('SUPABASE_URL')!==BASE)falhar(503,'Ambiente experimental indisponível.');
+   const auth=req.headers.get('authorization')||'';
+   if(auth.length>12007||!/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(auth))falhar(401,'Sessão inválida.');
+   const t=auth.slice(7),pub=chave(env,'SUPABASE_PUBLISHABLE_KEYS','sb_publishable_'),secret=chave(env,'SUPABASE_SECRET_KEYS','sb_secret_');
+   const api=async(path,k,bearer,body,timeout=15000)=>{
+    const h={apikey:k,Accept:'application/json'};
+    if(bearer)h.Authorization='Bearer '+bearer;
+    if(path.startsWith('/rest/')){h['Content-Profile']='public';h['Accept-Profile']='public';}
+    if(body!==undefined)h['Content-Type']='application/json';
+    const r=await fetcher(BASE+path,{method:body===undefined?'GET':'POST',headers:h,body:body===undefined?undefined:JSON.stringify(body),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(timeout)});
+    if(!r.ok)falhar(path==='/auth/v1/user'?401:403,'Operação não autorizada ou não confirmada.');
+    return r.json();
+   };
+   const u=await api('/auth/v1/user',pub,t),cl=claims(t);
+   if(!UUID.test(u?.id??'')||cl.sub!==u.id||cl.role!=='authenticated'||!UUID.test(cl.session_id??'')||!/^\S+@example\.com$/i.test(u.email??''))falhar(401,'Sessão inválida.');
+   const ctx=async()=>contexto(await api('/rest/v1/rpc/bigmais_exp_producao_contexto_v1',pub,t,{}));
+   const inicial=await ctx();
+   const d=await lerJson(req);
+   if(!d||typeof d!=='object'||Array.isArray(d)||!['previa','confirmar'].includes(d.op))falhar(400,'Operação inválida.');
+   const permitidos=d.op==='previa'?['op','completo','rotas']:['op','completo','rotas','revisao','prova','confirmacao'];
+   if(Object.keys(d).some(k=>!permitidos.includes(k)))falhar(400,'Campos inesperados.');
+   if(d.op==='confirmar'&&!gravacao)falhar(423,'Gravação experimental ainda bloqueada.');
+   const a=csvBytes(d.completo),b=csvBytes(d.rotas);
+   if(a.byteLength+b.byteLength>MAX_RAW)falhar(413,'Os dois arquivos juntos devem ter até 10 MiB.');
+   const [ha,hb]=await Promise.all([sha(a),sha(b)]);
+   if(ha===hb)falhar(400,'Selecione dois relatórios diferentes.');
+   let norm;
+   try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b));}
+   catch(e){const m=e instanceof Error?e.message:'';falhar(400,/^(Completo|Rotas) — linha [0-9]+:/.test(m)||/^(Completo|Rotas):/.test(m)?m:'Arquivos inválidos. Confira o formato UTF-8 e os relatórios.');}
+   if(!norm?.resumo||!Array.isArray(norm.pedidos)||norm.pedidos.length<1||norm.pedidos.length>2000||norm.resumo.itens>50000||norm.pedidos.some(p=>!Array.isArray(p.itens)||p.itens.length<1||p.itens.length>1000))falhar(400,'Limites da importação excedidos.');
+   escopo(inicial,norm.pedidos);
+   const final=await ctx();escopo(final,norm.pedidos);
+   if(d.op==='previa'){
+    if(inicial.revisao!==final.revisao||JSON.stringify(inicial.lojas)!==JSON.stringify(final.lojas))falhar(409,'O contexto mudou. Valide os arquivos novamente.');
+    const exp=Math.floor(now()/1000)+TTL;
+    const sig=hex(new Uint8Array(await cryptoImpl.subtle.sign('HMAC',await hmac(secret),material(u.id,cl.session_id,final.revisao,ha,hb,exp))));
+    return reply({ok:true,modo:'PREVIA_SERVIDOR',gravacao_liberada:gravacao,revisao:final.revisao,hash_completo:ha,hash_rotas:hb,prova:exp+'.'+sig,expira_em:exp,resumo:norm.resumo});
+   }
+   if(d.confirmacao!=='EXP'||typeof d.revisao!=='string'||!REV.test(d.revisao)||typeof d.prova!=='string'||!/^[0-9]{1,12}\.[0-9a-f]{64}$/.test(d.prova))falhar(400,'Confirmação ou prévia inválida.');
+   const [expStr,sig]=d.prova.split('.'),exp=Number(expStr),agora=Math.floor(now()/1000);
+   if(exp<=agora||exp>agora+TTL||!HASH.test(sig)||!await cryptoImpl.subtle.verify('HMAC',await hmac(secret),unhex(sig),material(u.id,cl.session_id,d.revisao,ha,hb,exp)))falhar(409,'Prévia inválida ou vencida. Valide os mesmos arquivos novamente.');
+   // O banco revalida a sessão, o operador, as lojas e a revisão sob bloqueio.
+   // Se houver timeout, não afirmar que o lote falhou: reenvio idêntico é idempotente.
+   let r;try{r=await api('/rest/v1/rpc/bigmais_exp_producao_importar_servidor_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_confirmacao:'EXP',p_hash_completo:ha,p_hash_rotas:hb,p_revisao:d.revisao,p_lote:norm.pedidos},60000);}
+   catch{falhar(409,'Gravação não confirmada. Confira a revisão e reenvie os mesmos arquivos; não crie outro lote.');}
+   if(!r||typeof r.reenvio!=='boolean'||r.importacao_id===null||r.importacao_id===undefined)falhar(409,'Gravação não confirmada. Confira a importação.');
+   return reply({ok:true,modo:'CONCLUIDA',resultado:r});
+  }catch(e){return e instanceof Falha?reply({ok:false,mensagem:e.message},e.status):reply({ok:false,mensagem:'Não foi possível concluir a operação.'},500);}
+ };
+}
