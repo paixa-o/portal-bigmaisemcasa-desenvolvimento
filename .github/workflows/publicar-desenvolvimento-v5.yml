@@ -36,7 +36,7 @@ jobs:
           mkdir -p _site
           while IFS= read -r file; do
             test -f "$file" && test ! -L "$file"
-            if [[ "$file" == *.js ]]; then node --check "$file"; fi
+            if [[ "$file" == *.js || "$file" == *.mjs ]]; then node --check "$file"; fi
             install -D -m 644 "$file" "_site/$file"
           done <<'ARQUIVOS'
           .nojekyll
@@ -88,6 +88,8 @@ jobs:
           login/estilo.css
           solicitacoes/comunicacoes-dev.js
           solicitacoes/consulta-dev.css
+          producao/importador-csv.mjs
+          producao/previa-ui.mjs
           ARQUIVOS
           # A versão em todas as páginas deve corresponder ao arquivo público.
           node -e 'const fs=require("fs");const v=JSON.parse(fs.readFileSync("_site/versao.json","utf8")).versao; if(typeof v!=="string"||!v||!fs.readFileSync("_site/global/js/config.js","utf8").includes(JSON.stringify(v)))throw Error("Versao divergente do config");for(const p of ["index.html","entregas/motorista/index.html","horas/index.html"]){const h=fs.readFileSync("_site/"+p,"utf8");if(!h.includes("<meta name=\"portal-versao\" content="+JSON.stringify(v)+">"))throw Error("Versao divergente: "+p);}'
@@ -103,11 +105,11 @@ jobs:
           test -f _site/entregas/motorista/index.html
           grep -Eq 'content="0; url=\./motorista/index\.html(\?_portal=[^"]+)?"' _site/entregas/motorista.html
           grep -Eq 'href="\./motorista/index\.html(\?_portal=[^"]+)?"' _site/entregas/motorista.html
-          if grep -RInE 'vhjmucuhtgljqskxuhim|https://(bigmaisemcasa|paixa-o)\.github\.io/portal-bigmaisemcasa/' _site --include='*.js' --include='*.html' --include='*.json'; then
+          if grep -RInE 'vhjmucuhtgljqskxuhim|https://(bigmaisemcasa|paixa-o)\.github\.io/portal-bigmaisemcasa/' _site --include='*.js' --include='*.mjs' --include='*.html' --include='*.json'; then
             echo 'Referência ao portal oficial; publicação bloqueada.'
             exit 1
           fi
-          if grep -RInE 'script\.google\.com/macros|sb_secret_|SUPABASE_SERVICE_ROLE_KEY' _site --include='*.js' --include='*.html' --include='*.json'; then
+          if grep -RInE 'script\.google\.com/macros|sb_secret_|SUPABASE_SERVICE_ROLE_KEY' _site --include='*.js' --include='*.mjs' --include='*.html' --include='*.json'; then
             echo 'Dependência antiga ou segredo encontrado; publicação bloqueada.'
             exit 1
           fi
