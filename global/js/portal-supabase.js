@@ -1157,7 +1157,8 @@ async function abrirPreviaProducaoV1(){
  const sessao=token,g=++previaProducaoGeracaoV1;previaProducaoAbrindoV1=true;
  const atual=()=>token===sessao&&g===previaProducaoGeracaoV1&&acRoot54();
  const autorizar=async()=>{if(!atual())throw Error('Sessão indisponível.');const {data}=await post('/rest/v1/rpc/bigmais_exp_producao_contexto_v1',{},true);if(!atual()||data?.modo!=='PREVIA'||data.gravacao_liberada!==false)throw Error('Acesso à prévia indisponível.');return data;};
- try{await autorizar();if(!atual())return;const m=await import('../../producao/previa-ui.mjs');if(!atual())return;previaProducaoFecharV1=m.abrirPreviaProducao({autorizar,atual,onClose:()=>{if(g===previaProducaoGeracaoV1)previaProducaoFecharV1=null;}});}
+ const validarServidor=async(body,signal)=>{if(!atual())throw Error('Sessão indisponível.');let r;try{r=await fetch(BASE+'/functions/v1/bigmais-producao-dev',{method:'POST',headers:{apikey:EDGE_PUBLIC_KEY,Authorization:'Bearer '+sessao,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal});}catch{throw Error('Não foi possível validar no servidor experimental. Tente novamente.');}if(!atual())throw Error('Sessão indisponível.');let data;try{data=await r.json();}catch{throw Error('Resposta de validação inválida.');}if(!r.ok||data?.ok!==true)throw Error(typeof data?.mensagem==='string'?data.mensagem:'Validação do servidor não confirmada.');return data;};
+ try{await autorizar();if(!atual())return;const m=await import('../../producao/previa-ui.mjs');if(!atual())return;previaProducaoFecharV1=m.abrirPreviaProducao({autorizar,validarServidor,atual,onClose:()=>{if(g===previaProducaoGeracaoV1)previaProducaoFecharV1=null;}});}
  catch(e){if(atual())msg('Não foi possível abrir a prévia de Produção. Confira o acesso e tente novamente.',true);}
  finally{if(g===previaProducaoGeracaoV1)previaProducaoAbrindoV1=false;}
 }
