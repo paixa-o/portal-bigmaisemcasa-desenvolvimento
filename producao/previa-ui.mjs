@@ -1,4 +1,4 @@
-import { prepararImportacao } from './importador-csv.mjs';
+import { prepararImportacao } from './importador-csv.mjs?v=v6.0.11';
 
 // Prévia dupla: validação local e no servidor experimental, sem persistência.
 export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose}){
