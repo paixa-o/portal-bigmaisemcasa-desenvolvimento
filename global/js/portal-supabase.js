@@ -1053,7 +1053,7 @@ $('recuperar819Dialog').addEventListener('cancel',e=>{e.preventDefault();if(!bus
 function protegerLink609(link,callback){
  const tokenHash=link.searchParams.get('token')||'';
  if(!/^[A-Za-z0-9_-]{16,512}$/.test(tokenHash))throw Error('Link de recuperação inválido. Solicite um novo link.');
- const destino=new URL(callback);destino.searchParams.set('v','v6.0.11');destino.hash='bigmais_recovery='+encodeURIComponent(tokenHash);return destino.href;
+ const destino=new URL(callback);destino.searchParams.set('v','v6.0.12');destino.hash='bigmais_recovery='+encodeURIComponent(tokenHash);return destino.href;
 }
 $('recuperar819Gerar').addEventListener('click',async()=>{
  const r=recuperar819Ctx;
@@ -1158,7 +1158,7 @@ async function abrirPreviaProducaoV1(){
  const atual=()=>token===sessao&&g===previaProducaoGeracaoV1&&acRoot54();
  const autorizar=async()=>{if(!atual())throw Error('Sessão indisponível.');const {data}=await post('/rest/v1/rpc/bigmais_exp_producao_contexto_v1',{},true);if(!atual()||data?.modo!=='PREVIA'||data.gravacao_liberada!==false)throw Error('Acesso à prévia indisponível.');return data;};
  const validarServidor=async(body,signal)=>{if(!atual())throw Error('Sessão indisponível.');let r;try{r=await fetch(BASE+'/functions/v1/bigmais-producao-dev',{method:'POST',headers:{apikey:EDGE_PUBLIC_KEY,Authorization:'Bearer '+sessao,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal});}catch{throw Error('Não foi possível validar no servidor experimental. Tente novamente.');}if(!atual())throw Error('Sessão indisponível.');let data;try{data=await r.json();}catch{throw Error('Resposta de validação inválida.');}if(!r.ok||data?.ok!==true)throw Error(typeof data?.mensagem==='string'?data.mensagem:'Validação do servidor não confirmada.');return data;};
- try{await autorizar();if(!atual())return;const m=await import('../../producao/previa-ui.mjs?v=v6.0.11');if(!atual())return;previaProducaoFecharV1=m.abrirPreviaProducao({autorizar,validarServidor,atual,onClose:()=>{if(g===previaProducaoGeracaoV1)previaProducaoFecharV1=null;}});}
+ try{await autorizar();if(!atual())return;const m=await import('../../producao/previa-ui.mjs?v=v6.0.12');if(!atual())return;previaProducaoFecharV1=m.abrirPreviaProducao({autorizar,validarServidor,atual,onClose:()=>{if(g===previaProducaoGeracaoV1)previaProducaoFecharV1=null;}});}
  catch(e){if(atual())msg('Não foi possível abrir a prévia de Produção. Confira o acesso e tente novamente.',true);}
  finally{if(g===previaProducaoGeracaoV1)previaProducaoAbrindoV1=false;}
 }
@@ -1544,7 +1544,7 @@ function carregarHorasPortal605(){
  $('horasPortalTentar').hidden=true;$('horasPortalFechar').textContent='Cancelar';
  f.setAttribute('aria-hidden','true');f.tabIndex=-1;
  const url=new URL('./horas/index.html',location.href);url.searchParams.set('incorporado','1');
- url.searchParams.set('v',document.querySelector('meta[name="portal-versao"]')?.content||'v6.0.11');
+ url.searchParams.set('v',document.querySelector('meta[name="portal-versao"]')?.content||'v6.0.12');
  url.searchParams.set('abertura',h.abertura);
  const id=h.abertura;h.timer=setTimeout(()=>{if(h.abertura===id)falhaHorasPortal605();},15000);
  f.src=url.href;
