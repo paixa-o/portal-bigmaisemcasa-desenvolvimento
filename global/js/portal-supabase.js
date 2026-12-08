@@ -1,4 +1,16 @@
 'use strict';
+
+// Adaptadores temporários: preservam as chamadas existentes durante a modularização.
+const politicaAdministrativaPortal = portalCriarPoliticaAdministrativa({
+  get token() { return token; },
+  get permissions() { return permissions; },
+  get minMode() { return minMode; },
+  get minDisponivel48() { return minDisponivel48; },
+  get adminKeys54() { return adminKeys54; },
+  get acPriv() { return acPriv; },
+  get acData() { return acData; },
+});
+
 // Sessão por aba: somente token temporário e identificação mínima; nunca senha ou dados de operação.
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co';
 const $ = id => document.getElementById(id);
@@ -30,8 +42,12 @@ function contextoValido(d){
  if(new Set(d.lojas.map(l=>l.id)).size!==d.lojas.length||new Set(d.lojas.map(l=>l.rotulo)).size!==d.lojas.length)fail('lojas duplicadas');
  return {...d,gerenciar:d.perfil==='admin'&&d.acoes.includes('gerenciar_usuarios')};
 }
-function temAcao(acao){return !!permissions&&permissions.acoes.includes(acao);}
-function podeLoja(acao,loja){return temAcao(acao)&&permissions.lojas.some(l=>l.rotulo===loja);}
+function temAcao(acao) {
+  return politicaAdministrativaPortal.temAcao(acao);
+}
+function podeLoja(acao,loja) {
+  return politicaAdministrativaPortal.podeLoja(acao,loja);
+}
 function storeOptions(d,reset=true){const s=$('loja'),old=s.value;s.replaceChildren(new Option(d.perfil==='admin'?'Todas as lojas':'Minhas lojas autorizadas',''));for(const l of d.lojas)s.add(new Option(l.rotulo,l.rotulo));s.value=!reset&&d.lojas.some(l=>l.rotulo===old)?old:'';if(reset){$('tipo').value='';$('status').value='';}$('novaSolicitacao').hidden=!allowedCreationStores().length;}
 function currentFilters(){return {p_loja:$('loja').value||null,p_tipo:$('tipo').value||null,p_status:$('status').value||null,p_limite:10,p_busca:$('busca-sol').value.trim()||null};}
 function canForward(r){return !!r&&r.tipo==='EST'&&r.status==='Em andamento'&&podeLoja('encaminhar_financeiro',r.loja);}
@@ -660,15 +676,29 @@ let cadTipo='lojas',cadCtx=null,adminStoreList=null;
 const cadTipos=['lojas','entregadores'],cadListas={lojas:{rows:[],page:0},entregadores:{rows:[],page:0}};
 const cadId=(t,s)=>t==='lojas'?'cad'+s:'cadEnt'+s;
 const cadPanel=t=>$(t==='lojas'?'painelCadastros':'painelCadEntregadores');
-function cadVisivel(t){return cadAdmin()&&cadCanRead(t)&&(t==='lojas'||!acRoot54());}
+function cadVisivel(t) {
+  return politicaAdministrativaPortal.cadastroVisivel(t);
+}
 function cadSyncPanels(){for(const t of cadTipos)cadPanel(t).hidden=$('painelAcessos').hidden||!cadVisivel(t);}
 const cadFields={lojas:[['numero','Número da loja','text',6,true],['nome','Nome da loja','text',120,true],['endereco','Endereço','text',300,false],['cnpj','CNPJ','text',14,false]],entregadores:[['nome','Nome completo','text',160,true],['chapa','Chapa','text',40,true],['funcao','Atuação de entrega (legado)','select',['Motorista','Ajudante'],true],['tarifa','Tarifa por entrega (R$)','text',8,true],['cpf','CPF','text',11,false],['telefone','Telefone com DDD','text',11,false],['status','Situação','select',['Ativo','Inativo'],true]]};
-function cadGlobal(){return permissions?.perfil==='admin'||permissions?.escopo_global===true;}
-function cadCanRead(t){return t==='lojas'?temAcao('consultar_lojas'):cadGlobal()&&temAcao('consultar_entregadores');}
-function cadCanCreate(t){return cadCanRead(t)&&cadGlobal()&&temAcao(t==='lojas'?'cadastrar_lojas':'cadastrar_entregadores');}
-function cadCanEdit(t){return cadCanRead(t)&&(t==='lojas'?temAcao('editar_lojas'):['editar_entregadores','alterar_tarifas','inativar_entregadores'].some(temAcao));}
-function cadFieldCanEdit(t,k){return t==='lojas'?temAcao('editar_lojas'):temAcao(k==='tarifa'?'alterar_tarifas':k==='status'?'inativar_entregadores':'editar_entregadores');}
-function cadAdmin(){return !!token&&(!minMode||minDisponivel48)&&(cadCanRead('lojas')||cadCanRead('entregadores'));}
+function cadGlobal() {
+  return politicaAdministrativaPortal.temEscopoGlobal();
+}
+function cadCanRead(t) {
+  return politicaAdministrativaPortal.podeConsultarCadastro(t);
+}
+function cadCanCreate(t) {
+  return politicaAdministrativaPortal.podeCriarCadastro(t);
+}
+function cadCanEdit(t) {
+  return politicaAdministrativaPortal.podeEditarCadastro(t);
+}
+function cadFieldCanEdit(t,k) {
+  return politicaAdministrativaPortal.podeEditarCampoCadastro(t,k);
+}
+function cadAdmin() {
+  return politicaAdministrativaPortal.podeAdministrarCadastros();
+}
 function cadMsg(t='',error=false,id='cadMsg'){$(id).textContent=t;$(id).classList.toggle('erro',error);}
 function cadClearEditor(){cadCtx=null;if($('cadDialog').open)$('cadDialog').close();$('cadCampos').replaceChildren();cadMsg('',false,'cadEditMsg');}
 function cadClear(){cadClearEditor();resetCadEntFiltros();$('cadEntContagem').textContent='';for(const t of cadTipos){cadListas[t].rows=[];cadListas[t].page=0;$(cadId(t,'Linhas')).replaceChildren();$(cadId(t,'Busca')).value='';$(cadId(t,'Info')).textContent='';cadMsg('',false,cadId(t,'Msg'));cadPanel(t).hidden=true;}}
@@ -715,12 +745,24 @@ const acGroups=[['Solicitações',[['consultar','Consultar solicitações'],['cr
 const acKeys=acGroups.flatMap(g=>g[1].map(x=>x[0])),acNames={admin:'Administrador',atendimento:'Operacional',financeiro:'Financeiro'},acDep=['criar_entregas','editar_entregas','excluir_entregas','fechar_competencias','emitir_relatorios'],acPriv=['gerenciar_usuarios'];
 let acData=null,acCtx=null,acPage=0,conta46Ctx=null;
 const adminKeys54=['consultar_usuarios','cadastrar_usuarios','editar_usuarios','inativar_usuarios','redefinir_senhas','gerenciar_perfis'];
-function acRoot54(){return !!token&&permissions?.perfil==='admin'&&permissions.acoes.includes('gerenciar_usuarios');}
-function acAdmin(){return !!token&&(acRoot54()||(permissions?.escopo_global===true&&temAcao('consultar_usuarios')))&&(!minMode||minDisponivel48);}
-function acCan54(acao){return acAdmin()&&(acRoot54()||temAcao(acao));}
-function acGrant54(k){return acRoot54()||(!adminKeys54.includes(k)&&!acPriv.includes(k)&&temAcao(k));}
-function acTarget54(r){return !!r&&!r.propria&&(acRoot54()||(r.perfil!=='admin'&&r.acoes.every(acGrant54)));}
-function acFuncionario54(a){const r=acData?.contas.find(x=>x.auth_id===a.auth_id);return acRoot54()||(!a.auth_id||!r||acTarget54(r));}
+function acRoot54() {
+  return politicaAdministrativaPortal.administradorPrincipal();
+}
+function acAdmin() {
+  return politicaAdministrativaPortal.podeAdministrarAcessos();
+}
+function acCan54(acao) {
+  return politicaAdministrativaPortal.podeExecutarAcaoAdministrativa(acao);
+}
+function acGrant54(k) {
+  return politicaAdministrativaPortal.podeConcederPermissao(k);
+}
+function acTarget54(r) {
+  return politicaAdministrativaPortal.podeAdministrarConta(r);
+}
+function acFuncionario54(a) {
+  return politicaAdministrativaPortal.podeAdministrarFuncionario(a);
+}
 function adminDeps54(prefix,admin){const e=$(prefix+'consultar_usuarios');if(!e)return;const dep=adminKeys54.slice(1).some(k=>$(prefix+k)?.checked);if(dep||admin)e.checked=true;e.disabled=admin||dep||!acGrant54('consultar_usuarios');}
 function acMessage(t='',error=false,id='acMsg'){$(id).textContent=t;$(id).classList.toggle('erro',error);}
 function acClose(){centralRestaurarForm("ac");acCtx=null;if($('acDialog').open)$('acDialog').close();$('acForm').reset();$('acConta').replaceChildren();$('acLoja').replaceChildren();$('acGrupos').replaceChildren();$('acContagem').textContent='';acMessage('',false,'acEditMsg');}

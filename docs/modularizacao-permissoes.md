@@ -1,0 +1,3 @@
+# Política administrativa da interface
+
+Separação de 15 regras em `global/js/administracao/permissoes.js`. O controlador mantém adaptadores temporários e fornece um contexto com getters, sem copiar ou congelar o estado da sessão. Não são modificadas políticas RLS, permissões no banco, perfis ou regras de negócio. Os controles de interface não são uma fronteira de segurança. A matriz de regressão compara 2048 resultados em 32 contextos, incluindo ausência de sessão, administrador, operacional global ou por loja e modo individual. A suíte inclui atualização do contexto. A homologação real de menus, telas e ações permanece necessária.
