@@ -1,0 +1,148 @@
+-- DEV: sugestão informativa aceita unidade distinta, sem modificar pedido; diagnósticos de leitura específicos.
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_coletor_v1(p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_rev bigint;v_result jsonb;v_ids bigint[];v_chave uuid;v_sep uuid;v_id bigint;v_d bigmais_exp.producao_designacoes%ROWTYPE;v_item jsonb;v_q numeric;v_motivo text;v_item_id bigint;v_sug jsonb;v_codigo text;v_catalogo jsonb;v_final timestamptz;v_bloco text;v_sku_balanca text;v_dv integer;v_erro_sug text;
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM bigmais_exp.acessos_auth_exp a JOIN auth.sessions s ON s.user_id=a.auth_id WHERE a.auth_id=p_auth_id AND s.id=p_session_id AND (s.not_after IS NULL OR s.not_after>clock_timestamp()) AND a.ativo) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Acesso não autorizado';END IF;
+ IF p_operacao NOT IN ('listar','iniciar','concluir','baixar','sugerir','finalizar','corrigir','abrir') THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Operação não autorizada';END IF;
+ IF jsonb_typeof(p_dados) IS DISTINCT FROM 'object' OR octet_length(p_dados::text)>60000 THEN RAISE EXCEPTION 'Requisição inválida';END IF;
+ PERFORM pg_advisory_xact_lock(6192026,2);
+ SELECT coalesce(max(id),0) INTO v_rev FROM bigmais_exp.importacoes_pedidos WHERE status='CONCLUIDA';
+ IF p_operacao='listar' THEN
+  IF p_dados<>'{}'::jsonb THEN RAISE EXCEPTION 'Campos inesperados';END IF;
+  WITH base AS (
+   SELECT i.id::text item_id,p.loja_id,'Loja '||l.numero||' - '||l.nome loja,p.pedido_id,p.pedido_erp,p.data_prevista,p.status_origem,p.modalidade,CASE WHEN p.modalidade='RETIRADA' THEN 'RETIRADA' ELSE p.rota END rota,p.turno,
+   i.sku,i.ean,i.descricao,i.departamento,i.unidade,i.qtd_origem,i.item_cortado,i.observacao,
+   di.designacao_id::text designacao_id,d.separador_auth_id::text separador_id,u.nome separador,di.quantidade quantidade_designada,di.unidade unidade_designada,di.iniciado_em,di.concluido_em,di.quantidade_separada,di.motivo_divergencia,di.sugestao_sku,di.sugestao_ean,di.sugestao_descricao,d.finalizado_em,d.iniciado_coletor_em,di.revisao_execucao,(di.concluido_por=d.separador_auth_id) concluido_pelo_separador,
+   CASE WHEN di.item_id IS NOT NULL AND (di.revisao_origem<>md5((to_jsonb(i)-'atualizado_em')::text) OR a.ativo IS NOT TRUE OR NOT bigmais_exp.loja_no_escopo_exp(a.perfil,a.loja_id,a.lojas_adicionais,'Loja '||l.numero||' - '||l.nome) OR d.loja_id<>p.loja_id OR d.departamento IS DISTINCT FROM i.departamento OR d.rota_retirada IS DISTINCT FROM CASE WHEN p.modalidade='RETIRADA' THEN 'RETIRADA' ELSE p.rota END OR p.status_origem NOT IN ('PAGAMENTO AUTORIZADO','EM SEPARACAO') OR p.arquivo_id IS NOT NULL) THEN 'REVISAR'
+   WHEN di.concluido_em IS NOT NULL THEN CASE WHEN (di.quantidade_separada=di.quantidade OR (di.unidade='KG' AND di.quantidade_separada>di.quantidade)) THEN 'SEPARADO' ELSE 'DIVERGENCIA' END
+   WHEN di.iniciado_em IS NOT NULL THEN 'EM_SEPARACAO'
+   WHEN di.item_id IS NOT NULL THEN 'DESIGNADO'
+   WHEN p.status_origem IN ('PAGAMENTO AUTORIZADO','EM SEPARACAO') AND i.qtd_origem>0 AND i.item_cortado IS NOT TRUE AND i.departamento IS NOT NULL AND btrim(i.departamento)<>'' AND (p.modalidade='RETIRADA' OR nullif(btrim(p.rota),'') IS NOT NULL) THEN 'PENDENTE'
+   ELSE 'NAO_ELEGIVEL' END situacao_separacao
+   FROM bigmais_exp.pedidos_itens i JOIN bigmais_exp.pedidos p ON p.id=i.pedido_pk JOIN bigmais_exp.lojas l ON l.id=p.loja_id JOIN bigmais_exp.importacoes_pedidos imp ON imp.id=p.ultima_importacao_id AND imp.status='CONCLUIDA'
+   LEFT JOIN bigmais_exp.producao_designacao_itens di ON di.item_id=i.id AND di.ativo LEFT JOIN bigmais_exp.producao_designacoes d ON d.id=di.designacao_id LEFT JOIN bigmais_exp.acessos_auth_exp a ON a.auth_id=d.separador_auth_id LEFT JOIN bigmais_exp.usuarios u ON u.usuario_id=a.usuario_id
+   WHERE di.ativo AND d.separador_auth_id=p_auth_id AND d.situacao='RASCUNHO' AND p.arquivo_id IS NULL AND ((((p.pedido_id='999999999001' AND p.loja_id='loja-9-5181') OR (p.pedido_id='999999999002' AND p.loja_id='loja-8-3408'))
+   AND ((imp.hash_completo='d5fa86eb0204d0640fb11400aa8b16bc73e17433b448444b1236da41ad87b0ed' AND imp.hash_rotas='6d261ec6b6a2ed296f1fa05843766e4b9fbc3e01774a6fb13a7cd55e53006cfb') OR (imp.hash_completo='9135af21047686c81032e3e56b3b212e30d9535d65d288fd2b1b121e4b99e001' AND imp.hash_rotas='59f1e61ad9ef62fc818c2f20b99fcd0807675d162413eef2ac9ee272484918b6'))) OR (p.pedido_id BETWEEN '999999990001' AND '999999990096' AND length(p.pedido_id)=12 AND p.loja_id IN ('loja-9-5181','loja-8-3408') AND imp.hash_completo='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1' AND imp.hash_rotas='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2' AND imp.resumo->>'origem'='MASSA_FICTICIA_DEV_V1'))
+  )
+  SELECT jsonb_build_object('modo','DEPARTAMENTOS','homologacao',true,'revisao',v_rev::text,
+    'itens',(SELECT coalesce(jsonb_agg(to_jsonb(b) ORDER BY b.loja_id,b.departamento,b.rota,b.pedido_id,b.sku),'[]') FROM base b),
+    'colaboradores','[]'::jsonb,'designacoes','[]'::jsonb)
+ INTO v_result;
+  RETURN v_result;
+ ELSIF p_operacao='abrir' THEN
+  IF (p_dados-ARRAY['designacao_id'])<>'{}' OR coalesce(p_dados->>'designacao_id','') !~ '^[1-9][0-9]{0,17}$' THEN RAISE EXCEPTION 'Designação inválida';END IF;
+  v_id:=(p_dados->>'designacao_id')::bigint;
+  v_result:=public.bigmais_exp_producao_coletor_v1(p_auth_id,p_session_id,'listar','{}');
+  IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(v_result->'itens') x WHERE x->>'designacao_id'=v_id::text AND x->>'situacao_separacao' IN ('DESIGNADO','EM_SEPARACAO','SEPARADO','DIVERGENCIA')) THEN RAISE EXCEPTION 'Designação indisponível';END IF;
+  UPDATE bigmais_exp.producao_designacoes SET iniciado_coletor_em=coalesce(iniciado_coletor_em,clock_timestamp()) WHERE id=v_id AND separador_auth_id=p_auth_id AND situacao='RASCUNHO' AND finalizado_em IS NULL;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Designação indisponível';END IF;
+  RETURN jsonb_build_object('modo','ABERTURA','homologacao',true,'designacao_id',v_id::text);
+ ELSIF p_operacao='finalizar' THEN
+  IF (p_dados-ARRAY['designacao_id'])<>'{}' OR coalesce(p_dados->>'designacao_id','') !~ '^[1-9][0-9]{0,17}$' THEN RAISE EXCEPTION 'Designação inválida';END IF;
+  v_id:=(p_dados->>'designacao_id')::bigint;
+  v_result:=public.bigmais_exp_producao_coletor_v1(p_auth_id,p_session_id,'listar','{}');
+  SELECT count(*) INTO v_item_id FROM bigmais_exp.producao_designacao_itens WHERE designacao_id=v_id AND ativo;
+  IF v_item_id=0 OR v_item_id<>(SELECT count(*) FROM jsonb_array_elements(v_result->'itens') x WHERE x->>'designacao_id'=v_id::text AND x->>'situacao_separacao' IN ('SEPARADO','DIVERGENCIA')) THEN RAISE EXCEPTION 'Existem itens pendentes ou em revisão';END IF;
+  UPDATE bigmais_exp.producao_designacoes SET finalizado_em=coalesce(finalizado_em,clock_timestamp()),finalizado_por=coalesce(finalizado_por,p_auth_id) WHERE id=v_id AND separador_auth_id=p_auth_id AND situacao='RASCUNHO' RETURNING finalizado_em INTO v_final;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Designação indisponível';END IF;
+  RETURN jsonb_build_object('modo','FINALIZACAO','homologacao',true,'designacao_id',v_id::text,'finalizado_em',v_final);
+ ELSIF p_operacao IN ('iniciar','concluir','baixar','sugerir','corrigir') THEN
+  IF (p_dados-ARRAY['designacao_id','item_id','quantidade','motivo','sugestao','codigo','revisao'])<>'{}' OR coalesce(p_dados->>'designacao_id','') !~ '^[1-9][0-9]{0,17}$' OR coalesce(p_dados->>'item_id','') !~ '^[1-9][0-9]{0,17}$' THEN RAISE EXCEPTION 'Item inválido';END IF;
+  v_id:=(p_dados->>'designacao_id')::bigint;v_item_id:=(p_dados->>'item_id')::bigint;
+  v_result:=public.bigmais_exp_producao_coletor_v1(p_auth_id,p_session_id,'listar','{}');
+  SELECT x INTO v_item FROM jsonb_array_elements(v_result->'itens') x WHERE x->>'item_id'=v_item_id::text AND x->>'designacao_id'=v_id::text;
+  IF v_item IS NULL OR v_item->>'situacao_separacao' NOT IN ('DESIGNADO','EM_SEPARACAO','SEPARADO','DIVERGENCIA') THEN RAISE EXCEPTION 'Item indisponível ou em revisão';END IF;
+  IF p_operacao='corrigir' AND (v_item->>'finalizado_em' IS NOT NULL OR v_item->>'situacao_separacao' NOT IN ('SEPARADO','DIVERGENCIA')) THEN RAISE EXCEPTION 'Correção indisponível';END IF;
+  IF p_operacao IN ('sugerir','baixar','corrigir') THEN
+   IF p_operacao='sugerir' THEN
+    IF (p_dados-ARRAY['designacao_id','item_id','codigo'])<>'{}' THEN RAISE EXCEPTION 'Campos inesperados';END IF;
+    IF v_item->>'finalizado_em' IS NOT NULL OR v_item->>'situacao_separacao' NOT IN ('DESIGNADO','EM_SEPARACAO','SEPARADO','DIVERGENCIA') THEN RAISE EXCEPTION 'Sugestão indisponível';END IF;
+    v_codigo:=btrim(coalesce(p_dados->>'codigo',''));
+   ELSE
+    IF (p_dados-CASE WHEN p_operacao='corrigir' THEN ARRAY['designacao_id','item_id','quantidade','motivo','sugestao','revisao'] ELSE ARRAY['designacao_id','item_id','quantidade','motivo','sugestao'] END)<>'{}' OR jsonb_typeof(p_dados->'sugestao') IS DISTINCT FROM 'string' THEN RAISE EXCEPTION 'Campos inesperados';END IF;
+    v_codigo:=btrim(p_dados->>'sugestao');
+   END IF;
+   IF length(v_codigo)>64 THEN RAISE EXCEPTION 'Código inválido';END IF;
+   IF v_codigo<>'' THEN
+    -- Somente catálogo fictício da loja. Prioridade ao código completo (SKU/EAN).
+    -- Etiqueta de balança: 2 + 6 de identificação + 5 variáveis + DV.
+    -- O campo variável não representa uma quantidade confiável.
+    v_bloco:=NULL;v_sku_balanca:=NULL;
+    IF v_codigo ~ '^2[0-9]{12}$' AND v_item->>'loja_id'='loja-9-5181' THEN
+     SELECT (10-(sum(substring(v_codigo from n for 1)::int * CASE WHEN n%2=0 THEN 3 ELSE 1 END)%10))%10 INTO v_dv FROM generate_series(1,12) n;
+     IF v_dv=substring(v_codigo from 13 for 1)::int THEN
+      v_bloco:=substring(v_codigo from 2 for 6);
+      v_sku_balanca:=CASE v_bloco WHEN '084770' THEN '990031' WHEN '000090' THEN '990032' WHEN '000680' THEN '990033' ELSE NULL END;
+     END IF;
+    END IF;
+    WITH catalogo AS (
+     SELECT DISTINCT i.sku,i.ean,i.descricao,i.unidade FROM bigmais_exp.pedidos_itens i JOIN bigmais_exp.pedidos p ON p.id=i.pedido_pk JOIN bigmais_exp.importacoes_pedidos imp ON imp.id=p.ultima_importacao_id
+     WHERE p.loja_id=v_item->>'loja_id' AND p.arquivo_id IS NULL AND p.pedido_id BETWEEN '999999990001' AND '999999990096' AND imp.status='CONCLUIDA' AND imp.resumo->>'origem'='MASSA_FICTICIA_DEV_V1' AND imp.hash_completo='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1' AND imp.hash_rotas='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2'
+    ), exatos AS (
+     SELECT * FROM catalogo c WHERE c.sku=v_codigo OR c.ean=v_codigo
+    ), encontrados AS (
+     SELECT * FROM exatos
+     UNION ALL
+     SELECT * FROM catalogo c WHERE NOT EXISTS(SELECT 1 FROM exatos) AND c.sku=v_sku_balanca AND c.ean=v_bloco AND c.unidade='KG'
+    )
+    SELECT coalesce(jsonb_agg(to_jsonb(c)),'[]') INTO v_catalogo FROM encontrados c;
+    -- Sugestão apenas informativa: KG/UN podem diferir, sem conversão ou alteração do pedido.
+    v_erro_sug:=CASE
+     WHEN jsonb_array_length(v_catalogo)>1 THEN 'AMBIGUO'
+     WHEN jsonb_array_length(v_catalogo)=0 THEN CASE
+      WHEN v_codigo ~ '^2[0-9]{12}$' AND v_item->>'loja_id'='loja-9-5181' AND v_dv IS DISTINCT FROM substring(v_codigo from 13 for 1)::int THEN 'DV_INVALIDO'
+      WHEN v_codigo ~ '^2[0-9]{12}$' THEN 'SEM_VINCULO'
+      ELSE 'NAO_LOCALIZADO' END
+     WHEN v_catalogo->0->>'sku'=v_item->>'sku' THEN 'MESMO_PRODUTO'
+     ELSE NULL END;
+    IF v_erro_sug IS NOT NULL THEN
+     IF p_operacao='sugerir' THEN RETURN jsonb_build_object('modo','SUGESTAO','homologacao',true,'produto',NULL,'motivo',v_erro_sug);END IF;
+     RAISE EXCEPTION 'Sugestão inválida';
+    END IF;
+    v_sug:=v_catalogo->0;
+   END IF;
+   IF p_operacao='sugerir' THEN
+    IF v_sug IS NULL OR v_item->>'finalizado_em' IS NOT NULL OR v_item->>'situacao_separacao' NOT IN ('DESIGNADO','EM_SEPARACAO','SEPARADO','DIVERGENCIA') THEN RAISE EXCEPTION 'Sugestão indisponível';END IF;
+    RETURN jsonb_build_object('modo','SUGESTAO','homologacao',true,'produto',v_sug);
+   END IF;
+  END IF;
+  IF p_operacao='iniciar' THEN
+   IF (p_dados-ARRAY['designacao_id','item_id'])<>'{}' THEN RAISE EXCEPTION 'Campos inesperados';END IF;
+   IF v_item->>'situacao_separacao'='DESIGNADO' THEN
+    UPDATE bigmais_exp.producao_designacao_itens SET iniciado_em=clock_timestamp(),iniciado_por=p_auth_id WHERE designacao_id=v_id AND item_id=v_item_id AND ativo AND iniciado_em IS NULL;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Início não confirmado';END IF;
+   ELSIF v_item->>'situacao_separacao'<>'EM_SEPARACAO' THEN RAISE EXCEPTION 'Item já concluído';END IF;
+  ELSE
+   IF p_operacao='concluir' AND (p_dados-ARRAY['designacao_id','item_id','quantidade','motivo'])<>'{}' THEN RAISE EXCEPTION 'Campos inesperados';END IF;
+   IF jsonb_typeof(p_dados->'quantidade') IS DISTINCT FROM 'string' OR coalesce(p_dados->>'quantidade','') !~ '^[0-9]{1,11}([.][0-9]{1,3})?$' OR jsonb_typeof(p_dados->'motivo') IS DISTINCT FROM 'string' THEN RAISE EXCEPTION 'Quantidade ou motivo inválido';END IF;
+   v_q:=(p_dados->>'quantidade')::numeric;v_motivo:=nullif(btrim(p_dados->>'motivo'),'');
+   IF (v_item->>'unidade_designada'<>'KG' AND v_q>(v_item->>'quantidade_designada')::numeric) OR (v_item->>'unidade_designada'='UN' AND v_q<>trunc(v_q)) OR coalesce(length(v_motivo),0)>300 THEN RAISE EXCEPTION 'Confira a quantidade';END IF;
+   IF v_sug IS NOT NULL AND v_q>=(v_item->>'quantidade_designada')::numeric THEN RAISE EXCEPTION 'Sugestão somente em divergência';END IF;
+   IF p_operacao='corrigir' THEN
+    IF jsonb_typeof(p_dados->'revisao') IS DISTINCT FROM 'string' OR coalesce(p_dados->>'revisao','') !~ '^[0-9]{1,9}$' OR p_dados->>'revisao' IS DISTINCT FROM v_item->>'revisao_execucao' THEN RAISE EXCEPTION 'Registro atualizado, consulte novamente';END IF;
+    IF (v_item->>'quantidade_separada')::numeric IS DISTINCT FROM v_q OR v_item->>'motivo_divergencia' IS DISTINCT FROM v_motivo OR v_item->>'sugestao_sku' IS DISTINCT FROM v_sug->>'sku' THEN
+     UPDATE bigmais_exp.producao_designacao_itens SET historico_correcoes=historico_correcoes||jsonb_build_array(jsonb_build_object('em',clock_timestamp(),'por',p_auth_id,'revisao',revisao_execucao,'anterior',jsonb_build_object('quantidade',quantidade_separada,'motivo',motivo_divergencia,'sku',sugestao_sku,'ean',sugestao_ean,'descricao',sugestao_descricao),'novo',jsonb_build_object('quantidade',v_q,'motivo',v_motivo,'sku',v_sug->>'sku','ean',v_sug->>'ean','descricao',v_sug->>'descricao'))),revisao_execucao=revisao_execucao+1,quantidade_separada=v_q,motivo_divergencia=v_motivo,sugestao_sku=v_sug->>'sku',sugestao_ean=v_sug->>'ean',sugestao_descricao=v_sug->>'descricao' WHERE designacao_id=v_id AND item_id=v_item_id AND ativo AND concluido_em IS NOT NULL AND revisao_execucao=(p_dados->>'revisao')::int;
+     IF NOT FOUND THEN RAISE EXCEPTION 'Registro atualizado, consulte novamente';END IF;
+    END IF;
+    RETURN jsonb_build_object('modo','EXECUCAO','homologacao',true,'designacao_id',v_id::text,'item_id',v_item_id::text);
+   END IF;
+   IF p_operacao='baixar' AND v_item->>'situacao_separacao'='DESIGNADO' THEN
+    UPDATE bigmais_exp.producao_designacao_itens SET iniciado_em=clock_timestamp(),iniciado_por=p_auth_id WHERE designacao_id=v_id AND item_id=v_item_id AND ativo AND iniciado_em IS NULL;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Início não confirmado';END IF;
+    v_item:=jsonb_set(v_item,'{situacao_separacao}','"EM_SEPARACAO"');
+   END IF;
+   IF v_item->>'situacao_separacao'='EM_SEPARACAO' THEN
+    UPDATE bigmais_exp.producao_designacao_itens SET concluido_em=clock_timestamp(),concluido_por=p_auth_id,quantidade_separada=v_q,motivo_divergencia=v_motivo,sugestao_sku=v_sug->>'sku',sugestao_ean=v_sug->>'ean',sugestao_descricao=v_sug->>'descricao' WHERE designacao_id=v_id AND item_id=v_item_id AND ativo AND iniciado_em IS NOT NULL AND concluido_em IS NULL;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Conclusão não confirmada';END IF;
+   ELSIF v_item->>'situacao_separacao' NOT IN ('SEPARADO','DIVERGENCIA') OR (v_item->>'quantidade_separada')::numeric IS DISTINCT FROM v_q OR v_item->>'motivo_divergencia' IS DISTINCT FROM v_motivo OR v_item->>'sugestao_sku' IS DISTINCT FROM v_sug->>'sku' THEN RAISE EXCEPTION 'Inicie o item ou confira o registro já concluído';END IF;
+  END IF;
+  RETURN jsonb_build_object('modo','EXECUCAO','homologacao',true,'designacao_id',v_id::text,'item_id',v_item_id::text);
+ ELSE RAISE EXCEPTION 'Operação inválida';END IF;
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_producao_coletor_v1(uuid,uuid,text,jsonb) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_coletor_v1(uuid,uuid,text,jsonb) TO service_role;
