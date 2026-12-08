@@ -5299,28 +5299,7 @@ $('modeloForm').addEventListener('submit', async (e) => {
     const { p_nome, ...pre } = params;
     const { data: impacto } = await post('/rest/v1/rpc/bigmais_exp_previa_modelo_dev19', pre, true);
     if (token !== active || modelCtx !== ctx) return;
-    if (
-      !impacto ||
-      !Array.isArray(impacto.contas) ||
-      impacto.total !== impacto.contas.length ||
-      !/^[a-f0-9]{32}$/.test(impacto.assinatura || '')
-    )
-      throw Error('Prévia de impacto não confirmada.');
-    const rotulo = (k) => acGroups.flatMap((g) => g[1]).find((x) => x[0] === k)?.[1] || k;
-    const resumo = impacto.contas
-      .map(
-        (c) =>
-          c.nome +
-          ' (' +
-          (c.ativo ? 'ativo' : 'inativo') +
-          ')\nAdicionar: ' +
-          (c.adicionar.map(rotulo).join(', ') || 'nenhuma') +
-          '\nRemover: ' +
-          (c.remover.map(rotulo).join(', ') || 'nenhuma') +
-          '\nExtras atuais preservadas: ' +
-          (c.extras.map(rotulo).join(', ') || 'nenhuma')
-      )
-      .join('\n\n');
+    const resumo = portalResumoImpactoPerfil(impacto, acGroups);
     if (
       !confirm(
         'Salvar perfil e sincronizar ' +
@@ -5336,15 +5315,7 @@ $('modeloForm').addEventListener('submit', async (e) => {
       true
     );
     if (token !== active || modelCtx !== ctx) return;
-    if (
-      !modelUuid(data?.id) ||
-      !modelUuid(data?.revisao) ||
-      data.nome !== params.p_nome ||
-      data.base !== params.p_base ||
-      data.ativo !== params.p_ativo ||
-      JSON.stringify(data.acoes?.slice().sort()) !== JSON.stringify(params.p_acoes.slice().sort())
-    )
-      throw Error('Gravação não confirmada. Atualize os perfis antes de repetir.');
+    portalValidarGravacaoPerfil(data, params, modelUuid);
     done = true;
     modelClear();
   } catch (e) {
@@ -5631,83 +5602,21 @@ $('conta46Form').addEventListener('submit', async (e) => {
   let payload;
   if (r) {
     const senha = $('conta46Senha').value;
-    if (
-      senha !== $('conta46Senha2').value ||
-      senha.length < 6 ||
-      new TextEncoder().encode(senha).length > 72
-    ) {
+    if (!portalConfirmacaoSenhaValida(senha, $('conta46Senha2').value)) {
       $('conta46Msg').textContent = 'Confira a confirmação da senha.';
       return;
     }
     payload = { token: active, auth_id: r.auth_id, revisao: r.revisao, senha };
   } else {
-    const tipo =
-        $('conta50Tipo').value === 'individual' && !habilitarSeparador
-          ? 'nenhum'
-          : $('conta50Tipo').value,
-      login = $('conta46Login').value.trim().toLowerCase(),
-      cpf = $('conta50Cpf').value.replace(/\D/g, ''),
-      lojas = escopo51Valores('conta'),
-      acoes = tipo === 'operacional' ? contaAcoesDev7() : [];
-    if (tipo === 'admin' || (ctx.existente && tipo === 'nenhum')) {
-      conta17Aba('ac');
-      $('conta46Msg').textContent =
-        'Para vincular uma conta, escolha Operacional ou habilite a separação no acesso Individual.';
+    const preparo = portalPrepararNovaConta(
+      ctx, active, habilitarSeparador, $, () => escopo51Valores('conta'), contaAcoesDev7, tarifaDev6
+    );
+    if (preparo.erro) {
+      if (preparo.aba) conta17Aba(preparo.aba);
+      $('conta46Msg').textContent = preparo.erro;
       return;
     }
-    if (tipo === 'operacional' && !acoes.length) {
-      conta17Aba('ac');
-      $('conta46Msg').textContent = 'Selecione um perfil ou pelo menos uma permissão do portal.';
-      return;
-    }
-    if (habilitarSeparador && tipo === 'nenhum') {
-      conta17Aba('ac');
-      $('conta46Msg').textContent =
-        'Selecione uma conta individual ou operacional para o separador.';
-      return;
-    }
-    if (
-      cpf.length !== 11 ||
-      !lojas.length ||
-      !Array.isArray(acoes) ||
-      (tipo === 'operacional' && !/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(login))
-    ) {
-      $('conta46Msg').textContent = 'Confira CPF, lojas, usuário e perfil.';
-      return;
-    }
-    payload = {
-      token: active,
-      tipo,
-      login,
-      nome: $('conta46Nome').value.trim(),
-      nome_exibicao: tipo === 'operacional' ? $('conta46Exibicao').value.trim() : '',
-      chapa: $('conta48Chapa').value.trim().toUpperCase(),
-      cpf,
-      telefone: $('conta50Tel').value.replace(/\D/g, ''),
-      cargo: $('conta48Cargo').value.trim(),
-      lojas,
-      acoes,
-      motorista: $('conta50M').checked ? tarifaDev6($('conta48Motorista').value) : '',
-      ajudante: $('conta50A').checked ? tarifaDev6($('conta48Ajudante').value) : '',
-      existente: ctx.existente?.entregador_id || null,
-      revisao: ctx.existente?.revisao || null,
-    };
-    if (
-      ctx.origemEntrega &&
-      (!['Motorista', 'Ajudante', 'Motorista e ajudante'].includes(payload.cargo) ||
-        (!payload.motorista && !payload.ajudante))
-    ) {
-      $('conta46Msg').textContent =
-        'Selecione motorista e/ou ajudante e informe a tarifa correspondente.';
-      return;
-    }
-    if (
-      ($('conta50M').checked && !payload.motorista) ||
-      ($('conta50A').checked && !payload.ajudante)
-    ) {
-      $('conta46Msg').textContent = 'Informe a tarifa da atuação habilitada.';
-      return;
-    }
+    payload = preparo.payload;
   }
   if (
     !confirm(

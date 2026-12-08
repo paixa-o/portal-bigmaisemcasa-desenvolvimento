@@ -121,3 +121,106 @@ function portalPreviaPermissoesPerfil(m, target, grupos) {
       'nenhuma')
   );
 }
+
+// Preparação de contas e confirmação de alterações de perfis vinculados.
+
+function portalPrepararNovaConta(ctx, active, habilitarSeparador, obter, obterLojas, obterAcoes, tarifa) {
+  const tipo =
+      obter('conta50Tipo').value === 'individual' && !habilitarSeparador
+        ? 'nenhum'
+        : obter('conta50Tipo').value,
+    login = obter('conta46Login').value.trim().toLowerCase(),
+    cpf = obter('conta50Cpf').value.replace(/\D/g, ''),
+    lojas = obterLojas(),
+    acoes = tipo === 'operacional' ? obterAcoes() : [];
+  if (tipo === 'admin' || (ctx.existente && tipo === 'nenhum')) {
+    return { erro: 'Para vincular uma conta, escolha Operacional ou habilite a separação no acesso Individual.', aba: 'ac' };
+  }
+  if (tipo === 'operacional' && !acoes.length) {
+    return { erro: 'Selecione um perfil ou pelo menos uma permissão do portal.', aba: 'ac' };
+  }
+  if (habilitarSeparador && tipo === 'nenhum') {
+    return { erro: 'Selecione uma conta individual ou operacional para o separador.', aba: 'ac' };
+  }
+  if (
+    cpf.length !== 11 ||
+    !lojas.length ||
+    !Array.isArray(acoes) ||
+    (tipo === 'operacional' && !/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(login))
+  ) {
+    return { erro: 'Confira CPF, lojas, usuário e perfil.' };
+  }
+  const payload = {
+    token: active,
+    tipo,
+    login,
+    nome: obter('conta46Nome').value.trim(),
+    nome_exibicao: tipo === 'operacional' ? obter('conta46Exibicao').value.trim() : '',
+    chapa: obter('conta48Chapa').value.trim().toUpperCase(),
+    cpf,
+    telefone: obter('conta50Tel').value.replace(/\D/g, ''),
+    cargo: obter('conta48Cargo').value.trim(),
+    lojas,
+    acoes,
+    motorista: obter('conta50M').checked ? tarifa(obter('conta48Motorista').value) : '',
+    ajudante: obter('conta50A').checked ? tarifa(obter('conta48Ajudante').value) : '',
+    existente: ctx.existente?.entregador_id || null,
+    revisao: ctx.existente?.revisao || null,
+  };
+  if (
+    ctx.origemEntrega &&
+    (!['Motorista', 'Ajudante', 'Motorista e ajudante'].includes(payload.cargo) ||
+      (!payload.motorista && !payload.ajudante))
+  ) {
+    return { erro: 'Selecione motorista e/ou ajudante e informe a tarifa correspondente.' };
+  }
+  if (
+    (obter('conta50M').checked && !payload.motorista) ||
+    (obter('conta50A').checked && !payload.ajudante)
+  ) {
+    return { erro: 'Informe a tarifa da atuação habilitada.' };
+  }
+  return { payload };
+}
+
+function portalConfirmacaoSenhaValida(senha, confirmacao) {
+  return !(senha !== confirmacao || senha.length < 6 || new TextEncoder().encode(senha).length > 72);
+}
+
+function portalResumoImpactoPerfil(impacto, grupos) {
+  if (
+    !impacto ||
+    !Array.isArray(impacto.contas) ||
+    impacto.total !== impacto.contas.length ||
+    !/^[a-f0-9]{32}$/.test(impacto.assinatura || '')
+  )
+    throw Error('Prévia de impacto não confirmada.');
+  const rotulo = (k) => grupos.flatMap((g) => g[1]).find((x) => x[0] === k)?.[1] || k;
+  const resumo = impacto.contas
+    .map(
+      (c) =>
+        c.nome +
+        ' (' +
+        (c.ativo ? 'ativo' : 'inativo') +
+        ')\nAdicionar: ' +
+        (c.adicionar.map(rotulo).join(', ') || 'nenhuma') +
+        '\nRemover: ' +
+        (c.remover.map(rotulo).join(', ') || 'nenhuma') +
+        '\nExtras atuais preservadas: ' +
+        (c.extras.map(rotulo).join(', ') || 'nenhuma')
+    )
+    .join('\n\n');
+  return resumo;
+}
+
+function portalValidarGravacaoPerfil(data, params, validarUuid) {
+  if (
+    !validarUuid(data?.id) ||
+    !validarUuid(data?.revisao) ||
+    data.nome !== params.p_nome ||
+    data.base !== params.p_base ||
+    data.ativo !== params.p_ativo ||
+    JSON.stringify(data.acoes?.slice().sort()) !== JSON.stringify(params.p_acoes.slice().sort())
+  )
+    throw Error('Gravação não confirmada. Atualize os perfis antes de repetir.');
+}
