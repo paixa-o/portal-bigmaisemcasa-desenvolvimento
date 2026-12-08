@@ -1,4 +1,4 @@
-import { abrirColetor } from '../producao/coletor-ui.mjs?v=3';
+import { abrirColetor } from '../producao/coletor-ui.mjs?v=4';
 const BASE="https://lnvasplogizmwksncqhs.supabase.co",KEY="sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk",$=id=>document.getElementById(id);
 const TTL=12*60*60*1000,INATIVO=60*60*1000;
 let sessao=null,fechar=null,geracao=0,ocupado=false,renovando=null,install=null,timer=null;

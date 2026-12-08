@@ -1,4 +1,10 @@
-// Três modelos de mapa; quantidades exatas em milésimos, sem inferir unidades de produtos pesáveis.
+// Unidades anunciadas: somente observações explícitas e inequívocas, nunca números avulsos.
+export function unidadesNaObservacao(observacao){
+ if(typeof observacao!=='string')return null;
+ const m=observacao.trim().match(/^([1-9]\d{0,5})\s+unidade(?:s|\(s\))?\.?$/i);
+ return m?Number(m[1]):null;
+}
+// Três modelos de mapa; quantidades exatas em milésimos.
 function gerarMapasProducao(linhas){
  if(!Array.isArray(linhas)||linhas.length>50000)throw Error("Lista de itens inválida.");
  const vistas=new Set(), grupos=new Map(), totais=new Map(), analitico=[];
@@ -16,7 +22,7 @@ function gerarMapasProducao(linhas){
   const q=mil(i.qtd_origem);
   if(q===0)continue;
   if(unidade==="UN"&&q%1000!==0)throw Error("Quantidade fracionária em UN.");
-  const unidades=i.unidades_explicitas==null?(unidade==="UN"?q/1000:null):i.unidades_explicitas;
+  const unidades=i.unidades_explicitas==null?(unidade==="UN"?q/1000:unidadesNaObservacao(i.observacao)):i.unidades_explicitas;
   if(unidades!==null&&(!Number.isSafeInteger(unidades)||unidades<0||unidade==="UN"&&unidades!==q/1000))throw Error("Unidades inválidas.");
   const row={item_id:id,loja_id:loja,departamento,pedido_id:pedido,rota:i.modalidade==="RETIRADA"?"RETIRADA":txt(i.rota,120),sku,ean:txt(i.ean,64),descricao:txt(i.descricao),unidade,quantidade:dec(q),unidades,observacao:txt(i.observacao,2000),separador:txt(i.separador,120),feito:i.situacao_separacao==="SEPARADO"};
   analitico.push(row);

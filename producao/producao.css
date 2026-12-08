@@ -156,3 +156,5 @@
 #painelColetorDev .coletor-item{display:grid;gap:8px;padding:12px;margin:10px 0;background:#f5f7fa;border:1px solid #dce2ea;border-radius:12px}
 #painelColetorDev p{margin:0;overflow-wrap:anywhere}
 #painelColetorDev .coletor-item button{width:100%}
+
+#painelProducao .producao-designacoes-resumo{display:grid;gap:12px}#painelProducao .producao-designacao-card{padding:16px;border-radius:16px;min-width:0}#painelProducao .producao-designacao-topo{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}#painelProducao .producao-designacao-status{background:#e4edf7;color:#294967;border-radius:99px;padding:5px 10px;font-weight:600;font-size:12px}#painelProducao .producao-designacao-card progress{width:100%;height:12px;accent-color:#197346}#painelProducao .producao-designacao-card p{overflow-wrap:anywhere}
