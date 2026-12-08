@@ -29,3 +29,7 @@ Fazer commit na branch DEV, acompanhar Validar e publicar DEV Supabase, confirma
 ## Pendências e critérios de aceite
 
 A homologação exige testes de ponta a ponta com contas distintas, lojas distintas, primeiro acesso, recuperação, expiração/revogação, documentos, entregas, horas, produção e fila offline. Conferir autorização do servidor e acesso privado a comprovantes, não apenas botões ocultos. Registrar evidência, commit, data, ambiente, resultado e responsável. Avaliar alertas de funções privilegiadas, privacidade da consulta pública e senhas vazadas. As migrações históricas sem equivalência permanecem pendentes; não declarar que o banco pode ser recriado do zero. A equipe responsável deve validar e aprovar o material antes da publicação oficial.
+
+## Evidências finais da revisão documental
+
+[Conferência dos contratos RPC](contratos-rpc-dev.md) e [rastreabilidade SQL](rastreabilidade-sql-dev.md) integram a revisão técnica. O teste automatizado confere os links internos dos documentos centrais e as referências literais dos contratos inventariados. A documentação é suficiente como ponto de entrada de manutenção, mas não substitui aceite da equipe, homologação ou um procedimento de reconstrução integral do banco. A migração do painel foi reconciliada; as 40 migrações sem arquivo literalmente idêntico incluem essa equivalência. Não há autorização para publicação oficial.

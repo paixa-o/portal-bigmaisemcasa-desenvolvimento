@@ -65,3 +65,7 @@ Data: 08/12/2026. Referência: 36e4d8c02b3f547594a68cc95d8ea6e95b5e0a7d.
 6. Conferir `auditoria-banco-dev.md` e `auditoria-grants-dev.md` antes da promoção oficial.
 
 Arquivo estruturado: [rastreabilidade-sql-dev.json](rastreabilidade-sql-dev.json). A verificação local testa a consistência dos hashes dos arquivos, não consulta o banco.
+
+## Reconciliação específica do painel de produção
+
+O arquivo `supabase/producao/painel-consulta-v1.sql` foi comparado com os comandos das duas migrações candidatas. A primeira, `20261208094115`, não possui o alias `p` na cláusula FROM da página. A segunda, `20261208094143`, difere do arquivo exclusivamente por `CREATE OR REPLACE FUNCTION` em vez de `CREATE FUNCTION`. O restante é idêntico, incluindo quebras de linha. Portanto, há 32 correspondências literais e uma equivalência documentada adicional, sem alterar as estatísticas originais de hashes. Não reaplicar: a forma CREATE isolada não é idempotente. A função atual foi encontrada no catálogo, com EXECUTE para service_role e sem EXECUTE para anon/authenticated; verificações de sessão e escopo identificadas estaticamente. A equivalência com o histórico não prova que a função atual não sofreu alterações posteriores. As massas, testes, rascunhos, backups e migrações sem arquivo idêntico continuam preservados.

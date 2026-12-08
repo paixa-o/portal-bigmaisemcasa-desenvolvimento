@@ -570,7 +570,14 @@
         "20261208094115",
         "20261208094143"
       ],
-      "situacao": "candidato-sem-igualdade"
+      "situacao": "candidato-sem-igualdade",
+      "reconciliacao": {
+        "versao": "20261208094143",
+        "metodo": "comparacao-textual",
+        "diferenca": "CREATE FUNCTION no repositório; CREATE OR REPLACE FUNCTION no histórico. Restante idêntico, inclusive LF.",
+        "anterior": "20261208094115 possui uma diferença de alias na consulta da página.",
+        "estadoAtual": "Função presente no catálogo com assinatura uuid,uuid,jsonb,text e grant service_role; anon e authenticated sem EXECUTE. Não comprova equivalência integral da definição atual."
+      }
     },
     {
       "arquivo": "supabase/producao/reconciliar-origem-v1.sql",

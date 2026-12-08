@@ -49,3 +49,7 @@ Em regressão, registrar o commit e o sintoma, identificar a última versão apr
 ## Pendências conhecidas
 
 Formatação integral aprovada e modularização estrutural concluída nas frentes administrativas, sessão, transporte, solicitações e entregas. A coordenação de estado, eventos e gravação permanece intencionalmente no controlador. Consolidação CSS aprovada em CI, com homologação visual pendente. Rastreabilidade SQL por hashes registrada em [rastreabilidade SQL DEV](rastreabilidade-sql-dev.md), sem certificar o estado atual ou a instalação reproduzível. Revisão integrada e auditoria de segurança pendentes. Consultar [inventário estrutural](inventario-estrutura.md), [auditoria inicial](auditoria-banco-dev.md) e [grants](auditoria-grants-dev.md).
+
+## Evidências complementares
+
+[Guia de transferência](guia-transferencia-ti.md) e [contratos RPC DEV](contratos-rpc-dev.md) reúnem os procedimentos e a verificação estática da interface com o banco. A homologação permanece aberta.
