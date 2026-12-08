@@ -83,11 +83,11 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    if(!UUID.test(u?.id??'')||cl.sub!==u.id||cl.role!=='authenticated'||!UUID.test(cl.session_id??'')||!/^\S+@example\.com$/i.test(u.email??''))falhar(401,'Sessão inválida.');
    const ctx=async()=>contexto(await api('/rest/v1/rpc/bigmais_exp_producao_contexto_v1',pub,t,{}));
    const d=await lerJson(req);
-   if(d&&typeof d==='object'&&!Array.isArray(d)&&['coletor_listar','coletor_iniciar','coletor_concluir','coletor_baixar','coletor_sugerir','coletor_finalizar','coletor_corrigir','coletor_abrir'].includes(d.op)){
-    if(Object.keys(d).some(k=>!['op','dados'].includes(k))||!d.dados||typeof d.dados!=='object'||Array.isArray(d.dados)||JSON.stringify(d.dados).length>4096)falhar(400,'Requisição inválida.');
-    const op={coletor_listar:'listar',coletor_iniciar:'iniciar',coletor_concluir:'concluir',coletor_baixar:'baixar',coletor_sugerir:'sugerir',coletor_finalizar:'finalizar',coletor_corrigir:'corrigir',coletor_abrir:'abrir'}[d.op];
+   if(d&&typeof d==='object'&&!Array.isArray(d)&&['coletor_listar','coletor_iniciar','coletor_concluir','coletor_baixar','coletor_sugerir','coletor_finalizar','coletor_corrigir','coletor_abrir','coletor_conciliar','coletor_finalizar_revisao'].includes(d.op)){
+    if(Object.keys(d).some(k=>!['op','dados'].includes(k))||!d.dados||typeof d.dados!=='object'||Array.isArray(d.dados)||JSON.stringify(d.dados).length>(d.op==='coletor_finalizar_revisao'?59000:4096))falhar(400,'Requisição inválida.');
+    const op={coletor_listar:'listar',coletor_iniciar:'iniciar',coletor_concluir:'concluir',coletor_baixar:'baixar',coletor_sugerir:'sugerir',coletor_finalizar:'finalizar',coletor_corrigir:'corrigir',coletor_abrir:'abrir',coletor_conciliar:'conciliar',coletor_finalizar_revisao:'finalizar_revisao'}[d.op];
     const r=await api('/rest/v1/rpc/bigmais_exp_producao_coletor_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_operacao:op,p_dados:d.dados});
-    if(r?.homologacao!==true||r.modo!==({listar:'DEPARTAMENTOS',sugerir:'SUGESTAO',finalizar:'FINALIZACAO',iniciar:'EXECUCAO',concluir:'EXECUCAO',baixar:'EXECUCAO',corrigir:'EXECUCAO',abrir:'ABERTURA'}[op]))falhar(409,'Operação não confirmada.');
+    if(r?.homologacao!==true||r.modo!==({listar:'DEPARTAMENTOS',sugerir:'SUGESTAO',finalizar:'FINALIZACAO',iniciar:'EXECUCAO',concluir:'EXECUCAO',baixar:'EXECUCAO',corrigir:'EXECUCAO',abrir:'ABERTURA',conciliar:'EXECUCAO',finalizar_revisao:'FINALIZACAO'}[op]))falhar(409,'Operação não confirmada.');
     return reply({ok:true,...r});
    }
    const inicial=await ctx();

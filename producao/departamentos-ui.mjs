@@ -114,7 +114,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
     else if(separada>0&&separada<solicitada)motivo='Quantidade menor que a solicitada';
    }
   }
-  return [original,motivo?(manual?'Separação: ':'')+motivo:'',i.situacao_separacao==='REVISAR'?'Origem alterada — revisar conferência':'',i.complemento_de?'Complemento da designação #'+i.complemento_de:'',i.origem_superada?'Registro histórico de separação anterior':'',...(i.historico_retiradas||[]).map(h=>'Conferência '+dt(h.em)+': retirada '+qtd(h.retirada,i.unidade_designada)+' · saldo '+qtd(h.saldo_depois,i.unidade_designada)+' · '+h.motivo)].filter(Boolean).join(' · ');
+  return [original,motivo?(manual?'Separação: ':'')+motivo:'',i.situacao_separacao==='REVISAR'?'Origem alterada — revisar conferência':'',i.complemento_de?'Complemento da designação #'+i.complemento_de:'',i.origem_superada?'Registro histórico de separação anterior':'',Number(i.conciliacoes_fisicas)>0?'Registro físico conciliado durante alteração da origem':'',...(i.historico_retiradas||[]).map(h=>'Conferência '+dt(h.em)+': retirada '+qtd(h.retirada,i.unidade_designada)+' · saldo '+qtd(h.saldo_depois,i.unidade_designada)+' · '+h.motivo)].filter(Boolean).join(' · ');
  }
  function inicioPedidoConferencia(itens,n){return n===0||itens[n].pedido_id!==itens[n-1].pedido_id;}
  function montarConferencia(destino,linhas){
@@ -173,7 +173,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
   for(const d of ds){
    const itens=porId.get(d.id)||[],ok=itens.filter(i=>i.situacao_separacao==='SEPARADO').length,div=itens.filter(i=>i.situacao_separacao==='DIVERGENCIA').length,rev=itens.filter(i=>i.situacao_separacao==='REVISAR').length,concluidos=ok+div;
    const final=itens.find(i=>i.finalizado_em),aberta=itens.some(i=>i.iniciado_coletor_em||i.iniciado_em),total=Number(d.itens),pend=Math.max(0,total-concluidos-rev);
-   const st=d.situacao==='CANCELADA'?'Cancelada':final?'Finalizada':total>0&&concluidos===total?'Concluída':aberta||rev?'Em andamento':'A iniciar';
+   const st=d.situacao==='CANCELADA'?'Cancelada':final?(rev?'Encerrada para conferência':'Finalizada'):total>0&&concluidos===total?'Concluída':aberta||rev?'Em andamento':'A iniciar';
    const card=el('article',undefined,'painel producao-designacao-card');const topo=el('div',undefined,'producao-designacao-topo');topo.append(el('strong','#'+d.id+' · '+d.departamento),el('span',st,'producao-designacao-status'));if(itens.some(i=>i.complemento_de))card.append(el('p','Complemento da designação #'+itens.find(i=>i.complemento_de).complemento_de,'nota'));card.append(topo,el('p',(itens[0]?.loja||d.loja_id)+' · '+d.rota+' · Separador: '+(d.separador||'—')));
    if(d.situacao!=='CANCELADA'){
     const barra=el('progress');barra.max=Math.max(1,total);barra.value=concluidos;barra.setAttribute('aria-label','Progresso da designação');card.append(barra,el('p',concluidos+'/'+total+' linhas concluídas · '+ok+' integrais · '+div+' divergências · '+pend+' pendentes'+(rev?' · '+rev+' em revisão':''),'nota'));
@@ -242,7 +242,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
   if(i.situacao_separacao==='REVISAR'&&Number(i.quantidade_complementar)>0){
    const b=bot('Designar saldo: '+qtd(i.quantidade_complementar,i.unidade),()=>complementar(i));b.disabled=ocupado;return b;
   }
-  if(i.situacao_separacao==='REVISAR')return i.finalizado_em?'Conferência necessária':'Aguarda conciliação';
+  if(i.situacao_separacao==='REVISAR')return i.finalizado_em?'Conferência necessária':i.quantidade_separada!=null?'Registro físico recebido · aguarda encerramento':'Aguarda registro físico do coletor';
   return i.historico_retiradas?.length?'Retirada conferida':i.complemento_de?'Complemento #'+i.designacao_id:'—';
  }
  let chaveComplemento=null;

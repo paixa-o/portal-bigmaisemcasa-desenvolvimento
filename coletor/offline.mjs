@@ -1,12 +1,12 @@
 // Fila persistente por usuário autenticado; sem armazenamento de credenciais.
-import { localizarBipe } from '../producao/coletor-ui.mjs?v=16';
+import { localizarBipe, estadoFisico, assinaturaFisica } from '../producao/coletor-ui.mjs?v=17';
 function cacheProduto(catalogo,loja,codigo,produto){const n={...catalogo,[loja+'|'+codigo]:produto,[loja+'|'+produto.sku]:produto};if(produto.ean)n[loja+'|'+produto.ean]=produto;return n;}
 function sugestaoLocal(catalogo,loja,codigo){const direto=catalogo[loja+'|'+codigo];if(direto)return direto;const lista=[...new Map(Object.entries(catalogo).filter(([k])=>k.startsWith(loja+'|')).map(([,p])=>[p.sku,p])).values()];const gs=lista.map(p=>[{...p,loja_id:loja,unidade_designada:p.unidade}]);const l=localizarBipe(gs,codigo);return l.grupos.length===1?lista.find(p=>p.sku===l.grupos[0][0].sku):null;}
-const feito=i=>['SEPARADO','DIVERGENCIA'].includes(i.situacao_separacao);
+const feito=i=>['SEPARADO','DIVERGENCIA'].includes(estadoFisico(i));
 const grupo=(rs,d)=>rs.filter(i=>i.designacao_id===d.designacao_id);
 const item=(rs,d)=>grupo(rs,d).find(i=>i.item_id===d.item_id);
 const num=v=>v==null?null:Number(v);
-const sig=i=>JSON.stringify([i.designacao_id,i.item_id,i.sku,i.pedido_id,i.unidade_designada,num(i.quantidade_designada),i.situacao_separacao,num(i.quantidade_separada),i.motivo_divergencia||'',i.sugestao_sku||'',Number(i.revisao_execucao||0),!!i.finalizado_em]);
+const sig=i=>JSON.stringify(assinaturaFisica(i));
 const sigs=g=>g.map(sig).sort().join('\n');
 export function aplicar(rs,e){
  const d=e.dados,g=grupo(rs,d),i=item(rs,d);
@@ -14,10 +14,10 @@ export function aplicar(rs,e){
  if(!i)throw Error('Item não encontrado.');
  const mudou=num(i.quantidade_separada)!==num(d.quantidade)||(i.motivo_divergencia||'')!==(d.motivo||'')||(i.sugestao_sku||'')!==(d.sugestao||'');
  const n={...i,situacao_separacao:Number(d.quantidade)>=Number(i.quantidade_designada)?'SEPARADO':'DIVERGENCIA',quantidade_separada:d.quantidade,motivo_divergencia:d.motivo||null,sugestao_sku:d.sugestao||null,sugestao_ean:e.produto?.ean||null,sugestao_descricao:e.produto?.descricao||null,concluido_pelo_separador:true,revisao_execucao:Number(i.revisao_execucao||0)+(e.op==='coletor_corrigir'&&mudou?1:0),sincronizacao_pendente:true};
- return rs.map(x=>x.designacao_id===d.designacao_id&&x.item_id===d.item_id?n:x);
+ if(i.situacao_separacao==='REVISAR'){n.estado_fisico_local=n.situacao_separacao;n.situacao_separacao='REVISAR';}return rs.map(x=>x.designacao_id===d.designacao_id&&x.item_id===d.item_id?n:x);
 }
 export const projetar=s=>s.fila.reduce(aplicar,s.base);
-export function preparar(rs,op,dados,produto,id){
+export function preparar(rs,op,dados,produto,id,manual=false){
  const g=grupo(rs,dados),i=item(rs,dados);
  if(!g.length||g.some(x=>x.finalizado_em||x.finalizacao_pendente)||!g.every(x=>x.iniciado_coletor_em))throw Error('Abra a designação com internet antes de separar.');
  const e={id,op,dados:{...dados},produto:produto||null};
@@ -27,7 +27,7 @@ export function preparar(rs,op,dados,produto,id){
   const v=String(dados.quantidade),n=Number(v);
   if(!/^\d{1,11}(\.\d{1,3})?$/.test(v)||!Number.isFinite(n)||n<0||(i.unidade_designada!=='KG'&&n>Number(i.quantidade_designada))||(i.unidade_designada==='UN'&&!Number.isInteger(n)))throw Error('Quantidade inválida.');
   if(dados.sugestao&&(!produto||produto.sku!==dados.sugestao||n>=Number(i.quantidade_designada)))throw Error('Consulte a sugestão antes de salvar.');
-  if(op==='coletor_baixar'&&!['DESIGNADO','EM_SEPARACAO'].includes(i.situacao_separacao))throw Error('Item já registrado.');
+  if(op==='coletor_baixar'&&(!['DESIGNADO','EM_SEPARACAO'].includes(estadoFisico(i))||(i.situacao_separacao==='REVISAR'&&!manual)))throw Error('Item já registrado.');
   if(op==='coletor_corrigir'&&(!feito(i)||String(i.revisao_execucao)!==dados.revisao))throw Error('Registro alterado. Atualize.');
   e.antes=sig(i);e.depois=sig(item(aplicar(rs,e),dados));
  }
@@ -37,10 +37,10 @@ export function reconciliar(rs,e){
  const g=grupo(rs,e.dados),i=item(rs,e.dados);
  if(e.op==='coletor_finalizar'){
   if(g.length&&g.every(x=>x.finalizado_em))return sigs(g.map(x=>({...x,finalizado_em:null})))===e.antes?'aplicado':'conflito';
-  return g.length&&sigs(g)===e.antes?'enviar':'conflito';
+  return g.length&&sigs(g)===e.antes?(g.some(x=>x.situacao_separacao==='REVISAR')?'encerrar_revisao':'enviar'):'conflito';
  }
  if(!i||i.finalizado_em)return 'conflito';
- return sig(i)===e.depois?'aplicado':sig(i)===e.antes?'enviar':'conflito';
+ return sig(i)===e.depois?'aplicado':sig(i)===e.antes?(i.situacao_separacao==='REVISAR'?'conciliar':'enviar'):'conflito';
 }
 function abrirDB(){return new Promise((ok,no)=>{const r=indexedDB.open('bigmais-coletor-dev-offline',1);r.onupgradeneeded=()=>r.result.createObjectStore('usuarios');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(Error('Armazenamento ocupado.'));});}
 function lerDB(db,k){return new Promise((ok,no)=>{const r=db.transaction('usuarios','readonly').objectStore('usuarios').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});}
@@ -68,8 +68,10 @@ export async function criarOffline({uid,remoto,atual,notificar}){
    if(!e){await serial(async()=>{if(s===anterior)await persistir({...s,base:rs,carregado:true});});break;}
    const estado=reconciliar(rs,e);
    if(estado==='conflito'){erro='Conflito na designação #'+e.dados.designacao_id+'. Registros preservados. Solicite revisão; não limpe os dados.';break;}
-   if(estado==='enviar'){
-    const r=await chamar(e.op,e.dados);
+   if(['enviar','conciliar','encerrar_revisao'].includes(estado)){
+    const op=estado==='conciliar'?'coletor_conciliar':estado==='encerrar_revisao'?'coletor_finalizar_revisao':e.op;
+    const dados=estado==='conciliar'?{acao:e.op==='coletor_corrigir'?'corrigir':'baixar',antes:JSON.parse(e.antes),chave:e.id,registro:e.dados}:estado==='encerrar_revisao'?{...e.dados,antes:e.antes.split('\n').map(JSON.parse)}:e.dados;
+    const r=await chamar(op,dados);
     if(r.designacao_id!==e.dados.designacao_id||(e.op==='coletor_finalizar'?r.modo!=='FINALIZACAO'||!r.finalizado_em:r.modo!=='EXECUCAO'||r.item_id!==e.dados.item_id))throw Error('Registro não confirmado.');
    }
    const depois=await listar();
@@ -101,9 +103,9 @@ export async function criarOffline({uid,remoto,atual,notificar}){
    return {modo:'SUGESTAO',homologacao:true,produto:null,motivo:'OFFLINE_CATALOGO'};
   }
   return serial(async()=>{
-   const rs=projetar(s),i=item(rs,dados);let p=dados.sugestao&&s.catalogo[i?.loja_id+'|'+dados.sugestao];
+   const rs=projetar(s);let manual=false,id=crypto.randomUUID();if(op==='coletor_conciliar'){const original=dados;dados=original.registro;const i=item(rs,dados);if(!i||i.situacao_separacao!=='REVISAR'||sig(i)!==JSON.stringify(original.antes)||original.acao!=='baixar')throw Error('Registro físico alterado. Atualize.');manual=true;id=original.chave;op='coletor_baixar';}else if(op==='coletor_finalizar_revisao'){if(sigs(grupo(rs,dados))!==dados.antes.map(a=>JSON.stringify(a)).sort().join('\n'))throw Error('Registros alterados. Atualize.');dados={designacao_id:dados.designacao_id};op='coletor_finalizar';}const i=item(rs,dados);let p=dados.sugestao&&s.catalogo[i?.loja_id+'|'+dados.sugestao];
    if(!p&&i?.sugestao_sku===dados.sugestao&&dados.sugestao)p={sku:i.sugestao_sku,ean:i.sugestao_ean,descricao:i.sugestao_descricao};
-   const e=preparar(rs,op,dados,p,crypto.randomUUID());
+   const e=preparar(rs,op,dados,p,id,manual);
    if(s.fila.length>=2000)throw Error('Fila local cheia. Sincronize antes de continuar.');
    await persistir({...s,fila:[...s.fila,e]});agendar();
    return {modo:op==='coletor_finalizar'?'FINALIZACAO':'EXECUCAO',homologacao:true,designacao_id:dados.designacao_id,item_id:dados.item_id,local:true,...(op==='coletor_finalizar'?{finalizado_em:new Date().toISOString()}:{})};
