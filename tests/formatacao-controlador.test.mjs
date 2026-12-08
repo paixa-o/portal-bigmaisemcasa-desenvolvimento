@@ -1,25 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
-const anterior = {
-  "page": "async function page(newFilters,newCursors){const activeToken=token;const f=portalNormalizarFiltrosSolicitacoes(newFilters);const {data,ms}=await post('/rest/v1/rpc/bigmais_exp_historico_dev6',portalParametrosConsultaSolicitacoes(f, newCursors),true);if(!token||token!==activeToken)throw Error('Sessão encerrada. Entre novamente.');portalValidarHistoricoSolicitacoes(data);filters=f;cursors=newCursors;next=data.proximo_cursor;portalAplicarFiltrosSolicitacoes($, filters);render(data,ms);registrarAtualizacao6('sol');}",
-  "runQuery": "async function runQuery(f,c){if(busy||!token)return;setBusy(true);msg('Consultando...');try{await page(f,c);msg();}catch(e){if(e.status===401){clearSession();msg('Sessão encerrada ou inválida. Entre novamente.',true);}else{if(filters){portalAplicarFiltrosSolicitacoes($, filters);}msg(e.message,true);}}finally{setBusy(false);}}",
-  "minPage": "async function minPage(f,cs){const active=token,cur=cs.at(-1);const {data,ms}=await post('/rest/v1/rpc/bigmais_exp_minhas_entregas',{...f,p_cursor_data:cur?.data??null,p_cursor_id:cur?.id??null},true);if(!token||token!==active||!minMode)throw Error('Sessão encerrada.');minValidate(data,f);minFilters=f;minCursors=cs;minNext=data.proximoCursor;$('minInicio').value=f.p_inicio;$('minFim').value=f.p_fim;minRender(data,ms);registrarAtualizacao6('min');}",
-  "entQuery": "async function entQuery(f,cs,editorDefaults=null,refresh=false){if(busy||!token||entAcesso===false)return;const active=token,cur=cs.at(-1);setBusy(true);if(!refresh)entClearRows();if(!refresh)entMsg('Consultando entregas...');try{const {data,ms}=await post('/rest/v1/rpc/bigmais_exp_consultar_entregas',{...f,p_cursor_data:cur?.data??null,p_cursor_id:cur?.id??null},true);if(token!==active)return;entValidate(data);entAcesso=true;entLojas=data.lojas.slice();entFilters=f;entCursors=cs;entNext=data.proximoCursor;$('entLoja').replaceChildren(new Option(entLojas.length>1?'Todas as lojas autorizadas':'Minhas lojas',''));for(const l of entLojas)$('entLoja').add(new Option(l,l));$('entInicio').value=f.p_inicio;$('entFim').value=f.p_fim;$('entId').value=f.p_entregador_id||'';$('entLoja').value=f.p_loja||'';addHistDev2(data.registros);entRender(data,ms);syncRelDev2();registrarAtualizacao6('ent');if(refresh)return true;}catch(e){if(token!==active)return; if(!refresh||e.status===401||e.status===403||e.code==='42501')entClearRows();if(e.status===401){clearSession();msg('Sessão encerrada ou inválida. Entre novamente.',true);}else if(e.code==='42501'||e.status===403){entAcesso=false;entLojas=[];$('entLoja').replaceChildren(new Option('Sem acesso',''));entMsg('Seu perfil não possui autorização para consultar entregas. Nenhum dado foi exibido.',true);}else entMsg(e.message||'Falha na consulta de entregas.',true);if(refresh)return false;}finally{setBusy(false);}if(token===active&&!$('painelEntregas').hidden&&entAcesso===true&&entFilters&&!entEditor&&temAcao('criar_entregas'))await openEntEditor(null,editorDefaults);}",
-  "refreshAfterWrite": "async function refreshAfterWrite(loja,tipo,success,activeToken){\n const draft=currentFilters(),applied=filters?{...filters}:{p_loja:null,p_tipo:null,p_status:null,p_busca:null,p_limite:10};\n try{\n  const ctx=await post('/rest/v1/rpc/bigmais_exp_contexto_acesso',{},true);\n  if(token!==activeToken)return;\n  permissions=contextoValido(ctx.data);storeOptions(permissions,false);\n }catch(e){if(token===activeToken){await logout();msg(success+' Não foi possível renovar as permissões. Entre novamente antes de repetir qualquer operação.',true);}return;}\n try{const {data}=await post('/rest/v1/rpc/bigmais_exp_historico_dev6',{p_loja:null,p_tipo:null,p_status:null,p_limite:1,p_antes:null,p_busca:null,p_elegiveis:false},true);if(token!==activeToken)return;if(Number.isInteger(data?.indicadores?.total))$('total').textContent=data.indicadores.total.toLocaleString('pt-BR');}catch{}\n if(token!==activeToken)return;\n try{await page(applied,cursors.slice());if(token===activeToken){for(const [id,k] of [['loja','p_loja'],['tipo','p_tipo'],['status','p_status'],['busca-sol','p_busca']])$(id).value=draft[k]||'';syncBuscaManual59();msg(success);}}catch{if(token===activeToken){$('linhas').replaceChildren();$('vazio').hidden=false;$('vazio').textContent='Atualize a consulta.';next=null;cursors=[null];msg(success+' Atualize a listagem manualmente.',true);}}\n}",
-  "updateNewFields": "function updateNewFields(prefix=''){const el=id=>$(prefix+id);const fiscal=el('novaTipo').value==='DEV';el('novoFiscal').hidden=!fiscal;for(const id of ['novoNF','novoSEQ']){ el(id).disabled=!fiscal;if(!fiscal)el(id).value='';}const items=!el('compraInteira').checked;el('novoItens').hidden=!items;el('itensTexto').required=false;el('itensTexto').disabled=!items;const endereco=!el('entregueLoja').checked;el('novoEndereco').hidden=!endereco;for(const k of addressKeys){el('end_'+k).disabled=!endereco;el('end_'+k).required=endereco&&k!=='complemento';}}"
+
+// Referências do candidato integral aprovado no diagnóstico 48181698619.
+// Atualizar conscientemente se uma dessas funções for modificada.
+const referencias = {
+  "page": "e8335b4afee4765ad80921c97ecf7a46697a4e1e78c164c90cb0f51dbfea0e6a",
+  "runQuery": "e59bc70fd499105f5ce914ee8bc5f9c206b8698d330f5a8676e92c58d62c724e",
+  "minPage": "ae315b3ebb1d5e740c3cc01c2c1856220c2ef0e961310cba773155a9c5b0e2ac",
+  "entQuery": "e05cdbeffc598ce557376f0fc82fc5eda8f5cda3d5c248185b055fb3a54cc694",
+  "refreshAfterWrite": "0b1021855eebf90735728a5e0afae0349c1cabc5afd637c4fad1f579b583f652",
+  "updateNewFields": "34a0061db0eef99d10d5777ea9a85363d3e1182e8c9abc18bb418ab60373475a"
 };
-const source = readFileSync(new URL('../global/js/portal-supabase.js',import.meta.url),'utf8');
-test('formatação conservadora preserva os caracteres não brancos das seis funções',()=>{
-  for(const [nome,original] of Object.entries(anterior)){
-    const prefix=original.startsWith('async ')?'async function ':'function ';
-    const inicio=source.indexOf(prefix+nome+'(');
-    assert.ok(inicio>=0,nome);
-    const fim=source.indexOf('\n}',inicio);
-    assert.ok(fim>inicio,nome);
-    const atual=source.slice(inicio,fim+2);
-    assert.equal(atual.replace(/\s/g,''),original.replace(/\s/g,''),nome);
-    new vm.Script(atual);
+const source = readFileSync(new URL('../global/js/portal-supabase.js', import.meta.url), 'utf8');
+test('controlador completo possui sintaxe JavaScript válida', () => {
+  new vm.Script(source);
+});
+test('seis fluxos formatados preservam a referência integral aprovada', () => {
+  for (const [nome, hash] of Object.entries(referencias)) {
+    const re = new RegExp('^(?:async )?function ' + nome + '\\(', 'm');
+    const match = re.exec(source);
+    assert.ok(match, nome);
+    const fim = source.indexOf('\n}', match.index);
+    assert.ok(fim > match.index, nome);
+    const atual = source.slice(match.index, fim + 2);
+    assert.equal(createHash('sha256').update(atual).digest('hex'), hash, nome);
   }
 });

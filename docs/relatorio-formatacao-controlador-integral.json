@@ -1,0 +1,23 @@
+{
+  "arquivo": "global/js/portal-supabase.js",
+  "referencia": "af392b0c0961ee25d70ed5749b4a425b926a5911",
+  "execucao": 48181698619,
+  "hashOriginal": "fe6665f9bb772ce21b3e2ee42a8b5bef8e907ea0d4dae3ac68ebce1ed9db7728",
+  "hashCandidato": "50fb6d3d37abdee8ec5961df0a8a32b8d14cf31fc701d47938402ba4a9877b09",
+  "gitBlob": "fe9a05f459143da430156a1cf1c7bfd2bb13e579",
+  "debugCheck": "aprovado",
+  "sintaxe": "aprovada",
+  "segundaPassagem": "aprovada",
+  "antes": {
+    "bytes": 300542,
+    "linhas": 1960,
+    "linhasLongas": 339,
+    "maiorLinha": 5189
+  },
+  "depois": {
+    "bytes": 369290,
+    "linhas": 10881,
+    "linhasLongas": 5,
+    "maiorLinha": 809
+  }
+}

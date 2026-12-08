@@ -25,24 +25,6 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
       - run: node scripts/diagnosticar-controlador.mjs
-      # Transferência única do candidato aprovado (o JS já é um recurso público).
-      # Não imprime tokens de sessão, dados de usuários ou arquivos de configuração.
-      - name: Disponibilizar candidato aprovado para integração
-        run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync } from 'node:fs';
-          import { createHash } from 'node:crypto';
-          const data = readFileSync('diagnostico-controlador/portal-supabase.candidato.js');
-          const hash = createHash('sha256').update(data).digest('hex');
-          if (hash !== '50fb6d3d37abdee8ec5961df0a8a32b8d14cf31fc701d47938402ba4a9877b09') {
-            console.log('Candidato diferente da referência; transferência ignorada.');
-          } else {
-            const encoded = data.toString('base64');
-            for (let i = 0; i < encoded.length; i += 6000) {
-              console.log('CANDIDATO_FORMATADO_' + String(i / 6000).padStart(4, '0') + ':' + encoded.slice(i, i + 6000));
-            }
-          }
-          NODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
