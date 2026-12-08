@@ -1,0 +1,9 @@
+# Produção — v6.0.15: central de administração em página integral
+
+Referência ativa v6.0.10 / 8d7208536be86b2fa7d935dae517d2cf75227a46; experimental anterior v6.0.14 / 63fbedd1b5dbdfb3a1dbf6d06be7789e3856d2fa (publicação 48036900711 concluída).
+
+A pedido do responsável, substituir os modais de Produção por uma área principal como DEV/TRC/EST. Nova seção painelProducao dentro de portal, integrada a setModule, ao cabeçalho e à saída de sessão. Cinco áreas: Separação, Designações, Mapas, Pedidos e Importação. Filtros e seleção de Separação preservados ao trocar para Designações e Mapas, enquanto o componente permanece montado; ao entrar em Pedidos/Importação a área anterior é desmontada. Recarregar a página continua retornando ao Início conforme a regra anterior de Produção. CSS próprio, limitado ao painelProducao, quatro colunas de filtros em desktop, duas em tela intermediária e uma em celular. Impressão continua em janela de impressão do navegador, não em modal administrativo.
+
+Não houve alteração em banco, regras de negócio, Edge Functions, permissões, cadastros ou importação. Preservada homologação fictícia e ausência de envio ao coletor. Ajuste de navegação usa identidade da sessão em memória e token corrente para suportar renovação; logout e saída limpam dados e cancelam solicitações pendentes. Troca de área bloqueada durante operação em andamento.
+
+Verificação: sintaxe JS de módulos e integrador, IDs HTML únicos, ausência de showModal na área, CSS escopado, referências versionadas. Oito cenários do adaptador com DOM/API simulados aprovados: abertura, troca de abas com componente preservado, bloqueio ocupado, mudança para importação/consulta, renovação simulada, logout e acesso sem sessão. Não substitui teste real de interface, responsividade ou impressão. Verificar as cinco áreas e retorno ao Início após publicação. Não alterar o ativo.
