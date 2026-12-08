@@ -60,27 +60,18 @@ async function edgeDev(op,payload){
 }
 // Sessão por aba: renovação rotativa, limite local de jornada e inatividade.
 const SESSAO_DEV83='bigmais:desenvolvimento:lnvasplogizmwksncqhs:session:v1';
-const JORNADA606=12*60*60*1000,INATIVIDADE606=60*60*1000,AVISO606=5*60*1000;
+
 let sessaoDev83=null,sessaoRenovando606=false,sessaoRetry606=0;
 function fecharAviso606(){const d=$('sessaoAviso606');if(d.open)d.close();}
 function removerSessaoDev83(){clearTimeout(expiryTimer);expiryTimer=null;sessaoDev83=null;sessaoRetry606=0;fecharAviso606();try{sessionStorage.removeItem(SESSAO_DEV83);}catch{}}
 function salvarSessaoDev83(){if(!sessaoDev83)return;try{sessionStorage.setItem(SESSAO_DEV83,JSON.stringify(sessaoDev83));}catch{}}
-function tokenValido606(t){return typeof t==='string'&&t.length<=12000&&/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t);}
-function refreshValido606(t){return typeof t==='string'&&t.length>=8&&t.length<=2048&&!/\s/.test(t);}
-function claims606(t){try{const p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(p+'='.repeat((4-p.length%4)%4)));}catch{return null;}}
-function dadosToken606(auth,now=Date.now()){
- if(!tokenValido606(auth?.access_token)||!Number.isFinite(auth.expires_in)||auth.expires_in<=0)throw Error('Resposta de autenticação inválida.');
- const exp=claims606(auth.access_token)?.exp;const ms=Math.min(auth.expires_in*1000,Number.isFinite(exp)?exp*1000-now:Infinity,8*60*60*1000)-10000;
- if(ms<=0)throw Error('Token indisponível.');
- return {token:auth.access_token,refresh:refreshValido606(auth.refresh_token)?auth.refresh_token:null,expira:Math.floor(now+ms),renovarEm:Math.floor(now+Math.max(1000,ms-Math.min(120000,ms/4)))};
-}
-function prazo606(v){return Math.min(v.inicio+JORNADA606,v.atividade+INATIVIDADE606,v.refresh?Infinity:v.expira);}
+
 function lerSessaoDev83(){try{
  const raw=sessionStorage.getItem(SESSAO_DEV83);if(!raw)return null;const v=JSON.parse(raw),now=Date.now();
- if(!v||!tokenValido606(v.token)||typeof v.login!=='string'||!/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(v.login)||!['interno','entregador'].includes(v.tipo)||!Number.isSafeInteger(v.expira)||v.expira>now+8*60*60*1000||!['home','sol','ent','ac','min','producao','horas','coletor'].includes(v.modulo)){removerSessaoDev83();return null;}
- const nova=refreshValido606(v.refresh)&&Number.isSafeInteger(v.inicio)&&Number.isSafeInteger(v.atividade)&&Number.isSafeInteger(v.renovarEm)&&v.inicio<=v.atividade&&v.atividade<=now&&v.renovarEm<=v.expira;
+ if(!v||!portalTokenTemFormatoJwt(v.token)||typeof v.login!=='string'||!/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(v.login)||!['interno','entregador'].includes(v.tipo)||!Number.isSafeInteger(v.expira)||v.expira>now+8*60*60*1000||!['home','sol','ent','ac','min','producao','horas','coletor'].includes(v.modulo)){removerSessaoDev83();return null;}
+ const nova=portalTokenRenovacaoValido(v.refresh)&&Number.isSafeInteger(v.inicio)&&Number.isSafeInteger(v.atividade)&&Number.isSafeInteger(v.renovarEm)&&v.inicio<=v.atividade&&v.atividade<=now&&v.renovarEm<=v.expira;
  const s={token:v.token,login:v.login,tipo:v.tipo,expira:v.expira,modulo:v.modulo,producaoAba:portalNormalizarAbaProducao(v.producaoAba),refresh:nova?v.refresh:null,inicio:nova?v.inicio:now,atividade:nova?v.atividade:now,renovarEm:nova?v.renovarEm:v.expira};
- if(prazo606(s)<=now){removerSessaoDev83();return null;}return s;
+ if(portalPrazoSessao(s)<=now){removerSessaoDev83();return null;}return s;
  }catch{removerSessaoDev83();return null;}}
 function guardarModuloDev83(m){if(!sessaoDev83||!token)return;sessaoDev83.modulo=m===true?'ent':m===false?'sol':m==='ac'||m==='cad'?'ac':['min','producao','horas','coletor'].includes(m)?m:'home';if(m!=='producao')delete sessaoDev83.producaoAba;salvarSessaoDev83();}
 function guardarAbaProducaoDev83(m){if(!sessaoDev83||!token||sessaoDev83.modulo!=='producao')return;sessaoDev83.producaoAba=portalNormalizarAbaProducao(m);salvarSessaoDev83();}
@@ -100,32 +91,31 @@ function terminarSessao606(mensagem){
  if(antigo&&api)fetch(BASE+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:api,Authorization:'Bearer '+antigo},cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)}).catch(()=>{});
 }
 function atividadeSessao606(){
- const s=sessaoDev83,now=Date.now();if(!s||!token||$('sessaoAviso606').open||document.visibilityState==='hidden'||prazo606(s)<=now)return;
+ const s=sessaoDev83,now=Date.now();if(!s||!token||$('sessaoAviso606').open||document.visibilityState==='hidden'||portalPrazoSessao(s)<=now)return;
  // Uma escrita local por segundo no máximo; não transmite atividade ao servidor.
  if(now-s.atividade>=1000){s.atividade=now;salvarSessaoDev83();armarExpiracaoDev83();}
 }
-function armarExpiracaoDev83(){clearTimeout(expiryTimer);if(!sessaoDev83)return;const s=sessaoDev83,now=Date.now(),fim=prazo606(s);
- const proximo=s.refresh&&document.visibilityState!=='hidden'?Math.min(s.renovarEm>now?s.renovarEm:Math.max(now,sessaoRetry606),fim-AVISO606):fim-AVISO606;
+function armarExpiracaoDev83(){clearTimeout(expiryTimer);if(!sessaoDev83)return;const s=sessaoDev83,now=Date.now(),fim=portalPrazoSessao(s);
+ const proximo=s.refresh&&document.visibilityState!=='hidden'?Math.min(s.renovarEm>now?s.renovarEm:Math.max(now,sessaoRetry606),fim-PORTAL_AVISO_SESSAO_MS):fim-PORTAL_AVISO_SESSAO_MS;
  agendarSessao606(Math.max(0,Math.min(proximo,fim)-now));}
 async function solicitarRenovacao606(s){
  const r=await fetch(BASE+'/functions/v1/bigmais-autenticacao',{method:'POST',headers:{apikey:EDGE_PUBLIC_KEY,'Content-Type':'application/json'},body:JSON.stringify({op:'renovarSessaoPortal',dados:{login:s.login,tipo:s.tipo,refresh_token:s.refresh}}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(30000)});
  if(r.status===400||r.status===401||r.status===403){const e=Error('Acesso ou sessão não está mais disponível. Entre novamente.');e.definitivo=true;throw e;}
  if(!r.ok)throw Error('Não foi possível renovar a autenticação.');
- const d=await r.json();if(!d?.ok||d.login!==s.login||d.tipo!==s.tipo||!refreshValido606(d.refresh_token))throw Error('Resposta de renovação inválida.');
- const anterior=claims606(s.token),novo=claims606(d.access_token);
+ const d=await r.json();if(!d?.ok||d.login!==s.login||d.tipo!==s.tipo||!portalTokenRenovacaoValido(d.refresh_token))throw Error('Resposta de renovação inválida.');
+ const anterior=portalLerClaimsSemVerificar(s.token),novo=portalLerClaimsSemVerificar(d.access_token);
  if(!anterior?.sub||!anterior.session_id||novo?.sub!==anterior.sub||novo?.session_id!==anterior.session_id){const e=Error('Identidade da sessão divergente. Entre novamente.');e.definitivo=true;throw e;}
- return dadosToken606(d);
+ return portalCalcularDadosToken(d);
 }
-function assinaturaAcesso606(p){return JSON.stringify([p?.perfil,!!p?.escopo_global,[...(p?.acoes||[])].sort(),(p?.lojas||[]).map(l=>l.id+'|'+l.rotulo).sort()]);}
 async function conferirAcesso606(s,novo){
  if(s.tipo!=='interno')return;
  const r=await fetch(BASE+'/rest/v1/rpc/bigmais_exp_contexto_acesso',{method:'POST',headers:{apikey:EDGE_PUBLIC_KEY,Authorization:'Bearer '+novo.token,'Content-Type':'application/json','Content-Profile':'public','Accept-Profile':'public'},body:'{}',cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(15000)});
  if(r.status===401||r.status===403){const e=Error('Acesso revogado. Entre novamente.');e.definitivo=true;throw e;}
  if(!r.ok)throw Error('Não foi possível conferir as permissões.');
- const ctx=contextoValido(await r.json());if(assinaturaAcesso606(ctx)!==assinaturaAcesso606(permissions)){const e=Error('Suas permissões foram alteradas. Entre novamente para atualizar seu acesso.');e.definitivo=true;throw e;}
+ const ctx=contextoValido(await r.json());if(portalAssinaturaPermissoes(ctx)!==portalAssinaturaPermissoes(permissions)){const e=Error('Suas permissões foram alteradas. Entre novamente para atualizar seu acesso.');e.definitivo=true;throw e;}
 }
 async function renovarSessao606(){
- const s=sessaoDev83;if(!s?.refresh||!token||busy||atualizacao6.emCurso||sessaoRenovando606||prazo606(s)<=Date.now())return false;
+ const s=sessaoDev83;if(!s?.refresh||!token||busy||atualizacao6.emCurso||sessaoRenovando606||portalPrazoSessao(s)<=Date.now())return false;
  const anterior=token,expirado=s.expira<=Date.now(),foco=document.activeElement;let nova=null;
  sessaoRenovando606=true;setBusy(true);
  if(expirado||$('sessaoAviso606').open)avisoSessao606('renovando');
@@ -136,7 +126,7 @@ async function renovarSessao606(){
   s.refresh=nova.refresh;salvarSessaoDev83();
   await conferirAcesso606(s,nova);
   if(sessaoDev83!==s||token!==anterior)return false;
-  if(prazo606(s)<=Date.now()){terminarSessao606('Sessão encerrada por segurança. Entre novamente.');return false;}
+  if(portalPrazoSessao(s)<=Date.now()){terminarSessao606('Sessão encerrada por segurança. Entre novamente.');return false;}
   const pendentes=[...eventos7.pendentes];Object.assign(s,nova);token=nova.token;salvarSessaoDev83();
   atualizacao6.sessao=token;conectarEventos7();for(const m of pendentes)eventos7.pendentes.add(m);
   sessaoRetry606=0;fecharAviso606();return true;
@@ -149,16 +139,16 @@ async function renovarSessao606(){
  }
 }
 function verificarSessao606(){
- clearTimeout(expiryTimer);const s=sessaoDev83;if(!s||!token)return;const now=Date.now(),fim=prazo606(s);
+ clearTimeout(expiryTimer);const s=sessaoDev83;if(!s||!token)return;const now=Date.now(),fim=portalPrazoSessao(s);
  if(now>=fim){
   if(busy||atualizacao6.emCurso||sessaoRenovando606){agendarSessao606(1000);return;}
-  terminarSessao606(s.atividade+INATIVIDADE606<=now?'Sessão encerrada por inatividade. Entre novamente.':'Sessão expirada. Entre novamente.');return;
+  terminarSessao606(s.atividade+PORTAL_INATIVIDADE_MS<=now?'Sessão encerrada por inatividade. Entre novamente.':'Sessão expirada. Entre novamente.');return;
  }
  if(document.visibilityState==='hidden'){agendarSessao606(fim-now);return;}
  if(busy||atualizacao6.emCurso||sessaoRenovando606){agendarSessao606(Math.min(1000,fim-now));return;}
  const restante=fim-now;
- if(restante<=AVISO606){
-  const modo=!s.refresh&&fim===s.expira?'legado':fim===s.inicio+JORNADA606?'jornada':'inativo';
+ if(restante<=PORTAL_AVISO_SESSAO_MS){
+  const modo=!s.refresh&&fim===s.expira?'legado':fim===s.inicio+PORTAL_JORNADA_MS?'jornada':'inativo';
   // Aviso de jornada não bloqueia a edição enquanto o token ainda é válido.
   if(modo==='jornada'&&s.expira>now){$('sessaoAvisoFaixa606').hidden=false;$('sessaoAvisoFaixa606').textContent='Sua sessão termina em '+Math.ceil(restante/60000)+' min. Salve os dados antes de entrar novamente.';}
   else {avisoSessao606(modo,fim);agendarSessao606(Math.min(1000,restante));return;}
@@ -166,11 +156,11 @@ function verificarSessao606(){
  if(s.refresh&&now>=s.renovarEm&&now>=sessaoRetry606){void renovarSessao606();return;}
  if(s.refresh&&s.expira<=now){avisoSessao606('rede');}
  const prox=s.refresh?Math.max(s.renovarEm,sessaoRetry606):fim;
- agendarSessao606(Math.max(100,Math.min(fim,restante>AVISO606?fim-AVISO606:now+1000,prox)-now));
+ agendarSessao606(Math.max(100,Math.min(fim,restante>PORTAL_AVISO_SESSAO_MS?fim-PORTAL_AVISO_SESSAO_MS:now+1000,prox)-now));
 }
 $('sessaoContinuar606').addEventListener('click',()=>{
  const s=sessaoDev83;if(!s||sessaoRenovando606||busy)return;
- if(prazo606(s)<=Date.now()){verificarSessao606();return;}
+ if(portalPrazoSessao(s)<=Date.now()){verificarSessao606();return;}
  s.atividade=Date.now();sessaoRetry606=0;salvarSessaoDev83();fecharAviso606();verificarSessao606();
 });
 $('sessaoSair606').addEventListener('click',async()=>{if(busy||sessaoRenovando606)return;setBusy(true);await logout();setBusy(false);msg('Sessão encerrada.');});
@@ -178,7 +168,7 @@ $('sessaoAviso606').addEventListener('cancel',e=>e.preventDefault());
 // Reconfere os prazos no primeiro gesto após suspensão do navegador.
 for(const nome of ['click','submit','keydown'])document.addEventListener(nome,e=>{
  const s=sessaoDev83;if(!s||!token)return;
- const now=Date.now(),fora=prazo606(s)<=now,semToken=s.expira<=now;
+ const now=Date.now(),fora=portalPrazoSessao(s)<=now,semToken=s.expira<=now;
  if(!fora&&(!semToken||$('sessaoAviso606').contains(e.target)))return;
  e.preventDefault();e.stopImmediatePropagation();verificarSessao606();
 },true);
@@ -196,7 +186,7 @@ function ocultarSenha609(){
 $('senhaVisivel609').addEventListener('click',()=>{const mostrar=$('senha').type==='password';$('senha').type=mostrar?'text':'password';$('senhaVisivel609').textContent=mostrar?'Ocultar senha':'Mostrar senha';$('senhaVisivel609').setAttribute('aria-pressed',String(mostrar));});
 for(const evento of ['keydown','keyup'])$('senha').addEventListener(evento,e=>{$('caps609').hidden=!e.getModifierState?.('CapsLock');});
 $('senha').addEventListener('blur',()=>{$('caps609').hidden=true;});
-$('login').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;email=$('email').value.trim().toLowerCase();if(!/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(email)){msg('Informe um usuário válido.',true);return;}let password=$('senha').value;$('senha').value='';ocultarSenha609();removerSessaoDev83();setBusy(true);msg('Autenticando...');try{const started=performance.now();const auth=await loginUsuarioExp(email,password);password='';if(!auth?.ok)throw Error((auth?.mensagem||'Usuário ou senha inválidos.')+' Se seu acesso foi migrado ou você esqueceu a senha, utilize a opção de recuperação.');if(auth.login!==email||!['interno','entregador'].includes(auth.tipo)||typeof auth.access_token!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(auth.publishable||'')||!Number.isFinite(auth.expires_in)||auth.expires_in<=0)throw Error('Resposta de autenticação inválida.');key=auth.publishable;token=auth.access_token;const agora=Date.now(),dados=dadosToken606(auth,agora);await abrirSessaoDev83(auth.tipo,Math.round(performance.now()-started));sessaoDev83={...dados,login:email,tipo:auth.tipo,inicio:agora,atividade:Date.now(),modulo:auth.tipo==='entregador'||minMode?'min':'home'};armarExpiracaoDev83();salvarSessaoDev83();}catch(e){await logout();msg(e.message,true);}finally{password='';setBusy(false);}});
+$('login').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;email=$('email').value.trim().toLowerCase();if(!/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(email)){msg('Informe um usuário válido.',true);return;}let password=$('senha').value;$('senha').value='';ocultarSenha609();removerSessaoDev83();setBusy(true);msg('Autenticando...');try{const started=performance.now();const auth=await loginUsuarioExp(email,password);password='';if(!auth?.ok)throw Error((auth?.mensagem||'Usuário ou senha inválidos.')+' Se seu acesso foi migrado ou você esqueceu a senha, utilize a opção de recuperação.');if(auth.login!==email||!['interno','entregador'].includes(auth.tipo)||typeof auth.access_token!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(auth.publishable||'')||!Number.isFinite(auth.expires_in)||auth.expires_in<=0)throw Error('Resposta de autenticação inválida.');key=auth.publishable;token=auth.access_token;const agora=Date.now(),dados=portalCalcularDadosToken(auth,agora);await abrirSessaoDev83(auth.tipo,Math.round(performance.now()-started));sessaoDev83={...dados,login:email,tipo:auth.tipo,inicio:agora,atividade:Date.now(),modulo:auth.tipo==='entregador'||minMode?'min':'home'};armarExpiracaoDev83();salvarSessaoDev83();}catch(e){await logout();msg(e.message,true);}finally{password='';setBusy(false);}});
 async function restaurarSessaoDev83(){const v=lerSessaoDev83();if(!v||busy||token)return;setBusy(true);msg('Restaurando sessão...');let ok=false;try{const inicio=performance.now();key=EDGE_PUBLIC_KEY;token=v.token;email=v.login;if(v.refresh&&v.expira<=Date.now()){Object.assign(v,await solicitarRenovacao606(v));token=v.token;try{sessionStorage.setItem(SESSAO_DEV83,JSON.stringify(v));}catch{}}await abrirSessaoDev83(v.tipo,Math.round(performance.now()-inicio));if(token!==v.token)throw Error('Sessão encerrada.');sessaoDev83={...v,modulo:v.tipo==='entregador'||minMode?'min':'home'};armarExpiracaoDev83();salvarSessaoDev83();ok=true;}catch(e){clearSession();msg(e.status===401||e.status===403||e.code==='42501'?'Sessão indisponível. Entre novamente.':(e.message||'Não foi possível restaurar a sessão.'),true);}finally{setBusy(false);}if(!ok||v.tipo!=='interno'||!token||minMode)return;if(v.modulo==='sol'&&temAcao('consultar'))$('tabSolicitacoes').click();else if(v.modulo==='ent'&&temAcao('consultar_entregas'))$('tabEntregas').click();else if(v.modulo==='ac'&&(acAdmin()||cadAdmin()))$('tabAcessos').click();else if(v.modulo==='min'&&minDisponivel48)$('tabMinhas48').click();else if(v.modulo==='producao'&&acRoot54())await abrirPreviaProducaoV1(portalNormalizarAbaProducao(v.producaoAba));else if(v.modulo==='horas')abrirHorasPortalDev83();else if(v.modulo==='coletor')await abrirColetorDev();}
 $('filtros').addEventListener('submit',e=>{e.preventDefault();runQuery(currentFilters(),[null]);});
 $('proxima').addEventListener('click',()=>{if(next)runQuery(filters,[...cursors,next]);});
@@ -1712,7 +1702,6 @@ function encerrarEventos7(){
  const ws=e.socket;e.socket=null;e.sessao=null;e.pronto=false;e.join=null;e.heartbeatRef=null;e.pendentes.clear();e.tentativas=0;
  if(ws)try{ws.close(1000,'sessao encerrada');}catch{}
 }
-function uidEventos7(jwt){try{const b=jwt.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');const sub=JSON.parse(atob(b)).sub;return /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(sub)?sub.toLowerCase():null;}catch{return null;}}
 function sinalDados7(m){
  if(!['sol','ent','min','ac'].includes(m)||!token)return;
  eventos7.pendentes.add(m);if(m!==moduloAtualizacao6())return;
@@ -1725,7 +1714,7 @@ function sinalDados7(m){
 }
 function conectarEventos7(){
  const e=eventos7;if(e.sessao!==token){encerrarEventos7();e.sessao=token;}
- const uid=uidEventos7(token);if(!uid||!token||!window.WebSocket||e.socket||e.reconectar||navigator.onLine===false)return;
+ const uid=portalLerUidEventos(token);if(!uid||!token||!window.WebSocket||e.socket||e.reconectar||navigator.onLine===false)return;
  const sessao=token,topico='realtime:bigmais-r7:'+uid;
  let ws;try{const url=new URL(BASE.replace(/^https:/,'wss:')+'/realtime/v1/websocket');url.searchParams.set('apikey',EDGE_PUBLIC_KEY);url.searchParams.set('vsn','1.0.0');ws=new WebSocket(url.href);}catch{return;}
  e.socket=ws;e.pronto=false;const atual=()=>e.socket===ws&&token===sessao;
