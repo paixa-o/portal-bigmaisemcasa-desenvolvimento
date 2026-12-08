@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const base='https://example.invalid',chave='publica-ficticia',token='token-ficticio';
+const source=readFileSync(new URL('../global/js/servico-supabase.js',import.meta.url),'utf8');
+const ref="  const validarServidor = async (body, signal) => {\n    if (!atual()) throw Error('Sessão indisponível.');\n    let r;\n    try {\n      r = await fetch(BASE + '/functions/v1/bigmais-producao-dev', {\n        method: 'POST',\n        headers: {\n          apikey: EDGE_PUBLIC_KEY,\n          Authorization: 'Bearer ' + token,\n          'Content-Type': 'application/json',\n        },\n        body: JSON.stringify(body),\n        cache: 'no-store',\n        credentials: 'omit',\n        redirect: 'error',\n        signal,\n      });\n    } catch {\n      throw Error('Não foi possível validar no servidor experimental. Tente novamente.');\n    }\n    if (!atual()) throw Error('Sessão indisponível.');\n    let data;\n    try {\n      data = await r.json();\n    } catch {\n      throw Error('Resposta de validação inválida.');\n    }\n    if (!r.ok || data?.ok !== true)\n      throw Error(\n        typeof data?.mensagem === 'string' ? data.mensagem : 'Validação do servidor não confirmada.'\n      );\n    return data;\n  };\nconst coletorAnterior = async (op, dados, signal) => {\n        if (!atual()) throw Error('Sessão indisponível.');\n        const r = await fetch(BASE + '/functions/v1/bigmais-producao-dev', {\n          method: 'POST',\n          headers: {\n            apikey: EDGE_PUBLIC_KEY,\n            Authorization: 'Bearer ' + token,\n            'Content-Type': 'application/json',\n          },\n          body: JSON.stringify({ op, dados }),\n          cache: 'no-store',\n          credentials: 'omit',\n          redirect: 'error',\n          signal,\n        });\n        if (!atual()) throw Error('Sessão indisponível.');\n        const x = await r.json();\n        if (!r.ok || x?.ok !== true || x.homologacao !== true)\n          throw Error(x?.mensagem || 'Operação não confirmada.');\n        return x;\n      };";
+const resultado=async fn=>{try{return {ok:true,valor:await fn()};}catch(e){return {ok:false,erro:e.message};}};
+const signal={teste:true};
+function ambiente(code,caso){
+  const log=[];
+  let checks=0;
+  const atual=()=>{log.push('sessao');return caso.disponivel&&(!caso.revogar||checks++===0);};
+  const fetch=async(url,opts)=>{
+    log.push({url,opts});
+    if(caso.rede)throw Error('Falha de rede simulada');
+    return {ok:caso.http,status:caso.http?200:403,json:async()=>{
+      log.push('json');
+      if(caso.json)throw Error('JSON inválido');
+      return caso.data;
+    }};
+  };
+  const ctx=vm.createContext({BASE:base,EDGE_PUBLIC_KEY:chave,token,atual,fetch});
+  vm.runInContext(code,ctx);
+  return {ctx,log,atual};
+}
+const call=(c,n,...args)=>vm.runInContext(n,c.ctx)(...args);
+const comparar=async (caso,n,nn,args)=>{
+  const a=ambiente(ref,caso),b=ambiente(source,caso);
+  assert.equal(JSON.stringify(await resultado(()=>call(b,nn,base,chave,()=>token,b.atual,...args))),JSON.stringify(await resultado(()=>call(a,n,...args))));
+  assert.equal(JSON.stringify(b.log),JSON.stringify(a.log));
+  for(const log of b.log.filter(x=>typeof x==='object'))assert.equal(log.opts.signal,signal);
+};
+const casos=[];
+for(const disponivel of [true,false])for(const revogar of [true,false])for(const rede of [true,false])for(const http of [true,false])for(const json of [true,false])for(const data of [null,{ok:true,homologacao:true},{ok:true,homologacao:false},{ok:false,mensagem:'Teste'},{ok:false,mensagem:17}]){
+  casos.push({disponivel,revogar,rede,http,json,data});
+}
+test('prévia de produção preserva requisição, cancelamento, sessão e resposta',async()=>{
+  for(const caso of casos)await comparar(caso,'validarServidor','portalValidarProducao',[{op:'validar',dados:{teste:1}},signal]);
+});
+test('coletor preserva requisição, homologação, sessão e resposta',async()=>{
+  for(const caso of casos)await comparar(caso,'coletorAnterior','portalSolicitarColetor',['teste',{teste:1},signal]);
+});
+test('controlador principal delega todas as chamadas HTTP fetch diretas',()=>{
+  const controller=readFileSync(new URL('../global/js/portal-supabase.js',import.meta.url),'utf8');
+  assert.equal((controller.match(/\bfetch\s*\(/g)||[]).length,0);
+});

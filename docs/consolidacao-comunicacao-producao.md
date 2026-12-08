@@ -1,0 +1,5 @@
+# Consolidação do transporte de produção e coletor
+
+As duas chamadas fetch restantes do controlador principal foram transferidas para global/js/servico-supabase.js, com transporte compartilhado e validações específicas para prévia e coletor. Preservados endpoint, cabeçalhos, corpo, sinal de cancelamento fornecido pelo consumidor, ausência de repetição automática, verificações de sessão antes e depois da rede e mensagens distintas. A verificação de homologação do coletor permanece obrigatória. O token é obtido no momento da requisição, sem armazenamento no serviço.
+
+Dois testes de equivalência com fetch simulado cobrem 160 cenários cada, incluindo sessão indisponível, revogação durante a chamada, rede, JSON inválido e respostas de homologação. Um terceiro verifica ausência de fetch direto no controlador principal. Outras páginas independentes ainda podem possuir transporte próprio. WebSocket, atualização automática e políticas de autorização do servidor não foram alterados. Sem alteração de banco ou produção. A homologação de operações reais continua pendente.

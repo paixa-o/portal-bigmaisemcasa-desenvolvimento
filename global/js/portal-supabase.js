@@ -7736,39 +7736,8 @@ async function abrirPreviaProducaoV1(modo = 'departamentos') {
       throw Error('Acesso à prévia indisponível.');
     return data;
   };
-  const validarServidor = async (body, signal) => {
-    if (!atual()) throw Error('Sessão indisponível.');
-    let r;
-    try {
-      r = await fetch(BASE + '/functions/v1/bigmais-producao-dev', {
-        method: 'POST',
-        headers: {
-          apikey: EDGE_PUBLIC_KEY,
-          Authorization: 'Bearer ' + token,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-        cache: 'no-store',
-        credentials: 'omit',
-        redirect: 'error',
-        signal,
-      });
-    } catch {
-      throw Error('Não foi possível validar no servidor experimental. Tente novamente.');
-    }
-    if (!atual()) throw Error('Sessão indisponível.');
-    let data;
-    try {
-      data = await r.json();
-    } catch {
-      throw Error('Resposta de validação inválida.');
-    }
-    if (!r.ok || data?.ok !== true)
-      throw Error(
-        typeof data?.mensagem === 'string' ? data.mensagem : 'Validação do servidor não confirmada.'
-      );
-    return data;
-  };
+  const validarServidor = (body, signal) =>
+    portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, body, signal);
 
   try {
     await autorizar();
@@ -7847,27 +7816,8 @@ async function abrirColetorDev() {
     fecharColetorUI = m.abrirColetor({
       host,
       atual,
-      request: async (op, dados, signal) => {
-        if (!atual()) throw Error('Sessão indisponível.');
-        const r = await fetch(BASE + '/functions/v1/bigmais-producao-dev', {
-          method: 'POST',
-          headers: {
-            apikey: EDGE_PUBLIC_KEY,
-            Authorization: 'Bearer ' + token,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ op, dados }),
-          cache: 'no-store',
-          credentials: 'omit',
-          redirect: 'error',
-          signal,
-        });
-        if (!atual()) throw Error('Sessão indisponível.');
-        const x = await r.json();
-        if (!r.ok || x?.ok !== true || x.homologacao !== true)
-          throw Error(x?.mensagem || 'Operação não confirmada.');
-        return x;
-      },
+      request: (op, dados, signal) =>
+        portalSolicitarColetor(BASE, EDGE_PUBLIC_KEY, () => token, atual, op, dados, signal),
     });
   } catch (e) {
     if (atual())

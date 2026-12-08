@@ -194,3 +194,54 @@ async function portalEnviarRecuperacao(base, chave, op, dados, jwt = '') {
   if (!r.ok) throw Error(r.mensagem || 'Operação não confirmada.');
   return r;
 }
+
+
+// Transporte de produção e coletor. Mantém os contratos de resposta distintos,
+// os sinais de cancelamento e a verificação de sessão antes e depois da rede.
+function portalFetchProducao(base, chave, token, body, signal) {
+  return fetch(base + '/functions/v1/bigmais-producao-dev', {
+    method: 'POST',
+    headers: {
+      apikey: chave,
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+    credentials: 'omit',
+    redirect: 'error',
+    signal,
+  });
+}
+
+async function portalValidarProducao(base, chave, obterToken, atual, body, signal) {
+  if (!atual()) throw Error('Sessão indisponível.');
+  let r;
+  try {
+    r = await portalFetchProducao(base, chave, obterToken(), body, signal);
+  } catch {
+    throw Error('Não foi possível validar no servidor experimental. Tente novamente.');
+  }
+  if (!atual()) throw Error('Sessão indisponível.');
+  let data;
+  try {
+    data = await r.json();
+  } catch {
+    throw Error('Resposta de validação inválida.');
+  }
+  if (!r.ok || data?.ok !== true)
+    throw Error(
+      typeof data?.mensagem === 'string' ? data.mensagem : 'Validação do servidor não confirmada.'
+    );
+  return data;
+}
+
+async function portalSolicitarColetor(base, chave, obterToken, atual, op, dados, signal) {
+  if (!atual()) throw Error('Sessão indisponível.');
+  const r = await portalFetchProducao(base, chave, obterToken(), { op, dados }, signal);
+  if (!atual()) throw Error('Sessão indisponível.');
+  const x = await r.json();
+  if (!r.ok || x?.ok !== true || x.homologacao !== true)
+    throw Error(x?.mensagem || 'Operação não confirmada.');
+  return x;
+}
