@@ -103,6 +103,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  function observacaoConferencia(i){
   const original=String(i.observacao??'').trim(),manual=String(i.motivo_divergencia??'').trim();
   let motivo=manual;
+  if(!motivo&&i.unidade_designada==='KG'&&i.quantidade_separada!=null&&i.quantidade_designada!=null&&Number(i.quantidade_separada)>Number(i.quantidade_designada))motivo='Peso superior ao solicitado';
   if(!motivo&&i.situacao_separacao==='DIVERGENCIA'&&i.quantidade_separada!=null&&i.quantidade_designada!=null){
    const separada=Number(i.quantidade_separada),solicitada=Number(i.quantidade_designada);
    if(Number.isFinite(separada)&&Number.isFinite(solicitada)&&solicitada>0){
@@ -128,7 +129,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
    for(const [n,i] of g.itens.entries()){
     const linha=t.tBodies[0].rows[n];
     if(inicioPedidoConferencia(g.itens,n))linha.classList.add('producao-conferencia-inicio-pedido');
-    if(i.situacao_separacao==='DIVERGENCIA'){linha.cells[5].classList.add('producao-conferencia-divergencia');linha.cells[8].classList.add('producao-conferencia-divergencia');}
+    if(i.situacao_separacao==='DIVERGENCIA'||(i.unidade_designada==='KG'&&Number(i.quantidade_separada)>Number(i.quantidade_designada))){linha.cells[5].classList.add('producao-conferencia-divergencia');linha.cells[8].classList.add('producao-conferencia-divergencia');}
    }
    bloco.append(wrap);destino.append(bloco);
   }
