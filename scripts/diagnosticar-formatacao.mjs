@@ -27,6 +27,10 @@ function comparar(a, b, caminho = '$', contexto = '') {
       divergencias.push({ caminho, contexto: atual, motivo: 'comprimento', antes: a.length, depois: b.length });
     }
     for (const chave of new Set([...Object.keys(a), ...Object.keys(b)])) {
+      // Posições de origem mudam por definição quando se formata.
+      if (['start', 'end', 'loc', 'range'].includes(chave)) continue;
+      // Apenas metadados de grafia de literais: o campo value continua comparado.
+      if (caminho.endsWith('.extra') && ['raw', 'rawValue', 'parenStart'].includes(chave)) continue;
       comparar(a[chave], b[chave], caminho + '.' + chave, atual);
     }
     return;
@@ -45,5 +49,5 @@ console.log(JSON.stringify({
   caracteresOriginais: original.length,
   caracteresFormatados: formatado.length,
   divergencias,
-  observacao: 'Diagnóstico somente leitura; nenhuma alteração no controlador.',
+  observacao: 'Diagnóstico somente leitura, sem posições de origem ou grafia bruta de literais; não comprova equivalência semântica.',
 }, null, 2));
