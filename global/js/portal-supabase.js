@@ -537,9 +537,13 @@ $('entEditorForm').addEventListener('submit',async e=>{
 // 031: exclusao arquivada e fechamento mensal. Autorizacao definitiva sempre no SQL 30.
 let entDeleteCtx=null,entCompCtx=null;
 const entMonthValid=m=>typeof m==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m)&&m>='2000-01'&&m<='2100-12';
-function ent31Admin(){return (permissions?.perfil==='admin'||permissions?.escopo_global===true)&&temAcao('fechar_competencias')&&temAcao('consultar_entregas');}
+function ent31Admin(){
+  return portalPodeFecharCompetencia(permissions, temAcao);
+}
 function ent31Msg(id,t='',error=false){$(id).textContent=t;$(id).classList.toggle('erro',error);}
-function ent31Error(e){return e.code==='42501'?'Operação não autorizada ou registro indisponível.':e.code==='40001'?'Os dados mudaram. Consulte novamente antes de confirmar.':e.code==='23514'?'Competência fechada, vazia ou inconsistente. Operação bloqueada.':e.message||'Falha na comunicação.';}
+function ent31Error(e){
+  return portalMensagemErroCompetencia(e);
+}
 function syncEnt31(){
  $('entCompetencia').hidden=entAcesso!==true;$('entCompetencia').disabled=busy;
  $('entExCancelar').disabled=busy;$('entExConfirmar').disabled=busy||!entDeleteCtx?.ready||!!entDeleteCtx?.uncertain;
@@ -559,7 +563,7 @@ async function openEntDelete(row){
  $('entExRegistro').textContent=row.id+' · '+row.loja;$('entExcluirDialog').showModal();setBusy(true);ent31Msg('entExMsg','Consultando lançamento...');
  try{const {data:d}=await post('/rest/v1/rpc/bigmais_exp_ler_exclusao_entrega',{p_id:row.id},true);
  if(token!==active||ctx!==entDeleteCtx)return;
- if(!d||d.id!==row.id||d.loja!==row.loja||!/^\d{4}-\d{2}-\d{2}$/.test(d.data??'')||! /^[a-f0-9]{32}$/.test(d.revisao??'')||typeof d.competenciaFechada!=='boolean'||!portalValidarNumeroEntrega(d.quantidade,true)||!portalValidarNumeroEntrega(d.comissao))throw Error('Resposta de exclusão inválida.');
+ portalValidarExclusaoEntrega(row, d);
  $('entExRegistro').textContent=d.id+' · '+d.data.split('-').reverse().join('/')+' · '+d.loja+' · '+d.entregador_nome+' · '+entInt.format(Number(d.quantidade))+' entregas · '+entMoney.format(Number(d.comissao));
  ctx.revisao=d.revisao;ctx.ready=!d.competenciaFechada;ent31Msg('entExMsg',ctx.ready?'Confira os dados antes de confirmar.':'Competência fechada. Exclusão bloqueada.',!ctx.ready);
  }catch(e){if(token===active&&ctx===entDeleteCtx&&!ent31SessionError(e))ent31Msg('entExMsg',ent31Error(e),true);}finally{setBusy(false);}
@@ -569,18 +573,17 @@ $('entExCancelar').addEventListener('click',cancelEntDelete);$('entExcluirDialog
 $('entExConfirmar').addEventListener('click',async()=>{
  const ctx=entDeleteCtx,active=token,f=entFilters,cs=entCursors.slice();if(busy||!active||!ctx?.ready||ctx.uncertain||!f)return;
  ctx.ready=false;setBusy(true);ent31Msg('entExMsg','Arquivando e excluindo...');let success=false;
- try{const {data:d}=await post('/rest/v1/rpc/bigmais_exp_excluir_entrega',{p_id:ctx.id,p_revisao:ctx.revisao},true);if(token!==active||ctx!==entDeleteCtx)return;if(d?.sucesso!==true||d.arquivado!==true||d.id!==ctx.id)throw Error('Resposta de exclusão não confirmada.');success=true;clearEntDelete();}
+ try{const {data:d}=await post('/rest/v1/rpc/bigmais_exp_excluir_entrega',{p_id:ctx.id,p_revisao:ctx.revisao},true);if(token!==active||ctx!==entDeleteCtx)return;portalValidarResultadoExclusaoEntrega(ctx, d);success=true;clearEntDelete();}
  catch(e){if(token!==active||ctx!==entDeleteCtx)return;if(!ent31SessionError(e)){ctx.uncertain=true;ent31Msg('entExMsg',['42501','40001','23514','22023'].includes(e.code)?ent31Error(e):'Exclusão não confirmada. Consulte o lançamento '+ctx.id+' antes de tentar novamente.',true);}}finally{setBusy(false);}
  if(success&&token===active){await entQuery(f,cs);if(token===active&&entFilters&&cs.length>1&&$('entLinhas').children.length===0)await entQuery(f,cs.slice(0,-1));if(token===active)entMsg('Exclusão confirmada e arquivada: '+ctx.id+(entFilters?'':' · Atualize a consulta para conferir.'));}
 });
 function displayEntComp(d,mes,admin){
- if(!d||d.mes!==mes||typeof d.fechada!=='boolean')throw Error('Resposta de competência inválida.');
- if(admin&&(!portalValidarNumeroEntrega(d.totalLancamentos,true)||!portalValidarNumeroEntrega(d.totalEntregas,true)||!portalValidarNumeroEntrega(d.totalMotoristas,true)||!portalValidarNumeroEntrega(d.totalComissao)||typeof d.integra!=='boolean'||!(d.revisao===null||/^[a-f0-9]{32}$/.test(d.revisao??''))))throw Error('Resumo de competência inválido.');
+ portalValidarCompetencia(d, mes, admin);
  $('entCompEstado').hidden=false;$('entCompEstado').textContent=mes.slice(0,7).split('-').reverse().join('/')+' · '+(d.fechada?'Fechada':'Aberta');
  $('entCompResumo').hidden=!admin;
  if(admin){$('entCompTotal').textContent=entInt.format(Number(d.totalLancamentos));$('entCompQtd').textContent=entInt.format(Number(d.totalMotoristas));$('entCompValor').textContent=entMoney.format(Number(d.totalComissao));}
  ent31Msg('entCompMsg',d.fechada?(admin&&!d.integra?'Competência fechada com divergência. Solicite conferência administrativa.':'Competência fechada. Alterações bloqueadas.'):(admin&&!d.integra?'Competência vazia ou inconsistente. Fechamento indisponível.':admin?'Confira os totais globais antes de fechar.':'Competência aberta.'),admin&&!d.integra);
- return admin&&!d.fechada&&d.integra&&Number(d.totalLancamentos)>0&&Number(d.totalComissao)>0&&typeof d.revisao==='string';
+ return portalCompetenciaPronta(d, admin);
 }
 $('entCompetencia').addEventListener('click',()=>{if(busy||!token||entAcesso!==true)return;clearEntComp();$('entCompMes').value=($('entInicio').value||'2026-11').slice(0,7);$('entCompDialog').showModal();syncEnt31();});
 $('entCompMes').addEventListener('input',()=>{resetEntCompResult();syncEnt31();});$('entCompAceite').addEventListener('change',syncEnt31);
@@ -595,7 +598,7 @@ $('entCompForm').addEventListener('submit',async e=>{
 $('entCompFechar').addEventListener('click',async()=>{
  const ctx=entCompCtx,active=token;if(busy||!active||!ent31Admin()||!ctx?.ready||ctx.uncertain||!$('entCompAceite').checked||ctx.mes!==$('entCompMes').value+'-01')return;
  ctx.ready=false;setBusy(true);ent31Msg('entCompMsg','Fechando competência global...');
- try{const {data:d}=await post('/rest/v1/rpc/bigmais_exp_fechar_competencia',{p_mes:ctx.mes,p_revisao:ctx.revisao},true);if(token!==active||ctx!==entCompCtx)return;if(d?.sucesso!==true||d.fechada!==true)throw Error('Fechamento não confirmado.');displayEntComp(d,ctx.mes,true);ent31Msg('entCompMsg',d.integra?'Competência fechada e conferida. Nenhum pagamento efetuado.':'Fechamento registrado, mas a integridade precisa ser conferida.',!d.integra);}
+ try{const {data:d}=await post('/rest/v1/rpc/bigmais_exp_fechar_competencia',{p_mes:ctx.mes,p_revisao:ctx.revisao},true);if(token!==active||ctx!==entCompCtx)return;portalValidarResultadoFechamento(d);displayEntComp(d,ctx.mes,true);ent31Msg('entCompMsg',d.integra?'Competência fechada e conferida. Nenhum pagamento efetuado.':'Fechamento registrado, mas a integridade precisa ser conferida.',!d.integra);}
  catch(e){if(token!==active||ctx!==entCompCtx)return;if(!ent31SessionError(e)){ctx.uncertain=true;ent31Msg('entCompMsg',['42501','40001','23514','22023'].includes(e.code)?ent31Error(e):'Fechamento não confirmado. Consulte novamente a competência antes de repetir.',true);}}finally{$('entCompAceite').checked=false;setBusy(false);}
 });
 
@@ -1420,10 +1423,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=devRH;
 
 
 function rh57Montar(d,f,preview=false){
- if(!d||!Array.isArray(d.registros)||d.registros.length>15000||Number(d.lancamentos)!==d.registros.length)throw Error('Resposta de exportação inválida.');
- const mes=f.p_inicio.slice(0,7);if(mes!==f.p_fim.slice(0,7))throw Error('Para o Excel do RH, selecione datas de uma única competência.');
- const rows=d.registros.map(r=>{if(!r||r.data<f.p_inicio||r.data>f.p_fim||!podeLoja('emitir_relatorios',r.loja)||!podeLoja('consultar_entregas',r.loja)||(f.p_loja&&r.loja!==f.p_loja)||(f.p_entregador_id&&r.entregador_id!==f.p_entregador_id)||!['quantidade','tarifa_unitaria','valor_comissao'].every(k=>portalValidarNumeroEntrega(r[k])))throw Error('Registro de exportação inválido.');return {id:r.id,data:r.data,loja:r.loja,entregadorId:r.entregador_id,chapa:String(r.entregador_chapa??''),nome:r.entregador_nome,funcao:r.funcao,quantidade:Number(r.quantidade),tarifa:Number(r.tarifa_unitaria),comissao:Number(r.valor_comissao),lancadoPor:String(r.lancado_por??''),observacao:String(r.observacao??'')};});
- const res=devRH.consolidar(rows,mes,f.p_loja||'',true);if(res.registros!==rows.length||res.total!==Math.round(Number(d.comissao)*100)||res.motoristas+res.ajudantes!==Number(d.entregas))throw Error('Totais de exportação divergentes.');return preview?res:devRH.excel(res);
+ return portalMontarRelatorioRh(d, f, preview, podeLoja, devRH);
 }
 $('rh57').addEventListener('click',async()=>{if(busy||!token||!entFilters||!temAcao('emitir_relatorios')||!temAcao('consultar_entregas'))return;const active=token,f={...entFilters};if(f.p_inicio.slice(0,7)!==f.p_fim.slice(0,7)){entMsg('Selecione datas de uma única competência para exportar ao RH.',true);return;}setBusy(true);entMsg('Preparando Excel de conferência...');try{const {data}=await post('/rest/v1/rpc/bigmais_exp_exportar_rh56',{p_inicio:f.p_inicio,p_fim:f.p_fim,p_loja:f.p_loja,p_entregador_id:f.p_entregador_id},true);if(active!==token)return;const bytes=rh57Montar(data,f),url=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const link=document.createElement('a');link.href=url;link.download='Bigmais-RH-CONFERENCIA-'+f.p_inicio.slice(0,7)+'.xlsx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);entMsg('Excel de conferência gerado. Nenhum pagamento ou e-mail foi enviado.');}catch(e){if(active===token){if(e.status===401){clearSession();msg('Sessão expirada.',true);}else entMsg(e.message||'Não foi possível exportar.',true);}}finally{setBusy(false);}});
 
@@ -1481,12 +1481,16 @@ function resolveHistDev2(){const q=$('entBuscaHistoricoDev2').value.trim();if(!q
 function limpaRelDev2(){if($('rh-email').open)$('rh-email').close();fechaJanelasDev6();for(const id of ['relatorio','rh-email'])$(id).hidden=true;for(const id of ['relatorio-resumo','relatorio-itens','relatorio-kpis'])$(id).replaceChildren();for(const id of ['rh-assunto','rh-corpo'])$(id).value='';for(const id of ['rh-status','pdf-retorno'])$(id).textContent='';rhPreviewDev2=null;}
 function optsDev2(id,items){const el=$(id),v=el.value;const values=items.map(([k,n])=>new Option(n,k));el.replaceChildren(...values);if(values.some(x=>x.value===v))el.value=v;}
 function syncRelDev2(){const ok=!!token&&temAcao('emitir_relatorios')&&temAcao('consultar_entregas')&&entAcesso===true;for(const id of ['pdfSetorDev2','rh'])$(id).hidden=!ok;for(const id of ['pdf-gerar','pdf-carregar-pessoas-dev2','rh-excel','abrir-rh'])$(id).disabled=busy||!ok;const comp=!!token&&ent31Admin()&&entAcesso===true;$('compConsultaDev2').hidden=!(!!token&&entAcesso===true&&(!ok||!comp));$('compVerDev2').disabled=busy;$('rh-fechamento').hidden=!comp;$('rh-fechar-competencia').hidden=!comp;$('rh-fechar-competencia').disabled=busy||!comp; if(!ok)return;const lojas=[['','Todas autorizadas'],...entLojas.map(l=>[l,l])];optsDev2('pdf-loja',lojas);optsDev2('rh-loja',lojas);if(!$('pdf-inicio').value)$('pdf-inicio').value=$('entInicio').value;if(!$('pdf-fim').value)$('pdf-fim').value=$('entFim').value;if(!$('rh-mes').value)$('rh-mes').value=hoje59().slice(0,7);if(!$('pdf-entregador').options.length)optsDev2('pdf-entregador',[['','Todos'],...[...histPeopleDev2]]);}
-function filtroPdfDev2(){return {p_inicio:$('pdf-inicio').value,p_fim:$('pdf-fim').value,p_loja:$('pdf-loja').value||null,p_entregador_id:$('pdf-entregador').value||null};}
-function filtroRhDev2(){const m=$('rh-mes').value;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m))throw Error('Informe o mês de referência.');const [y,n]=m.split('-').map(Number);return {p_inicio:m+'-01',p_fim:m+'-'+String(new Date(Date.UTC(y,n,0)).getUTCDate()).padStart(2,'0'),p_loja:$('rh-loja').value||null,p_entregador_id:null};}
+function filtroPdfDev2(){
+  return portalFiltroPdfEntregas($);
+}
+function filtroRhDev2(){
+  return portalFiltroRhEntregas($);
+}
 function validaRelFiltroDev2(f){
   return portalValidarFiltroRelatorioEntregas(f);
 }
-async function dadosRelDev2(f){const p=validaRelFiltroDev2(f);const {data:d}=await post('/rest/v1/rpc/bigmais_exp_exportar_rh56',p,true);if(!d||!Array.isArray(d.registros)||d.registros.length>15000||Number(d.lancamentos)!==d.registros.length)throw Error('Resposta de relatório inválida.');const rows=d.registros.map(r=>{if(!r||r.data<p.p_inicio||r.data>p.p_fim||!podeLoja('emitir_relatorios',r.loja)||!podeLoja('consultar_entregas',r.loja)||(p.p_loja&&p.p_loja!==r.loja)||(p.p_entregador_id&&p.p_entregador_id!==r.entregador_id)||!['quantidade','tarifa_unitaria','valor_comissao'].every(k=>portalValidarNumeroEntrega(r[k])))throw Error('Registro inválido ou fora do escopo.');return {id:r.id,data:r.data,loja:r.loja,entregadorId:r.entregador_id,chapa:String(r.entregador_chapa??''),nome:r.entregador_nome,funcao:r.funcao,quantidade:Number(r.quantidade),tarifa:Number(r.tarifa_unitaria),comissao:Number(r.valor_comissao),lancadoPor:String(r.lancado_por??''),observacao:String(r.observacao??'')};});devRelatorios.conferirHistorico(rows,true);const sum=devRelatorios.resumir(rows,true,true);if(sum.registros!==Number(d.lancamentos)||sum.centavos!==Math.round(Number(d.comissao)*100)||sum.motoristas+sum.ajudantes!==Number(d.entregas))throw Error('Totais divergentes. Atualize e confira os dados.');return {d,rows,sum};}
+async function dadosRelDev2(f){const p=validaRelFiltroDev2(f);const {data:d}=await post('/rest/v1/rpc/bigmais_exp_exportar_rh56',p,true);return portalMontarRelatorioEntregas(d, p, podeLoja, devRelatorios);}
 function linhasRelDev2(id,rows){const frag=document.createDocumentFragment();for(const row of rows){const tr=document.createElement('tr');for(const v of row){const td=document.createElement('td');td.textContent=v??'—';tr.append(td);}frag.append(tr);}$(id).replaceChildren(frag);}
 function renderPdfDev2(f,rows,sum){$('relatorio-filtros').textContent=devRelatorios.dataBR(f.p_inicio)+' a '+devRelatorios.dataBR(f.p_fim)+' · '+(f.p_loja||'Todas as lojas autorizadas')+' · '+(f.p_entregador_id?histPeopleDev2.get(f.p_entregador_id)||'Entregador selecionado':'Todos os entregadores');$('relatorio-data').textContent='Emitido em '+new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});const frag=document.createDocumentFragment();for(const [k,v] of [['Lançamentos',sum.registros],['Qtd. motoristas',sum.motoristas],['Qtd. ajudantes',sum.ajudantes],['Comissão total',entMoney.format(sum.centavos/100)]]){const d=document.createElement('div'),sp=document.createElement('span'),st=document.createElement('strong');sp.textContent=k;st.textContent=v;d.append(sp,st);frag.append(d);}$('relatorio-kpis').replaceChildren(frag);linhasRelDev2('relatorio-resumo',sum.grupos.map(g=>[g.chapa,g.nome,g.funcao,g.dias,g.quantidade,entMoney.format(g.centavos/100)]));linhasRelDev2('relatorio-itens',rows.map(r=>[devRelatorios.dataBR(r.data),r.loja,r.chapa,r.nome,r.funcao,entMoney.format(r.tarifa),r.quantidade,entMoney.format(r.comissao),r.lancadoPor,r.observacao||'Não disponível']));$('relatorio').hidden=true;}
 async function geraPdfDev2(f){if(busy||!token||!temAcao('emitir_relatorios')||!temAcao('consultar_entregas'))return;const active=token,popup=abreJanelaDev6('Relatório de Uso do Setor');if(!popup){$('pdf-retorno').textContent='Permita pop-ups para visualizar o relatório.';return;}$('relatorio').hidden=true;setBusy(true);$('pdf-retorno').textContent='Gerando relatório...';try{const {rows,sum}=await dadosRelDev2(f);if(token!==active||$('painelEntregas').hidden){popup.close();return;}renderPdfDev2(f,rows,sum);preencheJanelaDev6(popup,$('relatorio'),'Relatório de Uso do Setor');$('pdf-retorno').textContent='Relatório de conferência gerado.';}catch(e){popup.close();if(active===token){$('pdf-retorno').textContent=e.message;entMsg(e.message,true);}}finally{setBusy(false);}}

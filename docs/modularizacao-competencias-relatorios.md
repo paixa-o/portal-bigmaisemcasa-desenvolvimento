@@ -1,0 +1,5 @@
+# Competências e relatórios de entregas
+
+Extração das regras de autorização global, mensagens operacionais, validação da exclusão e do fechamento, integridade de competência, filtros de RH/PDF e preparação dos relatórios para `entregas/competencias-relatorios.js`. A normalização dos registros de relatório é compartilhada, preservando os erros específicos, a ordem das verificações, as permissões por loja, os limites de registros, as chamadas aos consolidadores existentes e a conferência dos totais. O transporte, estado da sessão, aceite, visualização, impressão e gravação permanecem no controlador. Não foi introduzida reabertura de competências; a autorização e os bloqueios efetivos continuam no servidor.
+
+Cinco testes de equivalência usam referências congeladas e simulam os consolidadores para verificar argumentos e resultados. Não substituem a homologação dos arquivos gerados e do fechamento real. Sem alteração intencional de cálculos, banco, página pública do motorista ou produção. O novo módulo integra a publicação e a chave de cache do controlador foi atualizada.
