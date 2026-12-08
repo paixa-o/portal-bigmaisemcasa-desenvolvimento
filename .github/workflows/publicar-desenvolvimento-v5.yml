@@ -84,6 +84,9 @@ jobs:
           home/estilo.css
           horas/estilo.css
           horas/horas.js
+          horas/integrado.js
+          horas/integrado.css
+          global/css/correcao-mobile-solicitacoes.css
           horas/index.html
           login/estilo.css
           solicitacoes/comunicacoes-dev.js
