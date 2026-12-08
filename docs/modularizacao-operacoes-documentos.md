@@ -1,0 +1,5 @@
+# Operações de status e documentos de solicitações
+
+Extração de seis regras para `solicitacoes/operacoes-documentos.js`: disponibilidade e ordem das ações de conclusão, cancelamento, reabertura e documento; validação de identidade do documento e dos produtos de conferência; montagem dos parâmetros de mudança de status; confirmação de resultado e mensagens de erro. Preservados os vínculos com estorno, permissões por loja, conferência, aceite, motivo obrigatório, contrato RPC e mensagens existentes. A montagem dos parâmetros ocorre antes de marcar o contexto como ocupado; o estado de sessão, o diálogo, a impressão, o transporte e a atualização posterior da consulta permanecem no controlador.
+
+Cinco testes comparam os resultados e a ordem das chamadas com os trechos anteriores, incluindo máscaras de permissões, estados, vínculos, limites de itens e erros. Não altera RLS, banco, produção ou regras de negócio intencionalmente. Homologação real das transições e documentos continua necessária. O novo módulo integra a publicação e a chave de cache do controlador foi atualizada.
