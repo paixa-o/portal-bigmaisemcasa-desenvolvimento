@@ -1,0 +1,3 @@
+# Extração inicial de utilitários
+
+Treze declarações legadas foram extraídas para doze funções com nomes descritivos em `global/js/utilitarios.js`. Duas funções idênticas de busca foram unificadas. O script clássico é carregado antes do controlador para preservar a inicialização existente. Não depende do DOM, sessão ou rede. Os testes reproduzem 75 casos de equivalência das implementações anteriores. O workflow executa a suíte antes de empacotar o portal. A divisão é incremental; autenticação, administração e serviços continuam no controlador.
