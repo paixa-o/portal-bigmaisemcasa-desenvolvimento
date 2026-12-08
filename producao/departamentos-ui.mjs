@@ -100,11 +100,24 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
   const cmp=(a,b)=>String(a??'').localeCompare(String(b??''),'pt-BR',{numeric:true});
   return [...grupos.values()].sort((a,b)=>cmp(a.nome,b.nome)||cmp(a.loja,b.loja)||cmp(a.rota,b.rota)||a.inicio-b.inicio).map(g=>({...g,itens:g.itens.sort((a,b)=>cmp(a.pedido_id,b.pedido_id)||cmp(a.departamento,b.departamento)||cmp(a.sku,b.sku))}));
  }
+ function observacaoConferencia(i){
+  const original=String(i.observacao??'').trim(),manual=String(i.motivo_divergencia??'').trim();
+  let motivo=manual;
+  if(!motivo&&i.situacao_separacao==='DIVERGENCIA'&&i.quantidade_separada!=null&&i.quantidade_designada!=null){
+   const separada=Number(i.quantidade_separada),solicitada=Number(i.quantidade_designada);
+   if(Number.isFinite(separada)&&Number.isFinite(solicitada)&&solicitada>0){
+    if(separada===0)motivo='Item cortado';
+    else if(separada>0&&separada<solicitada)motivo='Quantidade menor que a solicitada';
+   }
+  }
+  return [original,motivo?(manual?'Separação: ':'')+motivo:''].filter(Boolean).join(' · ');
+ }
+ function inicioPedidoConferencia(itens,n){return n===0||itens[n].pedido_id!==itens[n-1].pedido_id;}
  function montarConferencia(destino,linhas){
   const grupos=gruposConferencia(linhas);
   for(const g of grupos){
    const bloco=el('section',undefined,'producao-conferencia-grupo');
-   const wrap=table(['Pedido','SKU','Produto','Departamento','Qtd. solicitada','Qtd. separada','Rota','Sugestão','Observação'],g.itens.map(i=>[i.pedido_id,i.sku,i.descricao||'—',i.departamento||'—',qtdDesignada(i),qtdSeparada(i),i.rota||'—',i.sugestao_sku?i.sugestao_sku+' — '+(i.sugestao_descricao||''):'',[i.observacao,i.motivo_divergencia?'Separação: '+i.motivo_divergencia:''].filter(Boolean).join(' · ')]));
+   const wrap=table(['Pedido','SKU','Produto','Departamento','Qtd. solicitada','Qtd. separada','Rota','Sugestão','Observação'],g.itens.map(i=>[i.pedido_id,i.sku,i.descricao||'—',i.departamento||'—',qtdDesignada(i),qtdSeparada(i),i.rota||'—',i.sugestao_sku?i.sugestao_sku+' — '+(i.sugestao_descricao||''):'',observacaoConferencia(i)]));
    wrap.classList.add('producao-conferencia-tabela');wrap.style.removeProperty('overflow-x');
    const t=wrap.querySelector('table');t.classList.add('producao-conferencia-grid');
    const colgroup=el('colgroup');for(const largura of [11,6,24,10,8,8,7,13,13]){const col=el('col');col.style.width=largura+'%';colgroup.append(col);}t.prepend(colgroup);
@@ -112,7 +125,11 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
    const h=el('div',undefined,'producao-conferencia-meta');const hora=fHoraConferencia.format(g.inicio),fim=fHoraConferencia.format(g.fim);
    h.append(el('h3','Conferência de separação'),el('p','Separador: '+g.nome),el('p','Rota: '+g.rota+' · '+g.loja),el('p','Data: '+g.dia+' · Horário: '+hora+(hora===fim?'':' a '+fim)));
    th.append(h);cab.append(th);t.tHead.prepend(cab);
-   for(const [n,i] of g.itens.entries()){if(i.situacao_separacao==='DIVERGENCIA')t.tBodies[0].rows[n].cells[5].classList.add('producao-conferencia-divergencia');}
+   for(const [n,i] of g.itens.entries()){
+    const linha=t.tBodies[0].rows[n];
+    if(inicioPedidoConferencia(g.itens,n))linha.classList.add('producao-conferencia-inicio-pedido');
+    if(i.situacao_separacao==='DIVERGENCIA'){linha.cells[5].classList.add('producao-conferencia-divergencia');linha.cells[8].classList.add('producao-conferencia-divergencia');}
+   }
    bloco.append(wrap);destino.append(bloco);
   }
  }
