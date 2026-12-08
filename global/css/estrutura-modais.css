@@ -2,7 +2,9 @@
  * Fora dos modais (formulários embutidos) e na impressão, os wrappers
  * não criam caixas de layout. Os botões permanecem no formulário original.
  */
-[data-modal-body-dev24] { display: contents; }
+[data-modal-body-dev24] {
+  display: contents;
+}
 @media screen {
   dialog:modal:not(.inline57)[data-modal-layout-dev24] {
     display: flex !important;
@@ -56,24 +58,45 @@
     padding: 12px 0 clamp(16px, 3vw, 26px) !important;
     box-shadow: none !important;
   }
-  dialog:modal:not(.inline57) [data-rodape-fixo-dev23][hidden] { display: none !important; }
+  dialog:modal:not(.inline57) [data-rodape-fixo-dev23][hidden] {
+    display: none !important;
+  }
   #func48Editor .func22-footer > .dialogAcoes {
     position: static !important;
     padding: 0 !important;
     margin: 0 !important;
     box-shadow: none !important;
   }
-  #rh-email .rh-previa-dev811 > [data-modal-body-dev24] { display: grid; gap: 16px; align-content: start; }
+  #rh-email .rh-previa-dev811 > [data-modal-body-dev24] {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+  }
   #portal .table-scroll thead th,
   #portal .tabela-wrapper thead th,
-  #escolherEstDev6 thead th { background-color: #d9e4f0; background-clip: border-box; }
-  .sugestoes-entregador-dev .paginacao-dev { background-color: #fff; z-index: 2; margin-bottom: 0; }
+  #escolherEstDev6 thead th {
+    background-color: #d9e4f0;
+    background-clip: border-box;
+  }
+  .sugestoes-entregador-dev .paginacao-dev {
+    background-color: #fff;
+    z-index: 2;
+    margin-bottom: 0;
+  }
   /* Alturas muito pequenas (teclado virtual/paisagem): rolagem de toda a
      janela, com o rodapé estático no fluxo, nunca sobreposto ao conteúdo. */
   @media (max-height: 340px) {
-    dialog:modal:not(.inline57)[data-modal-layout-dev24] { display: block !important; overflow: auto !important; }
-    dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] { display: block !important; overflow: visible; }
+    dialog:modal:not(.inline57)[data-modal-layout-dev24] {
+      display: block !important;
+      overflow: auto !important;
+    }
+    dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] {
+      display: block !important;
+      overflow: visible;
+    }
     dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-body-dev24],
-    dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] > [data-modal-body-dev24] { overflow: visible; }
+    dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] > [data-modal-body-dev24] {
+      overflow: visible;
+    }
   }
 }
