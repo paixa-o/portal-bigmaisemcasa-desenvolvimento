@@ -238,7 +238,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
      }else bloco.append(tabelaMapa(['Tem?','Sugestão','Descrição','EAN','SKU','Quantidade'],entries.map(i=>['','',i.descricao,i.ean,i.sku,qtd(i.quantidade,i.unidade)]),[6,19,35,15,10,15],[...base,['p',total]]));
     }else{
      const linhas=[];for(const i of entries){
-      for(const p of i.pedidos)linhas.push(['',i.descricao+' · SKU '+i.sku+' · EAN '+(i.ean||'—'),p.pedido_id,p.rota,qtd(p.quantidade,i.unidade),p.unidades??'—',p.observacao]);
+      for(const [n,p] of i.pedidos.entries())linhas.push(['',i.descricao+' · SKU '+i.sku+' · EAN '+(i.ean||'—')+(n===0?' · Total: '+qtd(i.quantidade,i.unidade):''),p.pedido_id,p.rota,qtd(p.quantidade,i.unidade),p.unidades??'—',p.observacao]);
      }
      bloco.append(tabelaMapa(['Feito?','Produto / SKU / EAN','Pedido','Rota','Quantidade','Unidades','Observação'],linhas,[5,32,12,10,12,10,19],[...base,['p',total]]));
     }
