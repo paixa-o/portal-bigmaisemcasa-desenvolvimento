@@ -42,12 +42,28 @@ function comparar(a, b, caminho = '$', contexto = '') {
     tipos: [typeof a, typeof b],
   });
 }
-comparar(antes, depois);
+// Somente para localização das diferenças, não para liberar o arquivo.
+// Os metadados originais continuam disponíveis ao parser e ao debug-check.
+function normalizar(no) {
+  if (Array.isArray(no)) return no.map(normalizar);
+  if (!no || typeof no !== 'object') return no;
+  const resultado = {};
+  for (const [chave, valor] of Object.entries(no)) {
+    if (['start', 'end', 'loc', 'range', 'extra', 'leadingComments', 'trailingComments', 'innerComments', 'comments', 'tokens'].includes(chave)) continue;
+    if (chave === 'key' && no.type === 'ObjectProperty' && !no.computed && !no.shorthand && ['Identifier', 'StringLiteral'].includes(valor?.type)) {
+      resultado.key = { type: 'NomePropriedade', value: valor.name ?? valor.value };
+    } else {
+      resultado[chave] = normalizar(valor);
+    }
+  }
+  return resultado;
+}
+comparar(normalizar(antes), normalizar(depois));
 console.log(JSON.stringify({
   arquivo: caminho,
   versaoPrettier: prettier.version,
   caracteresOriginais: original.length,
   caracteresFormatados: formatado.length,
   divergencias,
-  observacao: 'Diagnóstico somente leitura, sem posições de origem ou grafia bruta de literais; não comprova equivalência semântica.',
+  observacao: 'Diagnóstico exploratório, sem metadados de origem, comentários anexados e grafia de chaves não computadas; não autoriza formatação nem substitui debug-check.',
 }, null, 2));
