@@ -29,7 +29,7 @@ test('canhoto mantém duas vias, paginação, conteúdo, ordem e classes de impr
   const a=ambiente(ref,ensaio),b=ambiente(docCode,ensaio);
   const m={produtos:Array.from({length:count},(_,i)=>({sku:String(i),ean:'1',descricao:'<produto teste>',quantidade:'1 Un'})),vias:[{rotulo:'1ª via',titulo:'Canhoto',termo:'Termo 1'},{rotulo:'2ª via',titulo:'Comprovante',termo:'Termo 2'}],dados:[['Protocolo','DEV-TESTE']],cliente:'Cliente teste',loja,endereco:'Endereço teste',motivo:'Motivo',observacao:'Obs',compraInteira,acao:'devolução',concluida,dataOperacao:'Data/Hora',assinaturas:['Cliente','Motorista']};
   const x=call(a,'renderer53.render',a.document,m);
-  const y=call(b,'portalCriarRenderizadorDocumentos')().render(b.document,m);
+  const y=call(b,'portalCriarRenderizadorDocumentos').render(b.document,m);
   assert.equal(json(y),json(x));assert.equal(y.length,Math.max(1,Math.ceil(count/5)));
   for(const folha of y)assert.equal(folha.children.length,2);
  }
@@ -38,7 +38,7 @@ test('estorno mantém aviso documental, dados fiscais, valores e texto literal',
  for(const ensaio of [true,false])for(const status of ['Concluída','Cancelada','Em andamento'])for(const extra of [true,false]){
   const a=ambiente(ref,ensaio),b=ambiente(docCode,ensaio);
   const o={protocolo:'EST-TESTE',status,cliente:{nome:'<cliente teste>',cpf:'12345678900'},valorEstorno:'10,00',motivoCancelamento:extra?'Motivo teste':null,lojaCnpj:extra?'12345678901234':null};
-  assert.equal(json(call(b,'portalCriarRenderizadorDocumentos')().estorno(b.document,o)),json(call(a,'renderer53.estorno',a.document,o)));
+  assert.equal(json(call(b,'portalCriarRenderizadorDocumentos').estorno(b.document,o)),json(call(a,'renderer53.estorno',a.document,o)));
  }
 });
 test('relatório de entregas preserva filtros, indicadores, agrupamentos, itens e valores',()=>{
