@@ -100,6 +100,7 @@ jobs:
           horas/index.html
           login/estilo.css
           solicitacoes/comunicacoes.js
+          solicitacoes/regras-operacionais.js
           solicitacoes/consulta.css
           producao/importador-csv.mjs
           producao/previa-ui.mjs

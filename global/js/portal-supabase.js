@@ -41,7 +41,9 @@ function podeLoja(acao,loja) {
 }
 function storeOptions(d,reset=true){const s=$('loja'),old=s.value;s.replaceChildren(new Option(d.perfil==='admin'?'Todas as lojas':'Minhas lojas autorizadas',''));for(const l of d.lojas)s.add(new Option(l.rotulo,l.rotulo));s.value=!reset&&d.lojas.some(l=>l.rotulo===old)?old:'';if(reset){$('tipo').value='';$('status').value='';}$('novaSolicitacao').hidden=!allowedCreationStores().length;}
 function currentFilters(){return {p_loja:$('loja').value||null,p_tipo:$('tipo').value||null,p_status:$('status').value||null,p_limite:10,p_busca:$('busca-sol').value.trim()||null};}
-function canForward(r){return !!r&&r.tipo==='EST'&&r.status==='Em andamento'&&podeLoja('encaminhar_financeiro',r.loja);}
+function canForward(r) {
+  return portalPodeEncaminharFinanceiro(r, podeLoja);
+}
 function askForward(r){if(busy||!token||!canForward(r))return;selected=r;$('confirmRegistro').textContent=`${r.protocolo} · ${r.loja} · Pedido ${r.pedido??'—'}`;$('confirmacao').showModal();}
 function render(data,ms){const frag=document.createDocumentFragment();for(const r of data.registros){const tr=document.createElement('tr');for(const field of ['protocolo','loja','tipo','data_solicitacao','cliente','pedido','itens','status']){const td=document.createElement('td');let val=r[field]==null?'—':String(r[field]);if(field==='itens')val=r.tipo==='EST'?(r.valor_estorno||'—'):r.compra_inteira&&!r.itens?'Compra inteira':`${r.itens??0} ${r.itens===1?'item':'itens'}`;if(field==='status'||field==='tipo'){const span=document.createElement('span');span.className=field==='status'?'status':'tipo-sol-dev';span.dataset.s=val;span.dataset.situacao=val;span.textContent=val;td.append(span);}else {td.textContent=val;if(field==='protocolo'){td.classList.add('protocolo-dev4');if(r.protocolo_devolucao){const ref=document.createElement('small');ref.textContent='Ref: '+r.protocolo_devolucao;td.append(ref);}if(r.entregue_em_loja===true){const badge=document.createElement('small');badge.className='entrega-loja-dev4';badge.textContent='ENTREGA EM LOJA';td.append(badge);}if(r.tipo==='DEV'&&r.dev_vinculada){const b=document.createElement('small');b.className='vinculo-dev5';b.textContent='DEV vinculada a EST';b.title=(r.estornos_vinculados||[]).join(', ');td.append(b);}}}tr.append(td);}const td=document.createElement('td');if(canForward(r)){const b=document.createElement('button');b.type='button';b.className='encaminhar';b.textContent='Encaminhar ao financeiro';b.disabled=busy;b.addEventListener('click',()=>askForward(r));td.append(b);}if(canConvert(r)){const edit=document.createElement('button');edit.type='button';edit.className='editarCompleta sec';edit.textContent='Editar solicitação';edit.disabled=busy;edit.addEventListener('click',()=>askEdit(r));td.append(edit);}if(canEditEstDev815(r)){const b=document.createElement('button');b.type='button';b.className='editarCompleta sec';b.textContent='Editar solicitação';b.disabled=busy;b.onclick=()=>askEditEstDev815(r);td.append(b);}if(canRequestEst(r)){const b=document.createElement('button');b.type='button';b.className='criarEstorno';b.textContent='Solicitar estorno';b.disabled=busy;b.addEventListener('click',()=>askEst(r));td.append(b);}if(canFinishPdf(r)||canDownloadPdf(r)){const b=document.createElement('button');b.type='button';b.className='pdfAcao';b.textContent=canFinishPdf(r)?'Concluir com PDF':'Comprovante e mensagem';b.disabled=busy;b.addEventListener('click',()=>openPdf(r));td.append(b);}appendActions53(td,r);appendComDev4(td,r);if(!td.hasChildNodes())td.textContent='—';tr.append(td);frag.append(tr);}$('linhas').replaceChildren(frag);$('vazio').textContent='Nenhuma solicitação encontrada.';$('vazio').hidden=data.registros.length!==0;$('pagina').textContent=`Página ${cursors.length} de ${Math.max(1,Math.ceil(data.total_filtrado/10))}`;$('solTotalFiltro59').textContent=`${data.total_filtrado.toLocaleString('pt-BR')} registro(s) no filtro`;$('tempoConsulta').textContent=`Consulta: ${ms} ms`;for(const [id,k] of [['total','total'],['solAndamento59','andamento'],['solConcluidas59','concluidas'],['solCanceladas59','canceladas']])$(id).textContent=data.indicadores[k].toLocaleString('pt-BR');}
 async function page(newFilters,newCursors){const activeToken=token;const f={...newFilters,p_limite:10,p_busca:newFilters?.p_busca||null};const {data,ms}=await post('/rest/v1/rpc/bigmais_exp_historico_dev6',{...f,p_antes:newCursors.at(-1)},true);if(!token||token!==activeToken)throw Error('Sessão encerrada. Entre novamente.');if(!data||!Array.isArray(data.registros)||data.registros.length>10||!(data.proximo_cursor===null||typeof data.proximo_cursor==='string')||!Number.isSafeInteger(data.total_filtrado)||data.total_filtrado<0||!data.indicadores||!['total','andamento','concluidas','canceladas'].every(k=>Number.isSafeInteger(data.indicadores[k])&&data.indicadores[k]>=0))throw Error('Formato inesperado da consulta. Confira a função de histórico 59.');filters=f;cursors=newCursors;next=data.proximo_cursor;$('loja').value=filters.p_loja||'';$('tipo').value=filters.p_tipo||'';$('status').value=filters.p_status||'';$('busca-sol').value=filters.p_busca||'';render(data,ms);registrarAtualizacao6('sol');}
@@ -210,8 +212,12 @@ $('confirmarEncaminhamento').addEventListener('click',async()=>{
 });
 
 // Ações efetivas e lojas são fornecidas pelo contexto 040; o servidor revalida cada RPC.
-function canEditFiscal(r){return !!r&&r.tipo==='DEV'&&r.dev_vinculada===false&&r.status==='Em andamento'&&podeLoja('editar_dev_trc',r.loja);}
-function fiscalData(d,p){return d&&d.protocolo===p&&portalValidarNumeroFiscal(d.nfPedido)&&portalValidarNumeroFiscal(d.sequenciaCliente)&&typeof d.revisao==='string'&&/^[a-f0-9]{32}$/.test(d.revisao);}
+function canEditFiscal(r) {
+  return portalPodeEditarFiscal(r, podeLoja);
+}
+function fiscalData(d, p) {
+  return portalValidarDadosFiscais(d, p);
+}
 function fiscalMsg(t=''){const el=$('fiscalMsg');el.textContent=t;el.hidden=!t;}
 function resetFiscal(){fiscalSelected=null;$('nfPedido').value='';$('seqCliente').value='';$('fiscalRegistro').textContent='';fiscalMsg();}
 async function askFiscal(r){
@@ -249,8 +255,12 @@ $('fiscalForm').addEventListener('submit',async e=>{
 // SQL 14 v3: criação e alteração de modalidade. O servidor é a autoridade.
 let pendingCreate=null, conversion=null;
 const addressKeys=['rua','cep','numero','bairro','cidade','estado','complemento'];
-function allowedCreationStores(){return temAcao('criar_dev_trc')?permissions.lojas.map(l=>l.rotulo):[];}
-function canConvert(r){return !!r&&r.status==='Em andamento'&&['DEV','TRC'].includes(r.tipo)&&(r.tipo!=='DEV'||r.dev_vinculada===false)&&podeLoja('editar_dev_trc',r.loja);}
+function allowedCreationStores() {
+  return portalLojasCriacaoSolicitacoes(temAcao, permissions);
+}
+function canConvert(r) {
+  return portalPodeEditarDevolucaoTroca(r, podeLoja);
+}
 function syncNewControls(){ $('novaSolicitacao').disabled=busy; $('novaCampos').disabled=busy||!!pendingCreate; $('salvarNova').disabled=busy; $('cancelarNova').disabled=busy;for(const id of ['convNF','convSEQ','salvarConv','cancelarConv'])$(id).disabled=busy;}
 function clearNewSession(){pendingCreate=null;conversion=null;for(const id of ['nova','conversao'])if($(id).open)$(id).close();$('novaForm').reset();$('convForm').reset();$('novaMsg').textContent='';$('convMsg').textContent='';$('novaSolicitacao').hidden=true;}
 function updateNewFields(prefix=''){const el=id=>$(prefix+id);const fiscal=el('novaTipo').value==='DEV';el('novoFiscal').hidden=!fiscal;for(const id of ['novoNF','novoSEQ']){ el(id).disabled=!fiscal;if(!fiscal)el(id).value='';}const items=!el('compraInteira').checked;el('novoItens').hidden=!items;el('itensTexto').required=false;el('itensTexto').disabled=!items;const endereco=!el('entregueLoja').checked;el('novoEndereco').hidden=!endereco;for(const k of addressKeys){el('end_'+k).disabled=!endereco;el('end_'+k).required=endereco&&k!=='complemento';}}
@@ -305,8 +315,12 @@ ed('novaForm').addEventListener('submit',async e=>{e.preventDefault();if(busy||!
 
 // SQL 18: criação de EST exclusivamente a partir de DEV concluída.
 let estSelected=null;
-function canRequestEst(r){return !!r&&r.tipo==='DEV'&&r.status==='Concluída'&&r.estorno_ativo===false&&podeLoja('criar_estorno',r.loja);}
-function canEditEstDev815(r){return !!r&&r.tipo==='EST'&&['Em andamento','Aguardando Financeiro'].includes(r.status)&&podeLoja('consultar',r.loja)&&podeLoja('editar_dev_trc',r.loja)&&podeLoja('criar_estorno',r.loja);}
+function canRequestEst(r) {
+  return portalPodeSolicitarEstorno(r, podeLoja);
+}
+function canEditEstDev815(r) {
+  return portalPodeEditarEstorno(r, podeLoja);
+}
 function syncEstControls(){$('estCampos').disabled=busy;$('estSalvar').disabled=busy;$('estCancelar').disabled=busy;}
 function clearEstSession(){estSelected=null;$('estTitulo').textContent='Novo estorno';$('estNotaDev815').textContent='Os dados do pedido e do cliente serão herdados da devolução. Nenhum pagamento será efetuado.';$('estSalvar').textContent='Salvar estorno';if($('estorno').open)$('estorno').close();$('estForm').reset();$('estMotivo').querySelectorAll('[data-herdado-dev7]').forEach(x=>x.remove());for(const id of ['estNF','estSEQ']){$(id).readOnly=false;$(id).value='';}for(const id of ['estRegistro','estNFNota','estSEQNota','estMsg'])$(id).textContent='';}
 function estPaymentFields(){const unpaid=$('estNaoPago').checked;$('estFinanceiro').hidden=unpaid;$('estZeroNota').hidden=!unpaid;for(const id of ['estPagamento','estValorPedido','estValorDevolvido']){$(id).disabled=unpaid;$(id).required=!unpaid;}}
@@ -318,13 +332,8 @@ function fillEst(r,d){
  $('estNaoPago').checked=false;$('estPagamento').value='';$('estValorPedido').value='';$('estValorDevolvido').value='';$('estNFDev').value='';$('estMotivo').value='Estorno de devolução';$('estObs').value='';estPaymentFields();
 }
 // Valores em centavos inteiros, sem erros de ponto flutuante; usa o formato aceito pelo SQL 18.
-function estPayload(){if(!estSelected)throw Error('Reabra a solicitação de estorno.');const {r,d}=estSelected,nf=$('estNF').value,seq=$('estSEQ').value,nfDev=$('estNFDev').value,unpaid=$('estNaoPago').checked,motivo=$('estMotivo').value.trim(),obs=$('estObs').value;
- if(![nf,seq,nfDev].every(v=>/^[0-9]{1,12}$/.test(v)))throw Error('NF do pedido, NF da devolução e SEQ são obrigatórias (até 12 dígitos).');
- if((!d.nfPendente&&nf!==d.nfPedido)||(!d.seqPendente&&seq!==d.sequenciaCliente))throw Error('Os dados herdados não podem ser alterados.');
- if(!motivo||motivo.length>500||obs.length>2000)throw Error('Confira motivo e observações.');
- let pag='Não pago (Compra cancelada)',vp='R$ 0,00 (Não pago)',vd=vp;
- if(!unpaid){pag=$('estPagamento').value;if(!['Crédito','PIX','PicPay','POS (Alimentação/Refeição)'].includes(pag))throw Error('Selecione a forma de pagamento.');const a=portalInterpretarValorEstorno($('estValorPedido').value),b=portalInterpretarValorEstorno($('estValorDevolvido').value);if(b.cents>a.cents)throw Error('O valor do estorno não pode superar o valor do pedido.');vp=a.text;vd=b.text;}
- return {p_protocolo:r.protocolo,p_revisao:d.revisao,p_dados:{nfPedido:nf,sequenciaCliente:seq,nfDevolucao:nfDev,pedidoNaoPago:unpaid,formaPagamento:pag,valorPedido:vp,valorDevolvido:vd,motivo,observacao:obs}};
+function estPayload() {
+  return portalDadosEstorno(estSelected, $);
 }
 async function askEditEstDev815(r){
  if(busy||!token||!canEditEstDev815(r))return;const active=token;setBusy(true);msg('Carregando estorno...');
@@ -349,8 +358,12 @@ $('estForm').addEventListener('submit',async e=>{e.preventDefault();if(busy||!to
 
 // Integracao com servidor Google: nunca envia chave elevada ao navegador.
 let pdfSelected=null,pdfRevision=null,pdfUrl=null;
-function canFinishPdf(r){return !!r&&r.tipo==='EST'&&r.status==='Aguardando Financeiro'&&podeLoja('concluir_estorno',r.loja);}
-function canDownloadPdf(r){return !!r&&r.tipo==='EST'&&r.status==='Concluída'&&r.comprovante_disponivel===true&&podeLoja('consultar',r.loja);}
+function canFinishPdf(r) {
+  return portalPodeConcluirEstorno(r, podeLoja);
+}
+function canDownloadPdf(r) {
+  return portalPodeBaixarComprovante(r, podeLoja);
+}
 function clearPdfSession(){limparWhatsDev8('pdf');pdfArquivoDev8=null;pdfSelected=null;pdfRevision=null;if(pdfUrl){URL.revokeObjectURL(pdfUrl);pdfUrl=null;}$('pdfLink').removeAttribute('href');$('pdfLink').removeAttribute('download');$('pdfTexto').value='';$('pdfForm').reset();$('pdfResultado').hidden=true;if($('pdfDialog').open)$('pdfDialog').close();}
 function pdfMsg(t,e=false){$('pdfMsg').textContent=t;$('pdfMsg').classList.toggle('erro',e);}
 function pdfRpc(method,payload){return edgeDev(method==='finish'?'concluirPortalExperimental':'baixarPortalExperimental',payload);}
