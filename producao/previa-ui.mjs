@@ -1,4 +1,4 @@
-import { prepararImportacao } from './importador-csv.mjs?v=v6.0.13';
+import { prepararImportacao } from './importador-csv.mjs?v=v6.0.14';
 
 // Prévia dupla e gravação limitada aos pares fictícios de homologação.
 export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose}){
