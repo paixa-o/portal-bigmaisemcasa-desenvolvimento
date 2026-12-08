@@ -1053,7 +1053,7 @@ $('recuperar819Dialog').addEventListener('cancel',e=>{e.preventDefault();if(!bus
 function protegerLink609(link,callback){
  const tokenHash=link.searchParams.get('token')||'';
  if(!/^[A-Za-z0-9_-]{16,512}$/.test(tokenHash))throw Error('Link de recuperação inválido. Solicite um novo link.');
- const destino=new URL(callback);destino.searchParams.set('v','v6.0.12');destino.hash='bigmais_recovery='+encodeURIComponent(tokenHash);return destino.href;
+ const destino=new URL(callback);destino.searchParams.set('v','v6.0.13');destino.hash='bigmais_recovery='+encodeURIComponent(tokenHash);return destino.href;
 }
 $('recuperar819Gerar').addEventListener('click',async()=>{
  const r=recuperar819Ctx;
@@ -1544,7 +1544,7 @@ function carregarHorasPortal605(){
  $('horasPortalTentar').hidden=true;$('horasPortalFechar').textContent='Cancelar';
  f.setAttribute('aria-hidden','true');f.tabIndex=-1;
  const url=new URL('./horas/index.html',location.href);url.searchParams.set('incorporado','1');
- url.searchParams.set('v',document.querySelector('meta[name="portal-versao"]')?.content||'v6.0.12');
+ url.searchParams.set('v',document.querySelector('meta[name="portal-versao"]')?.content||'v6.0.13');
  url.searchParams.set('abertura',h.abertura);
  const id=h.abertura;h.timer=setTimeout(()=>{if(h.abertura===id)falhaHorasPortal605();},15000);
  f.src=url.href;
