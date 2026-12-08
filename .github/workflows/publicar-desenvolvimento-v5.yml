@@ -52,6 +52,7 @@ jobs:
           entregas/motorista/manifest.json
           entregas/motorista/motorista-supabase.css
           entregas/motorista/motorista.js
+          entregas/regras-operacionais.js
           global/assets/icon-192.png
           global/assets/icon-512.png
           global/assets/icon-app.png

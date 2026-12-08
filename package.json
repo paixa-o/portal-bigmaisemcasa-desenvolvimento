@@ -6,7 +6,7 @@
   "scripts": {
     "format:check": "prettier --check",
     "format:file": "prettier --write",
-    "test": "node --test coletor/offline.test.mjs scripts/validar-contratos-publicacao.test.mjs tests/utilitarios.test.mjs tests/politica-sessao.test.mjs tests/servico-supabase.test.mjs tests/permissoes.test.mjs tests/filtros-administrativos.test.mjs tests/cadastros-administrativos.test.mjs tests/regras-acesso.test.mjs tests/formularios-acesso.test.mjs tests/solicitacoes-regras.test.mjs tests/solicitacoes-formularios.test.mjs tests/solicitacoes-consulta.test.mjs tests/solicitacoes-operacoes.test.mjs tests/solicitacoes-comprovantes.test.mjs"
+    "test": "node --test coletor/offline.test.mjs scripts/validar-contratos-publicacao.test.mjs tests/utilitarios.test.mjs tests/politica-sessao.test.mjs tests/servico-supabase.test.mjs tests/permissoes.test.mjs tests/filtros-administrativos.test.mjs tests/cadastros-administrativos.test.mjs tests/regras-acesso.test.mjs tests/formularios-acesso.test.mjs tests/solicitacoes-regras.test.mjs tests/solicitacoes-formularios.test.mjs tests/solicitacoes-consulta.test.mjs tests/solicitacoes-operacoes.test.mjs tests/solicitacoes-comprovantes.test.mjs tests/entregas-regras.test.mjs"
   },
   "devDependencies": {
     "prettier": "3.6.2"
