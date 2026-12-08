@@ -3700,17 +3700,7 @@ function syncCad() {
   $('cadCancelar').disabled = busy;
 }
 function cadError(e) {
-  return (
-    {
-      42501: 'Operação não autorizada.',
-      40001: 'Cadastro alterado por outro usuário. Feche e atualize a lista.',
-      23505: 'Número de loja, chapa ou CPF já cadastrado.',
-      23514: 'Alteração bloqueada para preservar o histórico.',
-      22023: 'Dados inválidos. Confira os campos.',
-    }[e.code] ||
-    e.message ||
-    'Não foi possível concluir a operação.'
-  );
+  return portalMensagemErroCadastro(e);
 }
 function cadValidate(rows, t) {
   return portalValidarCadastros(rows, t);
@@ -4003,37 +3993,7 @@ function cadOpen(row = null, t = 'lojas') {
   syncCad();
 }
 function cadPayload(ctx) {
-  const p = { p_chave: ctx.key, p_id: ctx.row?.id ?? null, p_revisao: ctx.row?.revisao ?? null };
-  for (const [k] of cadFields[ctx.tipo])
-    p['p_' + k] =
-      ctx.somenteSituacao && k !== 'status'
-        ? String(ctx.row[k] ?? '')
-        : ['cnpj', 'cpf', 'telefone'].includes(k)
-          ? $('cadF_' + k).value.replace(/\D/g, '')
-          : k === 'tarifa'
-            ? tarifaDev6($('cadF_' + k).value)
-            : $('cadF_' + k).value.trim();
-  if (ctx.tipo === 'lojas') {
-    if (
-      !/^\d{1,6}$/.test(p.p_numero) ||
-      Number(p.p_numero) === 0 ||
-      !/^([0-9]{14})?$/.test(p.p_cnpj)
-    )
-      throw Error('Informe um número de loja válido e CNPJ com 14 dígitos, ou vazio.');
-  } else {
-    p.p_chapa = p.p_chapa.toUpperCase();
-    p.p_tarifa = p.p_tarifa.replace(',', '.');
-    if (
-      !/^[A-Z0-9]{1,40}$/.test(p.p_chapa) ||
-      !/^\d{1,5}(\.\d{1,2})?$/.test(p.p_tarifa) ||
-      Number(p.p_tarifa) <= 0 ||
-      Number(p.p_tarifa) > 10000 ||
-      !/^([0-9]{11})?$/.test(p.p_cpf) ||
-      !/^([0-9]{10,11})?$/.test(p.p_telefone)
-    )
-      throw Error('Confira chapa, tarifa, CPF e telefone.');
-  }
-  return p;
+  return portalDadosCadastro(ctx, cadFields, $, tarifaDev6);
 }
 $('tabCadastros').addEventListener('click', adminDev3);
 for (const t of cadTipos) {
@@ -4640,16 +4600,7 @@ function acRender() {
   syncAc();
 }
 function acError(e) {
-  return (
-    {
-      42501: 'Operação não autorizada.',
-      22023: 'Dados ou dependências de permissões inválidos.',
-      40001: 'Acesso alterado. Feche e atualize a lista.',
-      23514: 'Alteração bloqueada para proteger o administrador.',
-    }[e.code] ||
-    e.message ||
-    'Não foi possível confirmar a operação.'
-  );
+  return portalMensagemErroAcesso(e);
 }
 async function acLoadBaseDev3(refresh = false) {
   if (busy || !acAdmin()) return false;
@@ -4804,29 +4755,7 @@ function acOpenBaseDev7(r = null, central = false) {
   syncAc();
 }
 function acPayload() {
-  const tipo = $('acTipo18').value,
-    perfil = $('acPerfil').value,
-    acoes = tipo === 'individual' ? [] : acSelected(),
-    loja = perfil === 'admin' ? null : $('acLoja').value,
-    nome = $('acNome').value.trim();
-  if (!nome || (!loja && perfil !== 'admin'))
-    throw Error('Informe nome, perfil e loja autorizada.');
-  if (tipo === 'operacional' && !acoes.length)
-    throw Error('Selecione pelo menos uma permissão operacional.');
-  if (tipo === 'individual' && perfil === 'admin')
-    throw Error('Altere primeiro o perfil administrativo protegido.');
-  return {
-    p_auth_id: $('acConta').value,
-    p_revisao: acCtx.row?.revisao ?? null,
-    p_nome: acCtx.row?.nome ?? nome,
-    p_perfil: perfil,
-    p_loja_id: loja,
-    p_acoes: acoes,
-    p_ativo: tipo !== 'individual' && $('acAtivo').value === 'true',
-    p_modelo_id: tipo !== 'operacional' ? null : (acCtx.modelo?.id ?? null),
-    p_revisao_modelo: tipo !== 'operacional' ? null : (acCtx.modelo?.revisao ?? null),
-    p_tipo_acesso: tipo,
-  };
+  return portalDadosContaAcesso(acCtx, $, acSelected);
 }
 $('tabAcessos').addEventListener('click', adminDev3);
 $('acAtualizar').addEventListener('click', adminRefreshDev3);
@@ -5995,12 +5924,7 @@ async function func48Open(refresh = false) {
   }
 }
 function podeSituacaoFunc(a) {
-  return (
-    !!a.entregador_id &&
-    cadCanEdit('entregadores') &&
-    temAcao('inativar_entregadores') &&
-    !!(a.motorista || a.ajudante)
-  );
+  return portalPodeAlterarSituacaoFuncionario(a, cadCanEdit, temAcao);
 }
 // Central de cadastro: reutiliza as operações autorizadas sem misturar escopo funcional e de acesso.
 function centralForm(k) {
@@ -6281,22 +6205,7 @@ function func48Edit(a) {
 }
 // Compare dados de gravação, não a aparência aplicada pelas máscaras ao abrir o diálogo.
 function assinaturaFunc48() {
-  const normalizar = (el) => {
-    if (el.type === 'checkbox') return el.checked;
-    const v = el.value;
-    if (['func50Cpf', 'func50Tel'].includes(el.id)) return v.replace(/\D/g, '');
-    if (['func48Motorista', 'func48Ajudante'].includes(el.id)) {
-      const t = tarifaDev6(v);
-      return /^\d+(?:\.\d{1,2})?$/.test(t) ? Number(t).toFixed(2) : t;
-    }
-    return v;
-  };
-  return JSON.stringify(
-    [...$('func48Campos').querySelectorAll('input,select')].map((el) => [
-      el.id || el.value,
-      normalizar(el),
-    ])
-  );
+  return portalAssinaturaCadastroFuncionario($('func48Campos').querySelectorAll('input,select'), tarifaDev6);
 }
 function sairParaAcaoFunc48(acao) {
   if (busy || !func48Ctx) return;

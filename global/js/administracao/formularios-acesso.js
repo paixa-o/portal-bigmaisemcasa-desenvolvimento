@@ -69,3 +69,43 @@ function portalRegrasFormularioNovaConta(obter, modelo, chaves, protegidas, entr
     if (cb && (protegidas.includes(k) || !conceder(k) || modelo?.acoes.includes(k))) cb.disabled = true;
   }
 }
+
+// Contrato de gravação e mensagens do formulário de acesso existente.
+function portalDadosContaAcesso(ctx, obter, selecionar) {
+  const tipo = obter('acTipo18').value,
+    perfil = obter('acPerfil').value,
+    acoes = tipo === 'individual' ? [] : selecionar(),
+    loja = perfil === 'admin' ? null : obter('acLoja').value,
+    nome = obter('acNome').value.trim();
+  if (!nome || (!loja && perfil !== 'admin'))
+    throw Error('Informe nome, perfil e loja autorizada.');
+  if (tipo === 'operacional' && !acoes.length)
+    throw Error('Selecione pelo menos uma permissão operacional.');
+  if (tipo === 'individual' && perfil === 'admin')
+    throw Error('Altere primeiro o perfil administrativo protegido.');
+  return {
+    p_auth_id: obter('acConta').value,
+    p_revisao: ctx.row?.revisao ?? null,
+    p_nome: ctx.row?.nome ?? nome,
+    p_perfil: perfil,
+    p_loja_id: loja,
+    p_acoes: acoes,
+    p_ativo: tipo !== 'individual' && obter('acAtivo').value === 'true',
+    p_modelo_id: tipo !== 'operacional' ? null : (ctx.modelo?.id ?? null),
+    p_revisao_modelo: tipo !== 'operacional' ? null : (ctx.modelo?.revisao ?? null),
+    p_tipo_acesso: tipo,
+  };
+}
+
+function portalMensagemErroAcesso(e) {
+  return (
+    {
+      42501: 'Operação não autorizada.',
+      22023: 'Dados ou dependências de permissões inválidos.',
+      40001: 'Acesso alterado. Feche e atualize a lista.',
+      23514: 'Alteração bloqueada para proteger o administrador.',
+    }[e.code] ||
+    e.message ||
+    'Não foi possível confirmar a operação.'
+  );
+}

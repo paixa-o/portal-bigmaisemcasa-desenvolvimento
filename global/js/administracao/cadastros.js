@@ -56,3 +56,80 @@ function portalValidarCadastros(rows, tipo) {
   }
   return rows;
 }
+
+// Montagem de dados, detecção de alterações e mensagens de cadastro.
+function portalDadosCadastro(ctx, campos, obter, tarifa) {
+  const p = { p_chave: ctx.key, p_id: ctx.row?.id ?? null, p_revisao: ctx.row?.revisao ?? null };
+  for (const [k] of campos[ctx.tipo])
+    p['p_' + k] =
+      ctx.somenteSituacao && k !== 'status'
+        ? String(ctx.row[k] ?? '')
+        : ['cnpj', 'cpf', 'telefone'].includes(k)
+          ? obter('cadF_' + k).value.replace(/\D/g, '')
+          : k === 'tarifa'
+            ? tarifa(obter('cadF_' + k).value)
+            : obter('cadF_' + k).value.trim();
+  if (ctx.tipo === 'lojas') {
+    if (
+      !/^\d{1,6}$/.test(p.p_numero) ||
+      Number(p.p_numero) === 0 ||
+      !/^([0-9]{14})?$/.test(p.p_cnpj)
+    )
+      throw Error('Informe um número de loja válido e CNPJ com 14 dígitos, ou vazio.');
+  } else {
+    p.p_chapa = p.p_chapa.toUpperCase();
+    p.p_tarifa = p.p_tarifa.replace(',', '.');
+    if (
+      !/^[A-Z0-9]{1,40}$/.test(p.p_chapa) ||
+      !/^\d{1,5}(\.\d{1,2})?$/.test(p.p_tarifa) ||
+      Number(p.p_tarifa) <= 0 ||
+      Number(p.p_tarifa) > 10000 ||
+      !/^([0-9]{11})?$/.test(p.p_cpf) ||
+      !/^([0-9]{10,11})?$/.test(p.p_telefone)
+    )
+      throw Error('Confira chapa, tarifa, CPF e telefone.');
+  }
+  return p;
+}
+
+function portalAssinaturaCadastroFuncionario(campos, tarifa) {
+  const normalizar = (el) => {
+    if (el.type === 'checkbox') return el.checked;
+    const v = el.value;
+    if (['func50Cpf', 'func50Tel'].includes(el.id)) return v.replace(/\D/g, '');
+    if (['func48Motorista', 'func48Ajudante'].includes(el.id)) {
+      const t = tarifa(v);
+      return /^\d+(?:\.\d{1,2})?$/.test(t) ? Number(t).toFixed(2) : t;
+    }
+    return v;
+  };
+  return JSON.stringify(
+    [...campos].map((el) => [
+      el.id || el.value,
+      normalizar(el),
+    ])
+  );
+}
+
+function portalMensagemErroCadastro(e) {
+  return (
+    {
+      42501: 'Operação não autorizada.',
+      40001: 'Cadastro alterado por outro usuário. Feche e atualize a lista.',
+      23505: 'Número de loja, chapa ou CPF já cadastrado.',
+      23514: 'Alteração bloqueada para preservar o histórico.',
+      22023: 'Dados inválidos. Confira os campos.',
+    }[e.code] ||
+    e.message ||
+    'Não foi possível concluir a operação.'
+  );
+}
+
+function portalPodeAlterarSituacaoFuncionario(a, podeEditar, temAcao) {
+  return (
+    !!a.entregador_id &&
+    podeEditar('entregadores') &&
+    temAcao('inativar_entregadores') &&
+    !!(a.motorista || a.ajudante)
+  );
+}
