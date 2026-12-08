@@ -1,9 +1,9 @@
-import { prepararImportacao } from './importador-csv.mjs?v=v6.0.14';
+import { prepararImportacao } from './importador-csv.mjs?v=v6.0.15';
 
 // Prévia dupla e gravação limitada aos pares fictícios de homologação.
-export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose}){
+export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose,host}){
  const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;};
- const dlg=el('dialog',undefined,'dialogAmplo modal-operacional-dev');
+ const dlg=el('div',undefined,'producao-pagina-v615');
  dlg.id='previaProducaoV1';dlg.setAttribute('aria-labelledby','previaProducaoTituloV1');
  const titulo=el('h2','Importar pedidos');titulo.id='previaProducaoTituloV1';
  const intro=el('p','Selecione os relatórios Completo e Rotas da mesma extração.','nota');
@@ -12,17 +12,17 @@ export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose}){
  const labelFile=(rotulo)=>{const l=el('label',rotulo);const f=el('input');f.type='file';f.accept='.csv,text/csv';f.required=true;l.append(f);campos.append(l);return f;};
  const completo=labelFile('Completo (CSV) *'),rotas=labelFile('Rotas (CSV) *');
  const footer=el('div',undefined,'campos2');const analisar=el('button','Validar arquivos no servidor');analisar.type='submit';
- const fechar=el('button','Fechar','sec');fechar.type='button';footer.append(analisar,fechar);
+ const fechar=el('button','Limpar arquivos','sec');fechar.type='button';footer.append(analisar,fechar);
  const estado=el('p');estado.setAttribute('role','status');estado.setAttribute('aria-live','polite');
- const resultado=el('section');resultado.hidden=true;resultado.setAttribute('aria-label','Resumo da importação');
- const historico=el('section');historico.setAttribute('aria-label','Histórico de homologação');const atualizar=el('button','Consultar histórico','sec');atualizar.type='button';const lotes=el('div');historico.append(el('h3','Histórico de importações de teste'),atualizar,lotes);
- form.append(campos,footer);dlg.append(titulo,intro,aviso,form,estado,resultado,historico);document.body.append(dlg);
+ const resultado=el('section',undefined,'painel secao-original-dev producao-bloco-v615');resultado.hidden=true;resultado.setAttribute('aria-label','Resumo da importação');
+ const historico=el('section',undefined,'painel secao-original-dev producao-bloco-v615');historico.setAttribute('aria-label','Histórico de homologação');const atualizar=el('button','Consultar histórico','sec');atualizar.type='button';const lotes=el('div');historico.append(el('h3','Histórico de importações de teste'),atualizar,lotes);
+ form.className='painel secao-original-dev';form.append(campos,footer);dlg.append(titulo,intro,aviso,form,estado,resultado,historico);host.replaceChildren(dlg);
  let geracao=0,encerrado=false,ocupado=false,controller=null,pendente=null,confirmando=false;
  const limpar=()=>{pendente=null;geracao++;if(controller)controller.abort();controller=null;resultado.replaceChildren();resultado.hidden=true;estado.textContent='';estado.classList.remove('erro');};
- const encerrar=()=>{if(encerrado)return;encerrado=true;limpar();form.reset();if(dlg.open)dlg.close();dlg.remove();onClose?.();};
+ const encerrar=()=>{if(encerrado)return;encerrado=true;limpar();form.reset();dlg.remove();onClose?.();};
  const vivo=(g)=>!encerrado&&g===geracao&&atual();
  const contextoValido=c=>c?.modo==='PREVIA'&&c.gravacao_liberada===false&&typeof c.revisao==='string'&&/^\d+$/.test(c.revisao)&&Array.isArray(c.lojas)&&c.lojas.every(l=>typeof l?.id==='string'&&typeof l.numero==='string'&&typeof l.rotulo==='string');
- function travar(v){ocupado=v;analisar.disabled=v;completo.disabled=v;rotas.disabled=v;atualizar.disabled=v;fechar.disabled=confirmando;}
+ function travar(v){ocupado=v;analisar.disabled=v;completo.disabled=v;rotas.disabled=v;atualizar.disabled=v;fechar.disabled=v;}
  const dataHora=s=>{const d=new Date(s);return Number.isFinite(d.getTime())?d.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'—';};
  function linhaLote(r){return el('p','Lote '+r.id+' · '+dataHora(r.concluido_em)+' · '+r.responsavel+' · '+r.pedidos+' pedidos / '+r.itens+' itens · '+r.novos+' novos, '+r.alterados+' atualizados, '+r.inalterados+' inalterados','nota');}
  async function consultarHistorico(){if(ocupado||encerrado||!atual())return;const g=geracao;travar(true);lotes.textContent='Consultando…';const ctrl=new AbortController();controller=ctrl;const timer=setTimeout(()=>ctrl.abort(),30000);try{const r=await validarServidor({op:'historico'},ctrl.signal);if(!vivo(g))return;if(r.modo!=='HISTORICO'||!Array.isArray(r.lotes))throw Error('Histórico inválido.');lotes.replaceChildren(...(r.lotes.length?r.lotes.map(linhaLote):[el('p','Nenhum lote fictício gravado.','nota')]));}catch(e){if(vivo(g))lotes.textContent='Não foi possível consultar o histórico.';}finally{clearTimeout(timer);if(controller===ctrl)controller=null;if(vivo(g))travar(false);}}
@@ -51,7 +51,7 @@ export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose}){
  async function confirmarLote(){if(ocupado||encerrado||!atual()||!pendente)return;const p=pendente,g=geracao;if(Math.floor(Date.now()/1000)>=p.expira_em){pendente=null;estado.textContent='Prévia vencida. Valide novamente.';return;}if(!window.confirm('Gravar exclusivamente este lote fictício no desenvolvimento?'))return;confirmando=true;travar(true);const botoes=resultado.querySelectorAll('button');botoes.forEach(b=>b.disabled=true);estado.classList.remove('erro');estado.textContent='Confirmando gravação experimental…';const ctrl=new AbortController();controller=ctrl;const timer=setTimeout(()=>ctrl.abort(),90000);try{const r=await validarServidor({op:'confirmar',completo:p.completo,rotas:p.rotas,revisao:p.revisao,prova:p.prova,confirmacao:'EXP'},ctrl.signal);if(!vivo(g))return;const d=r.resultado;if(r.modo!=='CONCLUIDA'||d?.homologacao!==true||typeof d.importacao_id!=='string'||typeof d.reenvio!=='boolean'||![d.novos,d.alterados,d.inalterados,d.pedidos,d.itens].every(n=>Number.isSafeInteger(n)&&n>=0)||d.novos+d.alterados+d.inalterados!==d.pedidos)throw Error('Resultado da gravação não confirmado.');pendente=null;estado.textContent=d.reenvio?'Reenvio reconhecido. Nenhum pedido duplicado.':'Importação fictícia concluída.';resultado.append(el('h3',d.reenvio?'Resultado do lote original':'Resultado da importação'),linhaLote({...d,id:d.importacao_id}));botoes.forEach(b=>b.remove());lotes.textContent='Clique em Consultar histórico para atualizar.';}catch(e){if(vivo(g)){estado.textContent='Gravação não confirmada. Valide e reenvie os mesmos arquivos; consulte o histórico antes de trocar de lote.';estado.classList.add('erro');pendente=null;botoes.forEach(b=>b.remove());}}finally{clearTimeout(timer);if(controller===ctrl)controller=null;confirmando=false;if(vivo(g))travar(false);}}
 
  completo.addEventListener('change',limpar);rotas.addEventListener('change',limpar);
- fechar.addEventListener('click',encerrar);dlg.addEventListener('cancel',e=>{e.preventDefault();if(!confirmando)encerrar();});
+ fechar.addEventListener('click',()=>{if(ocupado)return;form.reset();limpar();});
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(ocupado||encerrado)return;
   limpar();const g=geracao;travar(true);estado.textContent='Verificando acesso e arquivos…';
@@ -75,5 +75,5 @@ export function abrirPreviaProducao({autorizar,validarServidor,atual,onClose}){
   }catch(err){if(vivo(g)){estado.textContent=err instanceof Error?err.message:'Não foi possível validar os arquivos.';estado.classList.add('erro');}}
   finally{if(vivo(g))travar(false);else if(!encerrado)encerrar();}
  });
- dlg.showModal();return encerrar;
+ encerrar.podeNavegar=()=>!ocupado;return encerrar;
 }
