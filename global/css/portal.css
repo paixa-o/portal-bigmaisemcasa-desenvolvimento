@@ -2241,10 +2241,6 @@ header img {
   #entInline57 #entEditor .dialogAcoes button {
     flex:0 1 auto
   }
-  #painelMinhas {
-    max-width:760px;
-    margin:0 auto
-  }
   #painelMinhas .indicadores strong {
     font-size:22px
   }

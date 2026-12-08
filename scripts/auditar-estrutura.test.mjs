@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { auditarEstrutura, linksCss, candidatosCss } from './auditar-estrutura.mjs';
+import { auditarEstrutura, linksCss, candidatosCss, blocosCss } from './auditar-estrutura.mjs';
 
 test('inventário, ordem CSS e lista de publicação permanecem coerentes', () => {
   const resultado = auditarEstrutura(fileURLToPath(new URL('../', import.meta.url)));
@@ -20,4 +20,20 @@ test('triagem sinaliza duplicatas sem reescrever estilos ou confundir corpos dif
   assert.equal(candidatos.length,1);
   assert.equal(candidatos[0].seletor,'.x');
   assert.equal(candidatos[0].linhas.length,2);
+});
+
+test('triagem distingue contexto de mídia e blocos realmente idênticos', () => {
+  const source = '@media screen { .x { color:red; } }\n@media print { .x { color:red; } }\n';
+  const [g] = candidatosCss(source);
+  assert.equal(g.mesmoContexto,false);
+  assert.deepEqual(g.ocorrencias.map(x=>x.contexto),[['@media screen'],['@media print']]);
+  const [h] = candidatosCss('@media screen { .x { color:red; } }\n@media screen { .x { color:red; } }');
+  assert.equal(h.mesmoContexto,true);
+});
+test('chaves em strings, comentários e funções não delimitam blocos', () => {
+  const source = '.a { content:"}"; /* { */ background:url("a{b"); }\n.b { color:red; }';
+  const blocos = blocosCss(source);
+  assert.equal(blocos.length,2);
+  assert.equal(blocos[0].seletor,'.a');
+  assert.equal(blocos[1].seletor,'.b');
 });

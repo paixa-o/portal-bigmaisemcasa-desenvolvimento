@@ -22,19 +22,79 @@ export function linksCss(html) {
   });
 }
 
-// Triagem textual: somente blocos simples com corpo idêntico. Não é um
-// analisador de cascata; pode incluir regras em contextos @media diferentes.
+// Varredura lexical conservadora para blocos CSS. Registra a cadeia de
+// contextos e as declarações sem interpretar especificidade ou a cascata.
+// Não é um analisador de conformidade e nunca remove estilos.
+export function blocosCss(source) {
+  const pilha = [], blocos = [];
+  let inicio = 0, parenteses = 0, colchetes = 0, linha = 1;
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i];
+    if (c === '\n') linha++;
+    if (c === '\\') {
+      if (source[i + 1] === '\n') linha++;
+      i++; continue;
+    }
+    if (c === '/' && source[i + 1] === '*') {
+      const fim = source.indexOf('*/', i + 2);
+      if (fim < 0) throw Error('Comentário CSS não fechado.');
+      linha += source.slice(i, fim + 2).split('\n').length - 1;
+      i = fim + 1; continue;
+    }
+    if (c === '"' || c === "'") {
+      const aspas = c;
+      let fechado = false;
+      for (i++; i < source.length; i++) {
+        if (source[i] === '\n') linha++;
+        if (source[i] === '\\') {
+          if (source[i + 1] === '\n') linha++;
+          i++; continue;
+        }
+        if (source[i] === aspas) { fechado = true; break; }
+      }
+      if (!fechado) throw Error('String CSS não fechada.');
+      continue;
+    }
+    if (c === '(') parenteses++;
+    else if (c === ')') parenteses--;
+    else if (c === '[') colchetes++;
+    else if (c === ']') colchetes--;
+    if (parenteses || colchetes) continue;
+    if (c === '{') {
+      const cabecalho = source.slice(inicio, i).trim();
+      if (pilha.length) pilha.at(-1).filhos = true;
+      pilha.push({ cabecalho, abertura: i, linha, filhos: false,
+        contexto: pilha.map(x => x.cabecalho) });
+      inicio = i + 1;
+    } else if (c === '}') {
+      const bloco = pilha.pop();
+      if (!bloco) throw Error('Chave CSS inesperada.');
+      if (!bloco.filhos && bloco.cabecalho && !bloco.cabecalho.startsWith('@') &&
+          !bloco.cabecalho.includes('/*')) {
+        blocos.push({ seletor: bloco.cabecalho, contexto: bloco.contexto,
+          corpo: source.slice(bloco.abertura + 1, i).trim(), linha: bloco.linha });
+      }
+      inicio = i + 1;
+    } else if (c === ';') inicio = i + 1;
+  }
+  if (pilha.length || parenteses || colchetes) throw Error('Delimitador CSS não fechado.');
+  return blocos;
+}
+
 export function candidatosCss(source) {
   const grupos = new Map();
-  for (const m of source.matchAll(/(?:^|\n)([^{}\n]+)\s*\{([^{}]*)\}/g)) {
-    const seletor = m[1].trim(), corpo = m[2].trim();
-    if (!seletor || seletor.startsWith('@') || seletor.includes('/*') || !corpo) continue;
-    const chave = JSON.stringify([seletor, corpo]);
-    const grupo = grupos.get(chave) || { seletor, linhas: [] };
-    grupo.linhas.push(source.slice(0, m.index).split('\n').length + (m[0].startsWith('\n') ? 1 : 0));
+  for (const bloco of blocosCss(source)) {
+    if (!bloco.corpo) continue;
+    const chave = JSON.stringify([bloco.seletor, bloco.corpo]);
+    const grupo = grupos.get(chave) || { seletor: bloco.seletor, linhas: [], ocorrencias: [] };
+    grupo.linhas.push(bloco.linha);
+    grupo.ocorrencias.push({ linha: bloco.linha, contexto: bloco.contexto });
     grupos.set(chave, grupo);
   }
-  return [...grupos.values()].filter(g => g.linhas.length > 1);
+  return [...grupos.values()].filter(g => g.linhas.length > 1).map(g => ({
+    ...g,
+    mesmoContexto: new Set(g.ocorrencias.map(o => JSON.stringify(o.contexto))).size === 1
+  }));
 }
 
 export function auditarEstrutura(root) {

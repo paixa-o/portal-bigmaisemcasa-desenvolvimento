@@ -50,3 +50,7 @@ GitHub Actions 48167821356: cinco arquivos adicionais formatados e aprovados; 22
 ## Quarta etapa — HTML principal
 
 GitHub Actions 48169143216: index.html aprovado pelo Prettier debug-check após remoção de sete fechamentos inválidos de elementos vazios e correção do aninhamento de entCompForm. Conferência adicional: 745 ocorrências de IDs, 23 formulários, 23 referências de recursos na mesma ordem, 26 corpos e 26 rodapés preservados. Total acumulado: 28 de 29 fontes. O controlador central continua sem formatação por divergência AST; nenhuma alteração de lógica ou banco nesta etapa. Validar visualmente, em particular a janela de competências de entregas.
+
+## Consolidação estrutural
+
+Consultar [arquitetura e manutenção](arquitetura-manutencao.md), [inventário estrutural](inventario-estrutura.md) e [consolidação CSS](consolidacao-css.md). A documentação permanece em evolução até a homologação integrada e a verificação do banco.
