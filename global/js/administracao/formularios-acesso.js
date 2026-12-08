@@ -109,3 +109,15 @@ function portalMensagemErroAcesso(e) {
     'Não foi possível confirmar a operação.'
   );
 }
+
+// Prévia das alterações de permissões antes de aplicar um perfil.
+function portalPreviaPermissoesPerfil(m, target, grupos) {
+  return [
+    ['Adicionar', m.acoes.filter((x) => !target.acoes.includes(x))],
+    ['Remover', target.acoes.filter((x) => !m.acoes.includes(x))],
+  ].map(([label, arr]) =>
+    label + ': ' +
+    (arr.map((k) => grupos.flatMap((g) => g[1]).find((x) => x[0] === k)?.[1] || k).join(', ') ||
+      'nenhuma')
+  );
+}

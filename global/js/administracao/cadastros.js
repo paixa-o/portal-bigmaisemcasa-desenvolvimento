@@ -133,3 +133,61 @@ function portalPodeAlterarSituacaoFuncionario(a, podeEditar, temAcao) {
     !!(a.motorista || a.ajudante)
   );
 }
+
+// Contratos de consulta, atuação e situação dos funcionários.
+
+function portalValidarListaFuncionarios(data) {
+  if (
+    !Array.isArray(data) ||
+    data.some(
+      (x) =>
+        !x ||
+        typeof x.nome !== 'string' ||
+        (x.entregador_id !== null &&
+          (typeof x.entregador_id !== 'string' ||
+            (x.chapa !== null && typeof x.chapa !== 'string') ||
+            !/^[a-f0-9]{32}$/.test(x.revisao || '')))
+    )
+  )
+    throw Error('Lista funcional inválida. Confira SQL 48.');
+}
+
+function portalAssinaturaAtuacoesFuncionario(obter, tarifa) {
+  return JSON.stringify(
+    ['func48Motorista', 'func48Ajudante'].map((id, i) => {
+      const x = tarifa(obter(id).value);
+      return [
+        obter(i ? 'func17Ajudante' : 'func17Motorista').checked,
+        /^\d+(?:\.\d{1,2})?$/.test(x) ? Number(x).toFixed(2) : x,
+      ];
+    })
+  );
+}
+
+function portalAcoesFuncionario(a, pode, funcionario, podeSituacao, adicionar) {
+  const editar = pode('editar_usuarios') && funcionario(a);
+  if (editar) adicionar('editar');
+  if (
+    !editar &&
+    pode('cadastrar_usuarios') &&
+    pode('editar_usuarios') &&
+    a.entregador_id &&
+    !a.auth_id &&
+    a.situacao === 'Ativo'
+  ) adicionar('habilitar');
+  if (a.ativacao_pendente && pode('redefinir_senhas') && funcionario(a))
+    adicionar('codigo');
+  if (!editar && podeSituacao(a)) adicionar('situacao');
+}
+
+function portalProximaSituacaoFuncionario(a) {
+  return a.situacao === 'Ativo' ? 'Inativo' : 'Ativo';
+}
+
+function portalDadosSituacaoFuncionario(a, status) {
+  return { p_entregador_id: a.entregador_id, p_revisao: a.revisao, p_status: status };
+}
+
+function portalValidarResultadoSituacaoFuncionario(data, status) {
+  if (data?.sucesso !== true || data.status !== status) throw Error('Situação não confirmada.');
+}

@@ -5395,16 +5395,9 @@ function modelPreview() {
   const title = document.createElement('p');
   title.textContent = 'Permissões que serão adicionadas ou removidas:';
   div.append(title);
-  for (const [label, arr] of [
-    ['Adicionar', m.acoes.filter((x) => !modelTarget.acoes.includes(x))],
-    ['Remover', modelTarget.acoes.filter((x) => !m.acoes.includes(x))],
-  ]) {
+  for (const texto of portalPreviaPermissoesPerfil(m, modelTarget, acGroups)) {
     const p = document.createElement('p');
-    p.textContent =
-      label +
-      ': ' +
-      (arr.map((k) => acGroups.flatMap((g) => g[1]).find((x) => x[0] === k)?.[1] || k).join(', ') ||
-        'nenhuma');
+    p.textContent = texto;
     div.append(p);
   }
 }
@@ -5885,19 +5878,7 @@ async function func48Open(refresh = false) {
   try {
     const { data } = await post('/rest/v1/rpc/bigmais_exp_funcionarios50', {}, true);
     if (token !== active || !acAdmin()) return;
-    if (
-      !Array.isArray(data) ||
-      data.some(
-        (x) =>
-          !x ||
-          typeof x.nome !== 'string' ||
-          (x.entregador_id !== null &&
-            (typeof x.entregador_id !== 'string' ||
-              (x.chapa !== null && typeof x.chapa !== 'string') ||
-              !/^[a-f0-9]{32}$/.test(x.revisao || '')))
-      )
-    )
-      throw Error('Lista funcional inválida. Confira SQL 48.');
+    portalValidarListaFuncionarios(data);
     func48Rows = data;
     funcPageDev3 = paginaAnterior;
     func48Render();
@@ -6076,15 +6057,7 @@ for (const [campo, ck] of [
     $(campo).disabled = !$(ck).checked;
   });
 function assinaturaAtuacoes17() {
-  return JSON.stringify(
-    ['func48Motorista', 'func48Ajudante'].map((id, i) => {
-      const x = tarifaDev6($(id).value);
-      return [
-        $(i ? 'func17Ajudante' : 'func17Motorista').checked,
-        /^\d+(?:\.\d{1,2})?$/.test(x) ? Number(x).toFixed(2) : x,
-      ];
-    })
-  );
+  return portalAssinaturaAtuacoesFuncionario($, tarifaDev6);
 }
 function centralMudancas22() {
   const c = func48Ctx,
@@ -6234,7 +6207,7 @@ async function alterarSituacao17() {
     $('func48EditMsg').textContent = 'Salve ou descarte as alterações antes de mudar a situação.';
     return;
   }
-  const status = a.situacao === 'Ativo' ? 'Inativo' : 'Ativo';
+  const status = portalProximaSituacaoFuncionario(a);
   if (
     !confirm(
       status === 'Inativo'
@@ -6250,11 +6223,11 @@ async function alterarSituacao17() {
   try {
     const { data } = await post(
       '/rest/v1/rpc/bigmais_exp_situacao_funcionario_dev17',
-      { p_entregador_id: a.entregador_id, p_revisao: a.revisao, p_status: status },
+      portalDadosSituacaoFuncionario(a, status),
       true
     );
     if (active !== token || func48Ctx !== c) return;
-    if (data?.sucesso !== true || data.status !== status) throw Error('Situação não confirmada.');
+    portalValidarResultadoSituacaoFuncionario(data, status);
     ok = true;
   } catch (e) {
     if (active === token && func48Ctx === c) $('func48EditMsg').textContent = e.message;
@@ -9055,22 +9028,13 @@ function mountTableDev3(root, t) {
   root.replaceChildren(wrap);
 }
 function funcActionsDev3(a) {
-  const f = document.createDocumentFragment(),
-    editar = acCan54('editar_usuarios') && acFuncionario54(a);
-  if (editar) f.append(btnDev3('Editar cadastro', () => func48Edit(a)));
-  if (
-    !editar &&
-    acCan54('cadastrar_usuarios') &&
-    acCan54('editar_usuarios') &&
-    a.entregador_id &&
-    !a.auth_id &&
-    a.situacao === 'Ativo'
-  )
-    f.append(btnDev3('Habilitar acesso operacional', () => openConta46(null, a)));
-  if (a.ativacao_pendente && acCan54('redefinir_senhas') && acFuncionario54(a))
-    f.append(btnDev3('Novo código', () => reemitir51(a)));
-  if (!editar && podeSituacaoFunc(a))
-    f.append(btnDev3('Alterar situação', () => editarLegadoDev3(a)));
+  const f = document.createDocumentFragment();
+  portalAcoesFuncionario(a, acCan54, acFuncionario54, podeSituacaoFunc, (acao) => {
+    if (acao === 'editar') f.append(btnDev3('Editar cadastro', () => func48Edit(a)));
+    if (acao === 'habilitar') f.append(btnDev3('Habilitar acesso operacional', () => openConta46(null, a)));
+    if (acao === 'codigo') f.append(btnDev3('Novo código', () => reemitir51(a)));
+    if (acao === 'situacao') f.append(btnDev3('Alterar situação', () => editarLegadoDev3(a)));
+  });
   return f;
 }
 function renderFuncTableDev3(root, rows) {
