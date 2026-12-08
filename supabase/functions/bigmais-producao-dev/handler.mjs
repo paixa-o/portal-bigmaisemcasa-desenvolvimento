@@ -84,7 +84,14 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    const ctx=async()=>contexto(await api('/rest/v1/rpc/bigmais_exp_producao_contexto_v1',pub,t,{}));
    const inicial=await ctx();
    const d=await lerJson(req);
-   if(!d||typeof d!=='object'||Array.isArray(d)||!['previa','confirmar','historico','painel','detalhe'].includes(d.op))falhar(400,'Operação inválida.');
+   if(!d||typeof d!=='object'||Array.isArray(d)||!['previa','confirmar','historico','painel','detalhe','departamentos','designar','cancelar_designacao'].includes(d.op))falhar(400,'Operação inválida.');
+   if(['departamentos','designar','cancelar_designacao'].includes(d.op)){
+    if(Object.keys(d).some(k=>!['op','dados'].includes(k))||!d.dados||typeof d.dados!=='object'||Array.isArray(d.dados)||JSON.stringify(d.dados).length>60000)falhar(400,'Requisição inválida.');
+    const op={departamentos:'listar',designar:'designar',cancelar_designacao:'cancelar'}[d.op];
+    const r=await api('/rest/v1/rpc/bigmais_exp_producao_departamentos_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_operacao:op,p_dados:d.dados});
+    if(r?.homologacao!==true||r.modo!=={listar:'DEPARTAMENTOS',designar:'DESIGNACAO',cancelar:'CANCELAMENTO'}[op])falhar(409,'Operação não confirmada.');
+    return reply({ok:true,...r});
+   }
    if(d.op==='painel'||d.op==='detalhe'){
     const keys=d.op==='painel'?['op','filtros']:['op','pedido_pk'];
     if(Object.keys(d).some(k=>!keys.includes(k)))falhar(400,'Campos inesperados.');
