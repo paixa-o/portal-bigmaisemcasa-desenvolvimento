@@ -9,3 +9,37 @@ html{background:#edf0f3;color:#25354b;color-scheme:light}header{background:#fff;
 .coletor-substituto{grid-column:1/-1;display:grid;gap:4px;background:#f5f7fa;border:1px solid #cbd5e1;border-radius:10px;padding:12px;font-size:14px;color:#475569;overflow-wrap:anywhere}.coletor-substituto.registrado{background:#e8f3eb;border-color:#a9cfb4;color:#254b32}.coletor-substituto strong{font-size:17px;color:#203e2c;line-height:1.3}.coletor-substituto small{font-size:12px;font-weight:650}.coletor-unidades{background:#edf3fa;color:#26496c;border-radius:8px;padding:8px;font-weight:600;font-size:14px;grid-column:1/-1}
 
 .teste-etiquetas{margin-top:16px}.teste-etiquetas summary{cursor:pointer;font-weight:650;color:#25354b;padding:8px 0}.teste-etiquetas[open]{display:grid;gap:12px}.teste-etiquetas textarea{width:100%;font:14px/1.5 monospace;resize:vertical;background:#f5f7fa;border:1px solid #a5b1bf;border-radius:10px;padding:10px;color:#25354b}.teste-etiquetas .teste-teclado{flex-direction:row;align-items:center}.teste-teclado input{width:20px;min-height:20px}.teste-etiquetas p{margin:0}
+
+/* Uso com teclado físico e telas industriais pequenas. */
+.coletor-bipe-linha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.coletor-bipe-linha input{min-width:0}
+.coletor-bipe-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;font-size:12px;color:#475569}
+.coletor-teclado{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:12px;min-height:28px}
+.coletor-teclado input{width:18px;min-height:18px;margin:0}
+.coletor-modal{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);padding:0;overflow:hidden}
+.coletor-modal[open]{display:flex;flex-direction:column;gap:0}
+.coletor-modal-cabecalho{flex:none;padding:12px 14px 8px;border-bottom:1px solid #e2e8f0}
+.coletor-modal-corpo{min-height:0;overflow:auto;display:grid;gap:8px;padding:12px 14px}
+.coletor-modal-rodape{flex:none;background:#fff;padding:8px;border-top:1px solid #cbd5e1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.coletor-modal-rodape button{min-width:0;font-size:13px;padding:7px 4px;overflow-wrap:anywhere}
+.coletor-modal h3{margin:0 0 3px}.coletor-modal p{margin:0}
+.coletor-pedido{grid-template-columns:minmax(0,1fr) auto}.coletor-pedido strong{overflow-wrap:anywhere}
+.coletor-pedido .coletor-situacao{max-width:112px;text-align:center}
+.coletor-dev .coletor-msg:empty,#status:empty{display:none}
+@media(max-width:480px){
+ html{font-size:14px;line-height:1.35}header{padding:6px 9px;gap:8px}header img{width:62px;padding:2px}header strong{font-size:14px}header small{font-size:10px}header button{min-height:42px;padding:6px 10px}
+ main{padding:7px}.painel{padding:9px;border-radius:10px}h1,h2{font-size:18px;margin:0}h3{font-size:16px;margin:0 0 4px}
+ .coletor-dev,.coletor-escolha,.coletor-trabalho,.coletor-lista,.coletor-bipe,.coletor-rodape{gap:6px}
+ label{font-size:13px;gap:4px}input,select,button{min-height:44px;border-radius:8px;padding:7px 8px;font-size:14px}
+ .coletor-estados{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .coletor-estados button{font-size:11px;padding:5px 3px;min-height:42px}
+ .coletor-resumo,.coletor-rodape{padding:7px}.coletor-resumo p{margin:3px 0}
+ .coletor-bipe{padding:6px;top:0}.coletor-bipe-linha button{font-size:12px;padding:5px 8px}.coletor-bipe-linha input{font-size:13px}
+ .coletor-bipe-meta{font-size:11px;gap:2px 5px}.coletor-teclado{font-size:11px;min-height:24px}.coletor-acoes,.coletor-abas{gap:4px}
+ .coletor-acoes button,.coletor-abas button{min-width:0;font-size:12px;padding:6px 4px}
+ .coletor-abas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .coletor-pedido{padding:6px;margin:5px 0;gap:3px;font-size:13px}.coletor-situacao{font-size:10px;padding:3px 4px}.coletor-editar{min-height:36px;font-size:12px;padding:4px 7px}
+ .coletor-produto-topo .nota,.coletor-produto>.nota{font-size:11px;margin:2px 0}.coletor-total{font-size:12px;padding:4px 6px}
+ .coletor-modal{width:calc(100% - 12px);border-radius:10px}.coletor-modal-cabecalho{padding:8px}.coletor-modal-corpo{padding:8px;gap:6px}.coletor-modal-rodape{padding:6px;gap:4px}
+ .coletor-substituto,.coletor-sugestao,.coletor-unidades{padding:7px;font-size:12px;gap:4px}.coletor-substituto strong{font-size:15px}
+}

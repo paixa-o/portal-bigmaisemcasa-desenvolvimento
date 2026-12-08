@@ -171,3 +171,5 @@
  #producaoConferenciaImpressao .producao-conferencia-grid tr.producao-conferencia-inicio-pedido td{border-top:2px solid #333!important}
  #producaoConferenciaImpressao .producao-conferencia-grid tr.producao-conferencia-inicio-pedido td:first-child{font-weight:700!important;background:#e9e9e9!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+#painelColetorDev .coletor-bipe-linha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}#painelColetorDev .coletor-bipe-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#painelColetorDev .coletor-teclado{flex-direction:row;align-items:center}#painelColetorDev .coletor-teclado input{width:18px;min-height:18px}#painelColetorDev .coletor-modal[open]{display:flex;flex-direction:column;max-height:90vh;overflow:hidden}#painelColetorDev .coletor-modal-corpo{min-height:0;overflow:auto;display:grid;gap:8px}#painelColetorDev .coletor-modal-rodape{display:flex;gap:6px;flex:none;padding-top:8px}
