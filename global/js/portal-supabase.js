@@ -48,8 +48,40 @@ function canForward(r) {
 }
 function askForward(r){if(busy||!token||!canForward(r))return;selected=r;$('confirmRegistro').textContent=`${r.protocolo} · ${r.loja} · Pedido ${r.pedido??'—'}`;$('confirmacao').showModal();}
 function render(data,ms){const frag=document.createDocumentFragment();for(const r of data.registros){const tr=document.createElement('tr');for(const field of ['protocolo','loja','tipo','data_solicitacao','cliente','pedido','itens','status']){const td=document.createElement('td');const val=portalValorCelulaSolicitacao(r, field);if(field==='status'||field==='tipo'){const span=document.createElement('span');span.className=field==='status'?'status':'tipo-sol-dev';span.dataset.s=val;span.dataset.situacao=val;span.textContent=val;td.append(span);}else {td.textContent=val;if(field==='protocolo'){td.classList.add('protocolo-dev4');if(r.protocolo_devolucao){const ref=document.createElement('small');ref.textContent='Ref: '+r.protocolo_devolucao;td.append(ref);}if(r.entregue_em_loja===true){const badge=document.createElement('small');badge.className='entrega-loja-dev4';badge.textContent='ENTREGA EM LOJA';td.append(badge);}if(r.tipo==='DEV'&&r.dev_vinculada){const b=document.createElement('small');b.className='vinculo-dev5';b.textContent='DEV vinculada a EST';b.title=(r.estornos_vinculados||[]).join(', ');td.append(b);}}}tr.append(td);}const td=document.createElement('td');if(canForward(r)){const b=document.createElement('button');b.type='button';b.className='encaminhar';b.textContent='Encaminhar ao financeiro';b.disabled=busy;b.addEventListener('click',()=>askForward(r));td.append(b);}if(canConvert(r)){const edit=document.createElement('button');edit.type='button';edit.className='editarCompleta sec';edit.textContent='Editar solicitação';edit.disabled=busy;edit.addEventListener('click',()=>askEdit(r));td.append(edit);}if(canEditEstDev815(r)){const b=document.createElement('button');b.type='button';b.className='editarCompleta sec';b.textContent='Editar solicitação';b.disabled=busy;b.onclick=()=>askEditEstDev815(r);td.append(b);}if(canRequestEst(r)){const b=document.createElement('button');b.type='button';b.className='criarEstorno';b.textContent='Solicitar estorno';b.disabled=busy;b.addEventListener('click',()=>askEst(r));td.append(b);}if(canFinishPdf(r)||canDownloadPdf(r)){const b=document.createElement('button');b.type='button';b.className='pdfAcao';b.textContent=canFinishPdf(r)?'Concluir com PDF':'Comprovante e mensagem';b.disabled=busy;b.addEventListener('click',()=>openPdf(r));td.append(b);}appendActions53(td,r);appendComDev4(td,r);if(!td.hasChildNodes())td.textContent='—';tr.append(td);frag.append(tr);}$('linhas').replaceChildren(frag);portalRenderizarIndicadoresSolicitacoes($, data, ms, cursors);}
-async function page(newFilters,newCursors){const activeToken=token;const f=portalNormalizarFiltrosSolicitacoes(newFilters);const {data,ms}=await post('/rest/v1/rpc/bigmais_exp_historico_dev6',portalParametrosConsultaSolicitacoes(f, newCursors),true);if(!token||token!==activeToken)throw Error('Sessão encerrada. Entre novamente.');portalValidarHistoricoSolicitacoes(data);filters=f;cursors=newCursors;next=data.proximo_cursor;portalAplicarFiltrosSolicitacoes($, filters);render(data,ms);registrarAtualizacao6('sol');}
-async function runQuery(f,c){if(busy||!token)return;setBusy(true);msg('Consultando...');try{await page(f,c);msg();}catch(e){if(e.status===401){clearSession();msg('Sessão encerrada ou inválida. Entre novamente.',true);}else{if(filters){portalAplicarFiltrosSolicitacoes($, filters);}msg(e.message,true);}}finally{setBusy(false);}}
+async function page(newFilters, newCursors) {
+  const activeToken = token;
+  const f = portalNormalizarFiltrosSolicitacoes(newFilters);
+  const {data, ms} = await post('/rest/v1/rpc/bigmais_exp_historico_dev6', portalParametrosConsultaSolicitacoes(f, newCursors), true);
+  if (!token || token !== activeToken) throw Error('Sessão encerrada. Entre novamente.');
+  portalValidarHistoricoSolicitacoes(data);
+  filters = f;
+  cursors = newCursors;
+  next = data.proximo_cursor;
+  portalAplicarFiltrosSolicitacoes($, filters);
+  render(data, ms);
+  registrarAtualizacao6('sol');
+}
+async function runQuery(f, c) {
+  if (busy || !token) return;
+  setBusy(true);
+  msg('Consultando...');
+  try {
+    await page(f, c);
+    msg();
+  } catch (e) {
+    if (e.status === 401) {
+      clearSession();
+      msg('Sessão encerrada ou inválida. Entre novamente.', true);
+    } else {
+      if (filters) {
+        portalAplicarFiltrosSolicitacoes($, filters);
+      }
+      msg(e.message, true);
+    }
+  } finally {
+    setBusy(false);
+  }
+}
 const EDGE_PUBLIC_KEY = 'sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk';
 async function edgeDev(op, payload) {
   return portalEnviarEdge({ base: BASE, chave: EDGE_PUBLIC_KEY, op, payload });
@@ -265,7 +297,25 @@ function canConvert(r) {
 }
 function syncNewControls(){ $('novaSolicitacao').disabled=busy; $('novaCampos').disabled=busy||!!pendingCreate; $('salvarNova').disabled=busy; $('cancelarNova').disabled=busy;for(const id of ['convNF','convSEQ','salvarConv','cancelarConv'])$(id).disabled=busy;}
 function clearNewSession(){pendingCreate=null;conversion=null;for(const id of ['nova','conversao'])if($(id).open)$(id).close();$('novaForm').reset();$('convForm').reset();$('novaMsg').textContent='';$('convMsg').textContent='';$('novaSolicitacao').hidden=true;}
-function updateNewFields(prefix=''){const el=id=>$(prefix+id);const fiscal=el('novaTipo').value==='DEV';el('novoFiscal').hidden=!fiscal;for(const id of ['novoNF','novoSEQ']){ el(id).disabled=!fiscal;if(!fiscal)el(id).value='';}const items=!el('compraInteira').checked;el('novoItens').hidden=!items;el('itensTexto').required=false;el('itensTexto').disabled=!items;const endereco=!el('entregueLoja').checked;el('novoEndereco').hidden=!endereco;for(const k of addressKeys){el('end_'+k).disabled=!endereco;el('end_'+k).required=endereco&&k!=='complemento';}}
+function updateNewFields(prefix = '') {
+  const el = id => $(prefix + id);
+  const fiscal = el('novaTipo').value === 'DEV';
+  el('novoFiscal').hidden = !fiscal;
+  for (const id of ['novoNF','novoSEQ']) {
+    el(id).disabled = !fiscal;
+    if (!fiscal) el(id).value = '';
+  }
+  const items = !el('compraInteira').checked;
+  el('novoItens').hidden = !items;
+  el('itensTexto').required = false;
+  el('itensTexto').disabled = !items;
+  const endereco = !el('entregueLoja').checked;
+  el('novoEndereco').hidden = !endereco;
+  for (const k of addressKeys) {
+    el('end_' + k).disabled = !endereco;
+    el('end_' + k).required = endereco && k !== 'complemento';
+  }
+}
 for(const id of ['novaTipo','compraInteira','entregueLoja'])$(id).addEventListener('change',()=>updateNewFields());
 function readNew(prefix = '') {
   return portalLerSolicitacao(prefix, $, addressKeys, () => (prefix === 'ed_' ? catResetEdit : catResetNew).validate(), validarCepDev8, podeLoja, validarClienteDev8);
@@ -274,16 +324,48 @@ function openNew(){if(busy||!token||!allowedCreationStores().length)return;if(!p
 $('novaSolicitacao').addEventListener('click',openNew);
 $('cancelarNova').addEventListener('click',()=>{if(!busy)$('nova').close();});
 $('nova').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
-async function refreshAfterWrite(loja,tipo,success,activeToken){
- const draft=currentFilters(),applied=filters?{...filters}:{p_loja:null,p_tipo:null,p_status:null,p_busca:null,p_limite:10};
- try{
-  const ctx=await post('/rest/v1/rpc/bigmais_exp_contexto_acesso',{},true);
-  if(token!==activeToken)return;
-  permissions=contextoValido(ctx.data);storeOptions(permissions,false);
- }catch(e){if(token===activeToken){await logout();msg(success+' Não foi possível renovar as permissões. Entre novamente antes de repetir qualquer operação.',true);}return;}
- try{const {data}=await post('/rest/v1/rpc/bigmais_exp_historico_dev6',{p_loja:null,p_tipo:null,p_status:null,p_limite:1,p_antes:null,p_busca:null,p_elegiveis:false},true);if(token!==activeToken)return;if(Number.isInteger(data?.indicadores?.total))$('total').textContent=data.indicadores.total.toLocaleString('pt-BR');}catch{}
- if(token!==activeToken)return;
- try{await page(applied,cursors.slice());if(token===activeToken){for(const [id,k] of [['loja','p_loja'],['tipo','p_tipo'],['status','p_status'],['busca-sol','p_busca']])$(id).value=draft[k]||'';syncBuscaManual59();msg(success);}}catch{if(token===activeToken){$('linhas').replaceChildren();$('vazio').hidden=false;$('vazio').textContent='Atualize a consulta.';next=null;cursors=[null];msg(success+' Atualize a listagem manualmente.',true);}}
+async function refreshAfterWrite(loja, tipo, success, activeToken) {
+  const draft = currentFilters(), applied = filters ? {...filters} : {
+    p_loja: null, p_tipo: null, p_status: null, p_busca: null, p_limite: 10
+  };
+  try {
+    const ctx = await post('/rest/v1/rpc/bigmais_exp_contexto_acesso', {}, true);
+    if (token !== activeToken) return;
+    permissions = contextoValido(ctx.data);
+    storeOptions(permissions, false);
+  } catch (e) {
+    if (token === activeToken) {
+      await logout();
+      msg(success + ' Não foi possível renovar as permissões. Entre novamente antes de repetir qualquer operação.', true);
+    }
+    return;
+  }
+  try {
+    const {data} = await post('/rest/v1/rpc/bigmais_exp_historico_dev6', {
+      p_loja: null, p_tipo: null, p_status: null, p_limite: 1,
+      p_antes: null, p_busca: null, p_elegiveis: false
+    }, true);
+    if (token !== activeToken) return;
+    if (Number.isInteger(data?.indicadores?.total)) $('total').textContent = data.indicadores.total.toLocaleString('pt-BR');
+  } catch {}
+  if (token !== activeToken) return;
+  try {
+    await page(applied, cursors.slice());
+    if (token === activeToken) {
+      for (const [id,k] of [['loja','p_loja'],['tipo','p_tipo'],['status','p_status'],['busca-sol','p_busca']]) $(id).value = draft[k] || '';
+      syncBuscaManual59();
+      msg(success);
+    }
+  } catch {
+    if (token === activeToken) {
+      $('linhas').replaceChildren();
+      $('vazio').hidden = false;
+      $('vazio').textContent = 'Atualize a consulta.';
+      next = null;
+      cursors = [null];
+      msg(success + ' Atualize a listagem manualmente.', true);
+    }
+  }
 }
 $('novaForm').addEventListener('submit',async e=>{e.preventDefault();if(busy||!token||!allowedCreationStores().length)return;try{if(!pendingCreate)pendingCreate={p_chave:crypto.randomUUID(),p_dados:readNew()};}catch(e){$('novaMsg').textContent=e.message;return;}const payload=pendingCreate,activeToken=token;setBusy(true);$('novaMsg').textContent='Gravando solicitação...';let result;try{result=(await post('/rest/v1/rpc/bigmais_exp_criar_dev_trc',payload,true)).data;if(token!==activeToken){setBusy(false);return;}if(result?.sucesso!==true||typeof result.protocolo!=='string'||! /^(DEV|TRC)-\d{6}-\d{4,9}$/.test(result.protocolo))throw Error('Resposta inesperada.');}catch(e){if(token!==activeToken){setBusy(false);return;}if(e.code==='22023'||e.code==='42501'){pendingCreate=null;$('salvarNova').textContent='Criar solicitação';$('novaMsg').textContent=e.code==='22023'?'O servidor rejeitou os dados. Confira SKU, quantidade, endereço e campos fiscais.':'Operação não autorizada.';}else{$('salvarNova').textContent='Reenviar com segurança';$('novaMsg').textContent='Gravação não confirmada. Reenvie os mesmos dados; a chave impede duplicação. Se sair ou recarregar, confira o pedido antes de criar novamente.';}setBusy(false);return;}if(token!==activeToken){setBusy(false);return;}pendingCreate=null;$('nova').close();$('novaForm').reset();await refreshAfterWrite(payload.p_dados.loja,result.protocolo.split('-')[0],'Solicitação '+result.protocolo+' confirmada pelo servidor.',activeToken);setBusy(false);});
 async function askConversion(r){if(busy||!token||!canConvert(r))return;const activeToken=token;setBusy(true);conversion=null;msg('Carregando modalidade...');try{const {data}=await post('/rest/v1/rpc/bigmais_exp_ler_conversao',{p_protocolo:r.protocolo},true);if(token!==activeToken)return;if(!fiscalData(data,r.protocolo)||data.tipo!==r.tipo)throw Error('Resposta inesperada. Confira o SQL 14 v3.');const target=r.tipo==='DEV'?'TRC':'DEV';conversion={r,revisao:data.revisao,target};$('convRegistro').textContent=r.protocolo+' · '+r.loja+' · Pedido '+(r.pedido??'—');$('convDestino').textContent=labels[r.tipo]+' → '+labels[target]+(target==='TRC'?' — NF e SEQ sairão dos dados ativos.':' — preencha NF e SEQ se disponíveis.');$('convFiscal').hidden=target==='TRC';$('convNF').value='';$('convSEQ').value='';$('convMsg').textContent='';$('conversao').showModal();msg();}catch(e){if(token===activeToken)msg(e.message,true);}finally{setBusy(false);}}
@@ -409,7 +491,54 @@ function entFiltroInclui(f,p,loja){
 }
 function entRender(d,ms){const resumo=entResumo(d,entFilters);$('entResumoFiltro').textContent=resumo.escopo;$('entQuantidadeRotulo').textContent=resumo.rotulo;$('entQuantidadeRotulo').title=resumo.descricao;$('entTotal').textContent=entInt.format(Number(d.totalLancamentos));$('entQuantidade').textContent=entInt.format(resumo.quantidade);$('entComissao').textContent=entMoney.format(Number(d.totalComissao));$('entTempo').textContent=ms+' ms';
  const frag=document.createDocumentFragment();for(const r of d.registros){const tr=document.createElement('tr');for(const [field,val] of [['data',r.data.split('-').reverse().join('/')],['loja',r.loja],['entregador_nome',r.entregador_nome],['entregador_chapa',r.entregador_chapa],['funcao',r.funcao],['tarifa_unitaria',entMoney.format(Number(r.tarifa_unitaria))],['quantidade',entInt.format(Number(r.quantidade))],['valor_comissao',entMoney.format(Number(r.valor_comissao))]]){const td=document.createElement('td');if(field==='entregador_nome'){const b=document.createElement('button');b.type='button';b.className='entFiltroNome';b.textContent=val||r.entregador_id;b.title='Filtrar por '+r.entregador_id;b.addEventListener('click',()=>{if(busy||!entFilters)return;$('entId').value=r.entregador_id;$('entBuscaHistoricoDev2').value=histLabelDev2(r);entSubmit();});td.append(b);}else{td.textContent=val??'—';if(['tarifa_unitaria','quantidade','valor_comissao'].includes(field))td.className='entNumerico';}tr.append(td);}const actions=document.createElement('td');const edit=document.createElement('button');edit.type='button';edit.className='sec';edit.textContent='Editar lançamento';edit.addEventListener('click',()=>openEntEditor(r));if(podeLoja('editar_entregas',r.loja))actions.append(edit);const del=document.createElement('button');del.type='button';del.className='sec';del.textContent='Excluir lançamento';del.addEventListener('click',()=>openEntDelete(r));if(podeLoja('excluir_entregas',r.loja))actions.append(del);if(!actions.hasChildNodes())actions.textContent='—';tr.append(actions);frag.append(tr);}$('entLinhas').replaceChildren(frag);$('entTabela').hidden=d.registros.length===0;$('entPagina').textContent=`Página ${entCursors.length} · ${d.registros.length} registros`;entMsg(d.registros.length?'':'Nenhum lançamento encontrado no período e filtros selecionados.');}
-async function entQuery(f,cs,editorDefaults=null,refresh=false){if(busy||!token||entAcesso===false)return;const active=token,cur=cs.at(-1);setBusy(true);if(!refresh)entClearRows();if(!refresh)entMsg('Consultando entregas...');try{const {data,ms}=await post('/rest/v1/rpc/bigmais_exp_consultar_entregas',{...f,p_cursor_data:cur?.data??null,p_cursor_id:cur?.id??null},true);if(token!==active)return;entValidate(data);entAcesso=true;entLojas=data.lojas.slice();entFilters=f;entCursors=cs;entNext=data.proximoCursor;$('entLoja').replaceChildren(new Option(entLojas.length>1?'Todas as lojas autorizadas':'Minhas lojas',''));for(const l of entLojas)$('entLoja').add(new Option(l,l));$('entInicio').value=f.p_inicio;$('entFim').value=f.p_fim;$('entId').value=f.p_entregador_id||'';$('entLoja').value=f.p_loja||'';addHistDev2(data.registros);entRender(data,ms);syncRelDev2();registrarAtualizacao6('ent');if(refresh)return true;}catch(e){if(token!==active)return; if(!refresh||e.status===401||e.status===403||e.code==='42501')entClearRows();if(e.status===401){clearSession();msg('Sessão encerrada ou inválida. Entre novamente.',true);}else if(e.code==='42501'||e.status===403){entAcesso=false;entLojas=[];$('entLoja').replaceChildren(new Option('Sem acesso',''));entMsg('Seu perfil não possui autorização para consultar entregas. Nenhum dado foi exibido.',true);}else entMsg(e.message||'Falha na consulta de entregas.',true);if(refresh)return false;}finally{setBusy(false);}if(token===active&&!$('painelEntregas').hidden&&entAcesso===true&&entFilters&&!entEditor&&temAcao('criar_entregas'))await openEntEditor(null,editorDefaults);}
+async function entQuery(f, cs, editorDefaults = null, refresh = false) {
+  if (busy || !token || entAcesso === false) return;
+  const active = token, cur = cs.at(-1);
+  setBusy(true);
+  if (!refresh) entClearRows();
+  if (!refresh) entMsg('Consultando entregas...');
+  try {
+    const {data, ms} = await post('/rest/v1/rpc/bigmais_exp_consultar_entregas', {
+      ...f,
+      p_cursor_data: cur?.data ?? null,
+      p_cursor_id: cur?.id ?? null
+    }, true);
+    if (token !== active) return;
+    entValidate(data);
+    entAcesso = true;
+    entLojas = data.lojas.slice();
+    entFilters = f;
+    entCursors = cs;
+    entNext = data.proximoCursor;
+    $('entLoja').replaceChildren(new Option(entLojas.length > 1 ? 'Todas as lojas autorizadas' : 'Minhas lojas', ''));
+    for (const l of entLojas) $('entLoja').add(new Option(l, l));
+    $('entInicio').value = f.p_inicio;
+    $('entFim').value = f.p_fim;
+    $('entId').value = f.p_entregador_id || '';
+    $('entLoja').value = f.p_loja || '';
+    addHistDev2(data.registros);
+    entRender(data, ms);
+    syncRelDev2();
+    registrarAtualizacao6('ent');
+    if (refresh) return true;
+  } catch (e) {
+    if (token !== active) return;
+    if (!refresh || e.status === 401 || e.status === 403 || e.code === '42501') entClearRows();
+    if (e.status === 401) {
+      clearSession();
+      msg('Sessão encerrada ou inválida. Entre novamente.', true);
+    } else if (e.code === '42501' || e.status === 403) {
+      entAcesso = false;
+      entLojas = [];
+      $('entLoja').replaceChildren(new Option('Sem acesso', ''));
+      entMsg('Seu perfil não possui autorização para consultar entregas. Nenhum dado foi exibido.', true);
+    } else entMsg(e.message || 'Falha na consulta de entregas.', true);
+    if (refresh) return false;
+  } finally {
+    setBusy(false);
+  }
+  if (token === active && !$('painelEntregas').hidden && entAcesso === true && entFilters && !entEditor && temAcao('criar_entregas')) await openEntEditor(null, editorDefaults);
+}
 function entSubmit(){if(busy||!token||entAcesso===false)return;try{resolveHistDev2();entQuery(entReadFilters(),[null]);}catch(e){entMsg(e.message,true);syncEntControls();}}
 $('tabSolicitacoes').addEventListener('click',async()=>{if(!busy&&token&&temAcao('consultar')){setModule(false);msg();if(!filters){setBusy(true);try{await page(currentFilters(),[null]);}catch(e){msg(e.message,true);}finally{setBusy(false);}}}});
 $('tabEntregas').addEventListener('click',()=>{if(busy||!token)return;const fromCad=!$('painelCadastros').hidden||!$('painelAcessos').hidden;setModule(true);msg();if(!$('entInicio').value)entDefaultDates();if(fromCad||(entAcesso===null&&!entFilters))entSubmit();else if(entAcesso===true&&entFilters&&!entEditor&&temAcao('criar_entregas'))openEntEditor();});
@@ -614,7 +743,23 @@ function minValidate(d,f){
   return portalValidarConsultaIndividual(d, f);
 }
 function minRender(d,ms){const e=d.entregador;$('minIdentidade').textContent=e.nome+' · '+e.funcao+' · Chapa '+e.chapa;$('minTotal').textContent=entInt.format(Number(d.totalLancamentos));$('minQtd').textContent=entInt.format(Number(d.totalEntregas));$('minValor').textContent=entMoney.format(Number(d.totalComissao));const frag=document.createDocumentFragment();for(const r of d.registros){const card=document.createElement('article');card.className='minCard';const top=document.createElement('div');top.className='minCardTop';const date=document.createElement('strong');date.textContent=r.data.split('-').reverse().join('/');const state=document.createElement('span');state.className='minFechada';state.textContent=r.competencia_fechada?'Competência fechada':'Competência aberta';top.append(date,state);const loja=document.createElement('div');loja.textContent=r.loja+' · '+r.funcao;const vals=document.createElement('div');vals.className='minCardValores';const qtd=document.createElement('span');qtd.textContent=entInt.format(Number(r.quantidade))+' entregas × '+entMoney.format(Number(r.tarifa_unitaria));const val=document.createElement('strong');val.textContent=entMoney.format(Number(r.valor_comissao));vals.append(qtd,val);card.append(top,loja,vals);frag.append(card);}$('minCards').replaceChildren(frag);$('minPagina').textContent='Página '+minCursors.length+' · '+d.registros.length+' registros';$('minTempo').textContent='Consulta HTTP: '+ms+' ms';minMsg(d.registros.length?'':'Nenhum lançamento neste período.');}
-async function minPage(f,cs){const active=token,cur=cs.at(-1);const {data,ms}=await post('/rest/v1/rpc/bigmais_exp_minhas_entregas',{...f,p_cursor_data:cur?.data??null,p_cursor_id:cur?.id??null},true);if(!token||token!==active||!minMode)throw Error('Sessão encerrada.');minValidate(data,f);minFilters=f;minCursors=cs;minNext=data.proximoCursor;$('minInicio').value=f.p_inicio;$('minFim').value=f.p_fim;minRender(data,ms);registrarAtualizacao6('min');}
+async function minPage(f, cs) {
+  const active = token, cur = cs.at(-1);
+  const {data, ms} = await post('/rest/v1/rpc/bigmais_exp_minhas_entregas', {
+    ...f,
+    p_cursor_data: cur?.data ?? null,
+    p_cursor_id: cur?.id ?? null
+  }, true);
+  if (!token || token !== active || !minMode) throw Error('Sessão encerrada.');
+  minValidate(data, f);
+  minFilters = f;
+  minCursors = cs;
+  minNext = data.proximoCursor;
+  $('minInicio').value = f.p_inicio;
+  $('minFim').value = f.p_fim;
+  minRender(data, ms);
+  registrarAtualizacao6('min');
+}
 async function minQuery(f,cs){if(busy||!token||!minMode)return;const active=token;setBusy(true);minClearRows();minMsg('Consultando suas entregas...');try{await minPage(f,cs);}catch(e){if(token===active){minClearRows();if(e.status===401||e.status===403||e.code==='42501'){await logout();msg('Acesso individual indisponível. Entre novamente ou consulte o administrador.',true);}else minMsg(e.message,true);}}finally{setBusy(false);}}
 $('minForm').addEventListener('submit',e=>{e.preventDefault();if(busy||!minMode)return;try{minQuery(minReadFilters(),[null]);}catch(e){minClearRows();minMsg(e.message,true);syncMinControls();}});
 $('minAnterior').addEventListener('click',()=>{if(minFilters&&minCursors.length>1)minQuery(minFilters,minCursors.slice(0,-1));});

@@ -1,0 +1,33 @@
+name: Diagnosticar formatação do controlador
+on:
+  push:
+    branches: [develop-v5.0.8]
+    paths:
+      - 'global/js/portal-supabase.js'
+      - 'scripts/diagnosticar-controlador.mjs'
+      - '.github/workflows/diagnosticar-controlador.yml'
+      - '.prettierrc.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostico:
+    if: github.repository == 'paixa-o/portal-bigmaisemcasa-desenvolvimento' && github.ref == 'refs/heads/develop-v5.0.8'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: node scripts/diagnosticar-controlador.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostico-controlador
+          path: diagnostico-controlador/
+          retention-days: 7
