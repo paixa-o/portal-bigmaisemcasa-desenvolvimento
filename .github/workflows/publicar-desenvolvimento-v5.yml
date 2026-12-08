@@ -56,27 +56,27 @@ jobs:
           global/assets/icon-app.png
           global/assets/icon.svg
           global/assets/logo-bigmais.png
-          global/css/acabamento-dev.css
-          global/css/administracao-original-dev3.css
+          global/css/identidade-visual.css
+          global/css/administracao.css
           global/css/base.css
           global/css/componentes.css
-          global/css/fidelidade-dev4.css
-          global/css/fidelidade-dev5.css
-          global/css/impressao-dev6.css
+          global/css/acoes-solicitacoes.css
+          global/css/menus-acoes.css
+          global/css/impressao.css
           global/css/layout.css
-          global/css/painel-dev.css
-          global/css/portal-supabase.css
+          global/css/paineis.css
+          global/css/portal.css
           global/css/pwa.css
-          global/css/relatorios-original-dev2.css
-          global/css/revisao-dev2.css
-          global/css/revisao-dev6.css
-          global/css/revisao-dev7.css
-          global/css/revisao-dev8.css
+          global/css/relatorios-entregas.css
+          global/css/formularios-e-relatorios.css
+          global/css/tabelas-e-protocolos.css
+          global/css/janelas-e-tabelas.css
+          global/css/documentos-e-dialogos.css
           global/css/variaveis.css
           global/js/config.js
           global/js/mascaras.js
-          global/js/operacional-dev8.js
-          global/js/paginacao-dev.js
+          global/js/documentos-operacionais.js
+          global/js/paginacao.js
           global/js/portal-supabase.js
           global/js/recuperar-senha-nativo.js
           global/js/pwa.js
@@ -86,12 +86,12 @@ jobs:
           horas/horas.js
           horas/integrado.js
           horas/integrado.css
-          global/css/correcao-mobile-solicitacoes.css
-          global/css/rodapes-modais-dev23.css
+          global/css/solicitacoes-responsivo.css
+          global/css/estrutura-modais.css
           horas/index.html
           login/estilo.css
-          solicitacoes/comunicacoes-dev.js
-          solicitacoes/consulta-dev.css
+          solicitacoes/comunicacoes.js
+          solicitacoes/consulta.css
           producao/importador-csv.mjs
           producao/previa-ui.mjs
           producao/painel-ui.mjs

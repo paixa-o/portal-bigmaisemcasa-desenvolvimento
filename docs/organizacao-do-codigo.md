@@ -1,0 +1,36 @@
+# Organização do código — etapa inicial
+
+Reorganização exclusivamente estrutural no ambiente de desenvolvimento. Os nomes dos arquivos representam responsabilidades, não números de versões. A ordem de carregamento dos estilos e a lógica existente são preservadas. Histórico de versões permanece no Git.
+
+## Mapa de migração
+
+| Caminho anterior | Caminho atual |
+| --- | --- |
+| `global/css/acabamento-dev.css` | `global/css/identidade-visual.css` |
+| `global/css/administracao-original-dev3.css` | `global/css/administracao.css` |
+| `global/css/fidelidade-dev4.css` | `global/css/acoes-solicitacoes.css` |
+| `global/css/fidelidade-dev5.css` | `global/css/menus-acoes.css` |
+| `global/css/impressao-dev6.css` | `global/css/impressao.css` |
+| `global/css/painel-dev.css` | `global/css/paineis.css` |
+| `global/css/portal-supabase.css` | `global/css/portal.css` |
+| `global/css/relatorios-original-dev2.css` | `global/css/relatorios-entregas.css` |
+| `global/css/revisao-dev2.css` | `global/css/formularios-e-relatorios.css` |
+| `global/css/revisao-dev6.css` | `global/css/tabelas-e-protocolos.css` |
+| `global/css/revisao-dev7.css` | `global/css/janelas-e-tabelas.css` |
+| `global/css/revisao-dev8.css` | `global/css/documentos-e-dialogos.css` |
+| `global/css/rodapes-modais-dev23.css` | `global/css/estrutura-modais.css` |
+| `global/css/correcao-mobile-solicitacoes.css` | `global/css/solicitacoes-responsivo.css` |
+| `global/js/operacional-dev8.js` | `global/js/documentos-operacionais.js` |
+| `global/js/paginacao-dev.js` | `global/js/paginacao.js` |
+| `solicitacoes/comunicacoes-dev.js` | `solicitacoes/comunicacoes.js` |
+| `solicitacoes/consulta-dev.css` | `solicitacoes/consulta.css` |
+
+Os documentos históricos mantêm seus nomes e referências originais como registro de decisões da época. As URLs públicas de entrada, IDs do DOM, classes CSS e interfaces de banco não foram alterados.
+
+## Próximas etapas
+
+- Formatar os estilos e o JavaScript com ferramentas adequadas; preservar valores, strings e ordem das regras.
+- Separar os estilos centrais por responsabilidade sem alterar a cascata; remover duplicidades somente com regressão visual.
+- Extrair módulos do controlador central, por domínio, com interfaces explícitas e testes.
+- Inventariar migrations e funções do Supabase, distinguindo arquivos atuais, backups e rascunhos. Não reaplicar scripts antigos automaticamente.
+- Documentar instalação, autorização, ambientes, testes, publicação, rollback e passagem de manutenção.
