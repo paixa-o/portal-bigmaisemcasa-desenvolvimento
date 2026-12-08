@@ -69,3 +69,7 @@ Arquivo estruturado: [rastreabilidade-sql-dev.json](rastreabilidade-sql-dev.json
 ## Reconciliação específica do painel de produção
 
 O arquivo `supabase/producao/painel-consulta-v1.sql` foi comparado com os comandos das duas migrações candidatas. A primeira, `20261208094115`, não possui o alias `p` na cláusula FROM da página. A segunda, `20261208094143`, difere do arquivo exclusivamente por `CREATE OR REPLACE FUNCTION` em vez de `CREATE FUNCTION`. O restante é idêntico, incluindo quebras de linha. Portanto, há 32 correspondências literais e uma equivalência documentada adicional, sem alterar as estatísticas originais de hashes. Não reaplicar: a forma CREATE isolada não é idempotente. A função atual foi encontrada no catálogo, com EXECUTE para service_role e sem EXECUTE para anon/authenticated; verificações de sessão e escopo identificadas estaticamente. A equivalência com o histórico não prova que a função atual não sofreu alterações posteriores. As massas, testes, rascunhos, backups e migrações sem arquivo idêntico continuam preservados.
+
+### Evolução posterior do painel
+
+A inspeção de 08/12/2026 identificou referência à massa adicional 999999990 na definição corrente de bigmais_exp_producao_painel_v1. A migração 20261208115509 (producao_massa_coletor_dev_v1) é uma referência posterior relevante. A equivalência histórica documentada acima não prova identidade da definição atual. Verificar toda a cadeia na restauração isolada; não reaplicar o script inicial.

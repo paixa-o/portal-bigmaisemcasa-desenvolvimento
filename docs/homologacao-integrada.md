@@ -39,3 +39,7 @@ A inspeção das sete Edge Functions está registrada; o endpoint legado permane
 ### Evidência adicional de isolamento
 
 [Homologação de escopo DEV](homologacao-escopo-dev.md): 42 cenários da regra auxiliar aprovados e metadados administrativos simulados sem concessão de acesso. O cenário H03 permanece pendente de contas e registros sintéticos. A revisão do legado tem evidência de logs de 24 horas, mas ainda depende de confirmação de integrações externas.
+
+### Preparação da rodada prática
+
+Consultar [preparação e autorização](preparacao-homologacao-pratica.md). Massa original confirmada, quatro testes negativos de RPC aprovados; nenhuma conta ou sessão real usada. Os cenários de aceite permanecem pendentes até execução autenticada.

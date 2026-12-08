@@ -1,0 +1,46 @@
+{
+  "data": "2026-12-08",
+  "ambiente": "desenvolvimento",
+  "referencia": "99bc91ad3fa86cbb0145a9699bbc7f234eb1d041",
+  "publicacaoAnterior": 48190331444,
+  "massaOriginal": {
+    "pedidos": 2,
+    "itens": 3,
+    "lojas": 2,
+    "criterio": "IDs e pares de hashes autorizados nos scripts originais"
+  },
+  "testes": [
+    {
+      "caso": "painel",
+      "sqlstate": "42501",
+      "resultado": "aprovado"
+    },
+    {
+      "caso": "departamentos",
+      "sqlstate": "42501",
+      "resultado": "aprovado"
+    },
+    {
+      "caso": "coletor",
+      "sqlstate": "42501",
+      "resultado": "aprovado"
+    },
+    {
+      "caso": "historico",
+      "sqlstate": "42501",
+      "resultado": "aprovado"
+    }
+  ],
+  "contas": {
+    "buscaPrefixosDemoTesteHomologacao": 0,
+    "limite": "Não identifica contas de teste com outros nomes."
+  },
+  "branchesIsoladas": 0,
+  "pendencias": [
+    "identificar contas de teste autorizadas",
+    "executar homologação no navegador",
+    "ensaiar recuperação isolada",
+    "confirmar consumidores do legado"
+  ],
+  "alteracoesBanco": false
+}

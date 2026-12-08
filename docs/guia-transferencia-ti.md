@@ -49,3 +49,7 @@ Consultar [revisão de segurança das funções de servidor](revisao-edge-segura
 ## Homologação de abrangência
 
 [Resultados de escopo](homologacao-escopo-dev.md) e [consultas reproduzíveis](consultas-homologacao-escopo.md). Antes do aceite, preparar contas e dados sintéticos autorizados e verificar restauração em ambiente isolado.
+
+## Rodada de homologação prática
+
+[Preparação e autorização DEV](preparacao-homologacao-pratica.md). Necessária participação do responsável para identificação de contas de teste e execução no navegador, sem envio de senhas.
