@@ -136,3 +136,9 @@
  #producaoConferenciaImpressao .producao-mapa-cabecalho h3{font:bold 15pt Arial,sans-serif;margin:0 0 6px}
  #producaoConferenciaImpressao .producao-mapa-cabecalho p{font:10pt Arial,sans-serif;margin:3px 0}
 }
+
+/* Divisão visual entre pedidos no Detalhado e entre produtos na Produção. */
+#painelProducao .producao-mapa-grid tr.producao-mapa-inicio-grupo td{border-top:2px solid #8292a6;font-weight:600}
+@media print{
+ #producaoConferenciaImpressao .producao-mapa-grid tr.producao-mapa-inicio-grupo td{border-top:2px solid #333!important;font-weight:700}
+}

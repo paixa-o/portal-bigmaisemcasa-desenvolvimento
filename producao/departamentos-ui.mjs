@@ -41,8 +41,8 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  design.append(selecao,marc,desmarc,salvar,el('p','Selecione itens pendentes da mesma loja, rota/retirada e departamento. Os filtros são opcionais quando a seleção identifica esses dados.','nota'));
  const hist=el('section',undefined,'painel secao-original-dev producao-bloco-v615');hist.append(el('h3','Designações de teste'));const execRows=el('div',undefined,'producao-execucao-v617');const histRows=el('div');hist.append(el('p','Registro manual pelo administrador, em nome da designação. Use apenas pedidos fictícios.','nota'),execRows,el('h3','Histórico de designações (sem aplicar filtros)'),histRows);
  const mapa=el('section',undefined,'painel secao-original-dev producao-bloco-v615 producao-mapa-v615');mapa.append(el('h3','Mapas de produção'));
- const tipo=el('select');options(tipo,[['analitico','1 — Analítico por pedido/item'],['consolidado','2 — Consolidado por produto'],['mapaPorProduto','3 — Produto com detalhamento por pedido']],'Selecione o modelo');tipo.value='analitico';const varianteMapa=el('select');options(varianteMapa,[['sugestao','Açougue / Perecíveis — Tem? e Sugestão'],['unidades','Hortfrutti — Unidades e Separador']]);varianteMapa.value='sugestao';const varianteLabel=el('label','Formato do consolidado');varianteLabel.append(varianteMapa);varianteLabel.hidden=true;tipo.addEventListener('change',()=>{varianteLabel.hidden=tipo.value!=='consolidado';limparMapa();});varianteMapa.addEventListener('change',limparMapa);
- const gerar=bot('Gerar mapa dos itens filtrados',()=>gerarMapa(),'');const imprimir=bot('Imprimir mapa',()=>imprimirMapa());imprimir.disabled=true;const rel=el('div');mapa.append(tipo,varianteLabel,gerar,imprimir,rel);
+ const tipo=el('select');options(tipo,[['consolidado','Completo'],['analitico','Detalhado'],['mapaPorProduto','Produção']],'Selecione o modelo');tipo.value='mapaPorProduto';const varianteMapa=el('select');options(varianteMapa,[['sugestao','Açougue / Perecíveis — Tem? e Sugestão'],['unidades','Hortfrutti — Unidades e Separador']]);varianteMapa.value='sugestao';const varianteLabel=el('label','Formato do mapa Completo');varianteLabel.append(varianteMapa);varianteLabel.hidden=true;const descricaoModelo=el('p','', 'nota');const descricoesModelos={consolidado:'Volume total por produto dentro de cada departamento.',analitico:'Item por item, organizado por pedido e produto.',mapaPorProduto:'Departamento → produto → pedido, com total por produto e quantidades de cada compra.'};function atualizarModelo(){varianteLabel.hidden=tipo.value!=='consolidado';descricaoModelo.textContent=descricoesModelos[tipo.value]||'Selecione o modelo de mapa.';}tipo.addEventListener('change',()=>{atualizarModelo();limparMapa();});varianteMapa.addEventListener('change',limparMapa);atualizarModelo();
+ const gerar=bot('Gerar mapa dos itens filtrados',()=>gerarMapa(),'');const imprimir=bot('Imprimir mapa',()=>imprimirMapa());imprimir.disabled=true;const rel=el('div');const tipoLabel=el('label','Modelo do mapa');tipoLabel.append(tipo);mapa.append(tipoLabel,descricaoModelo,varianteLabel,gerar,imprimir,rel);
  const relatorio=el('section',undefined,'painel secao-original-dev producao-bloco-v615');const relatorioConteudo=el('div');const imprimirRelatorio=bot('Imprimir relatório',()=>imprimirConferenciaNaPagina(relatorioConteudo));relatorio.append(el('h3','Relatório de conferência'),el('p','Somente itens com execução concluída, inclusive divergências. A coluna Sugestão fica livre para preenchimento durante a conferência.','nota'),imprimirRelatorio,relatorioConteudo);
  const filtroCard=el('div',undefined,'painel secao-original-dev producao-filtros-card-v615');filtroCard.append(filtros,pedidosBox,limpar);dlg.append(title,aviso,nav,info,filtroCard,indicadores,design,lista,hist,mapa,relatorio);host.replaceChildren(dlg);
  function mostrarAba(aba){if(ocupado||encerrado)return false;abaAtual=aba;const separacao=aba==='departamentos',mapas=aba==='mapas',rel=aba==='relatorio';title.textContent=separacao?'Separação por departamento':mapas?'Mapas de produção':rel?'Relatório de produção por separador':'Designações de separação';filtroCard.hidden=false;indicadores.hidden=!separacao&&!mapas;design.hidden=!separacao;lista.hidden=!separacao;hist.hidden=aba!=='designacoes';mapa.hidden=!mapas;relatorio.hidden=!rel;fs.situacao.closest('label').hidden=rel||aba==='designacoes';if(rel)renderRelatorio();return true;}
@@ -208,11 +208,11 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  const g=++geracao;travar(true);mensagem('Salvando rascunho…');let sucesso=false;
  try{const r=await request('designar',{...p,chave:pendente.id},g);if(!r)return;if(r.modo!=='DESIGNACAO'||r.itens!==itens.length)throw Error('Resultado inválido.');sucesso=true;pendente=null;}catch(e){if(vivo(g))mensagem('Designação não confirmada. Atualize a lista para verificar antes de tentar novamente.',true);}finally{if(vivo(g)){travar(false);if(sucesso){selecionados.clear();const carregou=await carregar();if(carregou&&!encerrado&&atual())mensagem('Designação de teste salva. Nenhuma tarefa enviada ao coletor.');}}}}
  async function cancelar(id){if(ocupado||!atual()||!window.confirm('Cancelar este rascunho e liberar seus itens?'))return;const g=++geracao;travar(true);let sucesso=false;try{const r=await request('cancelar_designacao',{id},g);if(!r)return;if(r.modo!=='CANCELAMENTO'||r.id!==id||r.situacao!=='CANCELADA')throw Error('Cancelamento inválido.');sucesso=true;}catch(e){if(vivo(g))mensagem('Cancelamento não confirmado. Atualize a lista.',true);}finally{if(vivo(g)){travar(false);if(sucesso){const carregou=await carregar();if(carregou&&!encerrado&&atual())mensagem('Rascunho cancelado. Itens liberados.');}}}}
- function tabelaMapa(headers,rows,widths,cabecalho){
+ function tabelaMapa(headers,rows,widths,cabecalho,inicios=[]){
   const wrap=table(headers,rows);wrap.classList.add('producao-mapa-tabela');wrap.style.removeProperty('overflow-x');
   const t=wrap.querySelector('table');t.classList.add('producao-mapa-grid');
   const cols=el('colgroup');for(const w of widths){const c=el('col');c.style.width=w+'%';cols.append(c);}t.prepend(cols);
-  const tr=el('tr'),th=el('th');th.colSpan=headers.length;th.className='producao-mapa-cabecalho';for(const [tag,txt] of cabecalho)th.append(el(tag,txt));tr.append(th);t.tHead.prepend(tr);return wrap;
+  const tr=el('tr'),th=el('th');th.colSpan=headers.length;th.className='producao-mapa-cabecalho';for(const [tag,txt] of cabecalho)th.append(el(tag,txt));tr.append(th);t.tHead.prepend(tr);for(const n of inicios)t.tBodies[0].rows[n]?.classList.add('producao-mapa-inicio-grupo');return wrap;
  }
  function gerarMapa(){
   limparMapa();if(!dados||!tipo.value)return;
@@ -222,25 +222,37 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
    const m=gerarMapasProducao(rows),modelo=tipo.value,variante=varianteMapa.value;
    const content=el('div',undefined,'producao-mapa-documento');content.dataset.orientacao=modelo==='consolidado'?'retrato':'paisagem';
    const labels=new Map(rows.map(i=>[i.loja_id,i.loja])),grupos=new Map();
-   for(const i of m[modelo]){const k=JSON.stringify([i.loja_id,i.departamento]);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(i);}
+   const cmp=(a,b)=>String(a??'').localeCompare(String(b??''),'pt-BR',{numeric:true,sensitivity:'base'});
+   const nomes={consolidado:'COMPLETO',analitico:'DETALHADO',mapaPorProduto:'PRODUÇÃO'};
+   for(const i of m[modelo]){
+    // Detalhado: prioridade ao pedido, mesmo quando vários departamentos são filtrados.
+    const k=JSON.stringify(modelo==='analitico'?[i.loja_id]:[i.loja_id,i.departamento]);
+    if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(i);
+   }
    const periodo=(fs.inicio.value?data(fs.inicio.value):'Todas')+' até '+(fs.fim.value?data(fs.fim.value):'Todas'),gerado=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
    for(const entries of grupos.values()){
     const g=entries[0],bloco=el('section',undefined,'producao-mapa-grupo');
-    const base=[['h3','MAPA DE PRODUÇÃO — '+g.departamento],['p',(labels.get(g.loja_id)||g.loja_id)+' · Previsão: '+periodo],['p','Rota: '+(fs.rota.value||'Todas as selecionadas')+' · Gerado: '+gerado+' · Homologação']];
-    const t=m.totais.filter(x=>x.loja_id===g.loja_id&&x.departamento===g.departamento),total='Total: '+t.map(x=>qtd(x.quantidade,x.unidade)).join(' · ');
+    const departamento=modelo==='analitico'?(fs.depto.value||'Departamentos selecionados'):g.departamento;
+    const base=[['h3','MAPA '+nomes[modelo]+' — '+departamento],['p',(labels.get(g.loja_id)||g.loja_id)+' · Previsão: '+periodo],['p','Rota: '+(fs.rota.value||'Todas as selecionadas')+' · Gerado: '+gerado+' · Homologação']];
     if(modelo==='analitico'){
-     const linhas=entries.map(i=>['',i.pedido_id,i.rota,i.sku,i.ean,i.descricao,qtd(i.quantidade,i.unidade),i.observacao]);
-     bloco.append(tabelaMapa(['Feito?','Pedido','Rota','SKU','EAN','Descrição','Quantidade','Observação'],linhas,[5,12,10,7,12,27,10,17],[...base,['p',total]]));
-    }else if(modelo==='consolidado'){
-     if(variante==='unidades'){
-      const ordenados=[...entries].sort((a,b)=>(b.unidades??-1)-(a.unidades??-1)||a.descricao.localeCompare(b.descricao,'pt-BR'));
-      bloco.append(tabelaMapa(['Tem?','Descrição','EAN','SKU','Quantidade','Unidades','Separador'],ordenados.map(i=>['',i.descricao,i.ean,i.sku,qtd(i.quantidade,i.unidade),i.unidades??'—',i.separadores.join(', ')]),[6,34,14,9,13,10,14],[...base,['p',total],['p','Unidades não informadas: —']]));
-     }else bloco.append(tabelaMapa(['Tem?','Sugestão','Descrição','EAN','SKU','Quantidade'],entries.map(i=>['','',i.descricao,i.ean,i.sku,qtd(i.quantidade,i.unidade)]),[6,19,35,15,10,15],[...base,['p',total]]));
+     const ordenados=[...entries].sort((a,b)=>cmp(a.pedido_id,b.pedido_id)||cmp(a.descricao,b.descricao)||cmp(a.sku,b.sku)||cmp(a.departamento,b.departamento)||cmp(a.rota,b.rota));
+     const inicios=[];for(let n=0;n<ordenados.length;n++)if(n===0||ordenados[n].pedido_id!==ordenados[n-1].pedido_id)inicios.push(n);
+     const linhas=ordenados.map(i=>['',i.pedido_id,i.rota,i.sku,i.ean,i.descricao,i.departamento,qtd(i.quantidade,i.unidade),i.observacao]);
+     bloco.append(tabelaMapa(['Feito?','Pedido','Rota','SKU','EAN','Produto','Departamento','Quantidade','Observação'],linhas,[5,12,8,6,10,23,13,10,13],base,inicios));
     }else{
-     const linhas=[];for(const i of entries){
-      for(const [n,p] of i.pedidos.entries())linhas.push(['',i.descricao+' · SKU '+i.sku+' · EAN '+(i.ean||'—')+(n===0?' · Total: '+qtd(i.quantidade,i.unidade):''),p.pedido_id,p.rota,qtd(p.quantidade,i.unidade),p.unidades??'—',p.observacao]);
+     const t=m.totais.filter(x=>x.loja_id===g.loja_id&&x.departamento===g.departamento),total='Total: '+t.map(x=>qtd(x.quantidade,x.unidade)).join(' · ');
+     if(modelo==='consolidado'){
+      if(variante==='unidades'){
+       const ordenados=[...entries].sort((a,b)=>(b.unidades??-1)-(a.unidades??-1)||cmp(a.descricao,b.descricao));
+       bloco.append(tabelaMapa(['Tem?','Descrição','EAN','SKU','Quantidade','Unidades','Separador'],ordenados.map(i=>['',i.descricao,i.ean,i.sku,qtd(i.quantidade,i.unidade),i.unidades??'—',i.separadores.join(', ')]),[6,34,14,9,13,10,14],[...base,['p',total],['p','Unidades não informadas: —']]));
+      }else bloco.append(tabelaMapa(['Tem?','Sugestão','Descrição','EAN','SKU','Quantidade'],entries.map(i=>['','',i.descricao,i.ean,i.sku,qtd(i.quantidade,i.unidade)]),[6,19,35,15,10,15],[...base,['p',total]]));
+     }else{
+      const linhas=[],inicios=[];for(const i of [...entries].sort((a,b)=>cmp(a.descricao,b.descricao)||cmp(a.sku,b.sku)||cmp(a.unidade,b.unidade))){
+       const pedidos=[...i.pedidos].sort((a,b)=>cmp(a.pedido_id,b.pedido_id)||cmp(a.rota,b.rota));inicios.push(linhas.length);
+       for(const [n,p] of pedidos.entries())linhas.push(['',i.sku,i.ean,i.descricao,n===0?qtd(i.quantidade,i.unidade):'',p.pedido_id,p.rota,qtd(p.quantidade,i.unidade),p.observacao]);
+      }
+      bloco.append(tabelaMapa(['Feito?','SKU','EAN','Produto','Total produto','Pedido','Rota','Qtd. pedido','Observação'],linhas,[5,7,10,24,10,12,9,10,13],[...base,['p',total]],inicios));
      }
-     bloco.append(tabelaMapa(['Feito?','Produto / SKU / EAN','Pedido','Rota','Quantidade','Unidades','Observação'],linhas,[5,32,12,10,12,10,19],[...base,['p',total]]));
     }
     content.append(bloco);
    }
