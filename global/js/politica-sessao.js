@@ -60,3 +60,87 @@ function portalLerUidEventos(jwt) {
     return null;
   }
 }
+
+
+// Restauração local: dados do navegador não são prova de autenticação.
+function portalRestaurarDadosSessao(raw, now, normalizarAba) {
+  const v = JSON.parse(raw);
+  if (
+    !v ||
+    !portalTokenTemFormatoJwt(v.token) ||
+    typeof v.login !== 'string' ||
+    !/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(v.login) ||
+    !['interno', 'entregador'].includes(v.tipo) ||
+    !Number.isSafeInteger(v.expira) ||
+    v.expira > now + 8 * 60 * 60 * 1000 ||
+    !['home', 'sol', 'ent', 'ac', 'min', 'producao', 'horas', 'coletor'].includes(v.modulo)
+  ) return null;
+
+  const nova =
+    portalTokenRenovacaoValido(v.refresh) &&
+    Number.isSafeInteger(v.inicio) &&
+    Number.isSafeInteger(v.atividade) &&
+    Number.isSafeInteger(v.renovarEm) &&
+    v.inicio <= v.atividade &&
+    v.atividade <= now &&
+    v.renovarEm <= v.expira;
+  const s = {
+    token: v.token,
+    login: v.login,
+    tipo: v.tipo,
+    expira: v.expira,
+    modulo: v.modulo,
+    producaoAba: normalizarAba(v.producaoAba),
+    refresh: nova ? v.refresh : null,
+    inicio: nova ? v.inicio : now,
+    atividade: nova ? v.atividade : now,
+    renovarEm: nova ? v.renovarEm : v.expira,
+  };
+  return portalPrazoSessao(s) <= now ? null : s;
+}
+
+function portalModuloSessao(m) {
+  return m === true
+    ? 'ent'
+    : m === false
+      ? 'sol'
+      : m === 'ac' || m === 'cad'
+        ? 'ac'
+        : ['min', 'producao', 'horas', 'coletor'].includes(m)
+          ? m
+          : 'home';
+}
+
+function portalIntervaloAvisoSessao(s, now, visibilidade, retry) {
+  const fim = portalPrazoSessao(s);
+  const proximo =
+    s.refresh && visibilidade !== 'hidden'
+      ? Math.min(
+          s.renovarEm > now ? s.renovarEm : Math.max(now, retry),
+          fim - PORTAL_AVISO_SESSAO_MS
+        )
+      : fim - PORTAL_AVISO_SESSAO_MS;
+  return Math.max(0, Math.min(proximo, fim) - now);
+}
+
+function portalValidarRespostaRenovacao(s, d) {
+  if (
+    !d?.ok ||
+    d.login !== s.login ||
+    d.tipo !== s.tipo ||
+    !portalTokenRenovacaoValido(d.refresh_token)
+  ) throw Error('Resposta de renovação inválida.');
+  const anterior = portalLerClaimsSemVerificar(s.token),
+    novo = portalLerClaimsSemVerificar(d.access_token);
+  if (
+    !anterior?.sub ||
+    !anterior.session_id ||
+    novo?.sub !== anterior.sub ||
+    novo?.session_id !== anterior.session_id
+  ) {
+    const e = Error('Identidade da sessão divergente. Entre novamente.');
+    e.definitivo = true;
+    throw e;
+  }
+  return portalCalcularDadosToken(d);
+}

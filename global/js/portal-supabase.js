@@ -394,46 +394,9 @@ function lerSessaoDev83() {
   try {
     const raw = sessionStorage.getItem(SESSAO_DEV83);
     if (!raw) return null;
-    const v = JSON.parse(raw),
-      now = Date.now();
-    if (
-      !v ||
-      !portalTokenTemFormatoJwt(v.token) ||
-      typeof v.login !== 'string' ||
-      !/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(v.login) ||
-      !['interno', 'entregador'].includes(v.tipo) ||
-      !Number.isSafeInteger(v.expira) ||
-      v.expira > now + 8 * 60 * 60 * 1000 ||
-      !['home', 'sol', 'ent', 'ac', 'min', 'producao', 'horas', 'coletor'].includes(v.modulo)
-    ) {
-      removerSessaoDev83();
-      return null;
-    }
-    const nova =
-      portalTokenRenovacaoValido(v.refresh) &&
-      Number.isSafeInteger(v.inicio) &&
-      Number.isSafeInteger(v.atividade) &&
-      Number.isSafeInteger(v.renovarEm) &&
-      v.inicio <= v.atividade &&
-      v.atividade <= now &&
-      v.renovarEm <= v.expira;
-    const s = {
-      token: v.token,
-      login: v.login,
-      tipo: v.tipo,
-      expira: v.expira,
-      modulo: v.modulo,
-      producaoAba: portalNormalizarAbaProducao(v.producaoAba),
-      refresh: nova ? v.refresh : null,
-      inicio: nova ? v.inicio : now,
-      atividade: nova ? v.atividade : now,
-      renovarEm: nova ? v.renovarEm : v.expira,
-    };
-    if (portalPrazoSessao(s) <= now) {
-      removerSessaoDev83();
-      return null;
-    }
-    return s;
+    const v = portalRestaurarDadosSessao(raw, Date.now(), portalNormalizarAbaProducao);
+    if (!v) removerSessaoDev83();
+    return v;
   } catch {
     removerSessaoDev83();
     return null;
@@ -441,16 +404,7 @@ function lerSessaoDev83() {
 }
 function guardarModuloDev83(m) {
   if (!sessaoDev83 || !token) return;
-  sessaoDev83.modulo =
-    m === true
-      ? 'ent'
-      : m === false
-        ? 'sol'
-        : m === 'ac' || m === 'cad'
-          ? 'ac'
-          : ['min', 'producao', 'horas', 'coletor'].includes(m)
-            ? m
-            : 'home';
+  sessaoDev83.modulo = portalModuloSessao(m);
   if (m !== 'producao') delete sessaoDev83.producaoAba;
   salvarSessaoDev83();
 }
@@ -537,17 +491,9 @@ function atividadeSessao606() {
 function armarExpiracaoDev83() {
   clearTimeout(expiryTimer);
   if (!sessaoDev83) return;
-  const s = sessaoDev83,
-    now = Date.now(),
-    fim = portalPrazoSessao(s);
-  const proximo =
-    s.refresh && document.visibilityState !== 'hidden'
-      ? Math.min(
-          s.renovarEm > now ? s.renovarEm : Math.max(now, sessaoRetry606),
-          fim - PORTAL_AVISO_SESSAO_MS
-        )
-      : fim - PORTAL_AVISO_SESSAO_MS;
-  agendarSessao606(Math.max(0, Math.min(proximo, fim) - now));
+  agendarSessao606(
+    portalIntervaloAvisoSessao(sessaoDev83, Date.now(), document.visibilityState, sessaoRetry606)
+  );
 }
 async function solicitarRenovacao606(s) {
   const r = await fetch(BASE + '/functions/v1/bigmais-autenticacao', {
@@ -569,26 +515,7 @@ async function solicitarRenovacao606(s) {
   }
   if (!r.ok) throw Error('Não foi possível renovar a autenticação.');
   const d = await r.json();
-  if (
-    !d?.ok ||
-    d.login !== s.login ||
-    d.tipo !== s.tipo ||
-    !portalTokenRenovacaoValido(d.refresh_token)
-  )
-    throw Error('Resposta de renovação inválida.');
-  const anterior = portalLerClaimsSemVerificar(s.token),
-    novo = portalLerClaimsSemVerificar(d.access_token);
-  if (
-    !anterior?.sub ||
-    !anterior.session_id ||
-    novo?.sub !== anterior.sub ||
-    novo?.session_id !== anterior.session_id
-  ) {
-    const e = Error('Identidade da sessão divergente. Entre novamente.');
-    e.definitivo = true;
-    throw e;
-  }
-  return portalCalcularDadosToken(d);
+  return portalValidarRespostaRenovacao(s, d);
 }
 async function conferirAcesso606(s, novo) {
   if (s.tipo !== 'interno') return;
