@@ -1,0 +1,478 @@
+{
+  "referencia": "58287eedab32a10a79b740fde587ba00ed05c396",
+  "observacao": "Inventário estático de arquivos. A classificação SQL é preliminar, baseada no caminho e nome; não comprova execução, ordem, segurança ou idempotência.",
+  "css": [
+    {
+      "arquivo": "coletor/estilo.css",
+      "bytes": 14773
+    },
+    {
+      "arquivo": "entregas/motorista/estilo.css",
+      "bytes": 2363
+    },
+    {
+      "arquivo": "entregas/motorista/motorista-supabase.css",
+      "bytes": 2605
+    },
+    {
+      "arquivo": "global/css/acoes-solicitacoes.css",
+      "bytes": 3638
+    },
+    {
+      "arquivo": "global/css/administracao.css",
+      "bytes": 7367
+    },
+    {
+      "arquivo": "global/css/base.css",
+      "bytes": 437
+    },
+    {
+      "arquivo": "global/css/componentes.css",
+      "bytes": 6934
+    },
+    {
+      "arquivo": "global/css/documentos-e-dialogos.css",
+      "bytes": 11441
+    },
+    {
+      "arquivo": "global/css/estrutura-modais.css",
+      "bytes": 3431
+    },
+    {
+      "arquivo": "global/css/formularios-e-relatorios.css",
+      "bytes": 7372
+    },
+    {
+      "arquivo": "global/css/identidade-visual.css",
+      "bytes": 15980
+    },
+    {
+      "arquivo": "global/css/impressao.css",
+      "bytes": 4870
+    },
+    {
+      "arquivo": "global/css/janelas-e-tabelas.css",
+      "bytes": 7294
+    },
+    {
+      "arquivo": "global/css/layout.css",
+      "bytes": 2536
+    },
+    {
+      "arquivo": "global/css/menus-acoes.css",
+      "bytes": 5899
+    },
+    {
+      "arquivo": "global/css/paineis.css",
+      "bytes": 56099
+    },
+    {
+      "arquivo": "global/css/portal.css",
+      "bytes": 86439
+    },
+    {
+      "arquivo": "global/css/pwa.css",
+      "bytes": 2590
+    },
+    {
+      "arquivo": "global/css/relatorios-entregas.css",
+      "bytes": 9422
+    },
+    {
+      "arquivo": "global/css/solicitacoes-responsivo.css",
+      "bytes": 2596
+    },
+    {
+      "arquivo": "global/css/tabelas-e-protocolos.css",
+      "bytes": 3863
+    },
+    {
+      "arquivo": "global/css/variaveis.css",
+      "bytes": 219
+    },
+    {
+      "arquivo": "home/estilo.css",
+      "bytes": 3270
+    },
+    {
+      "arquivo": "horas/estilo.css",
+      "bytes": 6922
+    },
+    {
+      "arquivo": "horas/integrado.css",
+      "bytes": 12989
+    },
+    {
+      "arquivo": "login/estilo.css",
+      "bytes": 5144
+    },
+    {
+      "arquivo": "producao/producao.css",
+      "bytes": 21474
+    },
+    {
+      "arquivo": "solicitacoes/consulta.css",
+      "bytes": 22983
+    }
+  ],
+  "ordemCss": {
+    "coletor/index.html": [
+      {
+        "href": "./estilo.css",
+        "media": "all"
+      }
+    ],
+    "entregas/motorista.html": [],
+    "entregas/motorista/index.html": [
+      {
+        "href": "../../solicitacoes/consulta.css",
+        "media": "all"
+      },
+      {
+        "href": "../../global/css/pwa.css",
+        "media": "all"
+      },
+      {
+        "href": "../../global/css/variaveis.css",
+        "media": "screen"
+      },
+      {
+        "href": "../../global/css/paineis.css",
+        "media": "screen"
+      },
+      {
+        "href": "../../global/css/identidade-visual.css",
+        "media": "all"
+      },
+      {
+        "href": "estilo.css",
+        "media": "all"
+      },
+      {
+        "href": "motorista-supabase.css",
+        "media": "all"
+      }
+    ],
+    "horas/index.html": [
+      {
+        "href": "../global/css/variaveis.css",
+        "media": "all"
+      },
+      {
+        "href": "../global/css/base.css",
+        "media": "all"
+      },
+      {
+        "href": "../global/css/layout.css",
+        "media": "all"
+      },
+      {
+        "href": "../global/css/componentes.css",
+        "media": "all"
+      },
+      {
+        "href": "estilo.css",
+        "media": "all"
+      },
+      {
+        "href": "../global/css/pwa.css",
+        "media": "all"
+      },
+      {
+        "href": "../global/css/identidade-visual.css",
+        "media": "all"
+      }
+    ],
+    "index.html": [
+      {
+        "href": "global/css/portal.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/pwa.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/relatorios-entregas.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/formularios-e-relatorios.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/administracao.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/acoes-solicitacoes.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/menus-acoes.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/tabelas-e-protocolos.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/janelas-e-tabelas.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/documentos-e-dialogos.css",
+        "media": "all"
+      },
+      {
+        "href": "producao/producao.css",
+        "media": "all"
+      },
+      {
+        "href": "horas/integrado.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/solicitacoes-responsivo.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/estrutura-modais.css",
+        "media": "all"
+      }
+    ],
+    "recuperar-senha.html": []
+  },
+  "sql": [
+    {
+      "arquivo": "docs/sql/autorizar-link-nativo819-rascunho.sql",
+      "categoria": "rascunho",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/backup-funcoes-antes-v6.0.7.sql",
+      "categoria": "historico",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/sincronizar-v6.0.7.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-cadastro-integrado-dev21.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-cadastro-unificado.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-edicao-unificada-dev22.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-exclusao-perfis-cargos.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-perfis-dinamicos-dev19.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-primeiro-acesso-individual.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-reconhecer-importados.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-tipos-acesso-dev20.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-tipos-acesso.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.8-identidade-antes.sql",
+      "categoria": "historico",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.8-identidade.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/autorizar-previa-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-baixa-sugestao-v2.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-conciliacao-fisica-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-conciliacao-fisica-v2.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-correcoes-v3.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-peso-superior-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-sugestao-etiquetas-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-sugestao-unidades-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/complementos-finalizados-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/conferencia-retiradas-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/designacoes-base-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/designacoes-homologacao-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/designacoes-preservar-cadastros-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/execucao-homologacao-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/gestao-somente-designacao-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/habilitacao-separadores-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/homologacao-gravacao-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/importar-pedidos-lote-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/importar-servidor-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/massa-coletor-dev-v1.sql",
+      "categoria": "massa-dev",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/massa-etiquetas-fisicas-dev-v1.sql",
+      "categoria": "massa-dev",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/massa-pesaveis-unidades-dev-v1.sql",
+      "categoria": "massa-dev",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/painel-consulta-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/reconciliar-origem-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/testar-designacoes-base-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/testar-designacoes-homologacao-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/testar-execucao-homologacao-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/testar-homologacao-gravacao-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/testar-importar-pedidos-lote-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/testar-importar-servidor-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/testar-massa-coletor-dev-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/producao/testar-painel-consulta-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada"
+    }
+  ]
+}
