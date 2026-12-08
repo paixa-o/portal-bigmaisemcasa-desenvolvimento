@@ -11,18 +11,22 @@
     const interno = lista.hasAttribute('data-paginar-interno');
     const nav = document.createElement('div');
     nav.className = 'actions paginacao-dev paginacao-auxiliar-dev';
-    nav.setAttribute('role','group');
+    nav.setAttribute('role', 'group');
     nav.setAttribute('aria-label', 'Paginação: ' + (lista.dataset.paginacaoRotulo || lista.id));
     nav.hidden = true;
-    const anterior = document.createElement('button'), proxima = document.createElement('button'), status = document.createElement('span');
+    const anterior = document.createElement('button'),
+      proxima = document.createElement('button'),
+      status = document.createElement('span');
     anterior.type = proxima.type = 'button';
-    anterior.textContent = 'Anterior'; proxima.textContent = 'Próxima';
-    status.setAttribute('role','status');
+    anterior.textContent = 'Anterior';
+    proxima.textContent = 'Próxima';
+    status.setAttribute('role', 'status');
     nav.append(anterior, status, proxima);
     let pagina = 1;
-    const itens = () => Array.from(lista.children).filter(el => el.matches(seletor));
+    const itens = () => Array.from(lista.children).filter((el) => el.matches(seletor));
     function atualizar() {
-      const linhas = itens(), p = intervalo(linhas.length, pagina);
+      const linhas = itens(),
+        p = intervalo(linhas.length, pagina);
       pagina = p.atual;
       linhas.forEach((el, i) => el.classList.toggle('fora-pagina-dev', i < p.inicio || i >= p.fim));
       if (interno && p.paginas > 1 && nav.parentNode !== lista) lista.append(nav);
@@ -33,30 +37,54 @@
       status.textContent = `Página ${pagina} de ${p.paginas} · ${linhas.length ? p.inicio + 1 : 0}–${p.fim} de ${linhas.length}`;
     }
     if (!interno) {
-      const ancora = lista.closest('.table-scroll,.tabela-wrapper') || lista.closest('table') || lista;
+      const ancora =
+        lista.closest('.table-scroll,.tabela-wrapper') || lista.closest('table') || lista;
       ancora.after(nav);
     }
-    anterior.addEventListener('click', () => {if (pagina > 1) {pagina--; atualizar();}});
-    proxima.addEventListener('click', () => {if (pagina < intervalo(itens().length,pagina).paginas) {pagina++; atualizar();}});
+    anterior.addEventListener('click', () => {
+      if (pagina > 1) {
+        pagina--;
+        atualizar();
+      }
+    });
+    proxima.addEventListener('click', () => {
+      if (pagina < intervalo(itens().length, pagina).paginas) {
+        pagina++;
+        atualizar();
+      }
+    });
     // Um campo inválido em uma página não visível deve voltar a aparecer antes do foco nativo.
-    let revelandoInvalido=false;
-    lista.addEventListener('invalid', ev => {
-      if(revelandoInvalido)return;
-      const index = itens().findIndex(el => el.contains(ev.target));
-      if (index >= 0) {revelandoInvalido=true;pagina = Math.floor(index / TAMANHO) + 1; atualizar();queueMicrotask(()=>{revelandoInvalido=false;});}
-    }, true);
-    const observer = new MutationObserver(registros => {
-      if (!registros.some(r => [...r.addedNodes,...r.removedNodes].some(n => n !== nav))) return;
+    let revelandoInvalido = false;
+    lista.addEventListener(
+      'invalid',
+      (ev) => {
+        if (revelandoInvalido) return;
+        const index = itens().findIndex((el) => el.contains(ev.target));
+        if (index >= 0) {
+          revelandoInvalido = true;
+          pagina = Math.floor(index / TAMANHO) + 1;
+          atualizar();
+          queueMicrotask(() => {
+            revelandoInvalido = false;
+          });
+        }
+      },
+      true
+    );
+    const observer = new MutationObserver((registros) => {
+      if (!registros.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n !== nav)))
+        return;
       if (lista.hasAttribute('data-paginar-reiniciar')) pagina = 1;
       atualizar();
     });
-    observer.observe(lista,{childList:true});
+    observer.observe(lista, { childList: true });
     atualizar();
   }
-  if (typeof module !== 'undefined' && module.exports) module.exports = {intervalo};
+  if (typeof module !== 'undefined' && module.exports) module.exports = { intervalo };
   if (typeof document !== 'undefined') {
     const iniciar = () => document.querySelectorAll('[data-paginar]').forEach(instalar);
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',iniciar,{once:true});
+    if (document.readyState === 'loading')
+      document.addEventListener('DOMContentLoaded', iniciar, { once: true });
     else iniciar();
   }
 })();

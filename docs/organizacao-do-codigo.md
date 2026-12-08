@@ -38,3 +38,7 @@ Os documentos históricos mantêm seus nomes e referências originais como regis
 ## Validação desta etapa
 
 Os 28 arquivos CSS foram processados por um formatador conservador que mantém o conteúdo interno de seletores, valores, strings e comentários. Foram verificadas a idempotência e a igualdade dos caracteres não brancos. Essas verificações não substituem comparação visual em navegador. A formatação completa por Prettier e a modularização do JavaScript/HTML permanecem pendentes. O formatador e as configurações são ferramentas de manutenção, não recursos públicos.
+
+## Segunda etapa — formatação sintática
+
+GitHub Actions 48167080821: 22 fontes aprovadas por Prettier debug-check, Node --check (JavaScript), repetição da formatação e testes do coletor. Seis arquivos reservados por contratos textuais do workflow; portal-supabase.js rejeitado pelo debug-check, mantido sem alterações. O relatório está em `relatorio-formatacao-fontes.json`. Integração seletiva dos arquivos aprovados; sem mudança de lógica ou de banco. A homologação visual permanece necessária.

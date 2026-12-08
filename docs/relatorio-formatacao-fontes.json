@@ -1,0 +1,41 @@
+{
+  "formatted": [
+    "coletor/app.mjs",
+    "coletor/offline.mjs",
+    "coletor/offline.test.mjs",
+    "coletor/sw.js",
+    "entregas/motorista/motorista.js",
+    "global/js/documentos-operacionais.js",
+    "global/js/mascaras.js",
+    "global/js/paginacao.js",
+    "global/js/pwa.js",
+    "global/js/recuperar-senha-nativo.js",
+    "global/js/validacoes.js",
+    "horas/horas.js",
+    "horas/integrado.js",
+    "producao/coletor-ui.mjs",
+    "producao/departamentos-ui.mjs",
+    "producao/importador-csv.mjs",
+    "producao/mapas-producao.mjs",
+    "producao/painel-ui.mjs",
+    "producao/previa-ui.mjs",
+    "recuperar-senha.html",
+    "solicitacoes/comunicacoes.js",
+    "sw.js"
+  ],
+  "unchanged": [],
+  "reserved": [
+    "coletor/index.html",
+    "entregas/motorista.html",
+    "entregas/motorista/index.html",
+    "global/js/config.js",
+    "horas/index.html",
+    "index.html"
+  ],
+  "rejected": [
+    {
+      "file": "global/js/portal-supabase.js",
+      "stage": "debug-check"
+    }
+  ]
+}

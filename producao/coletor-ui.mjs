@@ -1,201 +1,1204 @@
 import { unidadesNaObservacao } from './mapas-producao.mjs?v=v6.0.16-unidades1';
 // Formato observado: 2 + identificação de 6 + campo variável de 5 + DV.
 // O campo variável pode representar preço ou peso: nunca usá-lo para preencher quantidade.
-export function interpretarEtiquetaBalanca(codigo){
- if(typeof codigo!=='string'||!/^2\d{12}$/.test(codigo))return null;
- const dv=(10-[...codigo.slice(0,12)].reduce((s,c,i)=>s+Number(c)*(i%2?3:1),0)%10)%10;
- if(dv!==Number(codigo[12]))return {valida:false};
- return {valida:true,identificacao:codigo.slice(1,7),campoVariavel:codigo.slice(7,12),codigo};
+export function interpretarEtiquetaBalanca(codigo) {
+  if (typeof codigo !== 'string' || !/^2\d{12}$/.test(codigo)) return null;
+  const dv =
+    (10 - ([...codigo.slice(0, 12)].reduce((s, c, i) => s + Number(c) * (i % 2 ? 3 : 1), 0) % 10)) %
+    10;
+  if (dv !== Number(codigo[12])) return { valida: false };
+  return {
+    valida: true,
+    identificacao: codigo.slice(1, 7),
+    campoVariavel: codigo.slice(7, 12),
+    codigo,
+  };
 }
 // Vínculos exclusivos da massa fictícia, não são o cadastro oficial de PLUs.
 // A RPC de sugestões aplica os mesmos critérios ao código bruto (sem confiar no cliente).
-const vinculosEtiquetaDEV=Object.freeze({'084770':'990031','000090':'990032','000680':'990033'});
-export function localizarBipe(grupos,codigo){
- const exatos=grupos.filter(g=>g.some(i=>i.sku===codigo||i.ean===codigo));
- if(exatos.length)return {grupos:exatos,etiqueta:null};
- const etiqueta=interpretarEtiquetaBalanca(codigo);
- if(!etiqueta?.valida)return {grupos:[],etiqueta,erro:etiqueta?'Etiqueta inválida: confira o código de barras.':null};
- const sku=vinculosEtiquetaDEV[etiqueta.identificacao];
- const encontrados=sku?grupos.filter(g=>g.every(i=>i.sku===sku&&i.ean===etiqueta.identificacao&&i.unidade_designada==='KG'&&i.loja_id==='loja-9-5181')):[];
- return {grupos:encontrados,etiqueta,erro:encontrados.length?null:'Etiqueta de balança reconhecida, mas sem produto vinculado nesta designação.'};
+const vinculosEtiquetaDEV = Object.freeze({
+  '084770': '990031',
+  '000090': '990032',
+  '000680': '990033',
+});
+export function localizarBipe(grupos, codigo) {
+  const exatos = grupos.filter((g) => g.some((i) => i.sku === codigo || i.ean === codigo));
+  if (exatos.length) return { grupos: exatos, etiqueta: null };
+  const etiqueta = interpretarEtiquetaBalanca(codigo);
+  if (!etiqueta?.valida)
+    return {
+      grupos: [],
+      etiqueta,
+      erro: etiqueta ? 'Etiqueta inválida: confira o código de barras.' : null,
+    };
+  const sku = vinculosEtiquetaDEV[etiqueta.identificacao];
+  const encontrados = sku
+    ? grupos.filter((g) =>
+        g.every(
+          (i) =>
+            i.sku === sku &&
+            i.ean === etiqueta.identificacao &&
+            i.unidade_designada === 'KG' &&
+            i.loja_id === 'loja-9-5181'
+        )
+      )
+    : [];
+  return {
+    grupos: encontrados,
+    etiqueta,
+    erro: encontrados.length
+      ? null
+      : 'Etiqueta de balança reconhecida, mas sem produto vinculado nesta designação.',
+  };
 }
 
 // Coletor DEV. Cada baixa é confirmada pelo servidor para um único pedido.
-export function gruposColetor(itens){
- const m=new Map();for(const i of itens){const k=JSON.stringify([i.sku,i.unidade_designada]);if(!m.has(k))m.set(k,[]);m.get(k).push(i);}
- const cmp=(a,b)=>String(a??'').localeCompare(String(b??''),'pt-BR',{numeric:true});
- return [...m.values()].map(g=>g.sort((a,b)=>cmp(a.pedido_id,b.pedido_id)||cmp(a.item_id,b.item_id))).sort((a,b)=>cmp(a[0].descricao,b[0].descricao)||cmp(a[0].sku,b[0].sku));
-}
-export function situacaoQuantidade(valor,max,un){
- const v=String(valor).trim().replace(',','.');
- if(!/^\d{1,11}(\.\d{1,3})?$/.test(v)||(un!=='KG'&&Number(v)>Number(max))||(un==='UN'&&!Number.isInteger(Number(v))))return null;
- return {valor:v,tipo:Number(v)===0?'FALTA':Number(v)<Number(max)?'PARCIAL':Number(v)>Number(max)?'SUPERIOR':'INTEGRAL'};
-}
-export function estadoFisico(i){
- if(i.situacao_separacao!=='REVISAR')return i.situacao_separacao;
- if(i.estado_fisico_local)return i.estado_fisico_local;
- if(i.concluido_em&&i.quantidade_separada!=null)return Number(i.quantidade_separada)>=Number(i.quantidade_designada)?'SEPARADO':'DIVERGENCIA';
- return i.iniciado_em?'EM_SEPARACAO':'DESIGNADO';
-}
-export function assinaturaFisica(i){const num=v=>v==null?null:Number(v);return [i.designacao_id,i.item_id,i.sku,i.pedido_id,i.unidade_designada,num(i.quantidade_designada),estadoFisico(i),num(i.quantidade_separada),i.motivo_divergencia||'',i.sugestao_sku||'',Number(i.revisao_execucao||0),!!i.finalizado_em];}
-export function situacaoDesignacao(g){
- if(g[0]?.finalizacao_pendente)return 'sincronizacao';
- if(g[0]?.finalizado_em)return 'finalizadas';
- if(g.some(i=>i.situacao_separacao==='REVISAR'))return 'andamento';
- if(g.length&&g.every(i=>['SEPARADO','DIVERGENCIA'].includes(i.situacao_separacao)))return 'concluidas';
- if(g.some(i=>i.iniciado_coletor_em||i.iniciado_em||['EM_SEPARACAO','SEPARADO','DIVERGENCIA'].includes(i.situacao_separacao)))return 'andamento';
- return 'pendentes';
-}
-export function listarDesignacoes(itens,filtro='ativas'){
- const m=new Map();for(const i of itens){if(!m.has(i.designacao_id))m.set(i.designacao_id,[]);m.get(i.designacao_id).push(i);}
- const grupos=[...m.values()],ativas=grupos.filter(g=>situacaoDesignacao(g)!=='finalizadas'),historico=grupos.filter(g=>situacaoDesignacao(g)==='finalizadas');
- const ordem={andamento:0,pendentes:1,concluidas:2,sincronizacao:3,finalizadas:4};
- const vis=(filtro==='finalizadas'?historico:ativas).slice().sort((a,b)=>{
-  if(filtro==='finalizadas')return String(b[0].finalizado_em||'').localeCompare(String(a[0].finalizado_em||''))||String(b[0].designacao_id).localeCompare(String(a[0].designacao_id),'pt-BR',{numeric:true});
-  return ordem[situacaoDesignacao(a)]-ordem[situacaoDesignacao(b)]||String(a[0].designacao_id).localeCompare(String(b[0].designacao_id),'pt-BR',{numeric:true});
- });
- return {ativas:ativas.length,finalizadas:historico.length,vis};
-}
-export function abrirColetor({host,atual,request,receberAtualizacao,modoOffline=false}){
- const el=(tag,t,cls)=>{const e=document.createElement(tag);if(t!=null)e.textContent=t;if(cls)e.className=cls;return e;};
- const bot=(t,fn,cls='sec')=>{const b=el('button',t,cls);b.type='button';b.addEventListener('click',fn);return b;};
- const label=(t,c)=>{const l=el('label',t);l.append(c);return l;};
- const opt=(v,t)=>{const o=el('option',t);o.value=v;return o;};
- const fmt=(n,u)=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:3})+' '+u;
- const pecas=i=>i.unidade_designada==='KG'?unidadesNaObservacao(i.observacao):null;
- const total=g=>fmt(g.reduce((s,i)=>s+Math.round(Number(i.quantidade_designada)*1000),0)/1000,g[0].unidade_designada);
- const aberto=i=>['DESIGNADO','EM_SEPARACAO'].includes(i.situacao_separacao),feito=i=>['SEPARADO','DIVERGENCIA'].includes(estadoFisico(i));
- const status=i=>i.situacao_separacao==='SEPARADO'?(i.unidade_designada==='KG'&&Number(i.quantidade_separada)>Number(i.quantidade_designada)?'Concluído · peso superior':'Concluído'):i.situacao_separacao==='DIVERGENCIA'?(Number(i.quantidade_separada)===0?'Falta / Corte':'Parcial'):i.situacao_separacao==='REVISAR'?'Revisar origem':'Pendente';
- const root=el('div',null,'coletor-dev'),inicio=el('section',null,'painel coletor-escolha'),trabalho=el('section',null,'coletor-trabalho'),info=el('p',null,'coletor-msg'),lista=el('div',null,'coletor-lista'),cartoes=el('div',null,'coletor-designacoes'),perfil=el('p',null,'nota'),busca=el('input'),progresso=el('span'),abas=el('div',null,'coletor-abas'),rodape=el('div',null,'coletor-rodape');
- let itens=[],designacao='',filtro='pendentes',filtroDesignacao='ativas',ocupado=false,encerrado=false,ctrl=null,modal=null,modalFechar=null,listaValida=false;
- const vivo=()=>!encerrado&&atual(),daDesignacao=()=>itens.filter(i=>i.designacao_id===designacao);
- info.setAttribute('role','status');info.setAttribute('aria-live','polite');
- const atualizar=bot('Atualizar',()=>carregar(),'sec coletor-atualizar-designacoes');
- async function abrirDesignacao(id){
-  if(!listaValida||ocupado)return;
-  const g=itens.filter(i=>i.designacao_id===id);if(!g.length)return;
-  const sit=situacaoDesignacao(g);
-  if(sit==='pendentes'||(modoOffline&&!g[0]?.iniciado_coletor_em&&!g[0]?.finalizado_em)){
-   const ok=await gravar('coletor_abrir',{designacao_id:id},'Separação iniciada.');
-   if(!ok||!vivo())return;
+export function gruposColetor(itens) {
+  const m = new Map();
+  for (const i of itens) {
+    const k = JSON.stringify([i.sku, i.unidade_designada]);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k).push(i);
   }
-  designacao=id;const atualizadas=daDesignacao();
-  if(!atualizadas.length){designacao='';renderEscolha();return;}
-  filtro=['finalizadas','concluidas','sincronizacao'].includes(situacaoDesignacao(atualizadas))?'concluidos':'pendentes';
-  inicio.hidden=true;trabalho.hidden=false;render();root.scrollIntoView({block:'start'});foco();
- }
- const estados=el('div',null,'coletor-filtros-designacoes'),filtrosDesignacao=[];
- const nomesEstado={pendentes:'A iniciar',andamento:'Em andamento',concluidas:'Concluída',finalizadas:'Finalizada',sincronizacao:'A sincronizar'};
- for(const [k,t] of [['ativas','Ativas'],['finalizadas','Finalizadas']]){const b=bot(t,()=>{filtroDesignacao=k;renderEscolha();});b.dataset.estado=k;estados.append(b);filtrosDesignacao.push(b);}
- const topoEscolha=el('div',null,'coletor-escolha-topo');const tituloEscolha=el('div');tituloEscolha.append(el('h2','Minhas designações'),perfil);topoEscolha.append(tituloEscolha,atualizar);inicio.append(topoEscolha,estados,cartoes);
- busca.type='text';busca.inputMode='none';busca.autocomplete='off';busca.autocapitalize='off';busca.spellcheck=false;busca.placeholder='Bipe ou digite SKU / EAN';busca.maxLength=64;
- let usarTeclado=false;
- const teclado=el('input');teclado.type='checkbox';
- function modoTeclado(ativo){usarTeclado=Boolean(ativo);teclado.checked=usarTeclado;busca.inputMode=usarTeclado?'text':'none';}
- teclado.addEventListener('change',()=>{modoTeclado(teclado.checked);foco();});
- const barra=el('div',null,'painel coletor-bipe'),bipeLinha=el('div',null,'coletor-bipe-linha'),bipeMeta=el('div',null,'coletor-bipe-meta'),localizar=bot('Localizar',()=>bipar(),'primario');
- busca.setAttribute('aria-label','Identificar produto por SKU ou EAN');localizar.setAttribute('aria-label','Localizar produto');bipeLinha.append(busca,localizar);
- const tecladoLabel=label('Teclado virtual',teclado);tecladoLabel.classList.add('coletor-teclado');bipeMeta.append(tecladoLabel,progresso);barra.append(bipeLinha,bipeMeta);
- function voltarDesignacoes(aposFinalizar=false){
-  designacao='';trabalho.hidden=true;inicio.hidden=false;busca.value='';
-  if(aposFinalizar)filtroDesignacao='ativas';
-  renderEscolha();if(aposFinalizar)root.scrollIntoView({block:'start'});
- }
- const voltar=bot('Trocar designação',()=>{if(ocupado)return;voltarDesignacoes();});
- const recarregar=bot('Atualizar tarefas',()=>carregar());
- const botoesAbas=[];for(const [k,t] of [['pendentes','Pendentes'],['todos','Todos'],['concluidos','Concluídos']]){const b=bot(t,()=>{filtro=k;render();foco();});b.dataset.filtro=k;botoesAbas.push(b);abas.append(b);}
- const finalizar=bot('Finalizar separação',()=>{if(ocupado||!listaValida||daDesignacao().some(i=>!feito(i))||!daDesignacao().length)return;const rs=daDesignacao(),rev=rs.some(i=>i.situacao_separacao==='REVISAR');if(window.confirm(rev?'Encerrar para conferência? A gestão ainda precisa resolver as alterações de origem.':modoOffline?'Finalizar a separação? Os registros pendentes serão enviados quando houver conexão.':'Confirmar a finalização desta designação? Todos os registros já foram enviados.'))gravar(rev?'coletor_finalizar_revisao':'coletor_finalizar',{designacao_id:designacao,...(rev?{antes:rs.map(assinaturaFisica)}:{})},rev?'Encerrada para conferência.':'Separação finalizada.');},'verde');
- const falta=el('p');rodape.append(falta,finalizar);
- const nav=el('div',null,'coletor-acoes');nav.append(voltar,recarregar);
- trabalho.append(nav,barra,abas,lista,rodape);trabalho.hidden=true;root.append(inicio,info,trabalho);host.replaceChildren(root);
- function foco(){if(vivo()&&!ocupado&&!trabalho.hidden&&!modal)busca.focus({preventScroll:true});}
- function mensagem(t,erro=false){info.textContent=t;info.classList.toggle('erro',erro);}
- function travar(v){ocupado=v;for(const c of root.querySelectorAll('button,input,select,textarea'))c.disabled=v;if(!v){if(modal)modalFechar?.();renderEscolha();render();}}
- function renderEscolha(){
-  const {ativas,finalizadas,vis}=listarDesignacoes(itens,filtroDesignacao);
-  for(const b of filtrosDesignacao){const k=b.dataset.estado;b.textContent=(k==='ativas'?'Ativas':'Finalizadas')+' ('+(k==='ativas'?ativas:finalizadas)+')';b.classList.toggle('primario',k===filtroDesignacao);b.setAttribute('aria-pressed',String(k===filtroDesignacao));}
-  perfil.textContent=itens[0]?.separador?'Separador: '+itens[0].separador:'Separador autenticado';
-  const focada=cartoes.contains(document.activeElement)?document.activeElement?.dataset?.designacao:null;
-  const novos=[];
-  for(const g of vis){
-   const i=g[0],sit=situacaoDesignacao(g),n=g.filter(feito).length;
-   const b=bot('',()=>abrirDesignacao(i.designacao_id),'coletor-designacao-card '+sit);b.dataset.designacao=i.designacao_id;b.disabled=ocupado||!listaValida;
-   const topo=el('span',null,'coletor-designacao-topo');topo.append(el('strong',i.departamento||'Departamento'),el('span',sit==='finalizadas'&&g.some(x=>x.situacao_separacao==='REVISAR')?'Em conferência':nomesEstado[sit],'coletor-designacao-situacao'));
-   const loja=(String(i.loja||'').match(/^Loja\s+\d+/i)||[])[0]||i.loja||'';
-   const linha=el('span',[i.rota||'Sem rota',loja,i.complemento_de?'Complemento #'+i.complemento_de:''].filter(Boolean).join(' · '),'coletor-designacao-rota');
-   const progresso=el('progress');progresso.max=g.length;progresso.value=n;progresso.setAttribute('aria-label',n+' de '+g.length+' itens separados');
-   const rod=el('span',null,'coletor-designacao-rodape');const acao={andamento:'Continuar',pendentes:'Iniciar',concluidas:'Finalizar',sincronizacao:'Consultar',finalizadas:'Consultar'}[sit];rod.append(el('span',n+'/'+g.length+' itens · #'+i.designacao_id),el('strong',acao+' ›'));
-   b.append(topo,linha,progresso,rod);
-   if(sit==='finalizadas'&&i.finalizado_em){const data=new Date(i.finalizado_em);if(Number.isFinite(data.getTime()))b.append(el('small','Finalizada em '+data.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}),'nota'));}
-   novos.push(b);
+  const cmp = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'pt-BR', { numeric: true });
+  return [...m.values()]
+    .map((g) => g.sort((a, b) => cmp(a.pedido_id, b.pedido_id) || cmp(a.item_id, b.item_id)))
+    .sort((a, b) => cmp(a[0].descricao, b[0].descricao) || cmp(a[0].sku, b[0].sku));
+}
+export function situacaoQuantidade(valor, max, un) {
+  const v = String(valor).trim().replace(',', '.');
+  if (
+    !/^\d{1,11}(\.\d{1,3})?$/.test(v) ||
+    (un !== 'KG' && Number(v) > Number(max)) ||
+    (un === 'UN' && !Number.isInteger(Number(v)))
+  )
+    return null;
+  return {
+    valor: v,
+    tipo:
+      Number(v) === 0
+        ? 'FALTA'
+        : Number(v) < Number(max)
+          ? 'PARCIAL'
+          : Number(v) > Number(max)
+            ? 'SUPERIOR'
+            : 'INTEGRAL',
+  };
+}
+export function estadoFisico(i) {
+  if (i.situacao_separacao !== 'REVISAR') return i.situacao_separacao;
+  if (i.estado_fisico_local) return i.estado_fisico_local;
+  if (i.concluido_em && i.quantidade_separada != null)
+    return Number(i.quantidade_separada) >= Number(i.quantidade_designada)
+      ? 'SEPARADO'
+      : 'DIVERGENCIA';
+  return i.iniciado_em ? 'EM_SEPARACAO' : 'DESIGNADO';
+}
+export function assinaturaFisica(i) {
+  const num = (v) => (v == null ? null : Number(v));
+  return [
+    i.designacao_id,
+    i.item_id,
+    i.sku,
+    i.pedido_id,
+    i.unidade_designada,
+    num(i.quantidade_designada),
+    estadoFisico(i),
+    num(i.quantidade_separada),
+    i.motivo_divergencia || '',
+    i.sugestao_sku || '',
+    Number(i.revisao_execucao || 0),
+    !!i.finalizado_em,
+  ];
+}
+export function situacaoDesignacao(g) {
+  if (g[0]?.finalizacao_pendente) return 'sincronizacao';
+  if (g[0]?.finalizado_em) return 'finalizadas';
+  if (g.some((i) => i.situacao_separacao === 'REVISAR')) return 'andamento';
+  if (g.length && g.every((i) => ['SEPARADO', 'DIVERGENCIA'].includes(i.situacao_separacao)))
+    return 'concluidas';
+  if (
+    g.some(
+      (i) =>
+        i.iniciado_coletor_em ||
+        i.iniciado_em ||
+        ['EM_SEPARACAO', 'SEPARADO', 'DIVERGENCIA'].includes(i.situacao_separacao)
+    )
+  )
+    return 'andamento';
+  return 'pendentes';
+}
+export function listarDesignacoes(itens, filtro = 'ativas') {
+  const m = new Map();
+  for (const i of itens) {
+    if (!m.has(i.designacao_id)) m.set(i.designacao_id, []);
+    m.get(i.designacao_id).push(i);
   }
-  if(!novos.length)novos.push(el('p',!listaValida?'Atualize para receber as designações.':filtroDesignacao==='finalizadas'?'Nenhuma designação finalizada.':'Nenhuma designação ativa.','coletor-designacao-vazio'));
-  cartoes.replaceChildren(...novos);
-  if(focada&&!inicio.hidden)novos.find(b=>b.dataset?.designacao===focada&&!b.disabled)?.focus({preventScroll:true});
- }
- function render(){
-  if(trabalho.hidden)return;lista.replaceChildren();const rows=daDesignacao(),grupos=gruposColetor(rows),restam=rows.filter(i=>!feito(i)).length,finalizada=Boolean(rows[0]?.finalizado_em||rows[0]?.finalizacao_pendente);
-  progresso.textContent=grupos.filter(g=>g.every(feito)).length+'/'+grupos.length+' produtos · '+(rows.length-restam)+'/'+rows.length+' linhas';
-  for(const b of botoesAbas){b.classList.toggle('primario',b.dataset.filtro===filtro);b.setAttribute('aria-pressed',String(b.dataset.filtro===filtro));}
-  for(const g of grupos){
-   const pend=g.filter(aberto);if(filtro==='pendentes'&&g.every(feito)&&!g.some(x=>x.situacao_separacao==='REVISAR')||filtro==='concluidos'&&!g.some(feito))continue;
-   const i=g[0],card=el('article',null,'painel coletor-produto');if(g.every(feito))card.classList.add('coletor-concluido');else if(g.some(feito))card.classList.add('coletor-parcial');
-   const top=el('div',null,'coletor-produto-topo');top.append(el('p','SKU '+i.sku+' · '+i.departamento,'nota'),el('strong','Total: '+total(g),'coletor-total'));
-   card.append(top,el('p','EAN: '+(i.ean||'—'),'nota'),el('h3',i.descricao));
-   for(const x of g){const row=el('div',null,'coletor-pedido');row.append(el('strong','Pedido '+x.pedido_id),el('span',status(x),'coletor-situacao '+(feito(x)?x.situacao_separacao==='DIVERGENCIA'?'divergencia':'ok':'pendente')),el('p','Ped.: '+fmt(x.quantidade_designada,x.unidade_designada)+' · Sep.: '+fmt(x.quantidade_separada??0,x.unidade_designada)+' · '+x.rota,'nota'));if(pecas(x)!==null)row.append(el('p','Unidades solicitadas: '+pecas(x)+' · peso previsto: '+fmt(x.quantidade_designada,'KG'),'coletor-unidades'));if(x.complemento_de)row.append(el('p','Complemento: '+fmt(x.quantidade_designada,x.unidade_designada)+' · já separado anteriormente: '+fmt(x.saldo_anterior,x.unidade_designada),'coletor-unidades'));if(x.observacao)row.append(el('p',x.observacao,'nota'));if(x.situacao_separacao==='REVISAR'){const dif=x.status_origem==='CANCELADO'?'Pedido cancelado na origem. Não separe.':x.item_cortado?'Item cortado na origem. Não separe.':Number(x.qtd_origem)!==Number(x.quantidade_designada)?'Quantidade na origem: '+fmt(x.qtd_origem,x.unidade)+' · designada: '+fmt(x.quantidade_designada,x.unidade_designada)+'. Aguarde conferência da gestão.':'Dados da origem alterados. Aguarde conferência da gestão.';row.append(el('p',dif,'coletor-unidades'));}if(x.sincronizacao_pendente)row.append(el('p','Salvo no coletor · aguardando envio','coletor-sync'));if(x.sugestao_sku){const sugCard=el('div',null,'coletor-substituto registrado');sugCard.append(el('small','Sugestão registrada'),el('strong',x.sugestao_descricao||'Produto sugerido'),el('span','SKU '+x.sugestao_sku+(x.sugestao_ean?' · EAN '+x.sugestao_ean:'')));row.append(sugCard);}if(x.situacao_separacao==='REVISAR'&&!feito(x)&&!finalizada&&listaValida&&x.iniciado_coletor_em)row.append(bot('Registrar quantidade já separada',()=>conferirFisico(x),'coletor-editar'));if(feito(x)&&x.situacao_separacao!=='REVISAR'&&!finalizada&&listaValida&&(!modoOffline||x.iniciado_coletor_em))row.append(bot('Editar item',()=>abrirModal([x],false,true),'coletor-editar'));card.append(row);}
-   if(pend.length&&!finalizada&&listaValida&&(!modoOffline||i.iniciado_coletor_em)){const a=el('div',null,'coletor-acoes');a.append(bot('Separar / Baixar',()=>abrirModal(g,false),'verde'),bot('Falta / Corte',()=>abrirModal(g,true),'laranja'));card.append(a);}
-   lista.append(card);
+  const grupos = [...m.values()],
+    ativas = grupos.filter((g) => situacaoDesignacao(g) !== 'finalizadas'),
+    historico = grupos.filter((g) => situacaoDesignacao(g) === 'finalizadas');
+  const ordem = { andamento: 0, pendentes: 1, concluidas: 2, sincronizacao: 3, finalizadas: 4 };
+  const vis = (filtro === 'finalizadas' ? historico : ativas).slice().sort((a, b) => {
+    if (filtro === 'finalizadas')
+      return (
+        String(b[0].finalizado_em || '').localeCompare(String(a[0].finalizado_em || '')) ||
+        String(b[0].designacao_id).localeCompare(String(a[0].designacao_id), 'pt-BR', {
+          numeric: true,
+        })
+      );
+    return (
+      ordem[situacaoDesignacao(a)] - ordem[situacaoDesignacao(b)] ||
+      String(a[0].designacao_id).localeCompare(String(b[0].designacao_id), 'pt-BR', {
+        numeric: true,
+      })
+    );
+  });
+  return { ativas: ativas.length, finalizadas: historico.length, vis };
+}
+export function abrirColetor({ host, atual, request, receberAtualizacao, modoOffline = false }) {
+  const el = (tag, t, cls) => {
+    const e = document.createElement(tag);
+    if (t != null) e.textContent = t;
+    if (cls) e.className = cls;
+    return e;
+  };
+  const bot = (t, fn, cls = 'sec') => {
+    const b = el('button', t, cls);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
+  };
+  const label = (t, c) => {
+    const l = el('label', t);
+    l.append(c);
+    return l;
+  };
+  const opt = (v, t) => {
+    const o = el('option', t);
+    o.value = v;
+    return o;
+  };
+  const fmt = (n, u) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3 }) + ' ' + u;
+  const pecas = (i) => (i.unidade_designada === 'KG' ? unidadesNaObservacao(i.observacao) : null);
+  const total = (g) =>
+    fmt(
+      g.reduce((s, i) => s + Math.round(Number(i.quantidade_designada) * 1000), 0) / 1000,
+      g[0].unidade_designada
+    );
+  const aberto = (i) => ['DESIGNADO', 'EM_SEPARACAO'].includes(i.situacao_separacao),
+    feito = (i) => ['SEPARADO', 'DIVERGENCIA'].includes(estadoFisico(i));
+  const status = (i) =>
+    i.situacao_separacao === 'SEPARADO'
+      ? i.unidade_designada === 'KG' &&
+        Number(i.quantidade_separada) > Number(i.quantidade_designada)
+        ? 'Concluído · peso superior'
+        : 'Concluído'
+      : i.situacao_separacao === 'DIVERGENCIA'
+        ? Number(i.quantidade_separada) === 0
+          ? 'Falta / Corte'
+          : 'Parcial'
+        : i.situacao_separacao === 'REVISAR'
+          ? 'Revisar origem'
+          : 'Pendente';
+  const root = el('div', null, 'coletor-dev'),
+    inicio = el('section', null, 'painel coletor-escolha'),
+    trabalho = el('section', null, 'coletor-trabalho'),
+    info = el('p', null, 'coletor-msg'),
+    lista = el('div', null, 'coletor-lista'),
+    cartoes = el('div', null, 'coletor-designacoes'),
+    perfil = el('p', null, 'nota'),
+    busca = el('input'),
+    progresso = el('span'),
+    abas = el('div', null, 'coletor-abas'),
+    rodape = el('div', null, 'coletor-rodape');
+  let itens = [],
+    designacao = '',
+    filtro = 'pendentes',
+    filtroDesignacao = 'ativas',
+    ocupado = false,
+    encerrado = false,
+    ctrl = null,
+    modal = null,
+    modalFechar = null,
+    listaValida = false;
+  const vivo = () => !encerrado && atual(),
+    daDesignacao = () => itens.filter((i) => i.designacao_id === designacao);
+  info.setAttribute('role', 'status');
+  info.setAttribute('aria-live', 'polite');
+  const atualizar = bot('Atualizar', () => carregar(), 'sec coletor-atualizar-designacoes');
+  async function abrirDesignacao(id) {
+    if (!listaValida || ocupado) return;
+    const g = itens.filter((i) => i.designacao_id === id);
+    if (!g.length) return;
+    const sit = situacaoDesignacao(g);
+    if (
+      sit === 'pendentes' ||
+      (modoOffline && !g[0]?.iniciado_coletor_em && !g[0]?.finalizado_em)
+    ) {
+      const ok = await gravar('coletor_abrir', { designacao_id: id }, 'Separação iniciada.');
+      if (!ok || !vivo()) return;
+    }
+    designacao = id;
+    const atualizadas = daDesignacao();
+    if (!atualizadas.length) {
+      designacao = '';
+      renderEscolha();
+      return;
+    }
+    filtro = ['finalizadas', 'concluidas', 'sincronizacao'].includes(
+      situacaoDesignacao(atualizadas)
+    )
+      ? 'concluidos'
+      : 'pendentes';
+    inicio.hidden = true;
+    trabalho.hidden = false;
+    render();
+    root.scrollIntoView({ block: 'start' });
+    foco();
   }
-  if(!lista.children.length)lista.append(el('p','Nenhum produto neste filtro.','nota'));
-  falta.textContent=rows[0]?.finalizacao_pendente?'Finalização aguardando sincronização.':finalizada?(rows.some(i=>i.situacao_separacao==='REVISAR')?'Encerrada — aguarda conferência da gestão.':'Separação finalizada.'):restam?'Restam '+restam+' de '+rows.length+' linhas pendentes ou em revisão.':(rows.some(i=>i.situacao_separacao==='REVISAR')?'Todas as quantidades físicas registradas. Encerre para conferência.':'Todas as linhas registradas. Confirme a finalização.');
-  finalizar.disabled=ocupado||!listaValida||!rows.length||restam>0||finalizada||(modoOffline&&!rows[0]?.iniciado_coletor_em);finalizar.textContent=rows[0]?.finalizacao_pendente?'Aguardando envio':finalizada?(rows.some(i=>i.situacao_separacao==='REVISAR')?'Aguarda conferência':'Separação finalizada'):rows.some(i=>i.situacao_separacao==='REVISAR')?'Encerrar para conferência':'Finalizar separação';
- }
- function conferirFisico(i){
-  if(ocupado||!listaValida||i.situacao_separacao!=='REVISAR'||feito(i)||i.finalizado_em||!i.iniciado_coletor_em)return;
-  const q=window.prompt('Não separe novos produtos. Informe somente a quantidade física já colocada nesta compra ('+i.unidade_designada+'). Se nada foi separado, informe zero.','');if(q===null)return;
-  const v=situacaoQuantidade(q,i.quantidade_designada,i.unidade_designada);if(!v){mensagem('Quantidade física inválida.',true);return;}
-  if(!window.confirm('Pedido '+i.pedido_id+' — '+i.descricao+'\nConfirmar '+fmt(v.valor,i.unidade_designada)+' já separado? O item continuará em revisão na gestão.'))return;
-  gravar('coletor_conciliar',{acao:'baixar',antes:assinaturaFisica(i),chave:crypto.randomUUID(),registro:{designacao_id:i.designacao_id,item_id:i.item_id,quantidade:v.valor,motivo:'Conferência física após alteração de origem',sugestao:''}},'Quantidade física registrada para conferência.');
- }
- function bipar(){
-  if(ocupado||modal||!listaValida)return;if(modoOffline&&!daDesignacao()[0]?.iniciado_coletor_em){mensagem('Abra esta designação com internet antes de separar.',true);return;}const codigo=busca.value.trim();busca.value='';if(!codigo){foco();return;}
-  const leitura=localizarBipe(gruposColetor(daDesignacao()),codigo),gs=leitura.grupos;
-  if(gs.length!==1){mensagem(gs.length?'Código ambíguo. Escolha o produto na lista.':(leitura.erro||'Código não localizado nesta designação.')+' Nenhuma baixa realizada.',true);foco();return;}
-  if(!gs[0].some(aberto)||gs[0][0].finalizado_em){mensagem('Produto sem pedidos pendentes. Nenhuma nova baixa realizada.',true);foco();return;}
-  abrirModal(gs[0],false,false,leitura.etiqueta);
- }
- busca.addEventListener('keydown',e=>{if(e.key==='Enter'||(e.key==='Tab'&&!e.shiftKey&&busca.value.trim())){e.preventDefault();bipar();}});
- function abrirModal(g,zerar,editando=false,etiqueta=null){
-  if(ocupado||modal||!listaValida||g[0]?.finalizado_em||g[0]?.finalizacao_pendente)return;const pend=g.filter(editando?feito:aberto);if(!pend.length)return;
-  const d=el('dialog',null,'coletor-modal');modal=d;const pedido=el('select'),q=el('input'),sit=el('p',null,'coletor-resumo'),obs=el('input'),sug=el('input'),sugInfo=el('div','Nenhuma sugestão informada.','coletor-substituto'),pesoInfo=el('p','','coletor-unidades'),area=el('div',null,'coletor-sugestao'),erro=el('p',null,'coletor-msg erro');erro.setAttribute('role','alert');
-  pedido.append(opt('','Selecione o pedido'),...pend.map(i=>opt(i.item_id,'Pedido '+i.pedido_id+' — '+fmt(i.quantidade_designada,i.unidade_designada))));
-  q.type='text';q.maxLength=15;q.placeholder=etiqueta?'Informe o peso real em kg':'Informe a quantidade separada';q.autocomplete='off';q.spellcheck=false;q.autocapitalize='off';obs.maxLength=300;obs.placeholder='Ex.: ruptura no estoque';sug.maxLength=64;sug.placeholder='Bipe SKU, EAN ou etiqueta de balança';sug.autocomplete='off';sug.spellcheck=false;sug.autocapitalize='off';
-  let escolha=null,confirmada=null,buscando=false;
-  const tecladoModal=el('input');tecladoModal.type='checkbox';tecladoModal.checked=usarTeclado;const tecladoModalLabel=label('Teclado virtual',tecladoModal);tecladoModalLabel.classList.add('coletor-teclado');
-  function aplicarTecladoModal(){q.inputMode=usarTeclado?(item()?.unidade_designada==='UN'?'numeric':'decimal'):'none';sug.inputMode=usarTeclado?'text':'none';obs.inputMode=usarTeclado?'text':'none';}
-  tecladoModal.addEventListener('change',()=>{modoTeclado(tecladoModal.checked);aplicarTecladoModal();});
-  function item(){return pend.find(i=>i.item_id===pedido.value);}
-  function mostrarSug(p=null,texto='Nenhuma sugestão informada.'){sugInfo.replaceChildren();sugInfo.classList.toggle('registrado',!!p);if(p)sugInfo.append(el('small','Produto localizado'),el('strong',p.descricao||'Produto sugerido'),el('span','SKU '+p.sku+(p.ean?' · EAN '+p.ean:'')+(p.unidade?' · '+p.unidade:'')));else sugInfo.append(el('span',texto));if(p?.unidade&&item()&&p.unidade!==item().unidade_designada)sugInfo.append(el('p','Unidade diferente: '+item().unidade_designada+' → '+p.unidade+'. Apenas sugestão para conferência; não altera a quantidade do pedido.','nota'));}
-  function limparSug(){confirmada=null;sug.value='';mostrarSug();guardarCodigo.hidden=true;}
-  function sync(){const i=item(),v=i?situacaoQuantidade(q.value,i.quantidade_designada,i.unidade_designada):null;area.hidden=!v||['INTEGRAL','SUPERIOR'].includes(v.tipo);if(area.hidden){limparSug();obs.value='';}sit.textContent=v?{INTEGRAL:'Concluído (Integral)',SUPERIOR:'Concluído — peso superior ao solicitado',PARCIAL:'Concluído (Parcial)',FALTA:'Falta / Corte (Zero separado)'}[v.tipo]:(i&&q.value.trim()&&Number(q.value.trim().replace(',','.'))>Number(i.quantidade_designada)?'Quantidade acima da solicitada para produto vendido por unidade.':'Informe uma quantidade válida.');ok.disabled=buscando||!i||!v;integral.disabled=!i||buscando||!!etiqueta;marcarFalta.disabled=!i||buscando;}
-  function trocar(){const i=item();pesoInfo.hidden=!i||pecas(i)===null;pesoInfo.textContent=pesoInfo.hidden?'':'Unidades solicitadas: '+pecas(i)+' · peso previsto: '+fmt(i.quantidade_designada,'KG')+'. Registre o peso em KG.';q.value=i?(editando?String(i.quantidade_separada):zerar?'0':''):'';aplicarTecladoModal();obs.value=editando?i?.motivo_divergencia||'':'';limparSug();if(editando&&i?.sugestao_sku){confirmada={sku:i.sugestao_sku,ean:i.sugestao_ean,descricao:i.sugestao_descricao};sug.value=confirmada.sku;mostrarSug(confirmada);}erro.textContent='';sync();if(zerar&&i&&d.open)sug.focus();}
-  async function pesquisarSug(){const i=item(),codigo=sug.value.trim();if(!i||!codigo||buscando||ocupado)return;confirmada=null;guardarCodigo.hidden=true;const etiquetaSug=interpretarEtiquetaBalanca(codigo);mostrarSug(null,etiquetaSug?.valida?'Consultando etiqueta de balança…':'Consultando…');buscando=true;for(const c of d.querySelectorAll('input,select,button'))c.disabled=true;try{const r=await chamada('coletor_sugerir',{designacao_id:i.designacao_id,item_id:i.item_id,codigo});if(modal!==d||!vivo())return;if(r.modo!=='SUGESTAO')throw Error('Consulta inválida.');if(!r.produto?.sku){guardarCodigo.hidden=r.motivo!=='OFFLINE_CATALOGO';mostrarSug(null,({DV_INVALIDO:'Dígito verificador inválido. Confira a etiqueta.',SEM_VINCULO:'Etiqueta sem vínculo no catálogo desta loja.',NAO_LOCALIZADO:'Produto não localizado no catálogo desta loja.',AMBIGUO:'Código vinculado a mais de um produto. Informe o SKU.',MESMO_PRODUTO:'O substituto não pode ser o próprio produto em falta.',OFFLINE_CATALOGO:'Sem conexão: substituto ainda não consultado neste coletor. Pode salvar sem sugestão ou informar o código na observação para conferência.'})[r.motivo]||'Sugestão não localizada.');return;}confirmada=r.produto;sug.value=r.produto.sku;mostrarSug(r.produto);erro.textContent='';}catch(e){if(modal===d){confirmada=null;mostrarSug(null,'Não foi possível consultar a sugestão. Confira a conexão e tente novamente.');}}finally{if(modal===d){buscando=false;for(const c of d.querySelectorAll('input,select,button'))c.disabled=false;sync();}}}
-  const buscarSug=bot('Localizar sugestão',pesquisarSug),limpar=bot('Limpar',()=>{limparSug();sync();});const guardarCodigo=bot('Guardar código na observação',()=>{const codigo=sug.value.trim();if(!codigo)return;const nota=[obs.value.trim(),'Sugestão a conferir (código): '+codigo].filter(Boolean).join(' · ');if(nota.length>300){erro.textContent='Observação longa demais. Reduza o texto.';return;}obs.value=nota;limparSug();sync();});guardarCodigo.hidden=true;
-  sug.addEventListener('input',()=>{confirmada=null;guardarCodigo.hidden=true;mostrarSug(null,'Localize o código antes de salvar.');});sug.addEventListener('keydown',e=>{if(e.key==='Enter'||(e.key==='Tab'&&!e.shiftKey&&sug.value.trim())){e.preventDefault();pesquisarSug();}});
-  const aSug=el('div',null,'coletor-acoes');aSug.append(buscarSug,limpar);area.append(el('strong','Sugestão de produto substituto'),label('Código do substituto (opcional)',sug),aSug,sugInfo,guardarCodigo,label('Motivo da falta / diferença (opcional)',obs));
-  const integral=bot('Quantidade integral',()=>{const i=item();if(i){q.value=String(i.quantidade_designada);sync();q.focus();}});
-  integral.hidden=!!etiqueta;
-  const marcarFalta=bot('Marcar falta',()=>{if(item()){q.value='0';sync();sug.focus();}},'laranja');
-  const ok=bot(editando?'Salvar correção':'Salvar',()=>{const i=item(),v=i?situacaoQuantidade(q.value,i.quantidade_designada,i.unidade_designada):null;if(!i||!v||buscando||ocupado)return;if(['PARCIAL','FALTA'].includes(v.tipo)&&sug.value.trim()&&(!confirmada||sug.value.trim()!==confirmada.sku)){erro.textContent='Localize a sugestão ou limpe o campo.';sug.focus();return;}const dados={designacao_id:i.designacao_id,item_id:i.item_id,quantidade:v.valor,motivo:['PARCIAL','FALTA'].includes(v.tipo)?obs.value.trim():'',sugestao:['PARCIAL','FALTA'].includes(v.tipo)?confirmada?.sku||'':''};if(editando)dados.revisao=String(i.revisao_execucao);fecharModal(false);gravar(editando?'coletor_corrigir':'coletor_baixar',dados,(editando?'Corrigido: pedido ':'Salvo: pedido ')+i.pedido_id+' ('+i.sku+').');},'verde');
-  const cancelar=bot('Cancelar',()=>fecharModal(true));const a=el('div',null,'coletor-acoes coletor-modal-rodape');a.append(cancelar,marcarFalta,ok);const cab=el('div',null,'coletor-modal-cabecalho');cab.append(el('h3',g[0].sku+' — '+g[0].descricao),el('p','Total: '+total(g)+' · EAN: '+(g[0].ean||'—'),'nota'));const corpo=el('div',null,'coletor-modal-corpo');corpo.append(label('Pedido do cliente',pedido),...(etiqueta?[el('p','Etiqueta identificada. Informe o peso líquido real em KG.','coletor-unidades')]:[]),pesoInfo,label('Quantidade separada ('+g[0].unidade_designada+')',q),tecladoModalLabel,integral,sit,area,erro);d.append(cab,corpo,a);root.append(d);
-  function fecharModal(f=true){if(modal!==d)return;modal=null;modalFechar=null;d.close();d.remove();if(f)foco();}
-  modalFechar=()=>fecharModal(false);d.addEventListener('cancel',e=>{e.preventDefault();if(!buscando)fecharModal(true);});pedido.addEventListener('change',()=>{trocar();if(item()&&!zerar)q.focus();});q.addEventListener('input',sync);q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!area.hidden)sug.focus();else ok.focus();}});
-  if(pend.length===1)pedido.value=pend[0].item_id;trocar();d.showModal();(pend.length===1?(zerar?sug:q):pedido).focus();
- }
- async function chamada(op,dados){const c=new AbortController();ctrl=c;const t=setTimeout(()=>c.abort(),30000);try{return await request(op,dados,c.signal);}finally{clearTimeout(t);if(ctrl===c)ctrl=null;}}
- async function ler(){const r=await chamada('coletor_listar',{});if(!vivo())return false;if(r.modo!=='DEPARTAMENTOS'||!Array.isArray(r.itens))throw Error('Lista inválida.');itens=r.itens;listaValida=true;if(designacao&&!daDesignacao().length){designacao='';trabalho.hidden=true;inicio.hidden=false;}return true;}
- async function carregar(){if(ocupado||modal||!vivo())return;listaValida=false;travar(true);mensagem('Consultando tarefas…');try{if(await ler())mensagem('Tarefas atualizadas.');}catch(e){if(vivo())mensagem('Consulta indisponível. Atualize antes de operar.',true);}finally{if(vivo()){travar(false);foco();}}}
- async function gravar(op,dados,txt){if(ocupado||!vivo()||!listaValida)return;listaValida=false;let finalConfirmada=false;travar(true);mensagem('Registrando…');try{const r=await chamada(op,dados);if(!vivo())return;const registro=op==='coletor_conciliar'?dados.registro:dados,encerrar=['coletor_finalizar','coletor_finalizar_revisao'].includes(op);if(r.designacao_id!==registro.designacao_id||(['coletor_baixar','coletor_corrigir','coletor_conciliar'].includes(op)&&(r.modo!=='EXECUCAO'||r.item_id!==registro.item_id))||(op==='coletor_abrir'&&r.modo!=='ABERTURA')||(encerrar&&(r.modo!=='FINALIZACAO'||!r.finalizado_em)))throw Error('Registro não confirmado.');if(encerrar){finalConfirmada=true;voltarDesignacoes(true);}if(await ler()){mensagem(r.local?(encerrar?'Finalização salva no coletor. Aguardando sincronização.':'Registro salvo no coletor. Aguardando envio.'):txt);return true;}return false;}catch(e){if(vivo())mensagem(finalConfirmada?(modoOffline?'Finalização registrada localmente. Atualize a lista.':'Separação finalizada. Não foi possível atualizar a lista; toque em Atualizar.'):(modoOffline?e.message||'Registro não confirmado. Confira a lista antes de repetir.':'Registro ou atualização não confirmado. Atualize as tarefas antes de repetir.'),true);}finally{if(vivo()){travar(false);if(finalConfirmada)filtrosDesignacao[0].focus();else foco();}}}
- receberAtualizacao?.(rows=>{if(vivo()&&!ocupado&&!modal){itens=rows;listaValida=true;renderEscolha();render();}});
- carregar();return ()=>{encerrado=true;ctrl?.abort();modalFechar?.();itens=[];root.remove();};
+  const estados = el('div', null, 'coletor-filtros-designacoes'),
+    filtrosDesignacao = [];
+  const nomesEstado = {
+    pendentes: 'A iniciar',
+    andamento: 'Em andamento',
+    concluidas: 'Concluída',
+    finalizadas: 'Finalizada',
+    sincronizacao: 'A sincronizar',
+  };
+  for (const [k, t] of [
+    ['ativas', 'Ativas'],
+    ['finalizadas', 'Finalizadas'],
+  ]) {
+    const b = bot(t, () => {
+      filtroDesignacao = k;
+      renderEscolha();
+    });
+    b.dataset.estado = k;
+    estados.append(b);
+    filtrosDesignacao.push(b);
+  }
+  const topoEscolha = el('div', null, 'coletor-escolha-topo');
+  const tituloEscolha = el('div');
+  tituloEscolha.append(el('h2', 'Minhas designações'), perfil);
+  topoEscolha.append(tituloEscolha, atualizar);
+  inicio.append(topoEscolha, estados, cartoes);
+  busca.type = 'text';
+  busca.inputMode = 'none';
+  busca.autocomplete = 'off';
+  busca.autocapitalize = 'off';
+  busca.spellcheck = false;
+  busca.placeholder = 'Bipe ou digite SKU / EAN';
+  busca.maxLength = 64;
+  let usarTeclado = false;
+  const teclado = el('input');
+  teclado.type = 'checkbox';
+  function modoTeclado(ativo) {
+    usarTeclado = Boolean(ativo);
+    teclado.checked = usarTeclado;
+    busca.inputMode = usarTeclado ? 'text' : 'none';
+  }
+  teclado.addEventListener('change', () => {
+    modoTeclado(teclado.checked);
+    foco();
+  });
+  const barra = el('div', null, 'painel coletor-bipe'),
+    bipeLinha = el('div', null, 'coletor-bipe-linha'),
+    bipeMeta = el('div', null, 'coletor-bipe-meta'),
+    localizar = bot('Localizar', () => bipar(), 'primario');
+  busca.setAttribute('aria-label', 'Identificar produto por SKU ou EAN');
+  localizar.setAttribute('aria-label', 'Localizar produto');
+  bipeLinha.append(busca, localizar);
+  const tecladoLabel = label('Teclado virtual', teclado);
+  tecladoLabel.classList.add('coletor-teclado');
+  bipeMeta.append(tecladoLabel, progresso);
+  barra.append(bipeLinha, bipeMeta);
+  function voltarDesignacoes(aposFinalizar = false) {
+    designacao = '';
+    trabalho.hidden = true;
+    inicio.hidden = false;
+    busca.value = '';
+    if (aposFinalizar) filtroDesignacao = 'ativas';
+    renderEscolha();
+    if (aposFinalizar) root.scrollIntoView({ block: 'start' });
+  }
+  const voltar = bot('Trocar designação', () => {
+    if (ocupado) return;
+    voltarDesignacoes();
+  });
+  const recarregar = bot('Atualizar tarefas', () => carregar());
+  const botoesAbas = [];
+  for (const [k, t] of [
+    ['pendentes', 'Pendentes'],
+    ['todos', 'Todos'],
+    ['concluidos', 'Concluídos'],
+  ]) {
+    const b = bot(t, () => {
+      filtro = k;
+      render();
+      foco();
+    });
+    b.dataset.filtro = k;
+    botoesAbas.push(b);
+    abas.append(b);
+  }
+  const finalizar = bot(
+    'Finalizar separação',
+    () => {
+      if (
+        ocupado ||
+        !listaValida ||
+        daDesignacao().some((i) => !feito(i)) ||
+        !daDesignacao().length
+      )
+        return;
+      const rs = daDesignacao(),
+        rev = rs.some((i) => i.situacao_separacao === 'REVISAR');
+      if (
+        window.confirm(
+          rev
+            ? 'Encerrar para conferência? A gestão ainda precisa resolver as alterações de origem.'
+            : modoOffline
+              ? 'Finalizar a separação? Os registros pendentes serão enviados quando houver conexão.'
+              : 'Confirmar a finalização desta designação? Todos os registros já foram enviados.'
+        )
+      )
+        gravar(
+          rev ? 'coletor_finalizar_revisao' : 'coletor_finalizar',
+          { designacao_id: designacao, ...(rev ? { antes: rs.map(assinaturaFisica) } : {}) },
+          rev ? 'Encerrada para conferência.' : 'Separação finalizada.'
+        );
+    },
+    'verde'
+  );
+  const falta = el('p');
+  rodape.append(falta, finalizar);
+  const nav = el('div', null, 'coletor-acoes');
+  nav.append(voltar, recarregar);
+  trabalho.append(nav, barra, abas, lista, rodape);
+  trabalho.hidden = true;
+  root.append(inicio, info, trabalho);
+  host.replaceChildren(root);
+  function foco() {
+    if (vivo() && !ocupado && !trabalho.hidden && !modal) busca.focus({ preventScroll: true });
+  }
+  function mensagem(t, erro = false) {
+    info.textContent = t;
+    info.classList.toggle('erro', erro);
+  }
+  function travar(v) {
+    ocupado = v;
+    for (const c of root.querySelectorAll('button,input,select,textarea')) c.disabled = v;
+    if (!v) {
+      if (modal) modalFechar?.();
+      renderEscolha();
+      render();
+    }
+  }
+  function renderEscolha() {
+    const { ativas, finalizadas, vis } = listarDesignacoes(itens, filtroDesignacao);
+    for (const b of filtrosDesignacao) {
+      const k = b.dataset.estado;
+      b.textContent =
+        (k === 'ativas' ? 'Ativas' : 'Finalizadas') +
+        ' (' +
+        (k === 'ativas' ? ativas : finalizadas) +
+        ')';
+      b.classList.toggle('primario', k === filtroDesignacao);
+      b.setAttribute('aria-pressed', String(k === filtroDesignacao));
+    }
+    perfil.textContent = itens[0]?.separador
+      ? 'Separador: ' + itens[0].separador
+      : 'Separador autenticado';
+    const focada = cartoes.contains(document.activeElement)
+      ? document.activeElement?.dataset?.designacao
+      : null;
+    const novos = [];
+    for (const g of vis) {
+      const i = g[0],
+        sit = situacaoDesignacao(g),
+        n = g.filter(feito).length;
+      const b = bot('', () => abrirDesignacao(i.designacao_id), 'coletor-designacao-card ' + sit);
+      b.dataset.designacao = i.designacao_id;
+      b.disabled = ocupado || !listaValida;
+      const topo = el('span', null, 'coletor-designacao-topo');
+      topo.append(
+        el('strong', i.departamento || 'Departamento'),
+        el(
+          'span',
+          sit === 'finalizadas' && g.some((x) => x.situacao_separacao === 'REVISAR')
+            ? 'Em conferência'
+            : nomesEstado[sit],
+          'coletor-designacao-situacao'
+        )
+      );
+      const loja = (String(i.loja || '').match(/^Loja\s+\d+/i) || [])[0] || i.loja || '';
+      const linha = el(
+        'span',
+        [i.rota || 'Sem rota', loja, i.complemento_de ? 'Complemento #' + i.complemento_de : '']
+          .filter(Boolean)
+          .join(' · '),
+        'coletor-designacao-rota'
+      );
+      const progresso = el('progress');
+      progresso.max = g.length;
+      progresso.value = n;
+      progresso.setAttribute('aria-label', n + ' de ' + g.length + ' itens separados');
+      const rod = el('span', null, 'coletor-designacao-rodape');
+      const acao = {
+        andamento: 'Continuar',
+        pendentes: 'Iniciar',
+        concluidas: 'Finalizar',
+        sincronizacao: 'Consultar',
+        finalizadas: 'Consultar',
+      }[sit];
+      rod.append(
+        el('span', n + '/' + g.length + ' itens · #' + i.designacao_id),
+        el('strong', acao + ' ›')
+      );
+      b.append(topo, linha, progresso, rod);
+      if (sit === 'finalizadas' && i.finalizado_em) {
+        const data = new Date(i.finalizado_em);
+        if (Number.isFinite(data.getTime()))
+          b.append(
+            el(
+              'small',
+              'Finalizada em ' + data.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
+              'nota'
+            )
+          );
+      }
+      novos.push(b);
+    }
+    if (!novos.length)
+      novos.push(
+        el(
+          'p',
+          !listaValida
+            ? 'Atualize para receber as designações.'
+            : filtroDesignacao === 'finalizadas'
+              ? 'Nenhuma designação finalizada.'
+              : 'Nenhuma designação ativa.',
+          'coletor-designacao-vazio'
+        )
+      );
+    cartoes.replaceChildren(...novos);
+    if (focada && !inicio.hidden)
+      novos
+        .find((b) => b.dataset?.designacao === focada && !b.disabled)
+        ?.focus({ preventScroll: true });
+  }
+  function render() {
+    if (trabalho.hidden) return;
+    lista.replaceChildren();
+    const rows = daDesignacao(),
+      grupos = gruposColetor(rows),
+      restam = rows.filter((i) => !feito(i)).length,
+      finalizada = Boolean(rows[0]?.finalizado_em || rows[0]?.finalizacao_pendente);
+    progresso.textContent =
+      grupos.filter((g) => g.every(feito)).length +
+      '/' +
+      grupos.length +
+      ' produtos · ' +
+      (rows.length - restam) +
+      '/' +
+      rows.length +
+      ' linhas';
+    for (const b of botoesAbas) {
+      b.classList.toggle('primario', b.dataset.filtro === filtro);
+      b.setAttribute('aria-pressed', String(b.dataset.filtro === filtro));
+    }
+    for (const g of grupos) {
+      const pend = g.filter(aberto);
+      if (
+        (filtro === 'pendentes' &&
+          g.every(feito) &&
+          !g.some((x) => x.situacao_separacao === 'REVISAR')) ||
+        (filtro === 'concluidos' && !g.some(feito))
+      )
+        continue;
+      const i = g[0],
+        card = el('article', null, 'painel coletor-produto');
+      if (g.every(feito)) card.classList.add('coletor-concluido');
+      else if (g.some(feito)) card.classList.add('coletor-parcial');
+      const top = el('div', null, 'coletor-produto-topo');
+      top.append(
+        el('p', 'SKU ' + i.sku + ' · ' + i.departamento, 'nota'),
+        el('strong', 'Total: ' + total(g), 'coletor-total')
+      );
+      card.append(top, el('p', 'EAN: ' + (i.ean || '—'), 'nota'), el('h3', i.descricao));
+      for (const x of g) {
+        const row = el('div', null, 'coletor-pedido');
+        row.append(
+          el('strong', 'Pedido ' + x.pedido_id),
+          el(
+            'span',
+            status(x),
+            'coletor-situacao ' +
+              (feito(x)
+                ? x.situacao_separacao === 'DIVERGENCIA'
+                  ? 'divergencia'
+                  : 'ok'
+                : 'pendente')
+          ),
+          el(
+            'p',
+            'Ped.: ' +
+              fmt(x.quantidade_designada, x.unidade_designada) +
+              ' · Sep.: ' +
+              fmt(x.quantidade_separada ?? 0, x.unidade_designada) +
+              ' · ' +
+              x.rota,
+            'nota'
+          )
+        );
+        if (pecas(x) !== null)
+          row.append(
+            el(
+              'p',
+              'Unidades solicitadas: ' +
+                pecas(x) +
+                ' · peso previsto: ' +
+                fmt(x.quantidade_designada, 'KG'),
+              'coletor-unidades'
+            )
+          );
+        if (x.complemento_de)
+          row.append(
+            el(
+              'p',
+              'Complemento: ' +
+                fmt(x.quantidade_designada, x.unidade_designada) +
+                ' · já separado anteriormente: ' +
+                fmt(x.saldo_anterior, x.unidade_designada),
+              'coletor-unidades'
+            )
+          );
+        if (x.observacao) row.append(el('p', x.observacao, 'nota'));
+        if (x.situacao_separacao === 'REVISAR') {
+          const dif =
+            x.status_origem === 'CANCELADO'
+              ? 'Pedido cancelado na origem. Não separe.'
+              : x.item_cortado
+                ? 'Item cortado na origem. Não separe.'
+                : Number(x.qtd_origem) !== Number(x.quantidade_designada)
+                  ? 'Quantidade na origem: ' +
+                    fmt(x.qtd_origem, x.unidade) +
+                    ' · designada: ' +
+                    fmt(x.quantidade_designada, x.unidade_designada) +
+                    '. Aguarde conferência da gestão.'
+                  : 'Dados da origem alterados. Aguarde conferência da gestão.';
+          row.append(el('p', dif, 'coletor-unidades'));
+        }
+        if (x.sincronizacao_pendente)
+          row.append(el('p', 'Salvo no coletor · aguardando envio', 'coletor-sync'));
+        if (x.sugestao_sku) {
+          const sugCard = el('div', null, 'coletor-substituto registrado');
+          sugCard.append(
+            el('small', 'Sugestão registrada'),
+            el('strong', x.sugestao_descricao || 'Produto sugerido'),
+            el('span', 'SKU ' + x.sugestao_sku + (x.sugestao_ean ? ' · EAN ' + x.sugestao_ean : ''))
+          );
+          row.append(sugCard);
+        }
+        if (
+          x.situacao_separacao === 'REVISAR' &&
+          !feito(x) &&
+          !finalizada &&
+          listaValida &&
+          x.iniciado_coletor_em
+        )
+          row.append(
+            bot('Registrar quantidade já separada', () => conferirFisico(x), 'coletor-editar')
+          );
+        if (
+          feito(x) &&
+          x.situacao_separacao !== 'REVISAR' &&
+          !finalizada &&
+          listaValida &&
+          (!modoOffline || x.iniciado_coletor_em)
+        )
+          row.append(bot('Editar item', () => abrirModal([x], false, true), 'coletor-editar'));
+        card.append(row);
+      }
+      if (pend.length && !finalizada && listaValida && (!modoOffline || i.iniciado_coletor_em)) {
+        const a = el('div', null, 'coletor-acoes');
+        a.append(
+          bot('Separar / Baixar', () => abrirModal(g, false), 'verde'),
+          bot('Falta / Corte', () => abrirModal(g, true), 'laranja')
+        );
+        card.append(a);
+      }
+      lista.append(card);
+    }
+    if (!lista.children.length) lista.append(el('p', 'Nenhum produto neste filtro.', 'nota'));
+    falta.textContent = rows[0]?.finalizacao_pendente
+      ? 'Finalização aguardando sincronização.'
+      : finalizada
+        ? rows.some((i) => i.situacao_separacao === 'REVISAR')
+          ? 'Encerrada — aguarda conferência da gestão.'
+          : 'Separação finalizada.'
+        : restam
+          ? 'Restam ' + restam + ' de ' + rows.length + ' linhas pendentes ou em revisão.'
+          : rows.some((i) => i.situacao_separacao === 'REVISAR')
+            ? 'Todas as quantidades físicas registradas. Encerre para conferência.'
+            : 'Todas as linhas registradas. Confirme a finalização.';
+    finalizar.disabled =
+      ocupado ||
+      !listaValida ||
+      !rows.length ||
+      restam > 0 ||
+      finalizada ||
+      (modoOffline && !rows[0]?.iniciado_coletor_em);
+    finalizar.textContent = rows[0]?.finalizacao_pendente
+      ? 'Aguardando envio'
+      : finalizada
+        ? rows.some((i) => i.situacao_separacao === 'REVISAR')
+          ? 'Aguarda conferência'
+          : 'Separação finalizada'
+        : rows.some((i) => i.situacao_separacao === 'REVISAR')
+          ? 'Encerrar para conferência'
+          : 'Finalizar separação';
+  }
+  function conferirFisico(i) {
+    if (
+      ocupado ||
+      !listaValida ||
+      i.situacao_separacao !== 'REVISAR' ||
+      feito(i) ||
+      i.finalizado_em ||
+      !i.iniciado_coletor_em
+    )
+      return;
+    const q = window.prompt(
+      'Não separe novos produtos. Informe somente a quantidade física já colocada nesta compra (' +
+        i.unidade_designada +
+        '). Se nada foi separado, informe zero.',
+      ''
+    );
+    if (q === null) return;
+    const v = situacaoQuantidade(q, i.quantidade_designada, i.unidade_designada);
+    if (!v) {
+      mensagem('Quantidade física inválida.', true);
+      return;
+    }
+    if (
+      !window.confirm(
+        'Pedido ' +
+          i.pedido_id +
+          ' — ' +
+          i.descricao +
+          '\nConfirmar ' +
+          fmt(v.valor, i.unidade_designada) +
+          ' já separado? O item continuará em revisão na gestão.'
+      )
+    )
+      return;
+    gravar(
+      'coletor_conciliar',
+      {
+        acao: 'baixar',
+        antes: assinaturaFisica(i),
+        chave: crypto.randomUUID(),
+        registro: {
+          designacao_id: i.designacao_id,
+          item_id: i.item_id,
+          quantidade: v.valor,
+          motivo: 'Conferência física após alteração de origem',
+          sugestao: '',
+        },
+      },
+      'Quantidade física registrada para conferência.'
+    );
+  }
+  function bipar() {
+    if (ocupado || modal || !listaValida) return;
+    if (modoOffline && !daDesignacao()[0]?.iniciado_coletor_em) {
+      mensagem('Abra esta designação com internet antes de separar.', true);
+      return;
+    }
+    const codigo = busca.value.trim();
+    busca.value = '';
+    if (!codigo) {
+      foco();
+      return;
+    }
+    const leitura = localizarBipe(gruposColetor(daDesignacao()), codigo),
+      gs = leitura.grupos;
+    if (gs.length !== 1) {
+      mensagem(
+        gs.length
+          ? 'Código ambíguo. Escolha o produto na lista.'
+          : (leitura.erro || 'Código não localizado nesta designação.') +
+              ' Nenhuma baixa realizada.',
+        true
+      );
+      foco();
+      return;
+    }
+    if (!gs[0].some(aberto) || gs[0][0].finalizado_em) {
+      mensagem('Produto sem pedidos pendentes. Nenhuma nova baixa realizada.', true);
+      foco();
+      return;
+    }
+    abrirModal(gs[0], false, false, leitura.etiqueta);
+  }
+  busca.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey && busca.value.trim())) {
+      e.preventDefault();
+      bipar();
+    }
+  });
+  function abrirModal(g, zerar, editando = false, etiqueta = null) {
+    if (ocupado || modal || !listaValida || g[0]?.finalizado_em || g[0]?.finalizacao_pendente)
+      return;
+    const pend = g.filter(editando ? feito : aberto);
+    if (!pend.length) return;
+    const d = el('dialog', null, 'coletor-modal');
+    modal = d;
+    const pedido = el('select'),
+      q = el('input'),
+      sit = el('p', null, 'coletor-resumo'),
+      obs = el('input'),
+      sug = el('input'),
+      sugInfo = el('div', 'Nenhuma sugestão informada.', 'coletor-substituto'),
+      pesoInfo = el('p', '', 'coletor-unidades'),
+      area = el('div', null, 'coletor-sugestao'),
+      erro = el('p', null, 'coletor-msg erro');
+    erro.setAttribute('role', 'alert');
+    pedido.append(
+      opt('', 'Selecione o pedido'),
+      ...pend.map((i) =>
+        opt(
+          i.item_id,
+          'Pedido ' + i.pedido_id + ' — ' + fmt(i.quantidade_designada, i.unidade_designada)
+        )
+      )
+    );
+    q.type = 'text';
+    q.maxLength = 15;
+    q.placeholder = etiqueta ? 'Informe o peso real em kg' : 'Informe a quantidade separada';
+    q.autocomplete = 'off';
+    q.spellcheck = false;
+    q.autocapitalize = 'off';
+    obs.maxLength = 300;
+    obs.placeholder = 'Ex.: ruptura no estoque';
+    sug.maxLength = 64;
+    sug.placeholder = 'Bipe SKU, EAN ou etiqueta de balança';
+    sug.autocomplete = 'off';
+    sug.spellcheck = false;
+    sug.autocapitalize = 'off';
+    let escolha = null,
+      confirmada = null,
+      buscando = false;
+    const tecladoModal = el('input');
+    tecladoModal.type = 'checkbox';
+    tecladoModal.checked = usarTeclado;
+    const tecladoModalLabel = label('Teclado virtual', tecladoModal);
+    tecladoModalLabel.classList.add('coletor-teclado');
+    function aplicarTecladoModal() {
+      q.inputMode = usarTeclado
+        ? item()?.unidade_designada === 'UN'
+          ? 'numeric'
+          : 'decimal'
+        : 'none';
+      sug.inputMode = usarTeclado ? 'text' : 'none';
+      obs.inputMode = usarTeclado ? 'text' : 'none';
+    }
+    tecladoModal.addEventListener('change', () => {
+      modoTeclado(tecladoModal.checked);
+      aplicarTecladoModal();
+    });
+    function item() {
+      return pend.find((i) => i.item_id === pedido.value);
+    }
+    function mostrarSug(p = null, texto = 'Nenhuma sugestão informada.') {
+      sugInfo.replaceChildren();
+      sugInfo.classList.toggle('registrado', !!p);
+      if (p)
+        sugInfo.append(
+          el('small', 'Produto localizado'),
+          el('strong', p.descricao || 'Produto sugerido'),
+          el(
+            'span',
+            'SKU ' + p.sku + (p.ean ? ' · EAN ' + p.ean : '') + (p.unidade ? ' · ' + p.unidade : '')
+          )
+        );
+      else sugInfo.append(el('span', texto));
+      if (p?.unidade && item() && p.unidade !== item().unidade_designada)
+        sugInfo.append(
+          el(
+            'p',
+            'Unidade diferente: ' +
+              item().unidade_designada +
+              ' → ' +
+              p.unidade +
+              '. Apenas sugestão para conferência; não altera a quantidade do pedido.',
+            'nota'
+          )
+        );
+    }
+    function limparSug() {
+      confirmada = null;
+      sug.value = '';
+      mostrarSug();
+      guardarCodigo.hidden = true;
+    }
+    function sync() {
+      const i = item(),
+        v = i ? situacaoQuantidade(q.value, i.quantidade_designada, i.unidade_designada) : null;
+      area.hidden = !v || ['INTEGRAL', 'SUPERIOR'].includes(v.tipo);
+      if (area.hidden) {
+        limparSug();
+        obs.value = '';
+      }
+      sit.textContent = v
+        ? {
+            INTEGRAL: 'Concluído (Integral)',
+            SUPERIOR: 'Concluído — peso superior ao solicitado',
+            PARCIAL: 'Concluído (Parcial)',
+            FALTA: 'Falta / Corte (Zero separado)',
+          }[v.tipo]
+        : i &&
+            q.value.trim() &&
+            Number(q.value.trim().replace(',', '.')) > Number(i.quantidade_designada)
+          ? 'Quantidade acima da solicitada para produto vendido por unidade.'
+          : 'Informe uma quantidade válida.';
+      ok.disabled = buscando || !i || !v;
+      integral.disabled = !i || buscando || !!etiqueta;
+      marcarFalta.disabled = !i || buscando;
+    }
+    function trocar() {
+      const i = item();
+      pesoInfo.hidden = !i || pecas(i) === null;
+      pesoInfo.textContent = pesoInfo.hidden
+        ? ''
+        : 'Unidades solicitadas: ' +
+          pecas(i) +
+          ' · peso previsto: ' +
+          fmt(i.quantidade_designada, 'KG') +
+          '. Registre o peso em KG.';
+      q.value = i ? (editando ? String(i.quantidade_separada) : zerar ? '0' : '') : '';
+      aplicarTecladoModal();
+      obs.value = editando ? i?.motivo_divergencia || '' : '';
+      limparSug();
+      if (editando && i?.sugestao_sku) {
+        confirmada = { sku: i.sugestao_sku, ean: i.sugestao_ean, descricao: i.sugestao_descricao };
+        sug.value = confirmada.sku;
+        mostrarSug(confirmada);
+      }
+      erro.textContent = '';
+      sync();
+      if (zerar && i && d.open) sug.focus();
+    }
+    async function pesquisarSug() {
+      const i = item(),
+        codigo = sug.value.trim();
+      if (!i || !codigo || buscando || ocupado) return;
+      confirmada = null;
+      guardarCodigo.hidden = true;
+      const etiquetaSug = interpretarEtiquetaBalanca(codigo);
+      mostrarSug(null, etiquetaSug?.valida ? 'Consultando etiqueta de balança…' : 'Consultando…');
+      buscando = true;
+      for (const c of d.querySelectorAll('input,select,button')) c.disabled = true;
+      try {
+        const r = await chamada('coletor_sugerir', {
+          designacao_id: i.designacao_id,
+          item_id: i.item_id,
+          codigo,
+        });
+        if (modal !== d || !vivo()) return;
+        if (r.modo !== 'SUGESTAO') throw Error('Consulta inválida.');
+        if (!r.produto?.sku) {
+          guardarCodigo.hidden = r.motivo !== 'OFFLINE_CATALOGO';
+          mostrarSug(
+            null,
+            {
+              DV_INVALIDO: 'Dígito verificador inválido. Confira a etiqueta.',
+              SEM_VINCULO: 'Etiqueta sem vínculo no catálogo desta loja.',
+              NAO_LOCALIZADO: 'Produto não localizado no catálogo desta loja.',
+              AMBIGUO: 'Código vinculado a mais de um produto. Informe o SKU.',
+              MESMO_PRODUTO: 'O substituto não pode ser o próprio produto em falta.',
+              OFFLINE_CATALOGO:
+                'Sem conexão: substituto ainda não consultado neste coletor. Pode salvar sem sugestão ou informar o código na observação para conferência.',
+            }[r.motivo] || 'Sugestão não localizada.'
+          );
+          return;
+        }
+        confirmada = r.produto;
+        sug.value = r.produto.sku;
+        mostrarSug(r.produto);
+        erro.textContent = '';
+      } catch (e) {
+        if (modal === d) {
+          confirmada = null;
+          mostrarSug(
+            null,
+            'Não foi possível consultar a sugestão. Confira a conexão e tente novamente.'
+          );
+        }
+      } finally {
+        if (modal === d) {
+          buscando = false;
+          for (const c of d.querySelectorAll('input,select,button')) c.disabled = false;
+          sync();
+        }
+      }
+    }
+    const buscarSug = bot('Localizar sugestão', pesquisarSug),
+      limpar = bot('Limpar', () => {
+        limparSug();
+        sync();
+      });
+    const guardarCodigo = bot('Guardar código na observação', () => {
+      const codigo = sug.value.trim();
+      if (!codigo) return;
+      const nota = [obs.value.trim(), 'Sugestão a conferir (código): ' + codigo]
+        .filter(Boolean)
+        .join(' · ');
+      if (nota.length > 300) {
+        erro.textContent = 'Observação longa demais. Reduza o texto.';
+        return;
+      }
+      obs.value = nota;
+      limparSug();
+      sync();
+    });
+    guardarCodigo.hidden = true;
+    sug.addEventListener('input', () => {
+      confirmada = null;
+      guardarCodigo.hidden = true;
+      mostrarSug(null, 'Localize o código antes de salvar.');
+    });
+    sug.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey && sug.value.trim())) {
+        e.preventDefault();
+        pesquisarSug();
+      }
+    });
+    const aSug = el('div', null, 'coletor-acoes');
+    aSug.append(buscarSug, limpar);
+    area.append(
+      el('strong', 'Sugestão de produto substituto'),
+      label('Código do substituto (opcional)', sug),
+      aSug,
+      sugInfo,
+      guardarCodigo,
+      label('Motivo da falta / diferença (opcional)', obs)
+    );
+    const integral = bot('Quantidade integral', () => {
+      const i = item();
+      if (i) {
+        q.value = String(i.quantidade_designada);
+        sync();
+        q.focus();
+      }
+    });
+    integral.hidden = !!etiqueta;
+    const marcarFalta = bot(
+      'Marcar falta',
+      () => {
+        if (item()) {
+          q.value = '0';
+          sync();
+          sug.focus();
+        }
+      },
+      'laranja'
+    );
+    const ok = bot(
+      editando ? 'Salvar correção' : 'Salvar',
+      () => {
+        const i = item(),
+          v = i ? situacaoQuantidade(q.value, i.quantidade_designada, i.unidade_designada) : null;
+        if (!i || !v || buscando || ocupado) return;
+        if (
+          ['PARCIAL', 'FALTA'].includes(v.tipo) &&
+          sug.value.trim() &&
+          (!confirmada || sug.value.trim() !== confirmada.sku)
+        ) {
+          erro.textContent = 'Localize a sugestão ou limpe o campo.';
+          sug.focus();
+          return;
+        }
+        const dados = {
+          designacao_id: i.designacao_id,
+          item_id: i.item_id,
+          quantidade: v.valor,
+          motivo: ['PARCIAL', 'FALTA'].includes(v.tipo) ? obs.value.trim() : '',
+          sugestao: ['PARCIAL', 'FALTA'].includes(v.tipo) ? confirmada?.sku || '' : '',
+        };
+        if (editando) dados.revisao = String(i.revisao_execucao);
+        fecharModal(false);
+        gravar(
+          editando ? 'coletor_corrigir' : 'coletor_baixar',
+          dados,
+          (editando ? 'Corrigido: pedido ' : 'Salvo: pedido ') + i.pedido_id + ' (' + i.sku + ').'
+        );
+      },
+      'verde'
+    );
+    const cancelar = bot('Cancelar', () => fecharModal(true));
+    const a = el('div', null, 'coletor-acoes coletor-modal-rodape');
+    a.append(cancelar, marcarFalta, ok);
+    const cab = el('div', null, 'coletor-modal-cabecalho');
+    cab.append(
+      el('h3', g[0].sku + ' — ' + g[0].descricao),
+      el('p', 'Total: ' + total(g) + ' · EAN: ' + (g[0].ean || '—'), 'nota')
+    );
+    const corpo = el('div', null, 'coletor-modal-corpo');
+    corpo.append(
+      label('Pedido do cliente', pedido),
+      ...(etiqueta
+        ? [el('p', 'Etiqueta identificada. Informe o peso líquido real em KG.', 'coletor-unidades')]
+        : []),
+      pesoInfo,
+      label('Quantidade separada (' + g[0].unidade_designada + ')', q),
+      tecladoModalLabel,
+      integral,
+      sit,
+      area,
+      erro
+    );
+    d.append(cab, corpo, a);
+    root.append(d);
+    function fecharModal(f = true) {
+      if (modal !== d) return;
+      modal = null;
+      modalFechar = null;
+      d.close();
+      d.remove();
+      if (f) foco();
+    }
+    modalFechar = () => fecharModal(false);
+    d.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      if (!buscando) fecharModal(true);
+    });
+    pedido.addEventListener('change', () => {
+      trocar();
+      if (item() && !zerar) q.focus();
+    });
+    q.addEventListener('input', sync);
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!area.hidden) sug.focus();
+        else ok.focus();
+      }
+    });
+    if (pend.length === 1) pedido.value = pend[0].item_id;
+    trocar();
+    d.showModal();
+    (pend.length === 1 ? (zerar ? sug : q) : pedido).focus();
+  }
+  async function chamada(op, dados) {
+    const c = new AbortController();
+    ctrl = c;
+    const t = setTimeout(() => c.abort(), 30000);
+    try {
+      return await request(op, dados, c.signal);
+    } finally {
+      clearTimeout(t);
+      if (ctrl === c) ctrl = null;
+    }
+  }
+  async function ler() {
+    const r = await chamada('coletor_listar', {});
+    if (!vivo()) return false;
+    if (r.modo !== 'DEPARTAMENTOS' || !Array.isArray(r.itens)) throw Error('Lista inválida.');
+    itens = r.itens;
+    listaValida = true;
+    if (designacao && !daDesignacao().length) {
+      designacao = '';
+      trabalho.hidden = true;
+      inicio.hidden = false;
+    }
+    return true;
+  }
+  async function carregar() {
+    if (ocupado || modal || !vivo()) return;
+    listaValida = false;
+    travar(true);
+    mensagem('Consultando tarefas…');
+    try {
+      if (await ler()) mensagem('Tarefas atualizadas.');
+    } catch (e) {
+      if (vivo()) mensagem('Consulta indisponível. Atualize antes de operar.', true);
+    } finally {
+      if (vivo()) {
+        travar(false);
+        foco();
+      }
+    }
+  }
+  async function gravar(op, dados, txt) {
+    if (ocupado || !vivo() || !listaValida) return;
+    listaValida = false;
+    let finalConfirmada = false;
+    travar(true);
+    mensagem('Registrando…');
+    try {
+      const r = await chamada(op, dados);
+      if (!vivo()) return;
+      const registro = op === 'coletor_conciliar' ? dados.registro : dados,
+        encerrar = ['coletor_finalizar', 'coletor_finalizar_revisao'].includes(op);
+      if (
+        r.designacao_id !== registro.designacao_id ||
+        (['coletor_baixar', 'coletor_corrigir', 'coletor_conciliar'].includes(op) &&
+          (r.modo !== 'EXECUCAO' || r.item_id !== registro.item_id)) ||
+        (op === 'coletor_abrir' && r.modo !== 'ABERTURA') ||
+        (encerrar && (r.modo !== 'FINALIZACAO' || !r.finalizado_em))
+      )
+        throw Error('Registro não confirmado.');
+      if (encerrar) {
+        finalConfirmada = true;
+        voltarDesignacoes(true);
+      }
+      if (await ler()) {
+        mensagem(
+          r.local
+            ? encerrar
+              ? 'Finalização salva no coletor. Aguardando sincronização.'
+              : 'Registro salvo no coletor. Aguardando envio.'
+            : txt
+        );
+        return true;
+      }
+      return false;
+    } catch (e) {
+      if (vivo())
+        mensagem(
+          finalConfirmada
+            ? modoOffline
+              ? 'Finalização registrada localmente. Atualize a lista.'
+              : 'Separação finalizada. Não foi possível atualizar a lista; toque em Atualizar.'
+            : modoOffline
+              ? e.message || 'Registro não confirmado. Confira a lista antes de repetir.'
+              : 'Registro ou atualização não confirmado. Atualize as tarefas antes de repetir.',
+          true
+        );
+    } finally {
+      if (vivo()) {
+        travar(false);
+        if (finalConfirmada) filtrosDesignacao[0].focus();
+        else foco();
+      }
+    }
+  }
+  receberAtualizacao?.((rows) => {
+    if (vivo() && !ocupado && !modal) {
+      itens = rows;
+      listaValida = true;
+      renderEscolha();
+      render();
+    }
+  });
+  carregar();
+  return () => {
+    encerrado = true;
+    ctrl?.abort();
+    modalFechar?.();
+    itens = [];
+    root.remove();
+  };
 }
