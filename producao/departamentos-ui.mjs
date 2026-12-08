@@ -249,9 +249,9 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
      }else{
       const linhas=[],inicios=[];for(const i of [...entries].sort((a,b)=>cmp(a.descricao,b.descricao)||cmp(a.sku,b.sku)||cmp(a.unidade,b.unidade))){
        const pedidos=[...i.pedidos].sort((a,b)=>cmp(a.pedido_id,b.pedido_id)||cmp(a.rota,b.rota));inicios.push(linhas.length);
-       for(const [n,p] of pedidos.entries())linhas.push(['',i.sku,i.ean,i.descricao,n===0?qtd(i.quantidade,i.unidade):'',p.pedido_id,p.rota,qtd(p.quantidade,i.unidade),p.observacao]);
+       for(const [n,p] of pedidos.entries())linhas.push(['',i.sku,i.ean,i.descricao,n===0?qtd(i.quantidade,i.unidade):'',p.pedido_id,p.rota,qtd(p.quantidade,i.unidade),p.unidades??'—',p.observacao]);
       }
-      bloco.append(tabelaMapa(['Feito?','SKU','EAN','Produto','Total produto','Pedido','Rota','Qtd. pedido','Observação'],linhas,[5,7,10,24,10,12,9,10,13],[...base,['p',total]],inicios));
+      bloco.append(tabelaMapa(['Feito?','SKU','EAN','Produto','Total produto','Pedido','Rota','Qtd. pedido','Unidades','Observação'],linhas,[5,6,9,21,10,12,8,10,7,12],[...base,['p',total]],inicios));
      }
     }
     content.append(bloco);

@@ -142,3 +142,5 @@
 @media print{
  #producaoConferenciaImpressao .producao-mapa-grid tr.producao-mapa-inicio-grupo td{border-top:2px solid #333!important;font-weight:700}
 }
+
+#painelProducao .producao-pagina-v615 label[hidden]{display:none!important}
