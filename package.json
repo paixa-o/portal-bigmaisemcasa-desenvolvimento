@@ -6,7 +6,7 @@
   "scripts": {
     "format:check": "prettier --check",
     "format:file": "prettier --write",
-    "test": "node --test coletor/offline.test.mjs scripts/validar-contratos-publicacao.test.mjs tests/utilitarios.test.mjs tests/politica-sessao.test.mjs tests/servico-supabase.test.mjs tests/permissoes.test.mjs tests/filtros-administrativos.test.mjs"
+    "test": "node --test coletor/offline.test.mjs scripts/validar-contratos-publicacao.test.mjs tests/utilitarios.test.mjs tests/politica-sessao.test.mjs tests/servico-supabase.test.mjs tests/permissoes.test.mjs tests/filtros-administrativos.test.mjs tests/cadastros-administrativos.test.mjs"
   },
   "devDependencies": {
     "prettier": "3.6.2"

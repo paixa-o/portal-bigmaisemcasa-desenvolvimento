@@ -704,7 +704,9 @@ function cadClearEditor(){cadCtx=null;if($('cadDialog').open)$('cadDialog').clos
 function cadClear(){cadClearEditor();resetCadEntFiltros();$('cadEntContagem').textContent='';for(const t of cadTipos){cadListas[t].rows=[];cadListas[t].page=0;$(cadId(t,'Linhas')).replaceChildren();$(cadId(t,'Busca')).value='';$(cadId(t,'Info')).textContent='';cadMsg('',false,cadId(t,'Msg'));cadPanel(t).hidden=true;}}
 function syncCad(){const ok=cadAdmin();$('cadFuncionariosDev2').hidden=!acAdmin();$('cadUsuariosDev2').hidden=!acCan54('cadastrar_usuarios');$('cadFuncionariosDev2').disabled=busy;$('cadUsuariosDev2').disabled=busy;$('tabCadastros').hidden=true;$('tabCadastros').disabled=busy||!ok;cadSyncPanels();for(const t of cadTipos){const s=cadListas[t],vis=cadVisivel(t);for(const suffix of (t==='entregadores'?['Busca','Atualizar','Status','Funcao','Limpar']:['Busca','Atualizar']))$(cadId(t,suffix)).disabled=busy||!vis;const n=$(cadId(t,'Novo'));n.hidden=!cadCanCreate(t);n.disabled=busy||!vis||!cadCanCreate(t);for(const b of $(cadId(t,'Linhas')).querySelectorAll('button')){b.hidden=!cadCanEdit(t);b.disabled=busy||!vis||!cadCanEdit(t);}$(cadId(t,'Anterior')).disabled=busy||!vis||s.page<=0;$(cadId(t,'Proxima')).disabled=busy||!vis||(s.page+1)*10>=cadFiltered(t).length;}$('cadCampos').disabled=busy||!ok||!!cadCtx?.uncertain;$('cadSalvar').disabled=busy||!ok||!!cadCtx?.uncertain;$('cadCancelar').disabled=busy;}
 function cadError(e){return ({'42501':'Operação não autorizada.','40001':'Cadastro alterado por outro usuário. Feche e atualize a lista.','23505':'Número de loja, chapa ou CPF já cadastrado.','23514':'Alteração bloqueada para preservar o histórico.','22023':'Dados inválidos. Confira os campos.'})[e.code]||e.message||'Não foi possível concluir a operação.';}
-function cadValidate(rows,t){if(!Array.isArray(rows)||rows.some(r=>!r||typeof r.id!=='string'||typeof r.nome!=='string'||!/^[a-f0-9]{32}$/.test(r.revisao||'')||(t==='lojas'?typeof r.numero!=='string':(r.chapa!==null&&typeof r.chapa!=='string')))||new Set(rows.map(r=>r.id)).size!==rows.length)throw Error('Resposta de cadastros inválida. Confira o SQL 36.');return rows;}
+function cadValidate(rows, t) {
+  return portalValidarCadastros(rows, t);
+}
 function resetCadEntFiltros(){$('cadEntStatus').value='Ativo';$('cadEntFuncao').value='';$('cadEntBusca').value='';}
 function cadFiltered(t='lojas'){
  const q=portalNormalizarBusca($(cadId(t,'Busca')).value);
@@ -766,18 +768,14 @@ function acFuncionario54(a) {
 function adminDeps54(prefix,admin){const e=$(prefix+'consultar_usuarios');if(!e)return;const dep=adminKeys54.slice(1).some(k=>$(prefix+k)?.checked);if(dep||admin)e.checked=true;e.disabled=admin||dep||!acGrant54('consultar_usuarios');}
 function acMessage(t='',error=false,id='acMsg'){$(id).textContent=t;$(id).classList.toggle('erro',error);}
 function acClose(){centralRestaurarForm("ac");acCtx=null;if($('acDialog').open)$('acDialog').close();$('acForm').reset();$('acConta').replaceChildren();$('acLoja').replaceChildren();$('acGrupos').replaceChildren();$('acContagem').textContent='';acMessage('',false,'acEditMsg');}
-function conflitoFuncionarioDev810(){
- const ctx=conta46Ctx;if(!ctx?.importado||ctx.existente||ctx.row)return null;
- const cpf=$('conta50Cpf').value.replace(/\D/g,''),chapa=$('conta48Chapa').value.trim().toUpperCase();
- const rows=func48Rows.filter(x=>x.entregador_id);
- const cp=cpf.length===11?rows.filter(x=>String(x.cpf||'').replace(/\D/g,'')===cpf):[];
- const ch=chapa?rows.filter(x=>String(x.chapa||'').trim().toUpperCase()===chapa):[];
- if(cp.length===1&&ch.every(x=>x.entregador_id===cp[0].entregador_id))return {row:cp[0],cpfConfirmado:true};
- if(cp.length||ch.length)return {row:null,cpfConfirmado:false};
- return null;
+function conflitoFuncionarioDev810() {
+  const ctx = conta46Ctx;
+  if (!ctx?.importado || ctx.existente || ctx.row) return null;
+  return portalConflitoFuncionario(func48Rows, $('conta50Cpf').value, $('conta48Chapa').value);
 }
-function podeReconhecerDev17(c,ctx=conta46Ctx){
- const a=c?.row;return !!(ctx?.importado?.conta_existente&&c?.cpfConfirmado&&a?.auth_id&&a.chapa&&String(a.chapa).trim().toUpperCase()===$('conta48Chapa').value.trim().toUpperCase());
+function podeReconhecerDev17(c, ctx = conta46Ctx) {
+  if (!ctx?.importado?.conta_existente || !c?.cpfConfirmado || !c.row?.auth_id || !c.row.chapa) return false;
+  return portalPodeReconhecerFuncionario(c, ctx, $('conta48Chapa').value);
 }
 function mostrarVinculoDev810(){
  const root=$('contaVinculoDev810'),b=$('contaVincularDev810'),t=$('contaVinculoTextoDev810');const c=conflitoFuncionarioDev810();root.hidden=!c;
@@ -930,7 +928,9 @@ function centralMostrar(k){const mudou=$('funcCentral'+({dados:'Dados',ac:'Acess
 function centralRestaurarForm(k){const f=centralForm(k);if(f.parentElement!==centralPainel(k))return;centralDialog(k).append(f);delete f.dataset.centralInicial;if(!centralPainel(k).hidden)centralMostrar('dados');}
 function centralMontarForm(k){const f=centralForm(k);centralPainel(k).append(f);f.dataset.centralInicial=centralAssinatura(f);centralMostrar(k);}
 function centralFecharSecoes(destino='dados'){centralMostrar(destino);if(centralForm('ac').parentElement===centralPainel('ac'))acClose();if(centralForm('scope').parentElement===centralPainel('scope'))scopeClose();}
-function centralLojasTexto(r){if(!r)return 'Sem acesso operacional vinculado.';if(r.perfil==='admin')return 'Acesso global de administrador (todas as lojas).';const ids=[...new Set([r.loja_id,...r.lojas_adicionais].filter(Boolean))],total=acData?.lojas.length||0;const nomes=ids.map(id=>acData?.lojas.find(l=>l.id===id)?.rotulo||'Loja indisponível');return `${r.ativo?'Lojas autorizadas':'Lojas configuradas (conta inativa)'}: ${ids.length} de ${total}${nomes.length?' — '+nomes.join(' · '):''}.`;}
+function centralLojasTexto(r) {
+  return portalResumoLojasFuncionario(r, acData);
+}
 function centralPreparar(r){
  centralFecharSecoes();$('funcCentralMsg').textContent='';$('func22Msg').textContent='';$('func22Salvar').disabled=false;const a=func48Ctx?.row,ac=!!(r&&acTarget54(r)&&(acCan54('editar_usuarios')||acCan54('inativar_usuarios')));const unificado=!!a?.entregador_id&&Array.isArray(a.lojas)&&a.lojas.length>0;
  $('funcCentralAcesso').hidden=false;$('funcCentralOrientacao').hidden=false;$('func48AcessoAcao').hidden=true;$('funcCentralLojas').hidden=true;
@@ -1062,7 +1062,9 @@ function escopo51Montar(prefix,ids){const [p,g,t]=escopo51Ids(prefix),sel=$(p),g
 function escopo51Sincronizar(prefix){const [p,g,t]=escopo51Ids(prefix),checks=[...$(g).querySelectorAll('input')];for(const c of checks){if(c.value===$(p).value)c.checked=true;c.disabled=c.value===$(p).value;}const n=checks.filter(c=>c.checked).length;$(t).checked=checks.length>0&&n===checks.length;$(t).indeterminate=n>0&&n<checks.length;if(prefix==='func')$('funcCentralFuncResumo').textContent=`${n} de ${checks.length} lojas vinculadas e autorizadas`;}
 function escopo51Valores(prefix){const [p,g,t]=escopo51Ids(prefix),principal=$(p).value;if(!principal)return[];return [principal,...Array.from($(g).querySelectorAll('input:checked')).map(c=>c.value).filter(x=>x!==principal)];}
 for(const prefix of ['conta','func']){const [p,g,t]=escopo51Ids(prefix);$(p).addEventListener('change',()=>escopo51Sincronizar(prefix));$(t).addEventListener('change',()=>{const all=$(t).checked;for(const c of $(g).querySelectorAll('input'))c.checked=all||c.value===$(p).value;escopo51Sincronizar(prefix);});$(g).addEventListener('change',()=>escopo51Sincronizar(prefix));}
-function nomeExibicao608(){const n=$('conta46Nome').value.trim().split(/\s+/).filter(Boolean);return n.length>1?n[0]+' '+n[n.length-1]:n[0]||'';}
+function nomeExibicao608() {
+  return portalNomeExibicaoFuncionario($('conta46Nome').value);
+}
 function contaTipo51(){const tipo=$('conta50Tipo').value,operacional=tipo==='operacional'&&!conta46Ctx?.row;
  const sep=$('conta17Sep').checked;
  $('conta18TipoNota').textContent=operacional?'Acesso ao portal com usuário, senha e permissões. Para conceder Administração global, conclua o primeiro acesso e altere o tipo no cadastro existente.':'Sem acesso ao portal. A consulta de entregas continua por nome e chapa.';
