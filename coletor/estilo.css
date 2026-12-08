@@ -112,12 +112,6 @@ button:focus-visible,input:focus-visible,select:focus-visible {
 .coletor-item button {
   width:100%
 }
-a {
-  color:#a31230
-}
-#status {
-  color:#374151
-}
 #instalar {
   margin-top:16px;
   width:100%

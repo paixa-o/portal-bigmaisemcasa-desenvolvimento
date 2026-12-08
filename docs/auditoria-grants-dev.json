@@ -1,0 +1,928 @@
+{
+  "data": "2026-12-08",
+  "ambiente": "desenvolvimento",
+  "referencia": "f9a415daf6f57cb724f4d60f79426a0082aa421a",
+  "metodo": "Inspeção estática somente leitura de metadados e definições das três funções com grant anon; indicadores textuais não comprovam autorização",
+  "funcoes": [
+    {
+      "schema": "bigmais_exp",
+      "nome": "pode_exp",
+      "assinatura": "p_acao text, p_loja text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "boolean",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_admin_aplicar_modelo",
+      "assinatura": "p_auth_id uuid, p_revisao_acesso text, p_modelo_id uuid, p_revisao_modelo uuid",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\"",
+        "TimeZone=UTC"
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_admin_listar_acessos_dev7",
+      "assinatura": "",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\"",
+        "TimeZone=UTC"
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_admin_listar_modelos",
+      "assinatura": "",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_admin_salvar_acesso_dev7",
+      "assinatura": "p_auth_id uuid, p_revisao text, p_nome text, p_perfil text, p_loja_id text, p_acoes text[], p_ativo boolean, p_modelo_id uuid, p_revisao_modelo uuid",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\"",
+        "TimeZone=UTC"
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_admin_salvar_escopo",
+      "assinatura": "p_auth_id uuid, p_revisao text, p_lojas text[]",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_buscar_produto",
+      "assinatura": "p_tipo text, p_codigo text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_consultar_catalogo",
+      "assinatura": "p_modo text, p_busca text, p_departamento text, p_limite integer, p_cursor_sku text, p_cursor_id text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_consultar_entregas",
+      "assinatura": "p_inicio date, p_fim date, p_loja text, p_entregador_id text, p_limite integer, p_cursor_data date, p_cursor_id text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_contexto_acesso",
+      "assinatura": "",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_converter_dev_trc",
+      "assinatura": "p_protocolo text, p_revisao text, p_tipo text, p_nf text, p_seq text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_criar_dev_trc",
+      "assinatura": "p_chave uuid, p_dados jsonb",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_criar_entrega48",
+      "assinatura": "p_chave uuid, p_data date, p_loja text, p_entregador_id text, p_quantidade integer, p_observacao text, p_atuacao text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_criar_estorno",
+      "assinatura": "p_protocolo text, p_revisao text, p_dados jsonb",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_criar_funcionario50",
+      "assinatura": "p_auth_id uuid, p_codigo_hash text, p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_criar_funcionario608",
+      "assinatura": "p_auth_id uuid, p_codigo_hash text, p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_criar_funcionario_dev21",
+      "assinatura": "p_auth_id uuid, p_codigo_hash text, p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text, p_modelo_id uuid, p_revisao_modelo uuid, p_separador boolean",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_documento52",
+      "assinatura": "p_protocolo text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_editar_cadastro_dev22",
+      "assinatura": "p_funcional jsonb, p_acesso jsonb",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_editar_dev_trc",
+      "assinatura": "p_protocolo text, p_revisao text, p_dados jsonb",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_editar_entrega48",
+      "assinatura": "p_id text, p_revisao text, p_data date, p_entregador_id text, p_quantidade integer, p_observacao text, p_atuacao text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_editar_estorno_dev815",
+      "assinatura": "p_protocolo text, p_revisao text, p_dados jsonb",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_editar_fiscal_devolucao",
+      "assinatura": "p_protocolo text, p_revisao text, p_nf text, p_seq text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_editar_funcionario50",
+      "assinatura": "p_auth_id uuid, p_entregador_id text, p_revisao text, p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_editar_funcionario608",
+      "assinatura": "p_auth_id uuid, p_entregador_id text, p_revisao text, p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_nome_completo text, p_nome_exibicao text, p_nome_exibicao_anterior text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_encaminhar_financeiro",
+      "assinatura": "p_protocolo text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_entregadores_atuacao48",
+      "assinatura": "p_loja text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_excluir_entrega",
+      "assinatura": "p_id text, p_revisao text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_excluir_loja_dev88",
+      "assinatura": "p_id text, p_revisao text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\"",
+        "TimeZone=UTC"
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_excluir_modelo_dev88",
+      "assinatura": "p_id uuid, p_revisao uuid",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_exportar_rh56",
+      "assinatura": "p_inicio date, p_fim date, p_loja text, p_entregador_id text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_fechar_competencia",
+      "assinatura": "p_mes date, p_revisao text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_funcionarios50",
+      "assinatura": "",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_ler_edicao_estorno_dev815",
+      "assinatura": "p_protocolo text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_ler_entrega_edicao",
+      "assinatura": "p_id text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_ler_exclusao_entrega",
+      "assinatura": "p_id text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_listar_cadastros",
+      "assinatura": "p_tipo text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\"",
+        "TimeZone=UTC"
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_minhas_disponiveis48",
+      "assinatura": "",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "boolean",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_minhas_entregas",
+      "assinatura": "p_inicio date, p_fim date, p_limite integer, p_cursor_data date, p_cursor_id text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_minhas_entregas_dev812",
+      "assinatura": "p_nome text, p_chapa text, p_sessao text, p_inicio date, p_fim date, p_limite integer, p_cursor_data date, p_cursor_id text",
+      "anon": true,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_nomes_entregadores_dev812",
+      "assinatura": "",
+      "anon": true,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_preparar_funcionario50",
+      "assinatura": "p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "boolean",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_preparar_funcionario608",
+      "assinatura": "p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "boolean",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_previa_modelo_dev19",
+      "assinatura": "p_id uuid, p_revisao uuid, p_base text, p_acoes text[], p_ativo boolean",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_producao_contexto_v1",
+      "assinatura": "",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": true,
+      "metadata_usuario": false,
+      "referencia_sessao": true
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_reconhecer_importado_dev17",
+      "assinatura": "p_usuario_id text, p_chapa text, p_cpf text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": true,
+      "metadata_usuario": false,
+      "referencia_sessao": true
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_reemitir_ativacao50",
+      "assinatura": "p_auth_id uuid, p_codigo_hash text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "boolean",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_registrar_perfil_func_dev7",
+      "assinatura": "p_entregador_id text, p_modelo_id uuid, p_revisao_modelo uuid",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "boolean",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_resumo_competencia",
+      "assinatura": "p_mes date",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_salvar_entregador",
+      "assinatura": "p_chave uuid, p_id text, p_revisao text, p_nome text, p_chapa text, p_funcao text, p_tarifa text, p_cpf text, p_telefone text, p_status text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\"",
+        "TimeZone=UTC"
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_salvar_loja",
+      "assinatura": "p_chave uuid, p_id text, p_revisao text, p_numero text, p_nome text, p_endereco text, p_cnpj text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\"",
+        "TimeZone=UTC"
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_salvar_modelo_dev19",
+      "assinatura": "p_id uuid, p_revisao uuid, p_nome text, p_base text, p_acoes text[], p_ativo boolean, p_assinatura text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_salvar_tipo_acesso_dev20",
+      "assinatura": "p_auth_id uuid, p_revisao text, p_nome text, p_perfil text, p_loja_id text, p_acoes text[], p_ativo boolean, p_modelo_id uuid, p_revisao_modelo uuid, p_tipo_acesso text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_separador_cadastro_dev17",
+      "assinatura": "p_entregador_id text, p_habilitado boolean",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": true,
+      "metadata_usuario": false,
+      "referencia_sessao": true
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_situacao_funcionario_dev17",
+      "assinatura": "p_entregador_id text, p_revisao text, p_status text",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": true,
+      "metadata_usuario": false,
+      "referencia_sessao": true
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_status52",
+      "assinatura": "p_protocolo text, p_revisao text, p_novo text, p_motivo text, p_itens jsonb",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_status_competencia",
+      "assinatura": "p_mes date",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "bigmais_exp_usuarios_importados_dev89",
+      "assinatura": "",
+      "anon": false,
+      "autenticado": true,
+      "retorno": "jsonb",
+      "config": [
+        "search_path=\"\""
+      ],
+      "uid_direto": true,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    },
+    {
+      "schema": "public",
+      "nome": "rls_auto_enable",
+      "assinatura": "",
+      "anon": true,
+      "autenticado": true,
+      "retorno": "event_trigger",
+      "config": [
+        "search_path=pg_catalog"
+      ],
+      "uid_direto": false,
+      "jwt_direto": false,
+      "metadata_usuario": false,
+      "referencia_sessao": false
+    }
+  ],
+  "acessoDireto": {
+    "tabela": "bigmais_exp.solicitacoes",
+    "rls": true,
+    "anon": false,
+    "autenticado": true,
+    "politica": "exp_leitura_por_loja",
+    "operacao": "SELECT",
+    "predicado": "bigmais_exp.pode_exp('consultar', loja)"
+  },
+  "storage": {
+    "buckets": 1,
+    "publicos": 0,
+    "politicasEncontradas": 0
+  },
+  "realtime": {
+    "tabela": "messages",
+    "politica": "bigmais_r7_receber_proprio_canal",
+    "operacao": "SELECT",
+    "papel": "authenticated",
+    "escopo": "broadcast, identidade autenticada e tópico correspondente"
+  },
+  "visao": {
+    "nome": "bigmais_exp.producao_identidades_separacao_v1",
+    "securityInvoker": true,
+    "selectAnon": false,
+    "selectAuthenticated": false
+  },
+  "limites": "Não executa funções operacionais, não consulta clientes/funcionários e não comprova escopo em execução."
+}
