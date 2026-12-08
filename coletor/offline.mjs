@@ -33,7 +33,7 @@ export function preparar(rs,op,dados,produto,id){
 export function reconciliar(rs,e){
  const g=grupo(rs,e.dados),i=item(rs,e.dados);
  if(e.op==='coletor_finalizar'){
-  if(g.length&&g.every(x=>x.finalizado_em))return 'aplicado';
+  if(g.length&&g.every(x=>x.finalizado_em))return sigs(g.map(x=>({...x,finalizado_em:null})))===e.antes?'aplicado':'conflito';
   return g.length&&sigs(g)===e.antes?'enviar':'conflito';
  }
  if(!i||i.finalizado_em)return 'conflito';
@@ -54,7 +54,7 @@ export async function criarOffline({uid,remoto,atual,notificar}){
  async function persistir(n){if(!vivo())throw Error('Sessão encerrada.');projetar(n);await salvarDB(db,uid,n);s=n;aviso();}
  async function chamar(op,dados){if(!vivo())throw Error('Sessão encerrada.');const r=await remoto(op,dados,AbortSignal.timeout(10000));if(!vivo())throw Error('Sessão encerrada.');rede=true;return r;}
  async function listar(){const r=await chamar('coletor_listar',{});if(r.modo!=='DEPARTAMENTOS'||!Array.isArray(r.itens))throw Error('Lista inválida.');return r.itens;}
- function agendar(ms=0){if(!vivo()||timer!==null)return;timer=setTimeout(()=>{timer=null;sincronizar();},ms);}
+ function agendar(ms=0){if(!vivo())return;if(timer!==null){if(ms>0)return;clearTimeout(timer);}timer=setTimeout(()=>{timer=null;return sincronizar();},ms);}
  async function sincronizar(){
   if(!vivo()||sync)return;if(!navigator.onLine){rede=false;aviso();agendar(10000);return;}
   sync=true;erro='';aviso();
@@ -85,12 +85,12 @@ export async function criarOffline({uid,remoto,atual,notificar}){
   if(op==='coletor_abrir'){
    if(!navigator.onLine)throw Error('Conecte à internet para iniciar uma nova designação.');
    if(s.fila.length)throw Error('Sincronize as separações pendentes antes de iniciar outra designação.');
-   const r=await chamar(op,dados),rs=await listar();await serial(()=>persistir({...s,base:rs,carregado:true}));return r;
+   return serial(async()=>{if(s.fila.length)throw Error('Sincronize as separações pendentes antes de iniciar outra designação.');const r=await chamar(op,dados),rs=await listar();await persistir({...s,base:rs,carregado:true});return r;});
   }
   if(op==='coletor_sugerir'){
    const i=item(projetar(s),dados);if(!i)throw Error('Item indisponível.');
    const k=i.loja_id+'|'+dados.codigo;
-   if(navigator.onLine){try{const r=await chamar(op,dados);if(r.produto?.sku)await serial(()=>persistir({...s,catalogo:{...s.catalogo,[k]:r.produto,[i.loja_id+'|'+r.produto.sku]:r.produto,[i.loja_id+'|'+r.produto.ean]:r.produto}}));return r;}catch(e){if(e.status&&e.status<500)throw e;rede=false;aviso();}}
+   if(navigator.onLine&&rede){try{const r=await chamar(op,dados);if(r.produto?.sku)await serial(()=>persistir({...s,catalogo:{...s.catalogo,[k]:r.produto,[i.loja_id+'|'+r.produto.sku]:r.produto,[i.loja_id+'|'+r.produto.ean]:r.produto}}));return r;}catch(e){if(e.status&&e.status<500)throw e;rede=false;aviso();}}
    const p=s.catalogo[k];
    if(p&&p.sku!==i.sku)return {modo:'SUGESTAO',homologacao:true,produto:p,local:true};
    return {modo:'SUGESTAO',homologacao:true,produto:null,motivo:'OFFLINE_CATALOGO'};
