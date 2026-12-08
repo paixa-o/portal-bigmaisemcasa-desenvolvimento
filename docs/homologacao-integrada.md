@@ -1,0 +1,33 @@
+# Roteiro de homologação integrada e aceite
+
+Ambiente DEV exclusivamente. Referência inicial: 3d660529ce1e0ba0adb7cafa9a4868d07d11ccce. Não executar sobre dados reais. Não promover automaticamente para produção.
+
+## Critérios de aceite
+
+Cada cenário deve registrar commit, data, ambiente, responsável, resultado observado e evidência sem credenciais ou dados pessoais. Qualquer falha de autorização, integridade financeira, perda de dados, cálculo ou recuperação impede a liberação. Testes unitários e simulações SQL não substituem execução funcional. Os 19 cenários abaixo ainda não foram executados integralmente. Os resultados negativos preliminares constam em [homologacao-seguranca-dev.md](homologacao-seguranca-dev.md).
+
+| ID | Área | Resultado esperado | Pré-requisito | Situação |
+|---|---|---|---|---|
+| H01 | Autenticação | Primeiro acesso e recuperação com conta de teste; link usado ou expirado é rejeitado | Conta de teste e acesso ao navegador | pendente |
+| H02 | Sessão | Renovação, expiração, saída e revogação sem perda indevida de edição | Sessões de teste | pendente |
+| H03 | Permissões | Usuários de duas lojas consultam somente o escopo permitido; administrador conforme perfil | Duas contas e registros sintéticos | pendente |
+| H04 | Permissões | Usuário inativo e perfil sem ação não executam RPC protegida | Contas de teste | pendente |
+| H05 | Administração | Cadastrar, editar, inativar e reativar funcionário sem reativar acesso indevidamente; extras preservados | Cadastro sintético | pendente |
+| H06 | Solicitações | Devolução, troca, recolhimento, conversão e cancelamento; filtros e concorrência | Pedidos sintéticos | pendente |
+| H07 | Financeiro | Estorno pendente editável, vínculo financeiro preservado, comprovante privado; finalizados bloqueados conforme regras | Solicitações sintéticas | pendente |
+| H08 | Documentos | Canhoto duas vias, paginação e impressão sem cortes; comprovante com aviso documental | Navegador e impressão/PDF | pendente |
+| H09 | Entregas | Lançamento e edição, tarifa histórica, totais, competência fechada, relatórios RH | Entregas sintéticas | pendente |
+| H10 | Motoristas | URL antiga e atual; chapa válida, inválida, sessão expirada e limitação de tentativas | Entregador de teste | pendente |
+| H11 | Horas | Comparar cálculo integrado e independente, virada de dia e pausas | Casos de referência aprovados | pendente |
+| H12 | Produção | Importação, separação por departamento, designação, mapas e relatório do separado/designado | Pedidos de homologação | pendente |
+| H13 | Coletor | Operação offline, fila, sincronização, conflito, pesáveis e etiquetas | Dispositivo e dados de teste | pendente |
+| H14 | Realtime | Duas sessões, canal próprio, reconexão e edição protegida | Dois navegadores/contas de teste | pendente |
+| H15 | Visual | Celular e desktop, menus, diálogos, impressão e atualização de cache | Navegadores e dispositivo móvel | pendente |
+| H16 | Storage | Download autorizado e não autorizado, escopo, expiração e arquivo inválido | PDF sintético e duas contas | pendente |
+| H17 | Segurança | Revisão de SECURITY DEFINER, autorização efetiva, privacidade do seletor público e alerta de senha vazada | Revisão técnica e decisão do responsável | pendente |
+| H18 | Recuperação | Backup restaurável e compatibilidade do banco em ambiente isolado, sem dados reais | Ambiente isolado e backup autorizado | pendente |
+| H19 | Publicação | Pacote DEV, testes CI e evidência de homologação vinculada ao commit | Execução GitHub Actions aprovada e aceite | pendente |
+
+## Encerramento
+
+Revisar as pendências de reconstrução SQL, proteção de senha vazada, acesso público individual e funções privilegiadas. Obter aprovação do responsável técnico antes de publicar oficialmente; registrar versão e plano de reversão distinto para site e banco. Preservar links existentes. Não usar credenciais de produção nos testes.

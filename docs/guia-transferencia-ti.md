@@ -33,3 +33,7 @@ A homologação exige testes de ponta a ponta com contas distintas, lojas distin
 ## Evidências finais da revisão documental
 
 [Conferência dos contratos RPC](contratos-rpc-dev.md) e [rastreabilidade SQL](rastreabilidade-sql-dev.md) integram a revisão técnica. O teste automatizado confere os links internos dos documentos centrais e as referências literais dos contratos inventariados. A documentação é suficiente como ponto de entrada de manutenção, mas não substitui aceite da equipe, homologação ou um procedimento de reconstrução integral do banco. A migração do painel foi reconciliada; as 40 migrações sem arquivo literalmente idêntico incluem essa equivalência. Não há autorização para publicação oficial.
+
+## Homologação integrada
+
+Consultar [roteiro de aceite](homologacao-integrada.md) e [testes negativos de segurança](homologacao-seguranca-dev.md). A validação documental está consolidada; o aceite funcional e a recuperação integral do banco permanecem pendentes.

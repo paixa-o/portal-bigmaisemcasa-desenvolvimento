@@ -1,0 +1,123 @@
+{
+  "data": "2026-12-08",
+  "ambiente": "desenvolvimento",
+  "referencia": "3d660529ce1e0ba0adb7cafa9a4868d07d11ccce",
+  "metodo": "Consultas ao PostgreSQL e transações READ ONLY com SET LOCAL ROLE e claims fictícias, encerradas por ROLLBACK; nenhuma criação de conta ou alteração de dados.",
+  "precondicoes": {
+    "identidadeFicticiaSemUsuario": true,
+    "identidadeFicticiaSemAcesso": true
+  },
+  "casos": [
+    {
+      "id": "SEG-01",
+      "cenario": "Sem identidade",
+      "verificacao": "pode_exp consultar",
+      "esperado": false,
+      "observado": false,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-02",
+      "cenario": "Escopo operacional inexistente",
+      "verificacao": "loja_no_escopo_exp atendimento com loja inexistente",
+      "esperado": false,
+      "observado": false,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-03",
+      "cenario": "Escopo operacional vazio",
+      "verificacao": "loja_no_escopo_exp atendimento sem lojas",
+      "esperado": false,
+      "observado": false,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-04",
+      "cenario": "Regra auxiliar de administrador",
+      "verificacao": "loja_no_escopo_exp admin sem lojas",
+      "esperado": true,
+      "observado": true,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-05",
+      "cenario": "Identidade fictícia confirmada ausente de auth.users e acessos_auth_exp",
+      "verificacao": "pode_exp consultar com papel authenticated",
+      "esperado": false,
+      "observado": false,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-06",
+      "cenario": "Identidade fictícia",
+      "verificacao": "pode_exp gerenciar_usuarios com papel authenticated",
+      "esperado": false,
+      "observado": false,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-07",
+      "cenario": "Identidade fictícia",
+      "verificacao": "EXISTS de solicitacoes com papel authenticated",
+      "esperado": false,
+      "observado": false,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-08",
+      "cenario": "Identidade fictícia",
+      "verificacao": "EXISTS de storage.objects com papel authenticated",
+      "esperado": false,
+      "observado": false,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-09",
+      "cenario": "Identidade fictícia",
+      "verificacao": "EXISTS de realtime.messages com papel authenticated",
+      "esperado": false,
+      "observado": false,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-10",
+      "cenario": "Papel anon",
+      "verificacao": "auth.uid() IS NULL",
+      "esperado": true,
+      "observado": true,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-11",
+      "cenario": "Papel anon",
+      "verificacao": "has_schema_privilege bigmais_exp USAGE",
+      "esperado": false,
+      "observado": false,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-12",
+      "cenario": "Papel anon",
+      "verificacao": "EXISTS de storage.objects",
+      "esperado": false,
+      "observado": false,
+      "resultado": "aprovado"
+    },
+    {
+      "id": "SEG-13",
+      "cenario": "Papel anon",
+      "verificacao": "EXISTS de realtime.messages",
+      "esperado": false,
+      "observado": false,
+      "resultado": "aprovado"
+    }
+  ],
+  "limites": [
+    "Simulação de papel e claims no banco não valida assinatura JWT nem autenticação pela API.",
+    "Resultados EXISTS falsos não comprovam isolamento se a tabela estiver vazia ou não contiver registros elegíveis.",
+    "Não testa identidade válida com acesso ativo ou duas lojas distintas.",
+    "O retorno true do helper de escopo global não concede autorização por si só.",
+    "Não testa downloads assinados, Edge Functions, WebSocket real ou operações de escrita."
+  ]
+}

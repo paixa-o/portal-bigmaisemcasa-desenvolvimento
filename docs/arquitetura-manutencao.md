@@ -53,3 +53,5 @@ Formatação integral aprovada e modularização estrutural concluída nas frent
 ## Evidências complementares
 
 [Guia de transferência](guia-transferencia-ti.md) e [contratos RPC DEV](contratos-rpc-dev.md) reúnem os procedimentos e a verificação estática da interface com o banco. A homologação permanece aberta.
+
+A etapa de homologação é acompanhada pelo [roteiro integrado](homologacao-integrada.md) e pelas [evidências de segurança DEV](homologacao-seguranca-dev.md).
