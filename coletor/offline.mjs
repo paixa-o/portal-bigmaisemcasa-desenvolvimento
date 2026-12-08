@@ -1,4 +1,7 @@
 // Fila persistente por usuário autenticado; sem armazenamento de credenciais.
+import { localizarBipe } from '../producao/coletor-ui.mjs?v=13';
+function cacheProduto(catalogo,loja,codigo,produto){const n={...catalogo,[loja+'|'+codigo]:produto,[loja+'|'+produto.sku]:produto};if(produto.ean)n[loja+'|'+produto.ean]=produto;return n;}
+function sugestaoLocal(catalogo,loja,codigo){const direto=catalogo[loja+'|'+codigo];if(direto)return direto;const lista=[...new Map(Object.entries(catalogo).filter(([k])=>k.startsWith(loja+'|')).map(([,p])=>[p.sku,p])).values()];const gs=lista.map(p=>[{...p,loja_id:loja,unidade_designada:p.unidade}]);const l=localizarBipe(gs,codigo);return l.grupos.length===1?lista.find(p=>p.sku===l.grupos[0][0].sku):null;}
 const feito=i=>['SEPARADO','DIVERGENCIA'].includes(i.situacao_separacao);
 const grupo=(rs,d)=>rs.filter(i=>i.designacao_id===d.designacao_id);
 const item=(rs,d)=>grupo(rs,d).find(i=>i.item_id===d.item_id);
@@ -47,6 +50,8 @@ export async function criarOffline({uid,remoto,atual,notificar}){
  let liberar,obteve;const adquirido=new Promise(r=>obteve=r);
  navigator.locks.request('bigmais-coletor-dev:'+uid,{ifAvailable:true},async l=>{obteve(!!l);if(l)await new Promise(r=>liberar=r);}).catch(()=>obteve(false));
  if(!await adquirido)throw Error('Coletor já aberto em outra janela.');
+ // Melhor esforço contra descarte automático de armazenamento; não é garantia de persistência.
+ try{navigator.storage?.persist?.().catch(()=>{});}catch{}
  let db,s;try{db=await abrirDB();s=await lerDB(db,uid)||{base:[],fila:[],catalogo:{},carregado:false};}catch(e){db?.close();liberar();throw e;}
  let fechado=false,sync=false,rede=navigator.onLine,erro='',serie=Promise.resolve(),timer=null,ultimo=0;
  const vivo=()=>!fechado&&atual(),serial=f=>{const p=serie.then(f);serie=p.catch(()=>{});return p;};
@@ -90,8 +95,8 @@ export async function criarOffline({uid,remoto,atual,notificar}){
   if(op==='coletor_sugerir'){
    const i=item(projetar(s),dados);if(!i)throw Error('Item indisponível.');
    const k=i.loja_id+'|'+dados.codigo;
-   if(navigator.onLine&&rede){try{const r=await chamar(op,dados);if(r.produto?.sku)await serial(()=>persistir({...s,catalogo:{...s.catalogo,[k]:r.produto,[i.loja_id+'|'+r.produto.sku]:r.produto,[i.loja_id+'|'+r.produto.ean]:r.produto}}));return r;}catch(e){if(e.status&&e.status<500)throw e;rede=false;aviso();}}
-   const p=s.catalogo[k];
+   if(navigator.onLine&&rede){try{const r=await chamar(op,dados);if(r.produto?.sku)await serial(()=>persistir({...s,catalogo:cacheProduto(s.catalogo,i.loja_id,dados.codigo,r.produto)}));return r;}catch(e){if(e.status&&e.status<500)throw e;rede=false;aviso();}}
+   const p=sugestaoLocal(s.catalogo,i.loja_id,dados.codigo);
    if(p&&p.sku!==i.sku)return {modo:'SUGESTAO',homologacao:true,produto:p,local:true};
    return {modo:'SUGESTAO',homologacao:true,produto:null,motivo:'OFFLINE_CATALOGO'};
   }
