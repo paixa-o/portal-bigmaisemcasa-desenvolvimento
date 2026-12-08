@@ -102,6 +102,7 @@ jobs:
           solicitacoes/comunicacoes.js
           solicitacoes/regras-operacionais.js
           solicitacoes/formularios.js
+          solicitacoes/consulta.js
           solicitacoes/consulta.css
           producao/importador-csv.mjs
           producao/previa-ui.mjs
