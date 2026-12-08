@@ -1,0 +1,59 @@
+/* DEV23 — rodapés opacos no limite real da área de rolagem.
+ * Só o último grupo de ações de cada modal é fixado. Grupos internos e
+ * formulários embutidos continuam no fluxo normal. Sem mudança nos módulos inline.
+ */
+@media screen {
+  dialog:modal:not(.inline57):has([data-rodape-fixo-dev23]) {
+    padding-bottom: 0 !important;
+    scroll-padding-bottom: 120px;
+  }
+  /* Revoga a regra antiga que fixava também ações intermediárias. */
+  dialog:modal:not(.inline57).dialogAmplo .dialogAcoes:not([data-rodape-fixo-dev23]) {
+    position: static;
+    bottom: auto;
+    box-shadow: none;
+  }
+  dialog:modal:not(.inline57) [data-rodape-fixo-dev23] {
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 10;
+    box-sizing: border-box;
+    background: #fff !important;
+    opacity: 1;
+    border-top: 1px solid #dce1e7;
+    margin-bottom: 0 !important;
+    padding: 12px 0 clamp(16px, 3vw, 26px) !important;
+    /* Sombra sólida, sem desfoque, cobre as margens laterais e qualquer
+       pequeno recuo inferior dos formulários, sem ampliar a área rolável.
+       A janela recorta a pintura nos seus cantos e na barra de rolagem. */
+    box-shadow: 0 32px 0 32px #fff !important;
+    isolation: isolate;
+  }
+  dialog:modal:not(.inline57) [data-rodape-fixo-dev23][hidden] {
+    display: none !important;
+  }
+  #func48Editor .func22-footer > .dialogAcoes {
+    position: static !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+  /* Cabeçalhos das tabelas mantêm a superfície opaca durante a rolagem. */
+  #portal .table-scroll thead th,
+  #portal .tabela-wrapper thead th,
+  #escolherEstDev6 thead th {
+    background-color: #d9e4f0;
+    background-clip: border-box;
+  }
+  /* A paginação das sugestões permanece no limite do seu próprio painel. */
+  .sugestoes-entregador-dev .paginacao-dev {
+    background-color: #fff;
+    z-index: 2;
+    margin-bottom: 0;
+  }
+  @media (max-width: 520px) {
+    dialog:modal:not(.inline57):has([data-rodape-fixo-dev23]) {
+      scroll-padding-bottom: 170px;
+    }
+  }
+}
