@@ -37,7 +37,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  const mapa=el('section',undefined,'painel secao-original-dev producao-bloco-v615 producao-mapa-v615');mapa.append(el('h3','Mapas de produção'));
  const tipo=el('select');options(tipo,[['analitico','1 — Analítico por pedido/item'],['consolidado','2 — Consolidado por produto'],['mapaPorProduto','3 — Produto com detalhamento por pedido']],'Selecione o modelo');tipo.value='analitico';tipo.addEventListener('change',limparMapa);
  const gerar=bot('Gerar mapa dos itens filtrados',()=>gerarMapa(),'');const imprimir=bot('Imprimir mapa',()=>imprimirMapa());imprimir.disabled=true;const rel=el('div');mapa.append(tipo,gerar,imprimir,rel);
- const relatorio=el('section',undefined,'painel secao-original-dev producao-bloco-v615');const relatorioConteudo=el('div');const imprimirRelatorio=bot('Imprimir relatório',()=>imprimirConteudo(relatorioConteudo,'Relatório de separadores'));relatorio.append(el('h3','Relatório por separador'),el('p','Homologação: execução manual registrada por item. Designação não equivale a separação concluída.','nota'),imprimirRelatorio,relatorioConteudo);
+ const relatorio=el('section',undefined,'painel secao-original-dev producao-bloco-v615');const relatorioConteudo=el('div');const imprimirRelatorio=bot('Imprimir relatório',()=>imprimirConteudo(relatorioConteudo,'Conferência de separação',true));relatorio.append(el('h3','Relatório de conferência'),el('p','Somente itens com execução concluída, inclusive divergências. A coluna Sugestão fica livre para preenchimento durante a conferência.','nota'),imprimirRelatorio,relatorioConteudo);
  const filtroCard=el('div',undefined,'painel secao-original-dev producao-filtros-card-v615');filtroCard.append(filtros,pedidosBox,limpar);dlg.append(title,aviso,nav,info,filtroCard,indicadores,design,lista,hist,mapa,relatorio);host.replaceChildren(dlg);
  function mostrarAba(aba){if(ocupado||encerrado)return false;abaAtual=aba;const separacao=aba==='departamentos',mapas=aba==='mapas',rel=aba==='relatorio';title.textContent=separacao?'Separação por departamento':mapas?'Mapas de produção':rel?'Relatório de produção por separador':'Designações de separação';filtroCard.hidden=false;indicadores.hidden=!separacao&&!mapas;design.hidden=!separacao;lista.hidden=!separacao;hist.hidden=aba!=='designacoes';mapa.hidden=!mapas;relatorio.hidden=!rel;fs.situacao.closest('label').hidden=rel||aba==='designacoes';if(rel)renderRelatorio();return true;}
  function encerrar(){if(encerrado)return;encerrado=true;geracao++;controller?.abort();dados=null;pendente=null;selecionados.clear();pedidosSelecionados.clear();pedidosLista.replaceChildren();rel.replaceChildren();lista.replaceChildren();histRows.replaceChildren();execRows.replaceChildren();relatorioConteudo.replaceChildren();dlg.remove();onClose?.();}
@@ -81,17 +81,36 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  const designados=()=>visiveis(true).filter(i=>i.designacao_id);
  const qtdDesignada=i=>i.quantidade_designada==null?'—':qtd(i.quantidade_designada,i.unidade_designada);
  const qtdSeparada=i=>i.quantidade_separada==null?'Não registrado':qtd(i.quantidade_separada,i.unidade_designada);
+ const fDiaConferencia=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+ const fHoraConferencia=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ function linhasConferencia(){return designados().filter(i=>['SEPARADO','DIVERGENCIA'].includes(i.situacao_separacao)&&i.quantidade_separada!=null&&i.quantidade_designada!=null&&i.concluido_em&&Number.isFinite(Date.parse(i.concluido_em)));}
+ function gruposConferencia(linhas){
+  const grupos=new Map();
+  for(const i of linhas){
+   const instante=new Date(i.concluido_em),dia=fDiaConferencia.format(instante),chave=JSON.stringify([i.separador_id||'',i.loja_id,i.rota||'',dia]);
+   if(!grupos.has(chave))grupos.set(chave,{nome:i.separador||'Perfil indisponível',loja:i.loja||'',rota:i.rota||'—',dia,inicio:instante,fim:instante,itens:[]});
+   const g=grupos.get(chave);g.itens.push(i);if(instante<g.inicio)g.inicio=instante;if(instante>g.fim)g.fim=instante;
+  }
+  const cmp=(a,b)=>String(a??'').localeCompare(String(b??''),'pt-BR',{numeric:true});
+  return [...grupos.values()].sort((a,b)=>cmp(a.nome,b.nome)||cmp(a.loja,b.loja)||cmp(a.rota,b.rota)||a.inicio-b.inicio).map(g=>({...g,itens:g.itens.sort((a,b)=>cmp(a.pedido_id,b.pedido_id)||cmp(a.departamento,b.departamento)||cmp(a.sku,b.sku))}));
+ }
  function renderRelatorio(){
   relatorioConteudo.replaceChildren();imprimirRelatorio.disabled=true;if(!dados)return;
-  const linhas=designados(),grupo=new Map();
-  for(const i of linhas){const k=i.separador_id||'sem-perfil';if(!grupo.has(k))grupo.set(k,{nome:i.separador||'Perfil indisponível',pedidos:new Set(),designacoes:new Set(),itens:0,aguardando:0,em:0,concluidos:0,divergencias:0,revisar:0});const g=grupo.get(k);g.pedidos.add(i.loja_id+':'+i.pedido_id);g.designacoes.add(i.designacao_id);g.itens++;
-   if(i.situacao_separacao==='DESIGNADO')g.aguardando++;else if(i.situacao_separacao==='EM_SEPARACAO')g.em++;else if(i.situacao_separacao==='SEPARADO')g.concluidos++;else if(i.situacao_separacao==='DIVERGENCIA')g.divergencias++;else if(i.situacao_separacao==='REVISAR')g.revisar++;
+  const grupos=gruposConferencia(linhasConferencia());
+  if(!grupos.length){relatorioConteudo.append(el('p','Nenhum item com separação concluída nos filtros selecionados.','nota'));return;}
+  for(const g of grupos){
+   const bloco=el('section',undefined,'producao-conferencia-grupo');
+   const wrap=table(['Pedido','SKU','Departamento','Qtd. solicitada','Qtd. separada','Rota','Sugestão'],g.itens.map(i=>[i.pedido_id,i.sku,i.departamento||'—',qtdDesignada(i),qtdSeparada(i),i.rota||'—','']));
+   wrap.classList.add('producao-conferencia-tabela');wrap.style.removeProperty('overflow-x');
+   const t=wrap.querySelector('table');t.classList.add('producao-conferencia-grid');
+   const colgroup=el('colgroup');for(const largura of [15,10,20,12,12,12,19]){const col=el('col');col.style.width=largura+'%';colgroup.append(col);}t.prepend(colgroup);
+   const cab=el('tr'),th=el('th');th.colSpan=7;th.className='producao-conferencia-cabecalho';
+   const h=el('div',undefined,'producao-conferencia-meta');const hora=fHoraConferencia.format(g.inicio),fim=fHoraConferencia.format(g.fim);
+   h.append(el('h3','Conferência de separação'),el('p','Separador: '+g.nome),el('p','Rota: '+g.rota+' · '+g.loja),el('p','Data: '+g.dia+' · Horário: '+hora+(hora===fim?'':' a '+fim)));
+   th.append(h);cab.append(th);t.tHead.prepend(cab);
+   for(const [n,i] of g.itens.entries()){if(i.situacao_separacao==='DIVERGENCIA')t.tBodies[0].rows[n].cells[4].classList.add('producao-conferencia-divergencia');}
+   bloco.append(wrap);relatorioConteudo.append(bloco);
   }
-  const resumo=[...grupo.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-  relatorioConteudo.append(el('h3','Relatório de produção — homologação'),el('p','Gerado em '+new Date().toLocaleString('pt-BR')+' · '+linhas.length+' linhas designadas nos filtros selecionados.'),el('p','Contagens por linha de produto, não por unidade. Pedidos podem aparecer para vários separadores. Itens em revisão não contam como conclusão válida.','nota'));
-  if(!linhas.length){relatorioConteudo.append(el('p','Nenhuma designação ativa encontrada para estes filtros.'));return;}
-  relatorioConteudo.append(table(['Separador','Designações','Pedidos','Linhas designadas','Aguardando','Em separação','Separados','Divergências','Revisar origem'],resumo.map(g=>[g.nome,String(g.designacoes.size),String(g.pedidos.size),String(g.itens),String(g.aguardando),String(g.em),String(g.concluidos),String(g.divergencias),String(g.revisar)])));
-  relatorioConteudo.append(el('h3','Itens por designação'),table(['Separador','Designação','Loja','Rota / retirada','Departamento','Pedido','SKU','Produto','Qtd. designada','Qtd. atual do pedido','Qtd. separada','Situação','Início','Conclusão','Motivo'],linhas.map(i=>[i.separador||'—',i.designacao_id,i.loja,i.rota||'—',i.departamento||'—',i.pedido_id,i.sku,i.descricao,qtdDesignada(i),qtd(i.qtd_origem,i.unidade),qtdSeparada(i),situacao(i.situacao_separacao),dt(i.iniciado_em),dt(i.concluido_em),i.motivo_divergencia||'—'])));
   imprimirRelatorio.disabled=ocupado;
  }
  function renderExecucao(){
@@ -143,7 +162,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
   contextoSep.textContent=alvo.length&&!ctx?'Seleção incompatível: marque itens da mesma loja, rota/retirada e departamento.':!loja?'Selecione uma loja ou marque itens da mesma loja para carregar os colaboradores.':!pessoas.length?'Nenhum colaborador ativo autorizado para '+rotulo+'.':ctx?ctx.rotulo+' · '+ctx.rota+' · '+ctx.departamento+' · '+pessoas.length+' colaborador(es) disponível(is).':rotulo+' · '+pessoas.length+' colaborador(es) disponível(is).';
   return {ctx,pessoas};
  }
- function estadoBotoes(){const alvo=alvoDesignacao(),{ctx,pessoas}=atualizarColaboradores(alvo);selecao.textContent=alvo.length+' item(ns) selecionado(s) em '+new Set(alvo.map(i=>i.loja_id+':'+i.pedido_id)).size+' pedido(s).';salvar.disabled=ocupado||!ctx||!pessoas.some(c=>c.id===sep.value)||!alvo.length||alvo.length>1000;marc.disabled=ocupado||!visiveis().some(i=>i.situacao_separacao==='PENDENTE');desmarc.disabled=ocupado||!selecionados.size;imprimir.disabled=ocupado||!mapaAtual;imprimirRelatorio.disabled=ocupado||!dados||!designados().length;}
+ function estadoBotoes(){const alvo=alvoDesignacao(),{ctx,pessoas}=atualizarColaboradores(alvo);selecao.textContent=alvo.length+' item(ns) selecionado(s) em '+new Set(alvo.map(i=>i.loja_id+':'+i.pedido_id)).size+' pedido(s).';salvar.disabled=ocupado||!ctx||!pessoas.some(c=>c.id===sep.value)||!alvo.length||alvo.length>1000;marc.disabled=ocupado||!visiveis().some(i=>i.situacao_separacao==='PENDENTE');desmarc.disabled=ocupado||!selecionados.size;imprimir.disabled=ocupado||!mapaAtual;imprimirRelatorio.disabled=ocupado||!dados||!linhasConferencia().length;}
  function travar(v){ocupado=v;for(const f of [...Object.values(fs),sep,tipo])f.disabled=v;for(const b of dlg.querySelectorAll('button,input[type=checkbox],.producao-execucao-v617 input'))b.disabled=v||b.dataset.indisponivel==='true';estadoBotoes();atualizarResumoPedidos();}
  function render(){if(!dados||encerrado)return;const rows=visiveis();indicadores.replaceChildren();for(const [t,n] of [['Pedidos',new Set(rows.map(i=>i.loja_id+':'+i.pedido_id)).size],['Linhas de produtos',rows.length],['Pendentes',rows.filter(i=>i.situacao_separacao==='PENDENTE').length],['Designados',rows.filter(i=>i.situacao_separacao==='DESIGNADO').length]]){const b=el('div',undefined,'painel');b.append(el('span',t),el('strong',String(n)));indicadores.append(b);}
 
@@ -169,6 +188,13 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  const t=m.totais.filter(x=>x.loja_id===g.loja_id&&x.departamento===g.departamento);content.append(el('p','Total: '+t.map(x=>qtd(x.quantidade,x.unidade)).join(' · ')));}
  content.append(el('p','UN e KG são totalizados separadamente. Unidades de pesáveis não informadas aparecem como —.','nota'));rel.append(content);mapaAtual=content;imprimir.disabled=false;mensagem('Mapa gerado com '+m.analitico.length+' linha(s).');}catch(e){mensagem(e instanceof Error?e.message:'Mapa não gerado.',true);}}
  function imprimirMapa(){if(mapaAtual)imprimirConteudo(mapaAtual,'Mapa de Produção');}
- function imprimirConteudo(conteudo,titulo){if(!conteudo||!atual()||ocupado)return;const w=window.open('','_blank');if(!w){mensagem('Permita a abertura da janela de impressão.',true);return;}w.opener=null;const d=w.document;d.title=titulo+' — Homologação';const style=d.createElement('style');style.textContent='@page{size:A4 landscape;margin:12mm}body{font:11px Arial,sans-serif;color:#111}h2,h3,h4{margin:10px 0 5px}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #999;padding:4px;text-align:left}th{background:#eee}thead{display:table-header-group}tr{break-inside:avoid}h3,h4{break-after:avoid}p{margin:5px 0}@media print{button{display:none}}';d.head.append(style);d.body.append(d.importNode(conteudo,true));const b=d.createElement('button');b.textContent='Imprimir / Salvar PDF';b.addEventListener('click',()=>w.print());d.body.append(b);w.focus();w.print();}
+ function imprimirConteudo(conteudo,titulo,conferencia=false){
+  if(!conteudo||!atual()||ocupado)return;
+  const w=window.open('','_blank');if(!w){mensagem('Permita a abertura da janela de impressão.',true);return;}
+  w.opener=null;const d=w.document;d.title=titulo+' — Homologação';
+  const style=d.createElement('style');style.textContent='@page{size:A4 '+(conferencia?'portrait':'landscape')+';margin:10mm}*{box-sizing:border-box}body{margin:0;font:11px Arial,sans-serif;color:#111}h2,h3,h4{margin:10px 0 5px}table{border-collapse:collapse;width:100%;margin:6px 0;table-layout:fixed}th,td{border:1px solid #999;padding:5px;text-align:left;white-space:normal;overflow-wrap:anywhere;vertical-align:top}th{background:#eee}thead{display:table-header-group}tr{break-inside:avoid}h3,h4{break-after:avoid}p{margin:5px 0}.table-scroll{display:block!important;overflow:visible!important;max-width:none!important;width:100%!important;max-height:none!important}.producao-conferencia-cabecalho{background:#fff;border:0;padding:0 0 8px}.producao-conferencia-meta h3{font-size:15px;margin:0 0 7px}.producao-conferencia-meta p{font-size:12px;margin:3px 0;font-weight:normal}.producao-conferencia-grid td{height:30px;font-size:11px}.producao-conferencia-grid th{font-size:11px}.producao-conferencia-divergencia{font-weight:bold}.producao-conferencia-grupo+.producao-conferencia-grupo{break-before:page;page-break-before:always}@media print{button{display:none}.table-scroll{overflow:visible!important}}';
+  d.head.append(style);const copia=d.importNode(conteudo,true);for(const e of copia.querySelectorAll('.table-scroll')){e.style.removeProperty('overflow-x');e.style.removeProperty('overflow-y');e.style.removeProperty('overflow');}d.body.append(copia);
+  const b=d.createElement('button');b.textContent='Imprimir / Salvar PDF';b.addEventListener('click',()=>w.print());d.body.append(b);w.focus();w.print();
+ }
  mostrarAba(abaInicial);encerrar.mostrarAba=mostrarAba;encerrar.podeNavegar=()=>!ocupado;carregar();return encerrar;
 }
