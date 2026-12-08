@@ -31,3 +31,7 @@ Cada cenário deve registrar commit, data, ambiente, responsável, resultado obs
 ## Encerramento
 
 Revisar as pendências de reconstrução SQL, proteção de senha vazada, acesso público individual e funções privilegiadas. Obter aprovação do responsável técnico antes de publicar oficialmente; registrar versão e plano de reversão distinto para site e banco. Preservar links existentes. Não usar credenciais de produção nos testes.
+
+### Complemento da auditoria
+
+A inspeção das sete Edge Functions está registrada; o endpoint legado permanece ativo e requer decisão de retirada ou restrição. Três testes negativos adicionais de resolução de login e oito verificações de grants de serviço foram aprovados. Nenhum cenário funcional de aceite integral foi encerrado por esses testes. Consultar [revisão de segurança](revisao-edge-seguranca-dev.md).

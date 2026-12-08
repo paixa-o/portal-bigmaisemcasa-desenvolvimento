@@ -41,3 +41,7 @@ Consultar [roteiro de aceite](homologacao-integrada.md) e [testes negativos de s
 ## Verificação de implantação e recuperação
 
 Consultar [auditoria das Edge Functions](auditoria-edge-dev.md) e [plano de recuperação DEV](plano-recuperacao-dev.md). A recuperação ainda não foi ensaiada em ambiente isolado.
+
+## Endpoint legado
+
+Consultar [revisão de segurança das funções de servidor](revisao-edge-seguranca-dev.md). Não reintroduzir a rota legada nos clientes; confirmar consumidores externos antes de desativação. O teste de publicação verifica referências e credenciais literais nos arquivos públicos.

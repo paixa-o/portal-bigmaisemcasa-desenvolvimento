@@ -1,0 +1,77 @@
+{
+  "data": "2026-12-08",
+  "ambiente": "desenvolvimento",
+  "referencia": "b4eae8049dcf52518b8183559bceef130f19dcd1",
+  "funcoesRevisadas": [
+    "bigmais-drive-validar",
+    "bigmais-autenticacao",
+    "bigmais-portal",
+    "bigmais-recuperacao",
+    "bigmais-portal-dev"
+  ],
+  "rpcServidores": [
+    {
+      "nome": "bigmais_exp_autorizar_link_nativo819",
+      "anon": false,
+      "authenticated": false,
+      "service_role": true
+    },
+    {
+      "nome": "bigmais_exp_autorizar_reset46",
+      "anon": false,
+      "authenticated": false,
+      "service_role": true
+    },
+    {
+      "nome": "bigmais_exp_concluir_estorno_servidor",
+      "anon": false,
+      "authenticated": false,
+      "service_role": true
+    },
+    {
+      "nome": "bigmais_exp_encerrar_reset_dev819",
+      "anon": false,
+      "authenticated": false,
+      "service_role": true
+    },
+    {
+      "nome": "bigmais_exp_ler_comprovante_servidor",
+      "anon": false,
+      "authenticated": false,
+      "service_role": true
+    },
+    {
+      "nome": "bigmais_exp_listar_reset_dev819",
+      "anon": false,
+      "authenticated": false,
+      "service_role": true
+    },
+    {
+      "nome": "bigmais_exp_resolver_login_servidor",
+      "anon": false,
+      "authenticated": false,
+      "service_role": true
+    },
+    {
+      "nome": "bigmais_exp_solicitar_reset_dev819",
+      "anon": false,
+      "authenticated": false,
+      "service_role": true
+    }
+  ],
+  "testesNegativos": [
+    {
+      "cenario": "login nulo",
+      "resultado": "null"
+    },
+    {
+      "cenario": "login inválido",
+      "resultado": "null"
+    },
+    {
+      "cenario": "login acima do limite",
+      "resultado": "null"
+    }
+  ],
+  "pendenciaPrioritaria": "Endpoint legado ativo; confirmar consumidores e autorização de desativação/restrição. Sem deploy ou modificação de dados."
+}
