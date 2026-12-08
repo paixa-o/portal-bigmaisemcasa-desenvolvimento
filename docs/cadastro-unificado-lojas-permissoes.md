@@ -32,4 +32,4 @@ Consulta agregada, somente leitura, no Supabase experimental em 08/12/2026: duas
 - Tarifas e histórico existentes preservados; teste de concorrência, de permissões, de primeiro acesso, reativação e revogação; teste no navegador e no coletor.
 - Aplicar somente ao desenvolvimento. Publicação oficial é etapa separada.
 
-**Estado:** definição e levantamento registrados. Implementação funcional, migração e homologação ainda não realizadas nesta etapa.
+**Estado:** interface de duas abas e escopo funcional único implementados no DEV; homologação visual e primeiro acesso de conta individual ainda precisam de teste real no navegador. A situação do portal, separação e tarifas é administrada em grupos independentes. A conta administrativa global permanece protegida. A reconciliação específica de cadastros importados não foi automatizada nesta revisão.
