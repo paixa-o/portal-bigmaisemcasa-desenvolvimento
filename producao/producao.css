@@ -173,3 +173,23 @@
 }
 
 #painelColetorDev .coletor-bipe-linha{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}#painelColetorDev .coletor-bipe-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#painelColetorDev .coletor-teclado{flex-direction:row;align-items:center}#painelColetorDev .coletor-teclado input{width:18px;min-height:18px}#painelColetorDev .coletor-modal[open]{display:flex;flex-direction:column;max-height:90vh;overflow:hidden}#painelColetorDev .coletor-modal-corpo{min-height:0;overflow:auto;display:grid;gap:8px}#painelColetorDev .coletor-modal-rodape{display:flex;gap:6px;flex:none;padding-top:8px}
+#painelColetorDev .coletor-escolha-topo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#painelColetorDev .coletor-escolha-topo h2,#painelColetorDev .coletor-escolha-topo p{margin:0}
+#painelColetorDev .coletor-atualizar-designacoes{min-height:38px;font-size:12px;padding:6px 9px;flex:none}
+#painelColetorDev .coletor-filtros-designacoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#painelColetorDev .coletor-filtros-designacoes button{font-size:13px;min-height:40px}
+#painelColetorDev .coletor-designacoes{display:grid;gap:7px}
+#painelColetorDev button.coletor-designacao-card{display:grid;text-align:left;gap:5px;width:100%;min-width:0;padding:9px;border:1px solid #cbd5e1;border-left:4px solid #7195bd;border-radius:9px;background:#fff;color:#25354b;font-weight:400;white-space:normal;box-shadow:none}
+#painelColetorDev button.coletor-designacao-card.andamento{border-left-color:#bf780c}
+#painelColetorDev button.coletor-designacao-card.concluidas,#painelColetorDev button.coletor-designacao-card.finalizadas{border-left-color:#197346}
+#painelColetorDev button.coletor-designacao-card.sincronizacao{border-left-color:#a85408}
+#painelColetorDev .coletor-designacao-topo,#painelColetorDev .coletor-designacao-rodape{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;flex-wrap:wrap}
+#painelColetorDev .coletor-designacao-topo>strong{font-size:14px;overflow-wrap:anywhere}
+#painelColetorDev .coletor-designacao-situacao{font-size:11px;padding:3px 5px;border-radius:5px;background:#edf2f8;color:#334155;white-space:nowrap;font-weight:600}
+#painelColetorDev .andamento .coletor-designacao-situacao,#painelColetorDev .sincronizacao .coletor-designacao-situacao{background:#fff0d4;color:#825000}
+#painelColetorDev .concluidas .coletor-designacao-situacao,#painelColetorDev .finalizadas .coletor-designacao-situacao{background:#dcefe2;color:#195c37}
+#painelColetorDev .coletor-designacao-rota,#painelColetorDev .coletor-designacao-rodape{font-size:12px;color:#475569}
+#painelColetorDev .coletor-designacao-rodape strong{font-weight:700;color:#25354b}
+#painelColetorDev .coletor-designacao-card progress{display:block;width:100%;height:6px;accent-color:#197346}
+#painelColetorDev .coletor-designacao-card:focus-visible{outline:3px solid #285bb0;outline-offset:2px}
+#painelColetorDev .coletor-designacao-vazio{padding:10px;text-align:center;color:#475569;font-size:13px}

@@ -1,5 +1,5 @@
 // Fila persistente por usuário autenticado; sem armazenamento de credenciais.
-import { localizarBipe } from '../producao/coletor-ui.mjs?v=13';
+import { localizarBipe } from '../producao/coletor-ui.mjs?v=14';
 function cacheProduto(catalogo,loja,codigo,produto){const n={...catalogo,[loja+'|'+codigo]:produto,[loja+'|'+produto.sku]:produto};if(produto.ean)n[loja+'|'+produto.ean]=produto;return n;}
 function sugestaoLocal(catalogo,loja,codigo){const direto=catalogo[loja+'|'+codigo];if(direto)return direto;const lista=[...new Map(Object.entries(catalogo).filter(([k])=>k.startsWith(loja+'|')).map(([,p])=>[p.sku,p])).values()];const gs=lista.map(p=>[{...p,loja_id:loja,unidade_designada:p.unidade}]);const l=localizarBipe(gs,codigo);return l.grupos.length===1?lista.find(p=>p.sku===l.grupos[0][0].sku):null;}
 const feito=i=>['SEPARADO','DIVERGENCIA'].includes(i.situacao_separacao);
