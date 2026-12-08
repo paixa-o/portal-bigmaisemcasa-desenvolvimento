@@ -83,6 +83,7 @@ jobs:
           global/js/politica-sessao.js
           global/js/servico-supabase.js
           global/js/administracao/permissoes.js
+          global/js/administracao/filtros.js
           global/js/recuperar-senha-nativo.js
           global/js/pwa.js
           global/js/validacoes.js
