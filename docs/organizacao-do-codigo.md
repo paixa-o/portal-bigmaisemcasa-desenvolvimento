@@ -42,3 +42,7 @@ Os 28 arquivos CSS foram processados por um formatador conservador que mantém o
 ## Segunda etapa — formatação sintática
 
 GitHub Actions 48167080821: 22 fontes aprovadas por Prettier debug-check, Node --check (JavaScript), repetição da formatação e testes do coletor. Seis arquivos reservados por contratos textuais do workflow; portal-supabase.js rejeitado pelo debug-check, mantido sem alterações. O relatório está em `relatorio-formatacao-fontes.json`. Integração seletiva dos arquivos aprovados; sem mudança de lógica ou de banco. A homologação visual permanece necessária.
+
+## Terceira etapa — HTML e contratos de publicação
+
+GitHub Actions 48167821356: cinco arquivos adicionais formatados e aprovados; 22 já formatados e inalterados. Validação de constantes, metadados e rota antiga do motorista não depende mais de aspas, ordem de atributos ou indentação. Testes unitários do validador e do coletor aprovados. Permanecem pendentes index.html (fechamento inválido de elementos vazios) e portal-supabase.js (divergência AST). Não forçar formatação de arquivos rejeitados. Total acumulado: 27 de 29 fontes aprovadas.
