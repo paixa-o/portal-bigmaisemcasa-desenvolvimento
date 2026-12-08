@@ -77,12 +77,14 @@ function dadosToken606(auth,now=Date.now()){
 function prazo606(v){return Math.min(v.inicio+JORNADA606,v.atividade+INATIVIDADE606,v.refresh?Infinity:v.expira);}
 function lerSessaoDev83(){try{
  const raw=sessionStorage.getItem(SESSAO_DEV83);if(!raw)return null;const v=JSON.parse(raw),now=Date.now();
- if(!v||!tokenValido606(v.token)||typeof v.login!=='string'||!/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(v.login)||!['interno','entregador'].includes(v.tipo)||!Number.isSafeInteger(v.expira)||v.expira>now+8*60*60*1000||!['home','sol','ent','ac','min'].includes(v.modulo)){removerSessaoDev83();return null;}
+ if(!v||!tokenValido606(v.token)||typeof v.login!=='string'||!/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(v.login)||!['interno','entregador'].includes(v.tipo)||!Number.isSafeInteger(v.expira)||v.expira>now+8*60*60*1000||!['home','sol','ent','ac','min','producao','horas'].includes(v.modulo)){removerSessaoDev83();return null;}
  const nova=refreshValido606(v.refresh)&&Number.isSafeInteger(v.inicio)&&Number.isSafeInteger(v.atividade)&&Number.isSafeInteger(v.renovarEm)&&v.inicio<=v.atividade&&v.atividade<=now&&v.renovarEm<=v.expira;
- const s={token:v.token,login:v.login,tipo:v.tipo,expira:v.expira,modulo:v.modulo,refresh:nova?v.refresh:null,inicio:nova?v.inicio:now,atividade:nova?v.atividade:now,renovarEm:nova?v.renovarEm:v.expira};
+ const s={token:v.token,login:v.login,tipo:v.tipo,expira:v.expira,modulo:v.modulo,producaoAba:normalizarAbaProducaoDev83(v.producaoAba),refresh:nova?v.refresh:null,inicio:nova?v.inicio:now,atividade:nova?v.atividade:now,renovarEm:nova?v.renovarEm:v.expira};
  if(prazo606(s)<=now){removerSessaoDev83();return null;}return s;
  }catch{removerSessaoDev83();return null;}}
-function guardarModuloDev83(m){if(!sessaoDev83||!token)return;sessaoDev83.modulo=m===true?'ent':m===false?'sol':m==='ac'||m==='cad'?'ac':m==='min'?'min':'home';salvarSessaoDev83();}
+function normalizarAbaProducaoDev83(m){return ['departamentos','designacoes','mapas','relatorio','painel','importacao'].includes(m)?m:'departamentos';}
+function guardarModuloDev83(m){if(!sessaoDev83||!token)return;sessaoDev83.modulo=m===true?'ent':m===false?'sol':m==='ac'||m==='cad'?'ac':['min','producao','horas'].includes(m)?m:'home';if(m!=='producao')delete sessaoDev83.producaoAba;salvarSessaoDev83();}
+function guardarAbaProducaoDev83(m){if(!sessaoDev83||!token||sessaoDev83.modulo!=='producao')return;sessaoDev83.producaoAba=normalizarAbaProducaoDev83(m);salvarSessaoDev83();}
 function avisoSessao606(modo,prazo=0){
  const d=$('sessaoAviso606'),b=$('sessaoContinuar606'),texto=$('sessaoTexto606'),relogio=$('sessaoRelogio606');
  const restante=Math.max(0,Math.ceil((prazo-Date.now())/1000));
@@ -196,7 +198,7 @@ $('senhaVisivel609').addEventListener('click',()=>{const mostrar=$('senha').type
 for(const evento of ['keydown','keyup'])$('senha').addEventListener(evento,e=>{$('caps609').hidden=!e.getModifierState?.('CapsLock');});
 $('senha').addEventListener('blur',()=>{$('caps609').hidden=true;});
 $('login').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;email=$('email').value.trim().toLowerCase();if(!/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(email)){msg('Informe um usuário válido.',true);return;}let password=$('senha').value;$('senha').value='';ocultarSenha609();removerSessaoDev83();setBusy(true);msg('Autenticando...');try{const started=performance.now();const auth=await loginUsuarioExp(email,password);password='';if(!auth?.ok)throw Error((auth?.mensagem||'Usuário ou senha inválidos.')+' Se seu acesso foi migrado ou você esqueceu a senha, utilize a opção de recuperação.');if(auth.login!==email||!['interno','entregador'].includes(auth.tipo)||typeof auth.access_token!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(auth.publishable||'')||!Number.isFinite(auth.expires_in)||auth.expires_in<=0)throw Error('Resposta de autenticação inválida.');key=auth.publishable;token=auth.access_token;const agora=Date.now(),dados=dadosToken606(auth,agora);await abrirSessaoDev83(auth.tipo,Math.round(performance.now()-started));sessaoDev83={...dados,login:email,tipo:auth.tipo,inicio:agora,atividade:Date.now(),modulo:auth.tipo==='entregador'||minMode?'min':'home'};armarExpiracaoDev83();salvarSessaoDev83();}catch(e){await logout();msg(e.message,true);}finally{password='';setBusy(false);}});
-async function restaurarSessaoDev83(){const v=lerSessaoDev83();if(!v||busy||token)return;setBusy(true);msg('Restaurando sessão...');let ok=false;try{const inicio=performance.now();key=EDGE_PUBLIC_KEY;token=v.token;email=v.login;if(v.refresh&&v.expira<=Date.now()){Object.assign(v,await solicitarRenovacao606(v));token=v.token;try{sessionStorage.setItem(SESSAO_DEV83,JSON.stringify(v));}catch{}}await abrirSessaoDev83(v.tipo,Math.round(performance.now()-inicio));if(token!==v.token)throw Error('Sessão encerrada.');sessaoDev83={...v,modulo:v.tipo==='entregador'||minMode?'min':'home'};armarExpiracaoDev83();salvarSessaoDev83();ok=true;}catch(e){clearSession();msg(e.status===401||e.status===403||e.code==='42501'?'Sessão indisponível. Entre novamente.':(e.message||'Não foi possível restaurar a sessão.'),true);}finally{setBusy(false);}if(!ok||v.tipo!=='interno'||!token||minMode)return;if(v.modulo==='sol'&&temAcao('consultar'))$('tabSolicitacoes').click();else if(v.modulo==='ent'&&temAcao('consultar_entregas'))$('tabEntregas').click();else if(v.modulo==='ac'&&(acAdmin()||cadAdmin()))$('tabAcessos').click();else if(v.modulo==='min'&&minDisponivel48)$('tabMinhas48').click();}
+async function restaurarSessaoDev83(){const v=lerSessaoDev83();if(!v||busy||token)return;setBusy(true);msg('Restaurando sessão...');let ok=false;try{const inicio=performance.now();key=EDGE_PUBLIC_KEY;token=v.token;email=v.login;if(v.refresh&&v.expira<=Date.now()){Object.assign(v,await solicitarRenovacao606(v));token=v.token;try{sessionStorage.setItem(SESSAO_DEV83,JSON.stringify(v));}catch{}}await abrirSessaoDev83(v.tipo,Math.round(performance.now()-inicio));if(token!==v.token)throw Error('Sessão encerrada.');sessaoDev83={...v,modulo:v.tipo==='entregador'||minMode?'min':'home'};armarExpiracaoDev83();salvarSessaoDev83();ok=true;}catch(e){clearSession();msg(e.status===401||e.status===403||e.code==='42501'?'Sessão indisponível. Entre novamente.':(e.message||'Não foi possível restaurar a sessão.'),true);}finally{setBusy(false);}if(!ok||v.tipo!=='interno'||!token||minMode)return;if(v.modulo==='sol'&&temAcao('consultar'))$('tabSolicitacoes').click();else if(v.modulo==='ent'&&temAcao('consultar_entregas'))$('tabEntregas').click();else if(v.modulo==='ac'&&(acAdmin()||cadAdmin()))$('tabAcessos').click();else if(v.modulo==='min'&&minDisponivel48)$('tabMinhas48').click();else if(v.modulo==='producao'&&acRoot54())await abrirPreviaProducaoV1(normalizarAbaProducaoDev83(v.producaoAba));else if(v.modulo==='horas')abrirHorasPortalDev83();}
 $('filtros').addEventListener('submit',e=>{e.preventDefault();runQuery(currentFilters(),[null]);});
 $('proxima').addEventListener('click',()=>{if(next)runQuery(filters,[...cursors,next]);});
 $('anterior').addEventListener('click',()=>{if(cursors.length>1)runQuery(filters,cursors.slice(0,-1));});
@@ -1152,7 +1154,7 @@ $('relatorio53').onclick=()=>{if(busy||!token)return;try{resolveHistDev2();geraP
 
 let previaProducaoFecharV1=null,previaProducaoGeracaoV1=0,previaProducaoAbrindoV1=false;
 const producaoAbas615=[['departamentos','producaoSeparacao615'],['designacoes','producaoDesignacoes615'],['mapas','producaoMapas615'],['relatorio','producaoRelatorio616'],['painel','producaoPedidos615'],['importacao','producaoImportacao615']];
-function producaoAba615(modo){for(const [m,id] of producaoAbas615){const b=$(id);b.classList.toggle('sec',m!==modo);b.setAttribute('aria-pressed',String(m===modo));}}
+function producaoAba615(modo){for(const [m,id] of producaoAbas615){const b=$(id);b.classList.toggle('sec',m!==modo);b.setAttribute('aria-pressed',String(m===modo));}guardarAbaProducaoDev83(modo);}
 function fecharPreviaProducaoV1(){previaProducaoGeracaoV1++;previaProducaoAbrindoV1=false;const f=previaProducaoFecharV1;previaProducaoFecharV1=null;if(f)f();$('producaoConteudo615').replaceChildren();$('producaoStatus615').textContent='';}
 async function abrirPreviaProducaoV1(modo='departamentos'){
  if(!producaoAbas615.some(([m])=>m===modo))modo='departamentos';
@@ -1533,10 +1535,11 @@ new MutationObserver(()=>syncEntEditor()).observe($('painelEntregas'),{attribute
 
 // Calculadora integrada, link direto legado preservado.
 function fecharHorasPortal(){const p=$('painelHorasIntegrado');p.hidden=true;window.bigmaisHorasIntegrado?.reset();}
+function abrirHorasPortalDev83(){if(!token||busy||$('portal').hidden||!window.bigmaisHorasIntegrado)return false;setModule('horas');window.bigmaisHorasIntegrado.abrir();return true;}
 document.addEventListener('click',e=>{
  const a=e.target.closest?.('a[href]');if(!a||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target==='_blank'||!token||busy||$('portal').hidden)return;
  if(a.href!==new URL('./horas/index.html',location.href).href||!window.bigmaisHorasIntegrado)return;
- e.preventDefault();setModule('horas');window.bigmaisHorasIntegrado.abrir();
+ if(abrirHorasPortalDev83())e.preventDefault();
 });
 
 // Inicialização dos fluxos operacionais restaurados.
