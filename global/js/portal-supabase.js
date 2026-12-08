@@ -1169,7 +1169,7 @@ async function abrirPreviaProducaoV1(modo='departamentos'){
  try{await autorizar();if(!atual())return;const opcoes={autorizar,validarServidor,atual,host:$('producaoConteudo615'),onClose:()=>{if(g===previaProducaoGeracaoV1)previaProducaoFecharV1=null;}};
  if(modo==='importacao'){const m=await import('../../producao/previa-ui.mjs?v=v6.0.16');if(!atual())return;previaProducaoFecharV1=m.abrirPreviaProducao(opcoes);}
  else if(modo==='painel'){const m=await import('../../producao/painel-ui.mjs?v=v6.0.16');if(!atual())return;previaProducaoFecharV1=m.abrirPainelProducao(opcoes);}
- else{const m=await import('../../producao/departamentos-ui.mjs?v=v6.0.16-execucao1');if(!atual())return;previaProducaoFecharV1=m.abrirDepartamentosProducao({...opcoes,abaInicial:modo});}
+ else{const m=await import('../../producao/departamentos-ui.mjs?v=v6.0.16-execucao2');if(!atual())return;previaProducaoFecharV1=m.abrirDepartamentosProducao({...opcoes,abaInicial:modo});}
  status.textContent='';}
  catch(e){if(atual()){status.textContent='Não foi possível abrir esta área. Confira o acesso e selecione a área novamente.';status.classList.add('erro');}}
  finally{if(g===previaProducaoGeracaoV1)previaProducaoAbrindoV1=false;}

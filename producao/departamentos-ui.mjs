@@ -22,10 +22,10 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  const info=el('p');info.setAttribute('role','status');info.setAttribute('aria-live','polite');
  const indicadores=el('div',undefined,'indicadores kpis-dev'),lista=el('section',undefined,'painel secao-original-dev producao-bloco-v615');
  const design=el('section',undefined,'painel secao-original-dev producao-bloco-v615');design.append(el('h3','Designação de separação'));
- const lsep=el('label','Colaborador de teste');const sep=el('select');lsep.append(sep);sep.addEventListener('change',()=>{pendente=null;estadoBotoes();});design.append(lsep);
+ const lsep=el('label','Colaborador de teste');const sep=el('select');sep.id='producaoColaboradorDesignacao';const contextoSep=el('p','Selecione os itens para identificar os colaboradores autorizados.','nota');contextoSep.id='producaoContextoDesignacao';sep.setAttribute('aria-describedby',contextoSep.id);lsep.append(sep);sep.addEventListener('change',()=>{pendente=null;estadoBotoes();});design.append(lsep,contextoSep);
  const selecao=el('p','Nenhum item selecionado.','nota');const marc=bot('Marcar pendentes visíveis',()=>{for(const i of visiveis())if(i.situacao_separacao==='PENDENTE')selecionados.add(i.item_id);pendente=null;render();});
  const desmarc=bot('Limpar seleção',()=>{selecionados.clear();pendente=null;render();});const salvar=bot('Salvar designação de teste',()=>designar(),'');
- design.append(selecao,marc,desmarc,salvar,el('p','Para salvar, selecione uma loja, uma rota/retirada, um departamento e os itens pendentes.','nota'));
+ design.append(selecao,marc,desmarc,salvar,el('p','Selecione itens pendentes da mesma loja, rota/retirada e departamento. Os filtros são opcionais quando a seleção identifica esses dados.','nota'));
  const hist=el('section',undefined,'painel secao-original-dev producao-bloco-v615');hist.append(el('h3','Designações de teste'));const execRows=el('div',undefined,'producao-execucao-v617');const histRows=el('div');hist.append(el('p','Registro manual pelo administrador, em nome da designação. Use apenas pedidos fictícios.','nota'),execRows,el('h3','Histórico de designações (sem aplicar filtros)'),histRows);
  const mapa=el('section',undefined,'painel secao-original-dev producao-bloco-v615 producao-mapa-v615');mapa.append(el('h3','Mapas de produção'));
  const tipo=el('select');options(tipo,[['analitico','1 — Analítico por pedido/item'],['consolidado','2 — Consolidado por produto'],['mapaPorProduto','3 — Produto com detalhamento por pedido']],'Selecione o modelo');tipo.value='analitico';tipo.addEventListener('change',limparMapa);
@@ -78,10 +78,37 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
   catch(e){if(vivo(g))mensagem('Registro não confirmado. Atualize os dados antes de tentar novamente.',true);}
   finally{if(vivo(g)){travar(false);if(sucesso){const carregou=await carregar();if(carregou&&!encerrado&&atual())mensagem('Execução de teste registrada. Nada enviado ao coletor.');}}}
  }
- function estadoBotoes(){const alvo=visiveis().filter(i=>selecionados.has(i.item_id)&&i.situacao_separacao==='PENDENTE');selecao.textContent=alvo.length+' item(ns) selecionado(s) em '+new Set(alvo.map(i=>i.pedido_id)).size+' pedido(s).';salvar.disabled=ocupado||!fs.loja.value||!fs.rota.value||!fs.depto.value||!sep.value||!alvo.length||alvo.length>1000;marc.disabled=ocupado||!visiveis().some(i=>i.situacao_separacao==='PENDENTE');desmarc.disabled=ocupado||!selecionados.size;imprimir.disabled=ocupado||!mapaAtual;imprimirRelatorio.disabled=ocupado||!dados||!designados().length;}
+ function alvoDesignacao(){return visiveis().filter(i=>selecionados.has(i.item_id)&&i.situacao_separacao==='PENDENTE');}
+ function contextoDesignacao(alvo){
+  const grupos=new Map();
+  for(const i of alvo){const k=JSON.stringify([i.loja_id,i.rota,i.departamento]);grupos.set(k,i);}
+  if(grupos.size!==1)return null;
+  const i=grupos.values().next().value;
+  if(!i.loja_id||!i.rota||!i.departamento)return null;
+  return {loja:i.loja_id,rotulo:i.loja,rota:i.rota,departamento:i.departamento};
+ }
+ function lojaParaColaboradores(alvo){
+  if(alvo.length){const lojas=new Set(alvo.map(i=>i.loja_id));return lojas.size===1?[...lojas][0]:'';}
+  if(fs.loja.value)return fs.loja.value;
+  const lojas=new Set(visiveis().filter(i=>i.situacao_separacao==='PENDENTE').map(i=>i.loja_id));
+  return lojas.size===1?[...lojas][0]:'';
+ }
+ function atualizarColaboradores(alvo){
+  const loja=lojaParaColaboradores(alvo),ctx=contextoDesignacao(alvo);
+  const pessoas=loja&&dados?dados.colaboradores.filter(c=>Array.isArray(c.lojas)&&c.lojas.includes(loja)):[];
+  const texto=!loja?'Selecione uma loja ou itens da mesma loja':pessoas.length?'Selecione um colaborador':'Nenhum colaborador autorizado';
+  const opcoes=pessoas.map(c=>[c.id,c.nome]);
+  const assinatura=JSON.stringify([texto,opcoes]);
+  if(sep.dataset.opcoes!==assinatura){options(sep,opcoes,texto);sep.dataset.opcoes=assinatura;}
+  sep.disabled=ocupado||!pessoas.length;
+  const rotulo=dados?.itens.find(i=>i.loja_id===loja)?.loja||loja;
+  contextoSep.textContent=alvo.length&&!ctx?'Seleção incompatível: marque itens da mesma loja, rota/retirada e departamento.':!loja?'Selecione uma loja ou marque itens da mesma loja para carregar os colaboradores.':!pessoas.length?'Nenhum colaborador ativo autorizado para '+rotulo+'.':ctx?ctx.rotulo+' · '+ctx.rota+' · '+ctx.departamento+' · '+pessoas.length+' colaborador(es) disponível(is).':rotulo+' · '+pessoas.length+' colaborador(es) disponível(is).';
+  return {ctx,pessoas};
+ }
+ function estadoBotoes(){const alvo=alvoDesignacao(),{ctx,pessoas}=atualizarColaboradores(alvo);selecao.textContent=alvo.length+' item(ns) selecionado(s) em '+new Set(alvo.map(i=>i.loja_id+':'+i.pedido_id)).size+' pedido(s).';salvar.disabled=ocupado||!ctx||!pessoas.some(c=>c.id===sep.value)||!alvo.length||alvo.length>1000;marc.disabled=ocupado||!visiveis().some(i=>i.situacao_separacao==='PENDENTE');desmarc.disabled=ocupado||!selecionados.size;imprimir.disabled=ocupado||!mapaAtual;imprimirRelatorio.disabled=ocupado||!dados||!designados().length;}
  function travar(v){ocupado=v;for(const f of [...Object.values(fs),sep,tipo])f.disabled=v;for(const b of dlg.querySelectorAll('button,input[type=checkbox],.producao-execucao-v617 input'))b.disabled=v||b.dataset.indisponivel==='true';estadoBotoes();}
  function render(){if(!dados||encerrado)return;const rows=visiveis();indicadores.replaceChildren();for(const [t,n] of [['Pedidos',new Set(rows.map(i=>i.loja_id+':'+i.pedido_id)).size],['Linhas de produtos',rows.length],['Pendentes',rows.filter(i=>i.situacao_separacao==='PENDENTE').length],['Designados',rows.filter(i=>i.situacao_separacao==='DESIGNADO').length]]){const b=el('div',undefined,'painel');b.append(el('span',t),el('strong',String(n)));indicadores.append(b);}
- options(sep,dados.colaboradores.filter(c=>fs.loja.value&&c.lojas.includes(fs.loja.value)).map(c=>[c.id,c.nome]),'Selecione um colaborador');
+
  const linhas=rows.map(i=>{const cb=el('input');cb.type='checkbox';cb.checked=selecionados.has(i.item_id);cb.dataset.indisponivel=String(i.situacao_separacao!=='PENDENTE');cb.disabled=ocupado||cb.dataset.indisponivel==='true';cb.setAttribute('aria-label','Selecionar SKU '+i.sku+' do pedido '+i.pedido_id);cb.addEventListener('change',()=>{if(cb.checked)selecionados.add(i.item_id);else selecionados.delete(i.item_id);pendente=null;estadoBotoes();});return [cb,i.pedido_id,i.loja,i.rota||'—',i.departamento||'Sem classificação',i.sku,i.descricao,qtd(i.qtd_origem,i.unidade),situacao(i.situacao_separacao),i.separador||'—'];});
  lista.replaceChildren(el('h3','Itens dos pedidos'),linhas.length?table(['','Pedido','Loja','Rota','Departamento','SKU','Descrição','Quantidade','Situação','Separador'],linhas):el('p','Nenhum item encontrado.'));
  histRows.replaceChildren(...(dados.designacoes.length?dados.designacoes.map(d=>{const b=el('div',undefined,'painel');b.append(el('p','Designação '+d.id+' · '+d.departamento+' · '+d.rota+' · '+(d.separador||'—')+' · '+d.itens+' item(ns) · '+d.situacao));if(d.situacao==='RASCUNHO'){if(dados.itens.some(i=>i.designacao_id===d.id&&i.iniciado_em))b.append(el('p','Execução iniciada — cancelamento bloqueado.','nota'));else b.append(bot('Cancelar rascunho',()=>cancelar(d.id)));}return b;}):[el('p','Nenhuma designação registrada.','nota')]));renderExecucao();estadoBotoes();if(abaAtual==='relatorio')renderRelatorio();}
@@ -90,8 +117,8 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  try{const r=await request('departamentos',{},g);if(!r)return;if(r.modo!=='DEPARTAMENTOS'||!Array.isArray(r.itens)||!Array.isArray(r.colaboradores)||!Array.isArray(r.designacoes)||typeof r.revisao!=='string')throw Error('Lista inválida.');dados=r;selecionados.clear();pendente=null;
  const unique=(k,label)=>[...new Map(r.itens.filter(i=>i[k]).map(i=>[i[k],label?i[label]:i[k]])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR',{numeric:true}));
  options(fs.loja,unique('loja_id','loja'));options(fs.rota,unique('rota'));options(fs.depto,unique('departamento'));options(fs.separador,r.colaboradores.map(x=>[x.id,x.nome]));render();mensagem('Consulta concluída.');return true;}catch(e){if(vivo(g)){dados=null;selecionados.clear();lista.replaceChildren();indicadores.replaceChildren();histRows.replaceChildren();execRows.replaceChildren();relatorioConteudo.replaceChildren();mensagem('Não foi possível consultar os itens.',true);}}finally{if(vivo(g)){travar(false);render();}}}
- async function designar(){if(ocupado||!dados||!atual()||salvar.disabled)return;const itens=visiveis().filter(i=>selecionados.has(i.item_id)&&i.situacao_separacao==='PENDENTE').map(i=>i.item_id).sort();if(!itens.length)return;
- const p={revisao:dados.revisao,separador:sep.value,loja:fs.loja.value,rota:fs.rota.value,departamento:fs.depto.value,itens};const chave=JSON.stringify(p);if(!pendente||pendente.chave!==chave)pendente={chave,id:crypto.randomUUID()};if(!window.confirm('Salvar '+itens.length+' item(ns) em uma designação fictícia? Não será enviado ao coletor.'))return;
+ async function designar(){if(ocupado||!dados||!atual()||salvar.disabled)return;const alvo=alvoDesignacao(),ctx=contextoDesignacao(alvo),itens=alvo.map(i=>i.item_id).sort();if(!ctx||!itens.length||itens.length>1000||!dados.colaboradores.some(c=>c.id===sep.value&&Array.isArray(c.lojas)&&c.lojas.includes(ctx.loja)))return;
+ const p={revisao:dados.revisao,separador:sep.value,loja:ctx.loja,rota:ctx.rota,departamento:ctx.departamento,itens};const chave=JSON.stringify(p);if(!pendente||pendente.chave!==chave)pendente={chave,id:crypto.randomUUID()};if(!window.confirm('Salvar '+itens.length+' item(ns) em uma designação fictícia? Não será enviado ao coletor.'))return;
  const g=++geracao;travar(true);mensagem('Salvando rascunho…');let sucesso=false;
  try{const r=await request('designar',{...p,chave:pendente.id},g);if(!r)return;if(r.modo!=='DESIGNACAO'||r.itens!==itens.length)throw Error('Resultado inválido.');sucesso=true;pendente=null;}catch(e){if(vivo(g))mensagem('Designação não confirmada. Atualize a lista para verificar antes de tentar novamente.',true);}finally{if(vivo(g)){travar(false);if(sucesso){selecionados.clear();const carregou=await carregar();if(carregou&&!encerrado&&atual())mensagem('Designação de teste salva. Nenhuma tarefa enviada ao coletor.');}}}}
  async function cancelar(id){if(ocupado||!atual()||!window.confirm('Cancelar este rascunho e liberar seus itens?'))return;const g=++geracao;travar(true);let sucesso=false;try{const r=await request('cancelar_designacao',{id},g);if(!r)return;if(r.modo!=='CANCELAMENTO'||r.id!==id||r.situacao!=='CANCELADA')throw Error('Cancelamento inválido.');sucesso=true;}catch(e){if(vivo(g))mensagem('Cancelamento não confirmado. Atualize a lista.',true);}finally{if(vivo(g)){travar(false);if(sucesso){const carregou=await carregar();if(carregou&&!encerrado&&atual())mensagem('Rascunho cancelado. Itens liberados.');}}}}

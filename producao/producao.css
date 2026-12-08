@@ -38,3 +38,17 @@
 #painelProducao .producao-exec-campos-v617 label{margin:0;min-width:0}
 #painelProducao .producao-exec-campos-v617 input{margin-top:5px;width:100%;min-width:0}
 @media(max-width:720px){#painelProducao .producao-exec-campos-v617{grid-template-columns:1fr}}
+
+/* Rótulos e campos da Central de Produção: padrão da Central de Solicitações.
+   O seletor continua nativo; a margem e a área de foco não encostam no rótulo. */
+#painelProducao .producao-pagina-v615 label:has(> :is(select,input:not([type="checkbox"]),textarea)){
+ display:flex;flex-direction:column;gap:9px;line-height:1.45;min-width:0;margin:0 0 8px;overflow:visible;
+}
+#painelProducao .producao-pagina-v615 label > :is(select,input:not([type="checkbox"]),textarea){
+ box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:0;min-height:44px;line-height:1.4;border-radius:12px;
+}
+#painelProducao .producao-pagina-v615 label > :is(select,input:not([type="checkbox"]),textarea):focus-visible{
+ outline:2px solid #244d9c;outline-offset:2px;
+}
+#painelProducao .producao-pagina-v615 .producao-filtros-v615{row-gap:16px}
+#painelProducao #producaoContextoDesignacao{margin:8px 0 12px;overflow-wrap:anywhere}
