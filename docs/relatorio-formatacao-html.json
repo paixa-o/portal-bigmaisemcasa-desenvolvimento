@@ -1,5 +1,7 @@
 {
-  "formatted": [],
+  "formatted": [
+    "index.html"
+  ],
   "unchanged": [
     "coletor/app.mjs",
     "coletor/index.html",
@@ -35,11 +37,6 @@
       "file": "global/js/portal-supabase.js",
       "stage": "debug-check",
       "diagnostic": "[\u001b[31merror\u001b[39m] global/js/portal-supabase.js: ast(input) !== ast(prettier(input)) [\u001b[31merror\u001b[39m] AST diff too large to render"
-    },
-    {
-      "file": "index.html",
-      "stage": "debug-check",
-      "diagnostic": "[\u001b[31merror\u001b[39m] index.html: SyntaxError: Unexpected closing tag \"form\". It may happen when the tag has already been closed by another tag. For more info see https://www.w3.org/TR/html5/syntax.html#closing-elements-that-have-implied-end-tags (252:334) [\u001b[31merror\u001b[39m] \u001b[0m \u001b[90m 250 |\u001b[39m \u001b[33m<\u001b"
     }
   ]
 }
