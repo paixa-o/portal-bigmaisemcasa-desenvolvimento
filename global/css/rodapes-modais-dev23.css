@@ -1,59 +1,79 @@
-/* DEV23 — rodapés opacos no limite real da área de rolagem.
- * Só o último grupo de ações de cada modal é fixado. Grupos internos e
- * formulários embutidos continuam no fluxo normal. Sem mudança nos módulos inline.
+/* DEV24 — conteúdo e rodapé em áreas distintas, sem sobreposição.
+ * Fora dos modais (formulários embutidos) e na impressão, os wrappers
+ * não criam caixas de layout. Os botões permanecem no formulário original.
  */
+[data-modal-body-dev24] { display: contents; }
 @media screen {
-  dialog:modal:not(.inline57):has([data-rodape-fixo-dev23]) {
+  dialog:modal:not(.inline57)[data-modal-layout-dev24] {
+    display: flex !important;
+    flex-direction: column;
+    overflow: hidden !important;
     padding-bottom: 0 !important;
-    scroll-padding-bottom: 120px;
+    min-height: 0;
+    background-color: #fff;
+    scroll-padding-bottom: 0;
   }
-  /* Revoga a regra antiga que fixava também ações intermediárias. */
-  dialog:modal:not(.inline57).dialogAmplo .dialogAcoes:not([data-rodape-fixo-dev23]) {
-    position: static;
+  dialog:modal:not(.inline57)[data-modal-layout-dev24] > :not([data-modal-body-dev24]):not([data-modal-frame-dev24]) {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] {
+    display: flex !important;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+  }
+  dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-body-dev24],
+  dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] > [data-modal-body-dev24] {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 12px;
+    padding: 3px 3px 12px;
+    box-sizing: border-box;
+  }
+  dialog:modal:not(.inline57)[data-modal-layout-dev24] .dialogAcoes:not([data-rodape-fixo-dev23]) {
+    position: static !important;
     bottom: auto;
     box-shadow: none;
   }
-  dialog:modal:not(.inline57) [data-rodape-fixo-dev23] {
-    position: sticky !important;
-    bottom: 0 !important;
-    z-index: 10;
+  dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-rodape-fixo-dev23],
+  dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] > [data-rodape-fixo-dev23] {
+    position: static !important;
+    flex: 0 0 auto;
+    min-width: 0;
+    bottom: auto !important;
+    z-index: auto;
     box-sizing: border-box;
     background: #fff !important;
-    opacity: 1;
     border-top: 1px solid #dce1e7;
-    margin-bottom: 0 !important;
+    margin: 0 !important;
     padding: 12px 0 clamp(16px, 3vw, 26px) !important;
-    /* Sombra sólida, sem desfoque, cobre as margens laterais e qualquer
-       pequeno recuo inferior dos formulários, sem ampliar a área rolável.
-       A janela recorta a pintura nos seus cantos e na barra de rolagem. */
-    box-shadow: 0 32px 0 32px #fff !important;
-    isolation: isolate;
+    box-shadow: none !important;
   }
-  dialog:modal:not(.inline57) [data-rodape-fixo-dev23][hidden] {
-    display: none !important;
-  }
+  dialog:modal:not(.inline57) [data-rodape-fixo-dev23][hidden] { display: none !important; }
   #func48Editor .func22-footer > .dialogAcoes {
     position: static !important;
     padding: 0 !important;
     margin: 0 !important;
     box-shadow: none !important;
   }
-  /* Cabeçalhos das tabelas mantêm a superfície opaca durante a rolagem. */
+  #rh-email .rh-previa-dev811 > [data-modal-body-dev24] { display: grid; gap: 16px; align-content: start; }
   #portal .table-scroll thead th,
   #portal .tabela-wrapper thead th,
-  #escolherEstDev6 thead th {
-    background-color: #d9e4f0;
-    background-clip: border-box;
-  }
-  /* A paginação das sugestões permanece no limite do seu próprio painel. */
-  .sugestoes-entregador-dev .paginacao-dev {
-    background-color: #fff;
-    z-index: 2;
-    margin-bottom: 0;
-  }
-  @media (max-width: 520px) {
-    dialog:modal:not(.inline57):has([data-rodape-fixo-dev23]) {
-      scroll-padding-bottom: 170px;
-    }
+  #escolherEstDev6 thead th { background-color: #d9e4f0; background-clip: border-box; }
+  .sugestoes-entregador-dev .paginacao-dev { background-color: #fff; z-index: 2; margin-bottom: 0; }
+  /* Alturas muito pequenas (teclado virtual/paisagem): rolagem de toda a
+     janela, com o rodapé estático no fluxo, nunca sobreposto ao conteúdo. */
+  @media (max-height: 340px) {
+    dialog:modal:not(.inline57)[data-modal-layout-dev24] { display: block !important; overflow: auto !important; }
+    dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] { display: block !important; overflow: visible; }
+    dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-body-dev24],
+    dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] > [data-modal-body-dev24] { overflow: visible; }
   }
 }

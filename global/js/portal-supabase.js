@@ -905,7 +905,7 @@ function centralForm(k){return $(k==='ac'?'acForm':'scopeForm');}
 function centralDialog(k){return $(k==='ac'?'acDialog':'scopeDialog');}
 function centralPainel(k){return $(k==='ac'?'funcCentralAcessoPainel':'funcCentralLojasPainel');}
 function centralAssinatura(form){return JSON.stringify([...form.querySelectorAll('input,select')].map(el=>[el.id||el.value,el.type==='checkbox'?el.checked:el.value]));}
-function centralMostrar(k){const mudou=$('funcCentral'+({dados:'Dados',ac:'Acesso',scope:'Lojas'}[k])).getAttribute('aria-pressed')!=='true';for(const [key,id] of [['dados','Dados'],['ac','Acesso'],['scope','Lojas']]){$('funcCentral'+id+'Painel').hidden=key!==k;$('funcCentral'+id).setAttribute('aria-pressed',String(key===k));}if(mudou&&$('func48Editor').open)$('func48Editor').scrollTop=0;}
+function centralMostrar(k){const mudou=$('funcCentral'+({dados:'Dados',ac:'Acesso',scope:'Lojas'}[k])).getAttribute('aria-pressed')!=='true';for(const [key,id] of [['dados','Dados'],['ac','Acesso'],['scope','Lojas']]){$('funcCentral'+id+'Painel').hidden=key!==k;$('funcCentral'+id).setAttribute('aria-pressed',String(key===k));}if(mudou&&$('func48Editor').open){const corpo=$('func48Editor').querySelector(':scope > [data-modal-body-dev24]');if(corpo)corpo.scrollTop=0;else $('func48Editor').scrollTop=0;}}
 function centralRestaurarForm(k){const f=centralForm(k);if(f.parentElement!==centralPainel(k))return;centralDialog(k).append(f);delete f.dataset.centralInicial;if(!centralPainel(k).hidden)centralMostrar('dados');}
 function centralMontarForm(k){const f=centralForm(k);centralPainel(k).append(f);f.dataset.centralInicial=centralAssinatura(f);centralMostrar(k);}
 function centralFecharSecoes(destino='dados'){centralMostrar(destino);if(centralForm('ac').parentElement===centralPainel('ac'))acClose();if(centralForm('scope').parentElement===centralPainel('scope'))scopeClose();}
@@ -1762,3 +1762,6 @@ window.addEventListener('pagehide',encerrarEventos7);
 window.addEventListener('pageshow',e=>{if(e.persisted)conectarEventos7();});
 
 iniciarPortalDev84();
+
+// DEV24: cada abertura começa no início da área rolável; formulários e botões mantêm sua associação original.
+for(const d of document.querySelectorAll('dialog[data-modal-layout-dev24]'))d.addEventListener('close',()=>{if(!d.open){for(const c of d.querySelectorAll('[data-modal-body-dev24]'))c.scrollTop=0;}});
