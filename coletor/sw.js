@@ -1,6 +1,6 @@
 // Cache exclusivo dos arquivos estáticos do coletor; nunca cacheia chamadas de autenticação/API.
-const CACHE='bigmais-coletor-dev-static-20';
-const ASSETS=['./index.html','./manifest.json','./app.mjs?v=20','./estilo.css?v=9','./offline.mjs?v=7','../producao/coletor-ui.mjs?v=17','../producao/mapas-producao.mjs?v=v6.0.16-unidades1','../global/assets/logo-bigmais.png','../global/assets/icon.svg','../global/assets/icon-192.png','../global/assets/icon-512.png'];
+const CACHE='bigmais-coletor-dev-static-21';
+const ASSETS=['./index.html','./manifest.json','./app.mjs?v=21','./estilo.css?v=9','./offline.mjs?v=8','../producao/coletor-ui.mjs?v=17','../producao/mapas-producao.mjs?v=v6.0.16-unidades1','../global/assets/logo-bigmais.png','../global/assets/icon.svg','../global/assets/icon-192.png','../global/assets/icon-512.png'];
 const urls=new Set(ASSETS.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('bigmais-coletor-dev-static-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

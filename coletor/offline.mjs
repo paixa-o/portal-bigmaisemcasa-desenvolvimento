@@ -16,7 +16,19 @@ export function aplicar(rs,e){
  const n={...i,situacao_separacao:Number(d.quantidade)>=Number(i.quantidade_designada)?'SEPARADO':'DIVERGENCIA',quantidade_separada:d.quantidade,motivo_divergencia:d.motivo||null,sugestao_sku:d.sugestao||null,sugestao_ean:e.produto?.ean||null,sugestao_descricao:e.produto?.descricao||null,concluido_pelo_separador:true,revisao_execucao:Number(i.revisao_execucao||0)+(e.op==='coletor_corrigir'&&mudou?1:0),sincronizacao_pendente:true};
  if(i.situacao_separacao==='REVISAR'){n.estado_fisico_local=n.situacao_separacao;n.situacao_separacao='REVISAR';}return rs.map(x=>x.designacao_id===d.designacao_id&&x.item_id===d.item_id?n:x);
 }
-export const projetar=s=>s.fila.reduce(aplicar,s.base);
+// Uma alteração de origem pode tornar um registro posterior incompatível com a base nova.
+// Projete somente o prefixo verificável; nunca descarte nem sobreponha a divergência.
+export function projetarFila(s){
+ let itens=s.base;
+ for(const e of s.fila){
+  const estado=reconciliar(itens,e);
+  if(estado==='conflito')return {itens,conflito:e};
+  if(estado!=='aplicado')itens=aplicar(itens,e);
+ }
+ return {itens,conflito:null};
+}
+export const projetar=s=>projetarFila(s).itens;
+const mensagemConflito=e=>'Conflito na designação #'+e.dados.designacao_id+'. Registros locais preservados; novas baixas bloqueadas até revisão. Não limpe os dados do coletor.';
 export function preparar(rs,op,dados,produto,id,manual=false){
  const g=grupo(rs,dados),i=item(rs,dados);
  if(!g.length||g.some(x=>x.finalizado_em||x.finalizacao_pendente)||!g.every(x=>x.iniciado_coletor_em))throw Error('Abra a designação com internet antes de separar.');
@@ -55,7 +67,7 @@ export async function criarOffline({uid,remoto,atual,notificar}){
  let db,s;try{db=await abrirDB();s=await lerDB(db,uid)||{base:[],fila:[],catalogo:{},carregado:false};}catch(e){db?.close();liberar();throw e;}
  let fechado=false,sync=false,rede=navigator.onLine,erro='',serie=Promise.resolve(),timer=null,ultimo=0;
  const vivo=()=>!fechado&&atual(),serial=f=>{const p=serie.then(f);serie=p.catch(()=>{});return p;};
- function aviso(){if(vivo())try{notificar({pendentes:s.fila.length,rede,sync,erro,itens:s.carregado?projetar(s):null});}catch{}}
+ function aviso(){if(vivo())try{const p=projetarFila(s);notificar({pendentes:s.fila.length,rede,sync,erro:p.conflito?mensagemConflito(p.conflito):erro,itens:s.carregado?p.itens:null});}catch{}}
  async function persistir(n){if(!vivo())throw Error('Sessão encerrada.');projetar(n);await salvarDB(db,uid,n);s=n;aviso();}
  async function chamar(op,dados){if(!vivo())throw Error('Sessão encerrada.');const r=await remoto(op,dados,AbortSignal.timeout(10000));if(!vivo())throw Error('Sessão encerrada.');rede=true;return r;}
  async function listar(){const r=await chamar('coletor_listar',{});if(r.modo!=='DEPARTAMENTOS'||!Array.isArray(r.itens))throw Error('Lista inválida.');return r.itens;}
@@ -67,7 +79,7 @@ export async function criarOffline({uid,remoto,atual,notificar}){
    const anterior=s,e=s.fila[0],rs=await listar();
    if(!e){await serial(async()=>{if(s===anterior)await persistir({...s,base:rs,carregado:true});});break;}
    const estado=reconciliar(rs,e);
-   if(estado==='conflito'){erro='Conflito na designação #'+e.dados.designacao_id+'. Registros preservados. Solicite revisão; não limpe os dados.';break;}
+   if(estado==='conflito'){erro=mensagemConflito(e);await serial(async()=>{if(s.fila[0]?.id===e.id)await persistir({...s,base:rs,carregado:true});});break;}
    if(['enviar','conciliar','encerrar_revisao'].includes(estado)){
     const op=estado==='conciliar'?'coletor_conciliar':estado==='encerrar_revisao'?'coletor_finalizar_revisao':e.op;
     const dados=estado==='conciliar'?{acao:e.op==='coletor_corrigir'?'corrigir':'baixar',antes:JSON.parse(e.antes),chave:e.id,registro:e.dados}:estado==='encerrar_revisao'?{...e.dados,antes:e.antes.split('\n').map(JSON.parse)}:e.dados;
@@ -103,7 +115,7 @@ export async function criarOffline({uid,remoto,atual,notificar}){
    return {modo:'SUGESTAO',homologacao:true,produto:null,motivo:'OFFLINE_CATALOGO'};
   }
   return serial(async()=>{
-   const rs=projetar(s);let manual=false,id=crypto.randomUUID();if(op==='coletor_conciliar'){const original=dados;dados=original.registro;const i=item(rs,dados);if(!i||i.situacao_separacao!=='REVISAR'||sig(i)!==JSON.stringify(original.antes)||original.acao!=='baixar')throw Error('Registro físico alterado. Atualize.');manual=true;id=original.chave;op='coletor_baixar';}else if(op==='coletor_finalizar_revisao'){if(sigs(grupo(rs,dados))!==dados.antes.map(a=>JSON.stringify(a)).sort().join('\n'))throw Error('Registros alterados. Atualize.');dados={designacao_id:dados.designacao_id};op='coletor_finalizar';}const i=item(rs,dados);let p=dados.sugestao&&s.catalogo[i?.loja_id+'|'+dados.sugestao];
+   const projecao=projetarFila(s);if(projecao.conflito)throw Error(mensagemConflito(projecao.conflito));const rs=projecao.itens;let manual=false,id=crypto.randomUUID();if(op==='coletor_conciliar'){const original=dados;dados=original.registro;const i=item(rs,dados);if(!i||i.situacao_separacao!=='REVISAR'||sig(i)!==JSON.stringify(original.antes)||original.acao!=='baixar')throw Error('Registro físico alterado. Atualize.');manual=true;id=original.chave;op='coletor_baixar';}else if(op==='coletor_finalizar_revisao'){if(sigs(grupo(rs,dados))!==dados.antes.map(a=>JSON.stringify(a)).sort().join('\n'))throw Error('Registros alterados. Atualize.');dados={designacao_id:dados.designacao_id};op='coletor_finalizar';}const i=item(rs,dados);let p=dados.sugestao&&s.catalogo[i?.loja_id+'|'+dados.sugestao];
    if(!p&&i?.sugestao_sku===dados.sugestao&&dados.sugestao)p={sku:i.sugestao_sku,ean:i.sugestao_ean,descricao:i.sugestao_descricao};
    const e=preparar(rs,op,dados,p,id,manual);
    if(s.fila.length>=2000)throw Error('Fila local cheia. Sincronize antes de continuar.');
