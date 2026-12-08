@@ -85,7 +85,7 @@ function prepararWhatsDev8(kind, o, t) {
   abrir.disabled = false;
   const tel = producao ? whatsNumeroDev8(o.cliente?.telefone) : null;
   input.readOnly = producao;
-  input.value = tel ? telefoneDev7(tel) : '';
+  input.value = tel ? portalFormatarTelefone(tel) : '';
   sec.querySelector('p.nota').textContent = producao
     ? 'Telefone obtido do cadastro desta solicitação. Confira antes de abrir o WhatsApp.'
     : 'Para testar, informe um número próprio ou autorizado. O telefone do cadastro não será utilizado para testes.';
@@ -170,7 +170,7 @@ async function compartilharPdfDev8() {
       !confirm(
         'Escolha o WhatsApp e confira o destinatário ' +
           (portalComunicacaoEmEnsaio() ? 'de teste ' : 'do cliente ') +
-          telefoneDev7(d.telefone) +
+          portalFormatarTelefone(d.telefone) +
           ' antes de enviar. Continuar?'
       )
     )

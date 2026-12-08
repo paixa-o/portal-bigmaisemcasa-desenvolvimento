@@ -9,7 +9,7 @@ function portalDocumentosLiberados(o) {
     !!o &&
     !o.exigeRevisao &&
     (o.documentosLiberados === true ||
-      (o.documentosLiberados === undefined && devAuthTokenValido(o.revisao)))
+      (o.documentosLiberados === undefined && portalValidarCodigoHexadecimal(o.revisao)))
   );
 }
 function devComMontar(o, canal) {
@@ -56,7 +56,7 @@ function devComMontar(o, canal) {
     if (portalComunicacaoEmEnsaio()) a.push('VALIDAÇÃO — CÓPIA DE ENSAIO — NÃO ENVIAR', '');
     if (o.status === 'Cancelada')
       a.push('ATENÇÃO — SOLICITAÇÃO CANCELADA. NÃO EFETUAR ESTORNO.', '');
-    else if (o.status === 'Concluída' && !devAuthTokenValido(o.revisao))
+    else if (o.status === 'Concluída' && !portalValidarCodigoHexadecimal(o.revisao))
       a.push('REGISTRO HISTÓRICO CONCLUÍDO — NÃO SOLICITAR NOVO PAGAMENTO.', '');
     a.push(
       'Olá,',
