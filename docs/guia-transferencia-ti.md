@@ -45,3 +45,7 @@ Consultar [auditoria das Edge Functions](auditoria-edge-dev.md) e [plano de recu
 ## Endpoint legado
 
 Consultar [revisão de segurança das funções de servidor](revisao-edge-seguranca-dev.md). Não reintroduzir a rota legada nos clientes; confirmar consumidores externos antes de desativação. O teste de publicação verifica referências e credenciais literais nos arquivos públicos.
+
+## Homologação de abrangência
+
+[Resultados de escopo](homologacao-escopo-dev.md) e [consultas reproduzíveis](consultas-homologacao-escopo.md). Antes do aceite, preparar contas e dados sintéticos autorizados e verificar restauração em ambiente isolado.

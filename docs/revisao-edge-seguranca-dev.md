@@ -19,3 +19,7 @@ Oito RPCs de serviço examinadas (resolução de login, solicitação/listagem/e
 ## Barreiras de publicação
 
 Teste local incluído para os arquivos JS/HTML da lista pública do workflow: não aceitar referência literal ao endpoint legado, chave moderna de serviço embutida ou JWT literal com claim de service_role. Não comprova ausência de segredo em outros formatos, histórico Git, configurações remotas ou conteúdo de terceiros. Manter auditoria manual. Testes com contas e API reais, revisão de sessões revogadas, privacidade e restauração continuam pendentes. Não promover ao ambiente oficial.
+
+## Evidência adicional de utilização
+
+[Homologação de escopo e avaliação do legado](homologacao-escopo-dev.md): nenhuma menção textual ao endpoint legado entre 1.424 eventos function_edge_logs na janela de 24 horas. A ausência de chamadas não está comprovada fora desta janela. Nenhuma função foi desativada.

@@ -35,3 +35,7 @@ Revisar as pendências de reconstrução SQL, proteção de senha vazada, acesso
 ### Complemento da auditoria
 
 A inspeção das sete Edge Functions está registrada; o endpoint legado permanece ativo e requer decisão de retirada ou restrição. Três testes negativos adicionais de resolução de login e oito verificações de grants de serviço foram aprovados. Nenhum cenário funcional de aceite integral foi encerrado por esses testes. Consultar [revisão de segurança](revisao-edge-seguranca-dev.md).
+
+### Evidência adicional de isolamento
+
+[Homologação de escopo DEV](homologacao-escopo-dev.md): 42 cenários da regra auxiliar aprovados e metadados administrativos simulados sem concessão de acesso. O cenário H03 permanece pendente de contas e registros sintéticos. A revisão do legado tem evidência de logs de 24 horas, mas ainda depende de confirmação de integrações externas.

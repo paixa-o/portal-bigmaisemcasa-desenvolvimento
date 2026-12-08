@@ -1,0 +1,60 @@
+{
+  "data": "2026-12-08",
+  "ambiente": "desenvolvimento",
+  "referencia": "4b847f1d61faca6ac275e3104212ce640f289cd7",
+  "metodo": "Transações somente leitura e rollback. Nenhuma identidade real usada; somente catálogo de lojas e identidade fictícia já confirmada sem conta/vínculo.",
+  "escopo": {
+    "lojas": 3,
+    "casos": [
+      {
+        "caso": "adicionais_nulas",
+        "testes": 9,
+        "aprovados": 9
+      },
+      {
+        "caso": "adicional",
+        "testes": 18,
+        "aprovados": 18
+      },
+      {
+        "caso": "admin_global",
+        "testes": 3,
+        "aprovados": 3
+      },
+      {
+        "caso": "principal",
+        "testes": 9,
+        "aprovados": 9
+      },
+      {
+        "caso": "sem_escopo",
+        "testes": 3,
+        "aprovados": 3
+      }
+    ],
+    "total": 42,
+    "aprovados": 42
+  },
+  "metadados": {
+    "identidadeFicticiaConfirmada": true,
+    "consultaNegada": true,
+    "administracaoNegada": true,
+    "solicitacoesSemAcesso": true
+  },
+  "logs": {
+    "janela": "24 horas anteriores à consulta, padrão do serviço",
+    "fonte": "function_edge_logs",
+    "totalEventos": 1424,
+    "mencoesAutenticacao": 92,
+    "mencoesProducao": 1250,
+    "mencoesLegado": 0,
+    "criterio": "Busca textual case-insensitive no event_message; eventos não equivalem a requisições únicas.",
+    "limite": "Não garante ausência de chamadas fora da janela ou sem menção no campo analisado. Nenhum conteúdo de logs foi exportado."
+  },
+  "limites": [
+    "A regra auxiliar não comprova autorização de contas ativas ou isolamento de todas as RPCs.",
+    "Simulação de claims não testa emissão ou assinatura JWT.",
+    "Ausência de linhas não prova isolamento se não houver registros elegíveis.",
+    "Nenhuma alteração em banco, Edge Functions ou produção."
+  ]
+}
