@@ -13,11 +13,17 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  let abaAtual=abaInicial,dados=null,ocupado=false,encerrado=false,geracao=0,controller=null,selecionados=new Set(),pedidosSelecionados=new Set(),mapaAtual=null,pendente=null,limparImpressaoAtiva=null;
  const nav=el('div',undefined,'producao-acoes-v615');nav.append(bot('Atualizar dados',()=>carregar()));
  const filtros=el('div',undefined,'producao-filtros-v615'),fs={};
+ function dataPrevisaoHoje(agora=new Date()){
+  const partes=Object.fromEntries(new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(agora).map(p=>[p.type,p.value]));
+  return partes.year+'-'+partes.month+'-'+partes.day;
+ }
+ function iniciarPrevisaoHoje(){const hoje=dataPrevisaoHoje();fs.inicio.value=hoje;fs.fim.value=hoje;}
+
  function options(f,values,empty='Todos'){const old=f.value;const op=(v,t)=>{const o=el('option',t);o.value=v;return o;};f.replaceChildren(op('',empty),...values.map(([v,t])=>op(v,t)));if([...f.options].some(o=>o.value===old))f.value=old;}
  function campo(k,t,type,values=[]){const l=el('label',t);const f=el(type==='select'?'select':'input');if(type==='select')options(f,values);else{f.type=type;f.maxLength=120;}l.append(f);filtros.append(l);fs[k]=f;f.addEventListener(type==='search'?'input':'change',()=>{selecionados.clear();pendente=null;limparMapa();render();});return f;}
  campo('loja','Loja','select');campo('rota','Rota / Retirada','select');campo('depto','Departamento','select');
  const sit=campo('situacao','Situação do item','select',[['PENDENTE','Pendentes'],['DESIGNADO','Designados'],['EM_SEPARACAO','Em separação'],['SEPARADO','Separados'],['DIVERGENCIA','Com divergência'],['REVISAR','Revisar origem'],['NAO_ELEGIVEL','Não elegíveis']]);sit.value='PENDENTE';
- campo('separador','Separador','select');campo('inicio','Previsão inicial','date');campo('fim','Previsão final','date');campo('busca','Pedido, SKU ou produto','search');
+ campo('separador','Separador','select');campo('inicio','Previsão inicial','date');campo('fim','Previsão final','date');iniciarPrevisaoHoje();campo('busca','Pedido, SKU ou produto','search');
  const pedidosBox=el('details',undefined,'producao-pedidos-multi');const pedidosResumo=el('summary','Pedidos: todos');const pedidosCorpo=el('div',undefined,'producao-pedidos-corpo');
  const pedidosBuscaLabel=el('label','Buscar na lista de pedidos');const pedidosBusca=el('input');pedidosBusca.type='search';pedidosBusca.placeholder='Número do pedido, loja ou rota';pedidosBusca.maxLength=120;pedidosBuscaLabel.append(pedidosBusca);
  const pedidosAcoes=el('div',undefined,'producao-acoes-v615');const pedidosMarcar=bot('Marcar pedidos da lista',()=>{for(const p of opcoesPedidos())pedidosSelecionados.add(p.chave);alterarPedidos();});
@@ -25,7 +31,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  const pedidosStatus=el('p','', 'nota');pedidosStatus.setAttribute('role','status');const pedidosLista=el('div',undefined,'producao-pedidos-lista');pedidosLista.setAttribute('role','group');pedidosLista.setAttribute('aria-label','Seleção múltipla de pedidos');
  pedidosAcoes.append(pedidosMarcar,pedidosLimpar);pedidosCorpo.append(el('p','Marque quantos pedidos desejar. Sem marcações, todos os pedidos serão considerados. Os demais filtros continuam valendo.','nota'),pedidosBuscaLabel,pedidosAcoes,pedidosStatus,pedidosLista);pedidosBox.append(pedidosResumo,pedidosCorpo);
  pedidosBusca.addEventListener('input',renderPedidos);
- const limpar=bot('Limpar filtros',()=>{for(const f of Object.values(fs))f.value='';sit.value='PENDENTE';pedidosSelecionados.clear();pedidosBusca.value='';selecionados.clear();pendente=null;limparMapa();renderPedidos();render();});
+ const limpar=bot('Limpar filtros',()=>{for(const f of Object.values(fs))f.value='';iniciarPrevisaoHoje();sit.value='PENDENTE';pedidosSelecionados.clear();pedidosBusca.value='';selecionados.clear();pendente=null;limparMapa();renderPedidos();render();});
  const info=el('p');info.setAttribute('role','status');info.setAttribute('aria-live','polite');
  const indicadores=el('div',undefined,'indicadores kpis-dev'),lista=el('section',undefined,'painel secao-original-dev producao-bloco-v615');
  const design=el('section',undefined,'painel secao-original-dev producao-bloco-v615');design.append(el('h3','Designação de separação'));
@@ -98,15 +104,15 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
   const grupos=gruposConferencia(linhas);
   for(const g of grupos){
    const bloco=el('section',undefined,'producao-conferencia-grupo');
-   const wrap=table(['Pedido','SKU','Departamento','Qtd. solicitada','Qtd. separada','Rota','Sugestão'],g.itens.map(i=>[i.pedido_id,i.sku,i.departamento||'—',qtdDesignada(i),qtdSeparada(i),i.rota||'—','']));
+   const wrap=table(['Pedido','SKU','Produto','Departamento','Qtd. solicitada','Qtd. separada','Rota','Sugestão'],g.itens.map(i=>[i.pedido_id,i.sku,i.descricao||'—',i.departamento||'—',qtdDesignada(i),qtdSeparada(i),i.rota||'—','']));
    wrap.classList.add('producao-conferencia-tabela');wrap.style.removeProperty('overflow-x');
    const t=wrap.querySelector('table');t.classList.add('producao-conferencia-grid');
-   const colgroup=el('colgroup');for(const largura of [15,10,20,12,12,12,19]){const col=el('col');col.style.width=largura+'%';colgroup.append(col);}t.prepend(colgroup);
-   const cab=el('tr'),th=el('th');th.colSpan=7;th.className='producao-conferencia-cabecalho';
+   const colgroup=el('colgroup');for(const largura of [15,8,22,14,9,9,9,14]){const col=el('col');col.style.width=largura+'%';colgroup.append(col);}t.prepend(colgroup);
+   const cab=el('tr'),th=el('th');th.colSpan=8;th.className='producao-conferencia-cabecalho';
    const h=el('div',undefined,'producao-conferencia-meta');const hora=fHoraConferencia.format(g.inicio),fim=fHoraConferencia.format(g.fim);
    h.append(el('h3','Conferência de separação'),el('p','Separador: '+g.nome),el('p','Rota: '+g.rota+' · '+g.loja),el('p','Data: '+g.dia+' · Horário: '+hora+(hora===fim?'':' a '+fim)));
    th.append(h);cab.append(th);t.tHead.prepend(cab);
-   for(const [n,i] of g.itens.entries()){if(i.situacao_separacao==='DIVERGENCIA')t.tBodies[0].rows[n].cells[4].classList.add('producao-conferencia-divergencia');}
+   for(const [n,i] of g.itens.entries()){if(i.situacao_separacao==='DIVERGENCIA')t.tBodies[0].rows[n].cells[5].classList.add('producao-conferencia-divergencia');}
    bloco.append(wrap);destino.append(bloco);
   }
  }

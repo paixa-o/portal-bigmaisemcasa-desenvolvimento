@@ -70,7 +70,7 @@
 
 /* Relatório operacional de conferência, com cabeçalho por separador/rota/dia. */
 #painelProducao .producao-conferencia-grupo{margin:16px 0;min-width:0}
-#painelProducao .producao-conferencia-grid{table-layout:fixed;width:100%;min-width:650px;white-space:normal}
+#painelProducao .producao-conferencia-grid{table-layout:fixed;width:100%;min-width:820px;white-space:normal}
 #painelProducao .producao-conferencia-grid :is(th,td){white-space:normal;overflow-wrap:anywhere;vertical-align:top}
 #painelProducao .producao-conferencia-grid td:last-child{min-width:0}
 #painelProducao .producao-conferencia-grid .producao-conferencia-cabecalho{background:#fff;color:#202b3e;text-transform:none;padding:12px 14px}
@@ -102,4 +102,10 @@
  #producaoConferenciaImpressao .producao-conferencia-meta p{font:12px Arial,sans-serif;margin:3px 0;color:#111}
  #producaoConferenciaImpressao td.producao-conferencia-divergencia{font-weight:bold}
  #producaoConferenciaImpressao button{display:none!important}
+}
+
+/* Oito colunas de conferência: descrição com espaço próprio, sem corte na folha A4. */
+@media print{
+ #producaoConferenciaImpressao .producao-conferencia-grid :is(th,td){padding:4px!important;font-size:10px}
+ #producaoConferenciaImpressao .producao-conferencia-grid .producao-conferencia-cabecalho{padding:0 0 8px!important}
 }

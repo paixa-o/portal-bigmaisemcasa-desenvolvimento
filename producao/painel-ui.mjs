@@ -12,11 +12,17 @@ export function abrirPainelProducao({autorizar,validarServidor,atual,onClose,hos
  const aviso=el('p','Desenvolvimento · consulta de pedidos fictícios. As etapas de trabalho do setor ainda serão definidas.','nota');
  const acoes=el('div',undefined,'producao-acoes-v615');const importar=bot('Atualizar pedidos',()=>carregar(0));acoes.append(importar);
  const form=el('form',undefined,'painel secao-original-dev producao-filtros-card-v615');const campos=el('div',undefined,'producao-filtros-v615');const fs={};
+ function dataPrevisaoHoje(agora=new Date()){
+  const partes=Object.fromEntries(new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(agora).map(p=>[p.type,p.value]));
+  return partes.year+'-'+partes.month+'-'+partes.day;
+ }
+ function iniciarPrevisaoHoje(){const hoje=dataPrevisaoHoje();fs.inicio.value=hoje;fs.fim.value=hoje;}
+
  function campo(key,label,kind,values=[]){const l=el('label',label);const f=el(kind==='select'?'select':'input');if(kind!=='select'){f.type=kind;f.maxLength=120;}else options(f,values);l.append(f);campos.append(l);fs[key]=f;return f;}
  function options(f,values){const atual=f.value;const opt=(k,v)=>{const o=el('option',v);o.value=k;return o;};f.replaceChildren(opt('','Todos'),...values.map(([k,v])=>opt(k,v)));if([...f.options].some(o=>o.value===atual))f.value=atual;}
  campo('loja','Loja','select');campo('status','Situação de origem','select');campo('modalidade','Modalidade','select',[['ENTREGA','Entrega'],['RETIRADA','Retirada']]);campo('turno','Turno','select');
- campo('inicio','Previsão inicial','date');campo('fim','Previsão final','date');const busca=campo('busca','Número do pedido','search');busca.placeholder='Buscar pedido';
- const filtrosAcoes=el('div',undefined,'campos2');const consultar=el('button','Consultar');consultar.type='submit';const limpar=bot('Limpar filtros',()=>{form.reset();carregar(0);});filtrosAcoes.append(consultar,limpar);form.append(campos,filtrosAcoes);
+ campo('inicio','Previsão inicial','date');campo('fim','Previsão final','date');iniciarPrevisaoHoje();const busca=campo('busca','Número do pedido','search');busca.placeholder='Buscar pedido';
+ const filtrosAcoes=el('div',undefined,'campos2');const consultar=el('button','Consultar');consultar.type='submit';const limpar=bot('Limpar filtros',()=>{form.reset();iniciarPrevisaoHoje();carregar(0);});filtrosAcoes.append(consultar,limpar);form.append(campos,filtrosAcoes);
  const info=el('p');info.setAttribute('role','status');info.setAttribute('aria-live','polite');
  const lista=el('section',undefined,'painel secao-original-dev producao-bloco-v615');const detalhe=el('section',undefined,'painel secao-original-dev producao-bloco-v615');detalhe.hidden=true;
  dlg.append(titulo,aviso,acoes,form,info,lista,detalhe);host.replaceChildren(dlg);
