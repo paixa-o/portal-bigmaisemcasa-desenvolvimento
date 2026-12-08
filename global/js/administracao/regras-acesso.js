@@ -1,0 +1,80 @@
+'use strict';
+
+// Contratos de resposta da API e dependências dos controles de permissões.
+// Os catálogos, a política de concessão e o acesso aos controles são fornecidos pelo controlador.
+
+function portalValidarContextoAcesso(d, acKeys) {
+  const fail = (reason) => { throw Error('Contexto de acesso inválido (55): ' + reason + '.'); };
+  if (!d || typeof d !== 'object' || Array.isArray(d)) fail('resposta da API não é um objeto');
+  if (!['admin', 'atendimento', 'financeiro'].includes(d.perfil)) fail('perfil não reconhecido');
+  if (!Array.isArray(d.acoes)) fail('lista de permissões ausente');
+  if (d.acoes.some((x) => typeof x !== 'string' || !acKeys.includes(x))) fail('permissão não reconhecida nesta versão');
+  if (new Set(d.acoes).size !== d.acoes.length) fail('permissões duplicadas');
+  if (typeof d.escopo_global !== 'boolean') fail('escopo global ausente; confira a função de contexto do SQL 46');
+  if (!Array.isArray(d.lojas) || d.lojas.some((l) => !l || typeof l.id !== 'string' || !l.id.trim() || typeof l.rotulo !== 'string' || !l.rotulo.trim())) fail('lista de lojas inválida');
+  if (new Set(d.lojas.map((l) => l.id)).size !== d.lojas.length || new Set(d.lojas.map((l) => l.rotulo)).size !== d.lojas.length) fail('lojas duplicadas');
+  return { ...d, gerenciar: d.perfil === 'admin' && d.acoes.includes('gerenciar_usuarios') };
+}
+
+function portalValidarContasAcesso(d, acKeys, acNames) {
+  const uid = (x) => typeof x === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x);
+  const validActions = (a) => Array.isArray(a) && a.every((x) => acKeys.includes(x)) && new Set(a).size === a.length;
+  if (
+    !d || !['contas', 'pendentes', 'lojas', 'perfis'].every((k) => Array.isArray(d[k])) ||
+    d.contas.some((r) =>
+      !uid(r.auth_id) || typeof r.nome !== 'string' || typeof r.email !== 'string' ||
+      !Object.hasOwn(acNames, r.perfil) || !['individual', 'operacional', 'admin'].includes(r.tipo_acesso) ||
+      typeof r.ativo !== 'boolean' || typeof r.propria !== 'boolean' || !validActions(r.acoes) ||
+      !Array.isArray(r.lojas_adicionais) || r.lojas_adicionais.some((x) => typeof x !== 'string' || x === r.loja_id) ||
+      new Set(r.lojas_adicionais).size !== r.lojas_adicionais.length || !/^[a-f0-9]{32}$/.test(r.revisao || '')
+    ) ||
+    d.pendentes.some((r) => !uid(r.auth_id) || typeof r.email !== 'string') ||
+    d.lojas.some((r) => typeof r.id !== 'string' || typeof r.rotulo !== 'string') ||
+    d.perfis.length !== 3 || d.perfis.some((r) => !Object.hasOwn(acNames, r.id) || !validActions(r.acoes)) ||
+    new Set(d.perfis.map((r) => r.id)).size !== 3
+  ) throw Error('Resposta de acessos inválida. Confira o SQL 38.');
+  return d;
+}
+
+function portalValidarModelosAcesso(d, acKeys, acPriv, modelUuid) {
+  if (
+    !d || !Array.isArray(d.modelos) || !Array.isArray(d.catalogo) || d.catalogo.length !== 31 ||
+    new Set(d.catalogo.map((x) => x.codigo)).size !== 31 ||
+    d.catalogo.some((x) => !x || typeof x.codigo !== 'string' || typeof x.modulo !== 'string' || typeof x.descricao !== 'string' || !['existente', 'reservada'].includes(x.estado)) ||
+    d.modelos.some((x) =>
+      !modelUuid(x.id) || !modelUuid(x.revisao) || typeof x.nome !== 'string' ||
+      !['atendimento', 'financeiro'].includes(x.base) || typeof x.ativo !== 'boolean' || !Array.isArray(x.acoes) ||
+      x.acoes.some((k) => !acKeys.includes(k) || acPriv.includes(k)) || new Set(x.acoes).size !== x.acoes.length
+    )
+  ) throw Error('Resposta de perfis inválida. Confira SQL 44.');
+  return d;
+}
+
+function portalDependenciasAdministrativas(prefix, admin, obter, adminKeys, podeConceder) {
+  const e = obter(prefix + 'consultar_usuarios');
+  if (!e) return;
+  const dep = adminKeys.slice(1).some((k) => obter(prefix + k)?.checked);
+  if (dep || admin) e.checked = true;
+  e.disabled = admin || dep || !podeConceder('consultar_usuarios');
+}
+
+function portalDependenciasCadastros(prefix, admin, obter) {
+  for (const [main, children] of [
+    ['consultar_lojas', ['cadastrar_lojas', 'editar_lojas']],
+    ['consultar_entregadores', ['cadastrar_entregadores', 'editar_entregadores', 'inativar_entregadores', 'alterar_tarifas']],
+  ]) {
+    const root = obter(prefix + main);
+    if (!root) continue;
+    const dep = children.some((k) => obter(prefix + k)?.checked);
+    if (dep) root.checked = true;
+    root.disabled = admin || dep;
+  }
+}
+
+function portalDependenciasSolicitacoes(prefix, admin, obter) {
+  const root = obter(prefix + 'consultar');
+  if (!root) return;
+  const dep = ['criar_dev_trc', 'editar_dev_trc', 'criar_estorno', 'encaminhar_financeiro', 'concluir_estorno', 'concluir_dev_trc', 'cancelar_solicitacoes', 'reabrir_solicitacoes', 'cancelar_estorno_financeiro'].some((k) => obter(prefix + k)?.checked);
+  if (dep || admin) root.checked = true;
+  root.disabled = admin || dep;
+}

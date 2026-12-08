@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const novo = vm.createContext({});
+vm.runInContext(readFileSync(new URL('../global/js/administracao/regras-acesso.js', import.meta.url), 'utf8'), novo);
+const antigo = vm.createContext({});
+// Referência congelada do controlador anterior (ece96dd).
+vm.runInContext("function contextoValido(d){\n const fail=reason=>{throw Error('Contexto de acesso inválido (55): '+reason+'.');};\n if(!d||typeof d!=='object'||Array.isArray(d))fail('resposta da API não é um objeto');\n if(!['admin','atendimento','financeiro'].includes(d.perfil))fail('perfil não reconhecido');\n if(!Array.isArray(d.acoes))fail('lista de permissões ausente');\n if(d.acoes.some(x=>typeof x!=='string'||!acKeys.includes(x)))fail('permissão não reconhecida nesta versão');\n if(new Set(d.acoes).size!==d.acoes.length)fail('permissões duplicadas');\n if(typeof d.escopo_global!=='boolean')fail('escopo global ausente; confira a função de contexto do SQL 46');\n if(!Array.isArray(d.lojas)||d.lojas.some(l=>!l||typeof l.id!=='string'||!l.id.trim()||typeof l.rotulo!=='string'||!l.rotulo.trim()))fail('lista de lojas inválida');\n if(new Set(d.lojas.map(l=>l.id)).size!==d.lojas.length||new Set(d.lojas.map(l=>l.rotulo)).size!==d.lojas.length)fail('lojas duplicadas');\n return {...d,gerenciar:d.perfil==='admin'&&d.acoes.includes('gerenciar_usuarios')};\n}\nfunction acValidate(d){const uid=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(x), validActions=a=>Array.isArray(a)&&a.every(x=>acKeys.includes(x))&&new Set(a).size===a.length;if(!d||!['contas','pendentes','lojas','perfis'].every(k=>Array.isArray(d[k]))||d.contas.some(r=>!uid(r.auth_id)||typeof r.nome!=='string'||typeof r.email!=='string'||!Object.hasOwn(acNames,r.perfil)||!['individual','operacional','admin'].includes(r.tipo_acesso)||typeof r.ativo!=='boolean'||typeof r.propria!=='boolean'||!validActions(r.acoes)||!Array.isArray(r.lojas_adicionais)||r.lojas_adicionais.some(x=>typeof x!=='string'||x===r.loja_id)||new Set(r.lojas_adicionais).size!==r.lojas_adicionais.length||!/^[a-f0-9]{32}$/.test(r.revisao||''))||d.pendentes.some(r=>!uid(r.auth_id)||typeof r.email!=='string')||d.lojas.some(r=>typeof r.id!=='string'||typeof r.rotulo!=='string')||d.perfis.length!==3||d.perfis.some(r=>!Object.hasOwn(acNames,r.id)||!validActions(r.acoes))||new Set(d.perfis.map(r=>r.id)).size!==3)throw Error('Resposta de acessos inválida. Confira o SQL 38.');return d;}\nfunction modelValidate(d){if(!d||!Array.isArray(d.modelos)||!Array.isArray(d.catalogo)||d.catalogo.length!==31||new Set(d.catalogo.map(x=>x.codigo)).size!==31||d.catalogo.some(x=>!x||typeof x.codigo!=='string'||typeof x.modulo!=='string'||typeof x.descricao!=='string'||!['existente','reservada'].includes(x.estado))||d.modelos.some(x=>!modelUuid(x.id)||!modelUuid(x.revisao)||typeof x.nome!=='string'||!['atendimento','financeiro'].includes(x.base)||typeof x.ativo!=='boolean'||!Array.isArray(x.acoes)||x.acoes.some(k=>!acKeys.includes(k)||acPriv.includes(k))||new Set(x.acoes).size!==x.acoes.length))throw Error('Resposta de perfis inválida. Confira SQL 44.');return d;}\nfunction adminDeps54(prefix,admin){const e=$(prefix+'consultar_usuarios');if(!e)return;const dep=adminKeys54.slice(1).some(k=>$(prefix+k)?.checked);if(dep||admin)e.checked=true;e.disabled=admin||dep||!acGrant54('consultar_usuarios');}\nfunction cadPermissionDeps(prefix,admin){for(const [main,children] of [['consultar_lojas',['cadastrar_lojas','editar_lojas']],['consultar_entregadores',['cadastrar_entregadores','editar_entregadores','inativar_entregadores','alterar_tarifas']]]){const root=$(prefix+main);if(!root)continue;const dep=children.some(k=>$(prefix+k)?.checked);if(dep)root.checked=true;root.disabled=admin||dep;}}\nfunction solDeps48(prefix,admin){const root=$(prefix+'consultar');if(!root)return;const dep=['criar_dev_trc','editar_dev_trc','criar_estorno','encaminhar_financeiro','concluir_estorno','concluir_dev_trc','cancelar_solicitacoes','reabrir_solicitacoes','cancelar_estorno_financeiro'].some(k=>$(prefix+k)?.checked);if(dep||admin)root.checked=true;root.disabled=admin||dep;}", antigo);
+const call = (ctx, nome, ...args) => vm.runInContext(nome, ctx)(...args);
+const resultado = (f) => { try { return { ok: true, valor: f() }; } catch (e) { return { ok: false, erro: e.message }; } };
+const igual = (a, b) => assert.equal(JSON.stringify(a), JSON.stringify(b));
+const keys = ['consultar', 'criar_estorno', 'gerenciar_usuarios'];
+const perfis = { admin: 'Administrador', atendimento: 'Operacional', financeiro: 'Financeiro' };
+const priv = ['gerenciar_usuarios'];
+const uuid = (x) => typeof x === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+Object.assign(antigo, { acKeys: keys, acNames: perfis, acPriv: priv, modelUuid: uuid });
+const id = '12345678-1234-1234-1234-123456789abc';
+
+test('contexto de acesso: campos obrigatórios, duplicidades e escopo', () => {
+  const d = { perfil: 'atendimento', acoes: ['consultar'], escopo_global: false, lojas: [{ id: '1', rotulo: 'Loja 1' }] };
+  for (const v of [null, [], {}, d, { ...d, perfil: 'admin', acoes: priv }, { ...d, perfil: 'financeiro' }, { ...d, perfil: 'invalido' }, { ...d, acoes: null }, { ...d, acoes: ['desconhecida'] }, { ...d, acoes: ['consultar', 'consultar'] }, { ...d, escopo_global: null }, { ...d, lojas: null }, { ...d, lojas: [null] }, { ...d, lojas: [{ id: '', rotulo: 'Loja' }] }, { ...d, lojas: [...d.lojas, ...d.lojas] }, { ...d, lojas: [...d.lojas, { id: '2', rotulo: 'Loja 1' }] }]) {
+    igual(resultado(() => call(novo, 'portalValidarContextoAcesso', v, keys)), resultado(() => call(antigo, 'contextoValido', v)));
+  }
+});
+
+test('contrato de contas mantém validações, perfis e lojas adicionais', () => {
+  const r = { auth_id: id, nome: 'Teste', email: 'teste@example.invalid', perfil: 'atendimento', tipo_acesso: 'operacional', ativo: true, propria: false, acoes: ['consultar'], loja_id: '1', lojas_adicionais: ['2'], revisao: 'a'.repeat(32) };
+  const d = { contas: [r], pendentes: [{ auth_id: id, email: r.email }], lojas: [{ id: '1', rotulo: 'Loja 1' }], perfis: Object.keys(perfis).map(id => ({ id, acoes: [] })) };
+  const alteracoes = [{ auth_id: 'x' }, { nome: null }, { email: null }, { perfil: 'x' }, { tipo_acesso: 'x' }, { ativo: 'true' }, { propria: null }, { acoes: null }, { acoes: ['x'] }, { acoes: ['consultar', 'consultar'] }, { lojas_adicionais: null }, { lojas_adicionais: ['1'] }, { lojas_adicionais: ['2','2'] }, { revisao: 'x' }];
+  for (const v of [null, {}, d, { ...d, contas: [] }, { ...d, pendentes: [{ auth_id: 'x' }] }, { ...d, lojas: [{ id: 1 }] }, { ...d, perfis: [] }, { ...d, perfis: [d.perfis[0], d.perfis[0], d.perfis[2]] }, ...alteracoes.map(a => ({ ...d, contas: [{ ...r, ...a }] }))]) {
+    igual(resultado(() => call(novo, 'portalValidarContasAcesso', v, keys, perfis)), resultado(() => call(antigo, 'acValidate', v)));
+  }
+});
+
+test('contrato de modelos mantém restrições de catálogo e ações protegidas', () => {
+  const r = { id, revisao: id, nome: 'Modelo', base: 'atendimento', ativo: true, acoes: ['consultar'] };
+  const d = { modelos: [r], catalogo: Array.from({ length: 31 }, (_, i) => ({ codigo: 'p' + i, modulo: 'Teste', descricao: 'Teste', estado: 'existente' })) };
+  const alteracoes = [{ id: 'x' }, { revisao: 'x' }, { nome: null }, { base: 'admin' }, { ativo: 1 }, { acoes: null }, { acoes: priv }, { acoes: ['x'] }, { acoes: ['consultar','consultar'] }];
+  for (const v of [null, {}, d, { ...d, modelos: [] }, { ...d, catalogo: d.catalogo.slice(1) }, { ...d, catalogo: [d.catalogo[1], ...d.catalogo.slice(1)] }, { ...d, catalogo: [{ ...d.catalogo[0], estado: 'x' }, ...d.catalogo.slice(1)] }, ...alteracoes.map(a => ({ ...d, modelos: [{ ...r, ...a }] }))]) {
+    igual(resultado(() => call(novo, 'portalValidarModelosAcesso', v, keys, priv, uuid)), resultado(() => call(antigo, 'modelValidate', v)));
+  }
+});
+
+const adminKeys = ['consultar_usuarios', 'cadastrar_usuarios', 'editar_usuarios', 'inativar_usuarios', 'redefinir_senhas', 'gerenciar_perfis'];
+antigo.adminKeys54 = adminKeys;
+const grupos = [
+  ['adminDeps54', 'portalDependenciasAdministrativas', adminKeys],
+  ['cadPermissionDeps', 'portalDependenciasCadastros', ['consultar_lojas','cadastrar_lojas','editar_lojas','consultar_entregadores','cadastrar_entregadores','editar_entregadores','inativar_entregadores','alterar_tarifas']],
+  ['solDeps48', 'portalDependenciasSolicitacoes', ['consultar','criar_dev_trc','editar_dev_trc','criar_estorno','encaminhar_financeiro','concluir_estorno','concluir_dev_trc','cancelar_solicitacoes','reabrir_solicitacoes','cancelar_estorno_financeiro']]
+];
+for (const [anterior, atual, campos] of grupos) {
+  test('equivalência de dependências: ' + atual, () => {
+    for (const prefix of ['acP_', 'modP_', 'novoP7_']) for (const admin of [false,true]) for (const grant of [false,true]) for (const mask of [0, (1 << campos.length)-1, ...campos.map((_,i)=>1<<i)]) for (const ausente of [null, ...campos]) {
+      const montar = () => Object.fromEntries(campos.filter(k=>k!==ausente).map(k=>[prefix+k,{ checked: Boolean(mask & (1<<campos.indexOf(k))), disabled: true }]));
+      const a = montar(), b = montar();
+      antigo.$ = k=>a[k];
+      antigo.acGrant54 = ()=>grant;
+      call(antigo, anterior, prefix, admin);
+      call(novo, atual, prefix, admin, k=>b[k], adminKeys, ()=>grant);
+      igual(b,a);
+    }
+  });
+}
