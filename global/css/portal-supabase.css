@@ -699,3 +699,11 @@ body[data-vista59="modulo"]:has(#painelEntregas:not([hidden])) #barraAtualizacao
 #conta17SepWrap{margin:12px 0}
 #conta17Dados[hidden],#conta17Acessos[hidden],#conta17Avancar[hidden],#conta46Salvar[hidden],#funcCentralLojas[hidden]{display:none!important}
 @media(max-width:520px){#conta46Dialog .func-central-nav button{flex:1 1 100%;text-align:left}}
+
+/* DEV22: rodapé único para o editor de cadastro; formulários independentes mantêm seus botões fora dele. */
+#func48Editor #ac22Acoes{display:none!important}
+#func48Editor .func22-footer{position:sticky;bottom:0;z-index:3;background:#fff;border-top:1px solid #dce1e7;padding:10px 0 4px;margin-top:12px}
+#func22Msg:empty{display:none}
+#func22Msg{font-size:13px;color:#a30030;margin:0 0 6px}
+#func48Editor .func22-footer .dialogAcoes{margin:0;position:static;padding:0}
+#func48Editor [hidden]{display:none!important}
