@@ -1,0 +1,3 @@
+# Consolidação de consulta individual, comissão e competência
+
+Extração de quatro funções para os módulos de entregas existentes: leitura do período individual, período inicial do mês corrente, prévia de comissão e apresentação de competência. Preservados limites, datas locais, paginação, cálculo em centavos, mensagens, resumo e bloqueios existentes. Não modifica a validação do servidor, fechamento, tarifas históricas ou lançamento de entregas. Os testes com referência congelada simulam 42 períodos, cinco viradas de mês, 48 prévias e 48 combinações de competência. Nenhuma alteração de banco ou produção. Homologação de navegação, relatórios e operações reais permanece necessária.

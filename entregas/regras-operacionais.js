@@ -106,3 +106,40 @@ function portalValidarFiltroRelatorioEntregas(f) {
   }
   return { p_inicio: f.p_inicio, p_fim: f.p_fim, p_loja: f.p_loja || null, p_entregador_id: f.p_entregador_id || null };
 }
+
+// Consulta individual e prévia de comissão.
+
+function portalLerFiltrosEntregaIndividual(obter) {
+  const a = obter('minInicio').value,
+    b = obter('minFim').value;
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(a) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(b) ||
+    a < '2000-01-01' ||
+    b > '2100-12-31' ||
+    b < a ||
+    (Date.parse(b) - Date.parse(a)) / 86400000 > 365
+  )
+    throw Error('Informe um período válido de até 366 dias.');
+  return { p_inicio: a, p_fim: b, p_limite: 10 };
+}
+
+function portalPeriodoAtualEntregaIndividual(d = new Date()) {
+  const ini = new Date(d.getFullYear(), d.getMonth(), 1),
+    fim = new Date(d.getFullYear(), d.getMonth() + 1, 0),
+    iso = (x) =>
+      `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+  return { p_inicio: iso(ini), p_fim: iso(fim), p_limite: 10 };
+}
+
+function portalPreviaComissaoEntrega(obter, obterTarifa, entMoney) {
+  const t = obterTarifa(),
+    q = Number(obter('entEdQtd').value);
+  obter('entEdTarifa').textContent = t === null ? '—' : entMoney.format(t);
+  obter('entEdComissao').textContent =
+    t === null || !Number.isInteger(q) || q < 1 || q > 10000
+      ? '—'
+      : entMoney.format((Math.round(t * 100) * q) / 100);
+  obter('entEdComissaoVisDev2').value =
+    obter('entEdComissao').textContent === '—' ? 'R$ 0,00' : obter('entEdComissao').textContent;
+}

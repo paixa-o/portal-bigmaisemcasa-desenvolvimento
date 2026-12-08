@@ -173,3 +173,31 @@ function portalRenderizarRelatorioEntregas(f, rows, sum, obter, doc, devRelatori
   );
   obter('relatorio').hidden = true;
 }
+
+// Exibição do estado da competência e resumo administrativo.
+function portalExibirCompetencia(d, mes, admin, obter, entInt, entMoney, mensagem) {
+  portalValidarCompetencia(d, mes, admin);
+  obter('entCompEstado').hidden = false;
+  obter('entCompEstado').textContent =
+    mes.slice(0, 7).split('-').reverse().join('/') + ' · ' + (d.fechada ? 'Fechada' : 'Aberta');
+  obter('entCompResumo').hidden = !admin;
+  if (admin) {
+    obter('entCompTotal').textContent = entInt.format(Number(d.totalLancamentos));
+    obter('entCompQtd').textContent = entInt.format(Number(d.totalMotoristas));
+    obter('entCompValor').textContent = entMoney.format(Number(d.totalComissao));
+  }
+  mensagem(
+    'entCompMsg',
+    d.fechada
+      ? admin && !d.integra
+        ? 'Competência fechada com divergência. Solicite conferência administrativa.'
+        : 'Competência fechada. Alterações bloqueadas.'
+      : admin && !d.integra
+        ? 'Competência vazia ou inconsistente. Fechamento indisponível.'
+        : admin
+          ? 'Confira os totais globais antes de fechar.'
+          : 'Competência aberta.',
+    admin && !d.integra
+  );
+  return portalCompetenciaPronta(d, admin);
+}

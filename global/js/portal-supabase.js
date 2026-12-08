@@ -2495,15 +2495,7 @@ function entTarifaPreview() {
   return portalTarifaLancamentoEntrega($, entCatalog, entEditor);
 }
 function entPreview() {
-  const t = entTarifaPreview(),
-    q = Number($('entEdQtd').value);
-  $('entEdTarifa').textContent = t === null ? '—' : entMoney.format(t);
-  $('entEdComissao').textContent =
-    t === null || !Number.isInteger(q) || q < 1 || q > 10000
-      ? '—'
-      : entMoney.format((Math.round(t * 100) * q) / 100);
-  $('entEdComissaoVisDev2').value =
-    $('entEdComissao').textContent === '—' ? 'R$ 0,00' : $('entEdComissao').textContent;
+  portalPreviaComissaoEntrega($, entTarifaPreview, entMoney);
 }
 async function entLoadCatalog(context, preferred = '') {
   entCatalog = [];
@@ -2988,30 +2980,7 @@ $('entExConfirmar').addEventListener('click', async () => {
   }
 });
 function displayEntComp(d, mes, admin) {
-  portalValidarCompetencia(d, mes, admin);
-  $('entCompEstado').hidden = false;
-  $('entCompEstado').textContent =
-    mes.slice(0, 7).split('-').reverse().join('/') + ' · ' + (d.fechada ? 'Fechada' : 'Aberta');
-  $('entCompResumo').hidden = !admin;
-  if (admin) {
-    $('entCompTotal').textContent = entInt.format(Number(d.totalLancamentos));
-    $('entCompQtd').textContent = entInt.format(Number(d.totalMotoristas));
-    $('entCompValor').textContent = entMoney.format(Number(d.totalComissao));
-  }
-  ent31Msg(
-    'entCompMsg',
-    d.fechada
-      ? admin && !d.integra
-        ? 'Competência fechada com divergência. Solicite conferência administrativa.'
-        : 'Competência fechada. Alterações bloqueadas.'
-      : admin && !d.integra
-        ? 'Competência vazia ou inconsistente. Fechamento indisponível.'
-        : admin
-          ? 'Confira os totais globais antes de fechar.'
-          : 'Competência aberta.',
-    admin && !d.integra
-  );
-  return portalCompetenciaPronta(d, admin);
+  return portalExibirCompetencia(d, mes, admin, $, entInt, entMoney, ent31Msg);
 }
 $('entCompetencia').addEventListener('click', () => {
   if (busy || !token || entAcesso !== true) return;
@@ -3152,18 +3121,7 @@ function clearMinSession() {
   syncMinControls();
 }
 function minReadFilters() {
-  const a = $('minInicio').value,
-    b = $('minFim').value;
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(a) ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(b) ||
-    a < '2000-01-01' ||
-    b > '2100-12-31' ||
-    b < a ||
-    (Date.parse(b) - Date.parse(a)) / 86400000 > 365
-  )
-    throw Error('Informe um período válido de até 366 dias.');
-  return { p_inicio: a, p_fim: b, p_limite: 10 };
+  return portalLerFiltrosEntregaIndividual($);
 }
 function minValidate(d, f) {
   return portalValidarConsultaIndividual(d, f);
@@ -6944,12 +6902,7 @@ $('minAtalho51').addEventListener('click', () => {
   if (!busy) location.href = './entregas/motorista/index.html';
 });
 function minPeriodo51() {
-  const d = new Date(),
-    ini = new Date(d.getFullYear(), d.getMonth(), 1),
-    fim = new Date(d.getFullYear(), d.getMonth() + 1, 0),
-    iso = (x) =>
-      `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-  return { p_inicio: iso(ini), p_fim: iso(fim), p_limite: 10 };
+  return portalPeriodoAtualEntregaIndividual();
 }
 
 // 53: operacoes e documentos. Toda autorizacao efetiva e validada no SQL 52.
