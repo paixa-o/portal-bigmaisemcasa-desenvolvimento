@@ -144,3 +144,68 @@ function portalValidarRespostaRenovacao(s, d) {
   }
   return portalCalcularDadosToken(d);
 }
+
+// Monitoramento local; o controlador executa os efeitos.
+function portalMonitorarSessao(s, token, now, estado, efeitos) {
+  if (!s || !token) return;
+  const fim = portalPrazoSessao(s);
+  if (now >= fim) {
+    if (estado.busy || estado.atualizando || estado.renovando) {
+      efeitos.agendar(1000);
+      return;
+    }
+    efeitos.terminar(
+      s.atividade + PORTAL_INATIVIDADE_MS <= now
+        ? 'Sessão encerrada por inatividade. Entre novamente.'
+        : 'Sessão expirada. Entre novamente.'
+    );
+    return;
+  }
+  if (estado.visibilidade === 'hidden') {
+    efeitos.agendar(fim - now);
+    return;
+  }
+  if (estado.busy || estado.atualizando || estado.renovando) {
+    efeitos.agendar(Math.min(1000, fim - now));
+    return;
+  }
+  const restante = fim - now;
+  if (restante <= PORTAL_AVISO_SESSAO_MS) {
+    const modo =
+      !s.refresh && fim === s.expira
+        ? 'legado'
+        : fim === s.inicio + PORTAL_JORNADA_MS
+          ? 'jornada'
+          : 'inativo';
+    // Aviso de jornada não bloqueia a edição enquanto o token ainda é válido.
+    if (modo === 'jornada' && s.expira > now) {
+      efeitos.faixa(
+        'Sua sessão termina em ' +
+        Math.ceil(restante / 60000) +
+        ' min. Salve os dados antes de entrar novamente.'
+      );
+    } else {
+      efeitos.aviso(modo, fim);
+      efeitos.agendar(Math.min(1000, restante));
+      return;
+    }
+  }
+  if (s.refresh && now >= s.renovarEm && now >= estado.retry) {
+    void efeitos.renovar();
+    return;
+  }
+  if (s.refresh && s.expira <= now) {
+    efeitos.aviso('rede');
+  }
+  const prox = s.refresh ? Math.max(s.renovarEm, estado.retry) : fim;
+  efeitos.agendar(
+    Math.max(
+      100,
+      Math.min(
+        fim,
+        restante > PORTAL_AVISO_SESSAO_MS ? fim - PORTAL_AVISO_SESSAO_MS : now + 1000,
+        prox
+      ) - now
+    )
+  );
+}

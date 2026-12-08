@@ -567,67 +567,22 @@ function verificarSessao606() {
   clearTimeout(expiryTimer);
   const s = sessaoDev83;
   if (!s || !token) return;
-  const now = Date.now(),
-    fim = portalPrazoSessao(s);
-  if (now >= fim) {
-    if (busy || atualizacao6.emCurso || sessaoRenovando606) {
-      agendarSessao606(1000);
-      return;
-    }
-    terminarSessao606(
-      s.atividade + PORTAL_INATIVIDADE_MS <= now
-        ? 'Sessão encerrada por inatividade. Entre novamente.'
-        : 'Sessão expirada. Entre novamente.'
-    );
-    return;
-  }
-  if (document.visibilityState === 'hidden') {
-    agendarSessao606(fim - now);
-    return;
-  }
-  if (busy || atualizacao6.emCurso || sessaoRenovando606) {
-    agendarSessao606(Math.min(1000, fim - now));
-    return;
-  }
-  const restante = fim - now;
-  if (restante <= PORTAL_AVISO_SESSAO_MS) {
-    const modo =
-      !s.refresh && fim === s.expira
-        ? 'legado'
-        : fim === s.inicio + PORTAL_JORNADA_MS
-          ? 'jornada'
-          : 'inativo';
-    // Aviso de jornada não bloqueia a edição enquanto o token ainda é válido.
-    if (modo === 'jornada' && s.expira > now) {
+  portalMonitorarSessao(s, token, Date.now(), {
+    busy,
+    atualizando: atualizacao6.emCurso,
+    renovando: sessaoRenovando606,
+    visibilidade: document.visibilityState,
+    retry: sessaoRetry606,
+  }, {
+    agendar: agendarSessao606,
+    terminar: terminarSessao606,
+    aviso: avisoSessao606,
+    renovar: renovarSessao606,
+    faixa: texto => {
       $('sessaoAvisoFaixa606').hidden = false;
-      $('sessaoAvisoFaixa606').textContent =
-        'Sua sessão termina em ' +
-        Math.ceil(restante / 60000) +
-        ' min. Salve os dados antes de entrar novamente.';
-    } else {
-      avisoSessao606(modo, fim);
-      agendarSessao606(Math.min(1000, restante));
-      return;
-    }
-  }
-  if (s.refresh && now >= s.renovarEm && now >= sessaoRetry606) {
-    void renovarSessao606();
-    return;
-  }
-  if (s.refresh && s.expira <= now) {
-    avisoSessao606('rede');
-  }
-  const prox = s.refresh ? Math.max(s.renovarEm, sessaoRetry606) : fim;
-  agendarSessao606(
-    Math.max(
-      100,
-      Math.min(
-        fim,
-        restante > PORTAL_AVISO_SESSAO_MS ? fim - PORTAL_AVISO_SESSAO_MS : now + 1000,
-        prox
-      ) - now
-    )
-  );
+      $('sessaoAvisoFaixa606').textContent = texto;
+    },
+  });
 }
 $('sessaoContinuar606').addEventListener('click', () => {
   const s = sessaoDev83;

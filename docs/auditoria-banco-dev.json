@@ -1,0 +1,346 @@
+{
+  "ambiente": "desenvolvimento",
+  "data": "2026-12-08",
+  "referencia": "54e917f725fa7811be382dbb5f6b7093ae12c814",
+  "metodo": "catálogo PostgreSQL e histórico de migrações, somente leitura",
+  "arquivosSqlInventariados": 46,
+  "migracoesRegistradas": 72,
+  "migracoes": [
+    {
+      "version": "20261205231814",
+      "name": "historico_portal_59_busca_indicadores_rls"
+    },
+    {
+      "version": "20261205233547",
+      "name": "comprovantes_privados_portal_desenvolvimento"
+    },
+    {
+      "version": "20261206094603",
+      "name": "historico_dev4_referencia_modalidade"
+    },
+    {
+      "version": "20261206100429",
+      "name": "dev5_historico_bloqueio_consulta_ficticia"
+    },
+    {
+      "version": "20261206100936",
+      "name": "preparar_cadastros_e_entregas_historicas"
+    },
+    {
+      "version": "20261206102819",
+      "name": "substituir_massa_ficticia_lote_real_validado_20261206"
+    },
+    {
+      "version": "20261206103407",
+      "name": "dev6_historico_ordem_elegibilidade"
+    },
+    {
+      "version": "20261206105622",
+      "name": "importar_historico_real_preservando_protocolos_dev89"
+    },
+    {
+      "version": "20261206110744",
+      "name": "dev7_vinculo_perfil_extras"
+    },
+    {
+      "version": "20261206111011",
+      "name": "dev7_perfil_cadastro_funcionario"
+    },
+    {
+      "version": "20261206111607",
+      "name": "dev7_preservar_perfil_permissoes_administrativas"
+    },
+    {
+      "version": "20261206125513",
+      "name": "backup_operacional_pre_migracao_dados_reais_20261206"
+    },
+    {
+      "version": "20261206125551",
+      "name": "area_privada_importacao_dados_reais_20261206"
+    },
+    {
+      "version": "20261206130951",
+      "name": "preparar_solicitacoes_historicas_com_vinculo_original"
+    },
+    {
+      "version": "20261206131215",
+      "name": "corrigir_quantidades_fracionadas_historicas_para_inteiros"
+    },
+    {
+      "version": "20261206133454",
+      "name": "importar_modelos_perfis_legados_para_revisao"
+    },
+    {
+      "version": "20261206134608",
+      "name": "exclusao_segura_lojas_perfis_dev88"
+    },
+    {
+      "version": "20261206134752",
+      "name": "arquivar_resquicios_lojas_solicitacoes_teste"
+    },
+    {
+      "version": "20261206135653",
+      "name": "importar_usuarios_pendentes_e_perfis_producao_dev89"
+    },
+    {
+      "version": "20261206135807",
+      "name": "proteger_vinculos_cadastrais_importados_dev89"
+    },
+    {
+      "version": "20261206135951",
+      "name": "arquivar_contas_ficticias_restantes_dev89"
+    },
+    {
+      "version": "20261206141035",
+      "name": "descricao_unidade_itens_edicao_dev810"
+    },
+    {
+      "version": "20261206142726",
+      "name": "contexto_nome_autenticado_dev811"
+    },
+    {
+      "version": "20261206144111",
+      "name": "permitir_conclusao_e_cancelamento_estornos_historicos_pendentes"
+    },
+    {
+      "version": "20261206144244",
+      "name": "restaurar_consulta_individual_nome_chapa_dev812"
+    },
+    {
+      "version": "20261206144823",
+      "name": "ajustar_comparacao_chapa_numerica_dev812"
+    },
+    {
+      "version": "20261206150042",
+      "name": "edicao_unificada_e_total_motoristas_dev813"
+    },
+    {
+      "version": "20261206152229",
+      "name": "edicao_estornos_nao_finalizados_dev815"
+    },
+    {
+      "version": "20261206152253",
+      "name": "corrigir_lista_campos_edicao_estorno_dev815"
+    },
+    {
+      "version": "20261206160330",
+      "name": "recuperacao_senha_conta_ativa_dev818"
+    },
+    {
+      "version": "20261206162818",
+      "name": "restaurar_fila_solicitacoes_reset_dev819"
+    },
+    {
+      "version": "20261206163330",
+      "name": "proteger_reemissao_durante_recuperacao_dev819"
+    },
+    {
+      "version": "20261206174553",
+      "name": "autorizar_link_nativo819"
+    },
+    {
+      "version": "20261206233411",
+      "name": "sincronizar_dev_v607"
+    },
+    {
+      "version": "20261207094024",
+      "name": "identidade_funcional_v608"
+    },
+    {
+      "version": "20261207105425",
+      "name": "corrigir_nome_abreviado_vinculo_existente_v609"
+    },
+    {
+      "version": "20261207135033",
+      "name": "base_central_pedidos_fase_1"
+    },
+    {
+      "version": "20261207160845",
+      "name": "remover_historico_validado_local_20261207"
+    },
+    {
+      "version": "20261207165204",
+      "name": "equalizar_rpc_legadas_sem_dependencias_20261207"
+    },
+    {
+      "version": "20261207170546",
+      "name": "equalizar_historicos_obsoletos_20261207"
+    },
+    {
+      "version": "20261207180137",
+      "name": "producao_importar_pedidos_lote_v1"
+    },
+    {
+      "version": "20261207181403",
+      "name": "producao_autorizar_previa_v1"
+    },
+    {
+      "version": "20261207182336",
+      "name": "producao_importar_servidor_v1"
+    },
+    {
+      "version": "20261207185630",
+      "name": "producao_homologacao_gravacao_v1"
+    },
+    {
+      "version": "20261208094115",
+      "name": "producao_painel_consulta_v1"
+    },
+    {
+      "version": "20261208094143",
+      "name": "producao_painel_consulta_alias_v1"
+    },
+    {
+      "version": "20261208100115",
+      "name": "producao_designacoes_base_v1"
+    },
+    {
+      "version": "20261208100428",
+      "name": "producao_designacoes_homologacao_v1"
+    },
+    {
+      "version": "20261208100905",
+      "name": "producao_designacoes_preservar_cadastros_v1"
+    },
+    {
+      "version": "20261208110903",
+      "name": "producao_execucao_homologacao_v1"
+    },
+    {
+      "version": "20261208115509",
+      "name": "producao_massa_coletor_dev_v1"
+    },
+    {
+      "version": "20261208121045",
+      "name": "coletor_baixa_sugestao_v2"
+    },
+    {
+      "version": "20261208122802",
+      "name": "coletor_correcoes_v3"
+    },
+    {
+      "version": "20261208124049",
+      "name": "producao_gestao_somente_designacao_v1"
+    },
+    {
+      "version": "20261208135411",
+      "name": "coletor_peso_superior_v1"
+    },
+    {
+      "version": "20261208142539",
+      "name": "coletor_sugestao_etiquetas_v1"
+    },
+    {
+      "version": "20261208143249",
+      "name": "coletor_sugestao_unidades_v1"
+    },
+    {
+      "version": "20261208161809",
+      "name": "producao_reconciliar_origem_v1"
+    },
+    {
+      "version": "20261208162549",
+      "name": "producao_complementos_finalizados_v1"
+    },
+    {
+      "version": "20261208163100",
+      "name": "producao_conferencia_retiradas_v1"
+    },
+    {
+      "version": "20261208163655",
+      "name": "coletor_conciliacao_fisica_v1"
+    },
+    {
+      "version": "20261208163752",
+      "name": "coletor_conciliacao_fisica_v2"
+    },
+    {
+      "version": "20261208172529",
+      "name": "producao_habilitacao_separadores_v1"
+    },
+    {
+      "version": "20261208174706",
+      "name": "cadastro_unificado_lojas_dev17"
+    },
+    {
+      "version": "20261208175251",
+      "name": "primeiro_acesso_individual_dev17"
+    },
+    {
+      "version": "20261208185721",
+      "name": "reconhecer_importados_dev17"
+    },
+    {
+      "version": "20261208200703",
+      "name": "tipos_acesso_individual_dev17"
+    },
+    {
+      "version": "20261208201500",
+      "name": "exclusao_perfis_cargos_dev17"
+    },
+    {
+      "version": "20261208204438",
+      "name": "perfis_dinamicos_dev19"
+    },
+    {
+      "version": "20261208204955",
+      "name": "tipos_acesso_dev20"
+    },
+    {
+      "version": "20261208205909",
+      "name": "cadastro_integrado_dev21"
+    },
+    {
+      "version": "20261208210423",
+      "name": "edicao_unificada_dev22"
+    }
+  ],
+  "tabelasOperacionais": 38,
+  "tabelasOperacionaisRls": 38,
+  "tabelasOperacionaisComGrantsAnonOuAuth": 1,
+  "usoEsquema": {
+    "anon": false,
+    "authenticated": true
+  },
+  "funcoes": [
+    {
+      "schema": "bigmais_exp",
+      "total": 40,
+      "definer": 17,
+      "definerAnon": 0,
+      "definerAuth": 1,
+      "definerSemSearchPath": 0
+    },
+    {
+      "schema": "public",
+      "total": 103,
+      "definer": 91,
+      "definerAnon": 3,
+      "definerAuth": 58,
+      "definerSemSearchPath": 0
+    }
+  ],
+  "avisos": [
+    {
+      "nome": "rls_enabled_no_policy",
+      "nivel": "INFO",
+      "total": 37
+    },
+    {
+      "nome": "anon_security_definer_function_executable",
+      "nivel": "WARN",
+      "total": 3
+    },
+    {
+      "nome": "authenticated_security_definer_function_executable",
+      "nivel": "WARN",
+      "total": 58
+    },
+    {
+      "nome": "auth_leaked_password_protection",
+      "nivel": "WARN",
+      "total": 1
+    }
+  ],
+  "limites": "A existência de migração não prova equivalência de um arquivo SQL; RLS e search_path não provam autorização efetiva. Sem consulta de registros operacionais."
+}
