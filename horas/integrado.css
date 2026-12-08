@@ -286,7 +286,7 @@
 /* =========================================================
    RESPONSIVIDADE MOBILE-FIRST
    ========================================================= */
-#painelHorasIntegrado @media (max-width: 900px) {
+@media (max-width: 900px) {
   #painelHorasIntegrado .grade-horarios-turno {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
