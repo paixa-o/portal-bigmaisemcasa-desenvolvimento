@@ -87,6 +87,7 @@ jobs:
           horas/integrado.js
           horas/integrado.css
           global/css/correcao-mobile-solicitacoes.css
+          global/css/rodapes-modais-dev23.css
           horas/index.html
           login/estilo.css
           solicitacoes/comunicacoes-dev.js
@@ -105,6 +106,25 @@ jobs:
           coletor/estilo.css
           coletor/sw.js
           ARQUIVOS
+          # Todos os CSS e scripts locais declarados no HTML precisam estar no pacote público.
+          node --input-type=module <<'VALIDAR_ASSETS'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const root=path.resolve('_site');
+          function walk(dir){
+            return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);
+          }
+          for(const file of walk(root).filter(p=>p.endsWith('.html'))){
+            const html=fs.readFileSync(file,'utf8');
+            for(const m of html.matchAll(/<(?:link|script)\b[^>]*?\b(?:href|src)=["']([^"']+)["'][^>]*>/gi)){
+              const url=m[1].split(/[?#]/)[0];
+              if(!/\.(?:css|m?js)$/i.test(url)||/^(?:[a-z]+:|\/\/)/i.test(url))continue;
+              const target=path.resolve(path.dirname(file),url);
+              if(!target.startsWith(root+path.sep)||!fs.existsSync(target)||!fs.statSync(target).isFile())throw Error('Recurso ausente no pacote: '+path.relative(root,file)+' -> '+url);
+            }
+          }
+          console.log('Recursos CSS/JS locais presentes no pacote.');
+          VALIDAR_ASSETS
           # A versão em todas as páginas deve corresponder ao arquivo público.
           node -e 'const fs=require("fs");const v=JSON.parse(fs.readFileSync("_site/versao.json","utf8")).versao; if(typeof v!=="string"||!v||!fs.readFileSync("_site/global/js/config.js","utf8").includes(JSON.stringify(v)))throw Error("Versao divergente do config");for(const p of ["index.html","entregas/motorista/index.html","horas/index.html","coletor/index.html"]){const h=fs.readFileSync("_site/"+p,"utf8");if(!h.includes("<meta name=\"portal-versao\" content="+JSON.stringify(v)+">"))throw Error("Versao divergente: "+p);}'
           # Contrato de instalação: Portal abre a entrada principal; Minhas Entregas mantém identidade própria.
