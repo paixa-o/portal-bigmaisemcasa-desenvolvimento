@@ -1,0 +1,23 @@
+name: Diagnosticar formatação do controlador
+on:
+  push:
+    branches: [refatoracao/diagnostico-controlador]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnosticar:
+    if: github.repository == 'paixa-o/portal-bigmaisemcasa-desenvolvimento' && github.ref == 'refs/heads/refatoracao/diagnostico-controlador'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --check global/js/portal-supabase.js
+      - run: node scripts/diagnosticar-formatacao.mjs
+      - run: git diff --exit-code
