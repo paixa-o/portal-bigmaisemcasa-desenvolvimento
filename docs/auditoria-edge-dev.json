@@ -1,0 +1,87 @@
+{
+  "data": "2026-12-08",
+  "ambiente": "desenvolvimento",
+  "referencia": "aafda77c85c0fd398bad487ee17b52c0d9d12ac8",
+  "funcoes": [
+    {
+      "slug": "bigmais-recuperacao",
+      "status": "ACTIVE",
+      "version": 4,
+      "verify_jwt": false,
+      "hashImplantacao": "51763897fbae5376e8e1e954e462b782a0cb0950a6cee2fac0f3d99e3397ac55"
+    },
+    {
+      "slug": "bigmais-producao-dev",
+      "status": "ACTIVE",
+      "version": 13,
+      "verify_jwt": true,
+      "hashImplantacao": "00d230c0520cbb080612978a0da7e9684e824f11b96d8336d0489069d5d2b1fc"
+    },
+    {
+      "slug": "bigmais-drive-validar",
+      "status": "ACTIVE",
+      "version": 3,
+      "verify_jwt": false,
+      "hashImplantacao": "88f9ee415b500aa4a8c255ca0fbe79c183ae795d07c7bb95d59beefbd4cea41e"
+    },
+    {
+      "slug": "bigmais-portal-dev",
+      "status": "ACTIVE",
+      "version": 5,
+      "verify_jwt": false,
+      "hashImplantacao": "017913595cd9f35988cb1e978d2830bb3a4b14cf48f86bd65843ebf312eefdc9"
+    },
+    {
+      "slug": "bigmais-autenticacao",
+      "status": "ACTIVE",
+      "version": 4,
+      "verify_jwt": false,
+      "hashImplantacao": "9a8d0165c0e645764c65d1d2136612135b0a60fdd8260bf4a33b895067690302"
+    },
+    {
+      "slug": "bigmais-portal",
+      "status": "ACTIVE",
+      "version": 1,
+      "verify_jwt": true,
+      "hashImplantacao": "585b61c5e6fe96a5bced3d09762f79c4781acb497d2e61bdc0c4b27ff3769777"
+    },
+    {
+      "slug": "bigmais-primeiro-acesso",
+      "status": "ACTIVE",
+      "version": 6,
+      "verify_jwt": false,
+      "hashImplantacao": "d029fe222ed4e0782ceaf0bb62070497805632be356dbc77d97e509b4b134f42"
+    }
+  ],
+  "comparacoes": [
+    {
+      "funcao": "bigmais-primeiro-acesso",
+      "arquivo": "index.ts",
+      "referencia": "docs/edge/bigmais-primeiro-acesso-dev21/index.ts",
+      "resultado": "igualdade-exata"
+    },
+    {
+      "funcao": "bigmais-producao-dev",
+      "arquivo": "handler.mjs",
+      "referencia": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "resultado": "igualdade-exata"
+    },
+    {
+      "funcao": "bigmais-producao-dev",
+      "arquivo": "index.ts",
+      "referencia": "supabase/functions/bigmais-producao-dev/index.ts",
+      "resultado": "diferenca-apenas-caminho-importador"
+    },
+    {
+      "funcao": "bigmais-producao-dev",
+      "arquivo": "importador-csv.mjs",
+      "referencia": "producao/importador-csv.mjs",
+      "resultado": "diferenca-textual-com-equivalencia-observada",
+      "cenarios": 384,
+      "aceitos": 90,
+      "rejeitados": 294,
+      "divergentes": 0
+    }
+  ],
+  "limites": "Status ativo e verify_jwt são metadados; funções com verify_jwt=false exigem inspeção de autenticação própria. Não houve chamadas HTTP, deploy ou revisão integral das demais cinco funções."
+}

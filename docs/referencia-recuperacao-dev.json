@@ -1,0 +1,951 @@
+{
+  "data": "2026-12-08",
+  "ambiente": "desenvolvimento",
+  "referencia": "aafda77c85c0fd398bad487ee17b52c0d9d12ac8",
+  "metodo": "Catálogo de objetos sem exportar linhas de clientes, funcionários ou definições SQL integrais.",
+  "objetos": [
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.acao_global46(p_acao text)",
+      "detalhe": "1c7281938df4860b17720879bfadca93de48afa5a68cc9744af48593cc923bf2"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.acoes_perfil_base_exp(p_perfil text)",
+      "detalhe": "e11be2b4094f76e44385eb6948bc02ee8e5bf0915e837073c7428ad8fa25ada0"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.admin_cadastros_exp()",
+      "detalhe": "4414f3470dad6b7a7dc06f30a17b5f64efb70192cf5cdc682a1df64fab8eaa18"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.alvo54(p_ator uuid, p_alvo uuid, p_acoes text[])",
+      "detalhe": "2abb322c52258b65cc5f3a7f44accdca494080fbd308761e8f449ae59db39588"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.ator54(p_acao text, p_ator uuid)",
+      "detalhe": "d0c2af25586b846e87f24edf6cdf9e8d01014cb971fcf722cee9173a1a6c6d9d"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.ator_cadastro46(p_acao text, p_loja text)",
+      "detalhe": "fa3f2755a9eebb51abca031c0ae51958f9354747fcef6b119b8ae6887ad8278a"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.bloquear_ativacao_pendente50()",
+      "detalhe": "ace2502cfcee5ea256b0f585df1da4a6fd2f9ad245e8a4b6cc4be4f8cd6dee50"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.bloquear_conta_teste_dev89()",
+      "detalhe": "19b4ba8a4f0d00e4149a4ad4669fca397258116573db41e3ce48a3154d74a48f"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.bloquear_id_excluido_exp()",
+      "detalhe": "114d98ddab93a5f0fddcf3baae095a09ec295579bf6e24cc67366c4229b5dbb9"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.fiscal_dev_trc_exp(p_tipo text, p_nf text, p_seq te",
+      "detalhe": "499eac1e09ed377caf071eefe2a837530b9dfa7d20f74158756d9dde8f8a27a4"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.funcionario_na_loja48(p_id text, p_loja text)",
+      "detalhe": "cc889f7d9e8d593b8836fbc5a7d7fa3c58c585bf56822e8f7950242cd9afbf1a"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.identidade_entrega48()",
+      "detalhe": "ff3b082db64bac77ffb11babb97800b4975158c20fd31a89bfd7fa09e56eb8be"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.importar_pedidos_lote_v1(p_hash_completo text, p_ha",
+      "detalhe": "24420b931b397d00e92a64fba0ae45ce45d397e0ae47f647a462e215333bf096"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.lock_entregas_exp()",
+      "detalhe": "4d180de22454d2c03c319a7eea447502037208285a09948e7e2bf50cb237e98c"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.loja_no_escopo_exp(p_perfil text, p_principal text,",
+      "detalhe": "020407cc7f3d8a182030bd1766f340172bf5f1c4c5543387d9a772034ce51ed3"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.moeda_centavos_exp(p text)",
+      "detalhe": "75fb6d2c108e5c4ed6941958bf9841b552a9cf74902fb4956b4790f203370c79"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.normalizar_codigo_produto_exp(p_codigo text)",
+      "detalhe": "ee36af50a4a4b2a4bf123903bda4a2cb586e31f59e898458d669fc6ff6739e83"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.notificar_modulo_r7(p_auth uuid, p_modulo text)",
+      "detalhe": "6b2d39d88521dec0fbf6ea3ce69cb2ab066540ccf40febf7d335f67cf4afce2b"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.notificar_operacao_r7()",
+      "detalhe": "2c8a7503c7063d3f127edfa7abfbf6696e50f009d2940bcee31215bb99d7b35c"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.novo_protocolo_dev_trc_exp(p_tipo text)",
+      "detalhe": "8e27b5d9f57531b29b4ab40d37793c74db00a11415f2578c8ce6284c4aa2c153"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.novo_protocolo_est_exp()",
+      "detalhe": "896f4adf208278b16a0c0001de43202997897dc5bb03b617df8cf11097228cd3"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.pode_catalogo_exp()",
+      "detalhe": "cb8245e8fbed0b4151105622b37bdc11efc944ab2ae301ebb7ced5b0f4626a3d"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.pode_exp(p_acao text, p_loja text)",
+      "detalhe": "2469a8bbcd16f1e10e3080732e33c6051e843c83bbeb8457d98e57284a715fdf"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.producao_designar_rascunho_v1(p_ator uuid, p_sessao",
+      "detalhe": "682e1f351dcc4d11aed464b407494c6af3b4bcc364bea5438d7a7739d9c3bebf"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.producao_reconciliar_origem_v1()",
+      "detalhe": "d8cb4dd7f5068fa7a29047885d6a5463589d48efe68b873c968221c9a566e839"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.projetar_produto_exp(p_sku text, p_ean text, p_desc",
+      "detalhe": "f808e04c349b181ff8156c34f3f56e3ec49450fa505310d75615f884bdc7be89"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.proteger_competencia_exp()",
+      "detalhe": "a5de2989245e4215f67d84144d96a849c1ac8aa657bb392f45fc270b4afabb2b"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.proteger_dev_vinculada5()",
+      "detalhe": "be09b6b11d23e9579ea15f05dfbfdb2a85d6c2c02070de62b895db281ed6ab32"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.proteger_estorno_historico_dev89()",
+      "detalhe": "d88b1281bf4af1313b5768505718b0b7f6fde2070671e01e52c18f795e368fe3"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.raiz54(p_ator uuid)",
+      "detalhe": "298fa7deafb8c3710724bb6dede61b153dc3a98ea67043633468757dfe0955db"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.salvar_acesso54(p_auth_id uuid, p_revisao text, p_n",
+      "detalhe": "e811e62c525e66012c9dd4875e1ccb6a474750c00ecebb1488769f5b8b3f23d6"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.sincronizar_lojas_funcionais_dev17()",
+      "detalhe": "56f264ab308e3bcec179a14d49c789ac0a058750926d6edf1b9d7d4b8278e38d"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.tarifa_atuacao48(p_id text, p_atuacao text)",
+      "detalhe": "ab07d5b7032192f865c859c8a1f98e1d4a6b7bc64557807de671e73623850df9"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.texto_cadastro_exp(p_texto text, p_limite integer, ",
+      "detalhe": "97e6768dd9cb06993377114012e5d89dd6604c022d64e14d94509364cb1625d0"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.validar_acoes_admin_exp(p_perfil text, p_loja_id te",
+      "detalhe": "16874055747caabb7056430e4d330ed6f1fc9f3af0683bfd35ed028c59b59db4"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.validar_escopo_exp()",
+      "detalhe": "6b8319be5d478f6b6a1f716946a77ba3d731c2d71c4ba42fb42057d88747949c"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.validar_fluxo_estorno_exp()",
+      "detalhe": "44eb4b9333953e32d9e2c0a17dc6fa474a9b7f05a3f9e0132fa4c49515c3b0b8"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.validar_funcionario50(p_chapa text, p_cpf text, p_t",
+      "detalhe": "827fc44213127469477a8e58b9a81d2ea7d3752953851c40ad6d3c96e1866c15"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.validar_lancamento_exp(p_data date, p_quantidade in",
+      "detalhe": "5d2ade0ff69b70fb5ba24b467fb0b85741b3c65a57297f0b8025a3e1cc9b2bb1"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "bigmais_exp.validar_mes_entregas_exp(p_mes date)",
+      "detalhe": "c572f35d3974d5d3627d2238e85ea2309226f2c555e58a38a8d2b65f76b9bbfb"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_admin_aplicar_modelo(p_auth_id uuid, p_revis",
+      "detalhe": "f8af8c7bc7c1428a1c1113a24671415275239fe55d22facb1c086613b0d025a6"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_admin_listar_acessos()",
+      "detalhe": "1804ebd4bd8651aa95c0b82c160f9b8973300125985cb28fe7858069c868cebe"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_admin_listar_acessos_dev7()",
+      "detalhe": "47efe1891f05ce83e252714adfd09dd2f4c04f74531f96799dcb004e41fa1f5d"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_admin_listar_modelos()",
+      "detalhe": "41eef21bfaa9df1b0d5413f46a5e9536657f00d6f2a80cb75dd217b6c513a4ed"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_admin_salvar_acesso(p_auth_id uuid, p_revisa",
+      "detalhe": "b799853dc95d2eeeb0c1b490b43ac929e8bb689362867e978de3a4c98a284bbe"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_admin_salvar_acesso_dev7(p_auth_id uuid, p_r",
+      "detalhe": "233c73be5126b677cb2490cb6f8922c6242d6d691dca95f28e06b8f41b2675ea"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_admin_salvar_escopo(p_auth_id uuid, p_revisa",
+      "detalhe": "3c2469f89d62fc423a2d7eb17703de1435fa22c174902e60632c99ef3cde4f65"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_admin_salvar_modelo(p_id uuid, p_revisao uui",
+      "detalhe": "50644af0aa0e11d5be67f6bc4d7a981c0a663640f33e620566d1d5bdedeae8e4"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_ativacao50(p_login text, p_codigo text, p_fa",
+      "detalhe": "a7fdacc76a108b8721444e9a01a73e92a4df1d45c09eb9d1a2a5261959efbc54"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_autorizar_link_nativo819(p_ator uuid, p_auth",
+      "detalhe": "00570608024a78a0121293d6e15d050b1bea88c82be830c1c2c14c1ea8a492aa"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_autorizar_reset46(p_ator uuid, p_auth_id uui",
+      "detalhe": "d6d990b603fa97014b5c38e7bfda737c7b92a6e4efce2425e5e13f043c8d2977"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_buscar_produto(p_tipo text, p_codigo text)",
+      "detalhe": "ec4ecab3cbde8de1561abcb512c5fdfd681cbefa6eab48d58f6787436ad1dbf5"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_concluir_estorno_servidor(p_auth_id uuid, p_",
+      "detalhe": "c0c87b23c28dfe92ee95b51882aea3e814a4c181ec8d6505a2189f9b805dc662"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_confirmar_recuperacao_dev818(p_auth_id uuid,",
+      "detalhe": "fa27c773bb4c0dde5d69cd1fde870789ed0f7a4ede01cff27e27437df5b73f84"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_consultar_catalogo(p_modo text, p_busca text",
+      "detalhe": "9a33b2a5efcd858d5fa5a1f8a5fea6974d078dc90824e26707a0463dd0381313"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_consultar_entregas(p_inicio date, p_fim date",
+      "detalhe": "cc4ec92a246fa4e7e537f2048d0e382e5a8a21f3efbb89c0e9fb706142cf2ee4"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_consumir_recuperacao_dev818(p_login text, p_",
+      "detalhe": "4cb829764e99d669cadeedc5b8f75fcdb96e33c28fe1e8e6797dcd3397836253"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_contexto_acesso()",
+      "detalhe": "940c2eac5a2927cc848cf19b9bd1e8fcbedd8c96d9a54a58077397ca3064f164"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_converter_dev_trc(p_protocolo text, p_revisa",
+      "detalhe": "a02810054ca7c823006ed896f85d705514bb54efcfa61fa279c1f0008340ed89"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_criar_dev_trc(p_chave uuid, p_dados jsonb)",
+      "detalhe": "374e1dcc711edc65c5f5e1eb7ee1ebccbaa050ed4ded4da7ddb5a785b0fa4f52"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_criar_entrega(p_chave uuid, p_data date, p_l",
+      "detalhe": "fb62161f7aaf8a9fbbce14ce561d2b384e4820b2c289b62bf72511a25f9d8271"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_criar_entrega48(p_chave uuid, p_data date, p",
+      "detalhe": "99d82d7e323da84972e4d3d1feedff2ccda78c0ed0d11af9129c41f787059262"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_criar_estorno(p_protocolo text, p_revisao te",
+      "detalhe": "679fde6f6af5fdaab81abe7a2591ecfbeedcdcd58e47e29ff3aa78b4ec658687"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_criar_funcionario50(p_auth_id uuid, p_codigo",
+      "detalhe": "5465c227d06246671383cfd52ef6e5b4d719051ef46e6ec7c04ecacfa42a3dd6"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_criar_funcionario608(p_auth_id uuid, p_codig",
+      "detalhe": "8ca3764f27de401727fda51e7020dc7316b4def8a944e680da4f0f4e854562d0"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_criar_funcionario_dev21(p_auth_id uuid, p_co",
+      "detalhe": "9ab130e20c26c96a567405880be31bb8040d6cff19b1a3edbe8eb718fb48a213"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_diagnostico_auth()",
+      "detalhe": "82da7eb406855c8d6e8ba855c7c543b513d88e1cf94eadc58e910972e77f7692"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_documento52(p_protocolo text)",
+      "detalhe": "a18af745c150a380af3b85c81adfdf898a7efeb7239c2dffa15470d9f08644bd"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_editar_cadastro_dev22(p_funcional jsonb, p_a",
+      "detalhe": "0ecc272d74ed979f6b0e9cae3ac4cb063ce87f742edc94ebe09cfa1b0a5ef1da"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_editar_dev_trc(p_protocolo text, p_revisao t",
+      "detalhe": "0899c3af12c5580ca8b1f1e63dfe308e2c6977954234ea47083d2141a8518610"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_editar_entrega(p_id text, p_revisao text, p_",
+      "detalhe": "29bb3d681418fa4aff493d1892ef95d2278c10e2af2b6b11c92c56b18b2f8d2c"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_editar_entrega48(p_id text, p_revisao text, ",
+      "detalhe": "3c7ef14106b41f7ecfc6b1b947acb6479aae623049cf680181c600cce0fba4c4"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_editar_estorno_dev815(p_protocolo text, p_re",
+      "detalhe": "180572c6de083dac136c68554d6750f1f5b86b03706eea4b41921f35cd8edf86"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_editar_fiscal_devolucao(p_protocolo text, p_",
+      "detalhe": "316c65f01d6cbdd56afab906f18c726dc67f18087438273058affb1614503a7f"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_editar_funcionario50(p_auth_id uuid, p_entre",
+      "detalhe": "1f24806e54623813337a289adf4de977503fabb8896b308a21d4ecd46d2741df"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_editar_funcionario608(p_auth_id uuid, p_entr",
+      "detalhe": "77c7976dc4b84900f5380b53f22a48aef21ccdfd48f0471c2545437a78a44c5a"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_editar_solicitacao_dev813(p_protocolo text, ",
+      "detalhe": "5cdec2473b2cddc061db715625eb0950fde5c447e1f0b5cfc1f998a4bab0ea59"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_emitir_recuperacao_dev818(p_ator uuid, p_aut",
+      "detalhe": "8e551aaa392babe6046db72d97d0daf163abecf7ae240fab366905b6bcc79c84"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_encaminhar_financeiro(p_protocolo text)",
+      "detalhe": "a3d49285ff425d4d66b3a4ac5f4dbb05ade72378125404863c6cbeddc5b15d5c"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_encerrar_reset_dev819(p_ator uuid, p_id text",
+      "detalhe": "34a173c88a1b189be038cc7dc9914210f3c95dc7d5d72fbbdb86a705b2fee6b6"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_entregadores_atuacao48(p_loja text)",
+      "detalhe": "86b6c7e253a367fd180170cc670a21298707426a42bd3b7a8e33cc9c3aab29ad"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_entregadores_para_lancamento(p_loja text)",
+      "detalhe": "fd2305c4f8408ce154ff2c7ea49507ce8807b70b68d4721dbede5d2f068cb5cf"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_excluir_entrega(p_id text, p_revisao text)",
+      "detalhe": "6fc65b8d21da96ba38afaa09e45333927af7a5b8757870c1f87b638b243d6d59"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_excluir_loja_dev88(p_id text, p_revisao text",
+      "detalhe": "18bc41faa72edc87e8921fd92e2b63da225da1159d69acd0790eeeec1b4505fc"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_excluir_modelo_dev88(p_id uuid, p_revisao uu",
+      "detalhe": "43f0d76af6dd792224e7e9dbae1fdb374725d2bff4d0c9b7897a262416ac6295"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_exportar_rh56(p_inicio date, p_fim date, p_l",
+      "detalhe": "b2b7cf49881a923095ddc5e87fe9ae729eaa517a8198fe1594f236730c7991ed"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_fechar_competencia(p_mes date, p_revisao tex",
+      "detalhe": "d50efdf2c5d28b5969e917517f1c8112961e3ae6f25f9da5e94e61d5a3819214"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_funcionarios48()",
+      "detalhe": "8184dcafc494240accd7c790c8d2677490e7062417c9f9f60cd5dc7844102aea"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_funcionarios50()",
+      "detalhe": "f0132637b368afe64798ebf3e70ba0f2ddfa8c29ab681c27142a4089f93a35d0"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_historico59(p_loja text, p_tipo text, p_stat",
+      "detalhe": "1b26deba42ca42f4509fffe125bad5d6f71a526c56f04ec3e4b5a529c85f358a"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_historico_dev4(p_loja text, p_tipo text, p_s",
+      "detalhe": "bc40f16cb529daa2ffc47a62c84c0e4f640367032cd8fe70669b974996bdeae8"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_historico_dev5(p_loja text, p_tipo text, p_s",
+      "detalhe": "e2e48fbaf5cc79475fbe5ff1cf8329b05e8b09bf1e55178a50319a73bb0d84e8"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_historico_dev6(p_loja text, p_tipo text, p_s",
+      "detalhe": "ce9d2e98bee0889835644c5db8453860c6b289bef14d60139b60b0d93a226174"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_ler_comprovante_servidor(p_auth_id uuid, p_p",
+      "detalhe": "91d428b95ba85f5d2172967e9cf946a214f0cc2c7ae3e29518e124869ddde79f"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_ler_conversao(p_protocolo text)",
+      "detalhe": "667b282ad802ca842efc54214bd9bb5269eb5de221bfcd7e771153abd1a578f0"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_ler_criacao_estorno(p_protocolo text)",
+      "detalhe": "8846b803355fa0606c9cb27ffe71500c8d20cfc894fc5381d550899f9b0e2160"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_ler_edicao_dev_trc(p_protocolo text)",
+      "detalhe": "b769a81a4639bc04fbd106a87dfacf5f092612aad083a265752d9b3d42de4bee"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_ler_edicao_estorno_dev815(p_protocolo text)",
+      "detalhe": "cc513dfcabd90ea658e1c1e7cb3e8cd56dff3583abe080e93c0041dbdeb47900"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_ler_entrega_edicao(p_id text)",
+      "detalhe": "2c66b165cb8839a629bf9d5cb0756dd6b553ac3b2192a04bcc80691ecc1eddb9"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_ler_exclusao_entrega(p_id text)",
+      "detalhe": "7aaa3ef97b492fa3af918bcc45131a7b3b7ad2c75a52835ca1023dd0b2718010"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_ler_fiscal_devolucao(p_protocolo text)",
+      "detalhe": "23ec192ed2e1e661a7771af1c1b0e1602266d0adcc5974928aebe5bf57c8ad0d"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_listar_cadastros(p_tipo text)",
+      "detalhe": "cb675a152e1a4e6ba62711670d747c4082a638a09ab3f6eff8ad8735f4a988ea"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_listar_reset_dev819(p_ator uuid)",
+      "detalhe": "aec35f7697343013f7df22a9cd1c10a10082140260f7f31e90d6f21840220c8b"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_listar_solicitacoes(p_loja text, p_tipo text",
+      "detalhe": "265226f200690dd6a09911e45e6985b97f4ba8e5ba2b34e5b57f15175aaedcdf"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_minhas_disponiveis48()",
+      "detalhe": "56fcfcdc8f554637ad7dbc223d0e31393027591a760184a014d6663fdc5a6c39"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_minhas_entregas(p_inicio date, p_fim date, p",
+      "detalhe": "b36a52f41a008de2231d6593eca9447966261e2748c11b63cf455e476bd3a236"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_minhas_entregas_dev812(p_nome text, p_chapa ",
+      "detalhe": "11feb96a4b3cc9f7e34f5813d110986466351133a68a1d36c2c9a349bad9414a"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_minhas_ficticias5(p_nome text, p_chapa text,",
+      "detalhe": "0fb83bf07e468b3c97d6c0f1f2d1650135bcbaa77c0db94e988e731bb083597e"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_nomes_entregadores_dev812()",
+      "detalhe": "66f4c2fe9c39d1d10db9fe191069a4a98987f8e0864a4e45198102fded001d79"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_nomes_ficticios5()",
+      "detalhe": "01b4f7b64a151f761d1d18c2aa99b662410051f2e1c4654097f68a07d999672f"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_preparar_comprovante(p_protocolo text)",
+      "detalhe": "c5878e1598fe84f274c175e1e0a2b53c3986e1aa4adde092d6641ee3a4c41570"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_preparar_conta46(p_login text, p_nome text, ",
+      "detalhe": "b1760f00cda32b4a843b39781526369f6b686ab3c4617ff01e39581800eec693"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_preparar_funcionario48(p_login text, p_nome ",
+      "detalhe": "25abad2e1ecb4e89be21dafddeea1663d115e878c2d515a8f972bf31ea6e1988"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_preparar_funcionario50(p_login text, p_nome ",
+      "detalhe": "6c9b88d728cb87254a88d2e691767992078a3ba285cd91e4b8bb7685e5d7951b"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_preparar_funcionario608(p_login text, p_nome",
+      "detalhe": "42c0b1904b93937c13fc41fb1cf8ef258b693dbbbb6f8065185c3027b1048bb6"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_previa_modelo_dev19(p_id uuid, p_revisao uui",
+      "detalhe": "f3a7cc994bc806c2e669d15895e4a109763ac7571a7984723b28e6d25b436a10"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_producao_coletor_v1(p_auth_id uuid, p_sessio",
+      "detalhe": "47d0dfd4074307ceb24e4bcae570783b27227418c5ab6681abd58131ed12c3a8"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_producao_contexto_v1()",
+      "detalhe": "9c17d640c4e6a40e6e16b3ac3adf4070783ca35ee7a0392e809d171a6e449528"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_producao_departamentos_v1(p_auth_id uuid, p_",
+      "detalhe": "cfec54b44c8bc0dfad7b2f788ee6d2dbae9f8b43e1c9b9da2e7c6f2ebf300188"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_producao_homologar_v1(p_auth_id uuid, p_sess",
+      "detalhe": "560c13dc3cdfb2b22be59b738735815157efcdc6e8c5d71924bee0600a22cbbd"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_producao_importar_servidor_v1(p_auth_id uuid",
+      "detalhe": "da86afb0b211b76bc80f830dc8db17a73889dc0f771ef01c735f04b35077f81e"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_producao_lotes_homologacao_v1(p_auth_id uuid",
+      "detalhe": "273ce57b80fbfd431102b94cd237a9de4c52422f460e1808fcae8a8f18609a6e"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_producao_painel_v1(p_auth_id uuid, p_session",
+      "detalhe": "a6fd94922c5a7017f5563f24b47f6f5a38a023526894eabcf19823fc6f2249f9"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_reconhecer_importado_dev17(p_usuario_id text",
+      "detalhe": "217e4a826effbc4650d252eeb24e70a77d645414da8dc44deeca008033ba8ae5"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_reemitir_ativacao50(p_auth_id uuid, p_codigo",
+      "detalhe": "75d5655efb65fd13aa52e7a2bf8cb3800905c0e3f2b58aec9b2df604d23156b4"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_registrar_perfil_func_dev7(p_entregador_id t",
+      "detalhe": "9567e1d5c2cc0163a489b45b17b5ebf5fe5bda2a7b6739371f04bb415352a17e"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_relatorio52(p_inicio date, p_fim date, p_loj",
+      "detalhe": "d62a2a02f0a3099d8a2af9dbb7e098f63a0c5ff14784fa06b06456b016587945"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_resolver_login_servidor(p_login text)",
+      "detalhe": "7913eb59f84d6894559c8a972d4aaef7a2eed7ee017e2990bab0d800304837ba"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_resumo_competencia(p_mes date)",
+      "detalhe": "6861042708179886ba95631f407825dfdabef246531ecb3a3d79bdfe46afc23b"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_salvar_entregador(p_chave uuid, p_id text, p",
+      "detalhe": "d9d9412844f838f3c82460ee479b9771991e5580829f810596037c30337e1f1c"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_salvar_funcionario48(p_auth_id uuid, p_entre",
+      "detalhe": "f638db1dadce738feb0e45b00bd96ec73d64955aa402f9b82bebde5ebb9ddf40"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_salvar_loja(p_chave uuid, p_id text, p_revis",
+      "detalhe": "1d7bb87cccfdb18517f89027be137e6cd35dbce9b0f839ed93bbee74cd63cdea"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_salvar_modelo_dev19(p_id uuid, p_revisao uui",
+      "detalhe": "f8c4a3c35beb61d238c39b6ae20e55ca7286229f362d0cdfeb61794713d14ddf"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_salvar_tipo_acesso_dev20(p_auth_id uuid, p_r",
+      "detalhe": "ccb3885b94b28c92fde7b71102189292c50c9e13f5b90f5c40f90e18f7078004"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_separador_cadastro_dev17(p_entregador_id tex",
+      "detalhe": "c7fd499fe5820c3a8dd3095d010243a51d7b5a48e8169241ab626ce948a73882"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_situacao_funcionario_dev17(p_entregador_id t",
+      "detalhe": "82d6f3931f2849834bbc8d4fd845b35bad96a589469c39ec8d5a58ea07b54afb"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_solicitar_reset_dev819(p_login text)",
+      "detalhe": "6db6813cb170e6491db44537b1930b1b42b1e63f2ba95f92533becf6c4e5e488"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_status52(p_protocolo text, p_revisao text, p",
+      "detalhe": "b36b12224adfcd95e47db2e1578227206e6860ebcaa1ef896b976420176f0907"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_status_competencia(p_mes date)",
+      "detalhe": "91c330b8e68cff583401ef4b80fac11f377284f810d44a7565dbc2ebaff8f327"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_usuarios_importados_dev89()",
+      "detalhe": "7b068cbeec296b979363e6ba01770bc6adeaec6b85f2434a583a95b800c1d2ce"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_vincular_conta46(p_auth_id uuid, p_login tex",
+      "detalhe": "0498507d4ab6151e0e337141eef2aa88d28b026fd6ac84174b3e645db591ffc4"
+    },
+    {
+      "tipo": "funcao",
+      "nome": "public.bigmais_exp_vincular_conta48(p_auth_id uuid, p_login tex",
+      "detalhe": "5d1880424bd8319449c9e27dbd39b4a71cfec24357964a41a8796c90460d524f"
+    },
+    {
+      "tipo": "sequencia",
+      "nome": "importacoes_pedidos_id_seq",
+      "detalhe": null
+    },
+    {
+      "tipo": "sequencia",
+      "nome": "pedidos_arquivos_id_seq",
+      "detalhe": null
+    },
+    {
+      "tipo": "sequencia",
+      "nome": "pedidos_historico_id_seq",
+      "detalhe": null
+    },
+    {
+      "tipo": "sequencia",
+      "nome": "pedidos_id_seq",
+      "detalhe": null
+    },
+    {
+      "tipo": "sequencia",
+      "nome": "pedidos_itens_id_seq",
+      "detalhe": null
+    },
+    {
+      "tipo": "sequencia",
+      "nome": "producao_designacoes_id_seq",
+      "detalhe": null
+    },
+    {
+      "tipo": "tabela",
+      "nome": "acessos_auth_exp",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "acessos_entregador_exp",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "ativacoes_funcionario50",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "auditoria",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "catalogo_permissoes_exp",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "codigos_acesso",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "competencias_entregas",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "consulta_ficticia5_sessoes",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "consulta_ficticia5_tentativas",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "contas_teste_arquivadas_dev89",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "entregadores",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "entregas_excluidas",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "importacao_solicitacoes_legado",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "importacoes_pedidos",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "lancamentos_entregas",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "limite_fila_reset_dev819",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "logins_exp",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "lojas",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "modelos_perfil_exp",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "pedidos",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "pedidos_arquivos",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "pedidos_detalhes",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "pedidos_historico",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "pedidos_itens",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "pereciveis_acougue",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "perfil_aplicado_dev7",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "perfis",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "producao_designacao_itens",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "producao_designacoes",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "producao_habilitacoes_separador_v1",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "produtos",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "recuperacoes_senha_dev818",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "sessoes",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "solicitacoes",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "solicitacoes_reset_senha",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "usuarios",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "usuarios_importados_dev89",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "tabela",
+      "nome": "usuarios_importados_reconhecidos_dev17",
+      "detalhe": "true"
+    },
+    {
+      "tipo": "visao",
+      "nome": "producao_identidades_separacao_v1",
+      "detalhe": "security_invoker=true"
+    }
+  ],
+  "resumo": {
+    "tabelas": 38,
+    "sequencias": 6,
+    "visoes": 1,
+    "funcoes": 142,
+    "indices": 82
+  },
+  "limite": "Inventário de referência para comparar uma restauração; não é backup, não contém DDL suficiente, valores de sequências, dados, Auth, Storage ou segredos."
+}

@@ -37,3 +37,7 @@ A homologação exige testes de ponta a ponta com contas distintas, lojas distin
 ## Homologação integrada
 
 Consultar [roteiro de aceite](homologacao-integrada.md) e [testes negativos de segurança](homologacao-seguranca-dev.md). A validação documental está consolidada; o aceite funcional e a recuperação integral do banco permanecem pendentes.
+
+## Verificação de implantação e recuperação
+
+Consultar [auditoria das Edge Functions](auditoria-edge-dev.md) e [plano de recuperação DEV](plano-recuperacao-dev.md). A recuperação ainda não foi ensaiada em ambiente isolado.

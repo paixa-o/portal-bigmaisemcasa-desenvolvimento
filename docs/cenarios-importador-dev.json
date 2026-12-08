@@ -1,0 +1,4198 @@
+{
+  "colunasCompleto": [
+    "NUMERO_LOJA",
+    "DATA_PEDIDO",
+    "PEDIDO_ID",
+    "PEDIDO_ERP",
+    "DATA_ENTREGA_RETIRADA",
+    "RETIRADA_ENTREGA",
+    "STATUS_PEDIDO",
+    "SKU",
+    "EAN",
+    "DESCRICAO",
+    "QTD",
+    "UN",
+    "PRECO_VENDA",
+    "VALOR",
+    "DESCONTO",
+    "OBSERVACAO",
+    "QTD_ORIGINAL",
+    "VALOR_ORIGINAL",
+    "ITEM_INCLUIDO",
+    "ITEM_CORTADO",
+    "MOTIVO_CORTE",
+    "ITEM_AJUSTADO",
+    "MOTIVO_AJUSTE",
+    "PROMOCAO",
+    "CATEGORIAS",
+    "MARCA",
+    "PROMOCAO_VINCULADA",
+    "MEIO_PAGAMENTO",
+    "STATUS_PAGAMENTO",
+    "DATA_NOTA_FISCAL",
+    "NUMERO_NOTA_FISCAL",
+    "SERIE_NOTA_FISCAL"
+  ],
+  "colunasRotas": [
+    "LOJA",
+    "PEDIDO",
+    "PEDIDO_ERP",
+    "DATA_PEDIDO",
+    "VALOR ORIGINAL",
+    "VALOR",
+    "TAXA",
+    "TIPO",
+    "PREVISAO_ENTREGA",
+    "HORA_PREVISAO_INICIO",
+    "HORA_PREVISAO_FIM",
+    "STATUS_PEDIDO",
+    "FORMA_PAGAMENTO",
+    "ROTA_ENTREGA",
+    "TURNO_ENTREGA_RETIRADA",
+    "OPCAO_TROCA_PRODUTO",
+    "NOTA_FISCAL",
+    "DATA_NOTA_FISCAL",
+    "MOTIVO_CANCELAMENTO",
+    "DESCONTO_PROMOCAO",
+    "DESCONTO_CUPOM",
+    "DESCONTO_TOTAL_PRODUTOS",
+    "DESCONTO_FRETE",
+    "CASHBACK"
+  ],
+  "cenarios": [
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "1",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "8",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Quantidade fracionária em unidade UN."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": true
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: QTD: decimal inválido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Completo — linha 2: Unidade não reconhecida."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "9",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Status desconhecido."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "ENTREGA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "PAGAMENTO AUTORIZADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "EM SEPARACAO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "CANCELADO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "UN",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "KG",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "1,250",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "0",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    },
+    {
+      "loja": "99",
+      "modalidade": "RETIRADA",
+      "status": "INVALIDO",
+      "unidade": "CX",
+      "qtd": "-1",
+      "esperado": {
+        "ok": false,
+        "error": "Rotas — linha 2: Loja não reconhecida."
+      }
+    }
+  ]
+}
