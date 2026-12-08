@@ -1,0 +1,17 @@
+{
+  "name": "portal-bigmais-em-casa",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Ferramentas de manutenção do Portal Bigmais em Casa",
+  "scripts": {
+    "format:check": "prettier --check",
+    "format:file": "prettier --write",
+    "test": "node --test coletor/offline.test.mjs"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

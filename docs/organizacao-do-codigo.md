@@ -29,8 +29,12 @@ Os documentos históricos mantêm seus nomes e referências originais como regis
 
 ## Próximas etapas
 
-- Formatar os estilos e o JavaScript com ferramentas adequadas; preservar valores, strings e ordem das regras.
+- Completar a formatação de JavaScript e HTML com ferramenta sintática, revisar diferenças e executar regressão. A formatação conservadora inicial dos 28 CSS já foi concluída.
 - Separar os estilos centrais por responsabilidade sem alterar a cascata; remover duplicidades somente com regressão visual.
 - Extrair módulos do controlador central, por domínio, com interfaces explícitas e testes.
 - Inventariar migrations e funções do Supabase, distinguindo arquivos atuais, backups e rascunhos. Não reaplicar scripts antigos automaticamente.
 - Documentar instalação, autorização, ambientes, testes, publicação, rollback e passagem de manutenção.
+
+## Validação desta etapa
+
+Os 28 arquivos CSS foram processados por um formatador conservador que mantém o conteúdo interno de seletores, valores, strings e comentários. Foram verificadas a idempotência e a igualdade dos caracteres não brancos. Essas verificações não substituem comparação visual em navegador. A formatação completa por Prettier e a modularização do JavaScript/HTML permanecem pendentes. O formatador e as configurações são ferramentas de manutenção, não recursos públicos.
