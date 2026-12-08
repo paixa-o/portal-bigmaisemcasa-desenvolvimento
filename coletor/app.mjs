@@ -1,4 +1,4 @@
-import { abrirColetor, interpretarEtiquetaPeso } from '../producao/coletor-ui.mjs?v=6';
+import { abrirColetor, interpretarEtiquetaBalanca } from '../producao/coletor-ui.mjs?v=7';
 const BASE="https://lnvasplogizmwksncqhs.supabase.co",KEY="sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk",$=id=>document.getElementById(id);
 const TTL=12*60*60*1000,INATIVO=60*60*1000;
 let sessao=null,fechar=null,geracao=0,ocupado=false,renovando=null,install=null,timer=null;
@@ -28,7 +28,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scop
 function resumirLeituraEtiqueta(codigo,origem){
  const s=String(codigo);
  if(!s.trim()||s.length>256)return null;
- const e=interpretarEtiquetaPeso(s);return JSON.stringify(s)+' | '+s.length+' caracteres | '+(/^[0-9]+$/.test(s)?'numérico':'não exclusivamente numérico')+' | '+origem+(e?.valida?' | Formato balança: bloco '+e.identificacao+' | '+e.peso.replace('.',',')+' kg | DV válido':e?' | Formato balança inválido':' | Código direto (SKU/EAN, sem extrair peso)');
+ const e=interpretarEtiquetaBalanca(s);return JSON.stringify(s)+' | '+s.length+' caracteres | '+(/^[0-9]+$/.test(s)?'numérico':'não exclusivamente numérico')+' | '+origem+(e?.valida?' | Formato balança: bloco '+e.identificacao+' | '+'campo variável '+e.campoVariavel+' (preço/peso não determinado) | DV válido':e?' | Formato balança inválido':' | Código direto (SKU/EAN, sem extrair peso)');
 }
 const testeEtiquetas=$('testeEtiquetas'),testeCodigo=$('testeCodigo'),testeResultado=$('testeResultado'),testeStatus=$('testeStatus');
 let leiturasEtiqueta=[];

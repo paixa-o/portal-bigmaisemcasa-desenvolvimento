@@ -1,22 +1,22 @@
 import { unidadesNaObservacao } from './mapas-producao.mjs?v=v6.0.16-unidades1';
-// Formato observado nas etiquetas físicas de homologação: 2 + bloco de 6 + gramas de 5 + DV.
-export function interpretarEtiquetaPeso(codigo){
+// Formato observado: 2 + identificação de 6 + campo variável de 5 + DV.
+// O campo variável pode representar preço ou peso: nunca usá-lo para preencher quantidade.
+export function interpretarEtiquetaBalanca(codigo){
  if(typeof codigo!=='string'||!/^2\d{12}$/.test(codigo))return null;
  const dv=(10-[...codigo.slice(0,12)].reduce((s,c,i)=>s+Number(c)*(i%2?3:1),0)%10)%10;
  if(dv!==Number(codigo[12]))return {valida:false};
- const gramas=Number(codigo.slice(7,12));
- return {valida:gramas>0,identificacao:codigo.slice(1,7),gramas,peso:(gramas/1000).toFixed(3),codigo};
+ return {valida:true,identificacao:codigo.slice(1,7),campoVariavel:codigo.slice(7,12),codigo};
 }
 // Vínculos exclusivos da massa fictícia, não são o cadastro oficial de PLUs.
 const vinculosEtiquetaDEV=Object.freeze({'084770':'990031','000090':'990032','000680':'990033'});
 export function localizarBipe(grupos,codigo){
  const exatos=grupos.filter(g=>g.some(i=>i.sku===codigo||i.ean===codigo));
  if(exatos.length)return {grupos:exatos,etiqueta:null};
- const etiqueta=interpretarEtiquetaPeso(codigo);
- if(!etiqueta?.valida)return {grupos:[],etiqueta,erro:etiqueta?'Etiqueta inválida: confira o código e o peso.':null};
+ const etiqueta=interpretarEtiquetaBalanca(codigo);
+ if(!etiqueta?.valida)return {grupos:[],etiqueta,erro:etiqueta?'Etiqueta inválida: confira o código de barras.':null};
  const sku=vinculosEtiquetaDEV[etiqueta.identificacao];
  const encontrados=sku?grupos.filter(g=>g.every(i=>i.sku===sku&&i.ean===etiqueta.identificacao&&i.unidade_designada==='KG'&&i.loja_id==='loja-9-5181')):[];
- return {grupos:encontrados,etiqueta,erro:encontrados.length?null:'Etiqueta de peso reconhecida, mas sem produto vinculado nesta designação.'};
+ return {grupos:encontrados,etiqueta,erro:encontrados.length?null:'Etiqueta de balança reconhecida, mas sem produto vinculado nesta designação.'};
 }
 
 // Coletor DEV. Cada baixa é confirmada pelo servidor para um único pedido.
@@ -114,21 +114,22 @@ export function abrirColetor({host,atual,request}){
   if(ocupado||modal||!listaValida||g[0]?.finalizado_em)return;const pend=g.filter(editando?feito:aberto);if(!pend.length)return;
   const d=el('dialog',null,'coletor-modal');modal=d;const pedido=el('select'),q=el('input'),sit=el('p',null,'coletor-resumo'),obs=el('input'),sug=el('input'),sugInfo=el('div','Nenhuma sugestão informada.','coletor-substituto'),pesoInfo=el('p','','coletor-unidades'),area=el('div',null,'coletor-sugestao'),erro=el('p',null,'coletor-msg erro');erro.setAttribute('role','alert');
   pedido.append(opt('','Selecione o pedido'),...pend.map(i=>opt(i.item_id,'Pedido '+i.pedido_id+' — '+fmt(i.quantidade_designada,i.unidade_designada))));
-  q.type='text';q.readOnly=!!etiqueta;q.maxLength=15;q.autocomplete='off';obs.maxLength=300;obs.placeholder='Ex.: ruptura no estoque';sug.maxLength=64;sug.placeholder='Bipe ou digite SKU / EAN';sug.autocomplete='off';
+  q.type='text';q.maxLength=15;q.placeholder=etiqueta?'Informe o peso real em kg':'Informe a quantidade separada';q.autocomplete='off';obs.maxLength=300;obs.placeholder='Ex.: ruptura no estoque';sug.maxLength=64;sug.placeholder='Bipe ou digite SKU / EAN';sug.autocomplete='off';
   let escolha=null,confirmada=null,buscando=false;
   function item(){return pend.find(i=>i.item_id===pedido.value);}
   function mostrarSug(p=null,texto='Nenhuma sugestão informada.'){sugInfo.replaceChildren();sugInfo.classList.toggle('registrado',!!p);if(p)sugInfo.append(el('small','Produto localizado'),el('strong',p.descricao||'Produto sugerido'),el('span','SKU '+p.sku+(p.ean?' · EAN '+p.ean:'')+(p.unidade?' · '+p.unidade:'')));else sugInfo.append(el('span',texto));}
   function limparSug(){confirmada=null;sug.value='';mostrarSug();}
-  function sync(){const i=item(),v=i?situacaoQuantidade(q.value,i.quantidade_designada,i.unidade_designada):null;area.hidden=!v||v.tipo==='INTEGRAL';if(area.hidden){limparSug();obs.value='';}sit.textContent=v?{INTEGRAL:'Concluído (Integral)',PARCIAL:'Concluído (Parcial)',FALTA:'Falta / Corte (Zero separado)'}[v.tipo]:(etiqueta&&i&&Number(etiqueta.peso)>Number(i.quantidade_designada)?'Peso da etiqueta acima do limite atual. Nenhuma baixa permitida.':'Informe uma quantidade válida.');ok.disabled=buscando||!i||!v;integral.disabled=!i||buscando||!!etiqueta;marcarFalta.disabled=!i||buscando||!!etiqueta;}
-  function trocar(){const i=item();pesoInfo.hidden=!i||pecas(i)===null;pesoInfo.textContent=pesoInfo.hidden?'':'Unidades solicitadas: '+pecas(i)+' · peso previsto: '+fmt(i.quantidade_designada,'KG')+'. Registre o peso em KG.';q.value=i?(etiqueta?etiqueta.peso:editando?String(i.quantidade_separada):zerar?'0':''):'';q.inputMode=i?.unidade_designada==='UN'?'numeric':'decimal';obs.value=editando?i?.motivo_divergencia||'':'';limparSug();if(editando&&i?.sugestao_sku){confirmada={sku:i.sugestao_sku,ean:i.sugestao_ean,descricao:i.sugestao_descricao,unidade:i.unidade_designada};sug.value=confirmada.sku;mostrarSug(confirmada);}erro.textContent='';sync();if(zerar&&i&&d.open)sug.focus();}
+  function sync(){const i=item(),v=i?situacaoQuantidade(q.value,i.quantidade_designada,i.unidade_designada):null;area.hidden=!v||v.tipo==='INTEGRAL';if(area.hidden){limparSug();obs.value='';}sit.textContent=v?{INTEGRAL:'Concluído (Integral)',PARCIAL:'Concluído (Parcial)',FALTA:'Falta / Corte (Zero separado)'}[v.tipo]:(i&&q.value.trim()&&Number(q.value.trim().replace(',','.'))>Number(i.quantidade_designada)?'Quantidade acima do limite atual. Confira a quantidade real.':'Informe uma quantidade válida.');ok.disabled=buscando||!i||!v;integral.disabled=!i||buscando||!!etiqueta;marcarFalta.disabled=!i||buscando;}
+  function trocar(){const i=item();pesoInfo.hidden=!i||pecas(i)===null;pesoInfo.textContent=pesoInfo.hidden?'':'Unidades solicitadas: '+pecas(i)+' · peso previsto: '+fmt(i.quantidade_designada,'KG')+'. Registre o peso em KG.';q.value=i?(editando?String(i.quantidade_separada):zerar?'0':''):'';q.inputMode=i?.unidade_designada==='UN'?'numeric':'decimal';obs.value=editando?i?.motivo_divergencia||'':'';limparSug();if(editando&&i?.sugestao_sku){confirmada={sku:i.sugestao_sku,ean:i.sugestao_ean,descricao:i.sugestao_descricao,unidade:i.unidade_designada};sug.value=confirmada.sku;mostrarSug(confirmada);}erro.textContent='';sync();if(zerar&&i&&d.open)sug.focus();}
   async function pesquisarSug(){const i=item(),codigo=sug.value.trim();if(!i||!codigo||buscando||ocupado)return;confirmada=null;mostrarSug(null,'Consultando…');buscando=true;for(const c of d.querySelectorAll('input,select,button'))c.disabled=true;try{const r=await chamada('coletor_sugerir',{designacao_id:i.designacao_id,item_id:i.item_id,codigo});if(modal!==d||!vivo())return;if(r.modo!=='SUGESTAO'||!r.produto?.sku)throw Error('Sugestão inválida.');confirmada=r.produto;sug.value=r.produto.sku;mostrarSug(r.produto);erro.textContent='';}catch(e){if(modal===d){confirmada=null;mostrarSug(null,'Não localizada ou incompatível. Confira o código.');}}finally{if(modal===d){buscando=false;for(const c of d.querySelectorAll('input,select,button'))c.disabled=false;sync();}}}
   const buscarSug=bot('Localizar sugestão',pesquisarSug),limpar=bot('Limpar',()=>{limparSug();sync();});
   sug.addEventListener('input',()=>{confirmada=null;mostrarSug(null,'Localize o código antes de salvar.');});sug.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pesquisarSug();}});
   const aSug=el('div',null,'coletor-acoes');aSug.append(buscarSug,limpar);area.append(el('strong','Sugestão de produto substituto'),label('Código do substituto (opcional)',sug),aSug,sugInfo,label('Motivo da falta / diferença (opcional)',obs));
   const integral=bot('Quantidade integral',()=>{const i=item();if(i){q.value=String(i.quantidade_designada);sync();q.focus();}});
+  integral.hidden=!!etiqueta;
   const marcarFalta=bot('Marcar falta',()=>{if(item()){q.value='0';sync();sug.focus();}},'laranja');
   const ok=bot(editando?'Salvar correção':'Salvar',()=>{const i=item(),v=i?situacaoQuantidade(q.value,i.quantidade_designada,i.unidade_designada):null;if(!i||!v||buscando||ocupado)return;if(v.tipo!=='INTEGRAL'&&sug.value.trim()&&(!confirmada||sug.value.trim()!==confirmada.sku)){erro.textContent='Localize a sugestão ou limpe o campo.';sug.focus();return;}const dados={designacao_id:i.designacao_id,item_id:i.item_id,quantidade:v.valor,motivo:v.tipo==='INTEGRAL'?'':obs.value.trim(),sugestao:v.tipo==='INTEGRAL'?'':confirmada?.sku||''};if(editando)dados.revisao=String(i.revisao_execucao);fecharModal(false);gravar(editando?'coletor_corrigir':'coletor_baixar',dados,(editando?'Corrigido: pedido ':'Salvo: pedido ')+i.pedido_id+' ('+i.sku+').');},'verde');
-  const cancelar=bot('Cancelar',()=>fecharModal(true));const a=el('div',null,'coletor-acoes');a.append(cancelar,marcarFalta,ok);d.append(el('h3',g[0].sku+' — '+g[0].descricao),el('p','Total: '+total(g)+' · EAN: '+(g[0].ean||'—'),'nota'),label('Pedido do cliente',pedido),...(etiqueta?[el('p','Etiqueta: '+etiqueta.codigo+' · Peso lido: '+etiqueta.peso.replace('.',',')+' kg. Uma embalagem por leitura; não acumula pesos.','coletor-unidades')]:[]),pesoInfo,label('Quantidade separada ('+g[0].unidade_designada+')',q),integral,sit,area,erro,a);root.append(d);
+  const cancelar=bot('Cancelar',()=>fecharModal(true));const a=el('div',null,'coletor-acoes');a.append(cancelar,marcarFalta,ok);d.append(el('h3',g[0].sku+' — '+g[0].descricao),el('p','Total: '+total(g)+' · EAN: '+(g[0].ean||'—'),'nota'),label('Pedido do cliente',pedido),...(etiqueta?[el('p','Produto identificado pela etiqueta '+etiqueta.codigo+'. Informe manualmente o peso líquido real (KG). O código pode conter preço, não peso.','coletor-unidades')]:[]),pesoInfo,label('Quantidade separada ('+g[0].unidade_designada+')',q),integral,sit,area,erro,a);root.append(d);
   function fecharModal(f=true){if(modal!==d)return;modal=null;modalFechar=null;d.close();d.remove();if(f)foco();}
   modalFechar=()=>fecharModal(false);d.addEventListener('cancel',e=>{e.preventDefault();if(!buscando)fecharModal(true);});pedido.addEventListener('change',trocar);q.addEventListener('input',sync);
   if(pend.length===1)pedido.value=pend[0].item_id;trocar();d.showModal();(pend.length===1?(zerar?sug:q):pedido).focus();
