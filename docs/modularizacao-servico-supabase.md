@@ -1,0 +1,3 @@
+# Serviço HTTP do Supabase
+
+Extração dos transportes POST REST e Edge Functions para `global/js/servico-supabase.js`. O controlador preserva os adaptadores post e edgeDev, fornecendo as credenciais atuais em cada chamada. O serviço não armazena tokens e não implementa autorização, repetição de gravações ou regras de negócio. Mantém os endpoints, cabeçalhos, timeouts (30 e 90 segundos), mensagens permitidas e erros anteriores. 41 casos com fetch simulado comparam chamadas, respostas e falhas com as versões anteriores. Nenhum contato com o banco nos testes. A renovação de sessão, outros fetch específicos e Realtime ainda não foram migrados. Homologar login, consultas, gravações e documentos no navegador.
