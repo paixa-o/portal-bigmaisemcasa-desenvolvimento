@@ -46,3 +46,7 @@ GitHub Actions 48167080821: 22 fontes aprovadas por Prettier debug-check, Node -
 ## Terceira etapa — HTML e contratos de publicação
 
 GitHub Actions 48167821356: cinco arquivos adicionais formatados e aprovados; 22 já formatados e inalterados. Validação de constantes, metadados e rota antiga do motorista não depende mais de aspas, ordem de atributos ou indentação. Testes unitários do validador e do coletor aprovados. Permanecem pendentes index.html (fechamento inválido de elementos vazios) e portal-supabase.js (divergência AST). Não forçar formatação de arquivos rejeitados. Total acumulado: 27 de 29 fontes aprovadas.
+
+## Quarta etapa — HTML principal
+
+GitHub Actions 48169143216: index.html aprovado pelo Prettier debug-check após remoção de sete fechamentos inválidos de elementos vazios e correção do aninhamento de entCompForm. Conferência adicional: 745 ocorrências de IDs, 23 formulários, 23 referências de recursos na mesma ordem, 26 corpos e 26 rodapés preservados. Total acumulado: 28 de 29 fontes. O controlador central continua sem formatação por divergência AST; nenhuma alteração de lógica ou banco nesta etapa. Validar visualmente, em particular a janela de competências de entregas.

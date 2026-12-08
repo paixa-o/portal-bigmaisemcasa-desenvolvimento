@@ -1,17 +1,17 @@
 {
   "formatted": [
-    "coletor/index.html",
-    "entregas/motorista.html",
-    "entregas/motorista/index.html",
-    "global/js/config.js",
-    "horas/index.html"
+    "index.html"
   ],
   "unchanged": [
     "coletor/app.mjs",
+    "coletor/index.html",
     "coletor/offline.mjs",
     "coletor/offline.test.mjs",
     "coletor/sw.js",
+    "entregas/motorista.html",
+    "entregas/motorista/index.html",
     "entregas/motorista/motorista.js",
+    "global/js/config.js",
     "global/js/documentos-operacionais.js",
     "global/js/mascaras.js",
     "global/js/paginacao.js",
@@ -19,6 +19,7 @@
     "global/js/recuperar-senha-nativo.js",
     "global/js/validacoes.js",
     "horas/horas.js",
+    "horas/index.html",
     "horas/integrado.js",
     "producao/coletor-ui.mjs",
     "producao/departamentos-ui.mjs",
@@ -36,11 +37,6 @@
       "file": "global/js/portal-supabase.js",
       "stage": "debug-check",
       "diagnostic": "[\u001b[31merror\u001b[39m] global/js/portal-supabase.js: ast(input) !== ast(prettier(input)) [\u001b[31merror\u001b[39m] AST diff too large to render"
-    },
-    {
-      "file": "index.html",
-      "stage": "debug-check",
-      "diagnostic": "[\u001b[31merror\u001b[39m] index.html: SyntaxError: Void elements do not have end tags \"link\" (9:1220) [\u001b[31merror\u001b[39m] \u001b[0m \u001b[90m  7 |\u001b[39m \u001b[33m<\u001b[39m\u001b[33mmeta\u001b[39m content\u001b[33m=\u001b[39m\u001b[32m\"no-referrer\"\u001b[39m name\u001b[33m=\u001b[39m\u001b[32m\"referrer\"\u001b[39m\u001b[33m/\u001b[39m\u001b[33m>\u001b[39m"
     }
   ]
 }
