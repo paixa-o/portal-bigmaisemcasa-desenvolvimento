@@ -29,3 +29,12 @@
 #painelProducao .producao-pagina-v615 .producao-mapa-v615 section{box-shadow:none;border:0;border-radius:0;padding:0}
 @media(max-width:900px){#painelProducao .producao-pagina-v615 .producao-filtros-v615{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){#painelProducao .producao-nav-v615 button{flex:1 1 42%;font-size:13px}#painelProducao .producao-pagina-v615 .producao-filtros-v615{grid-template-columns:1fr}#painelProducao .producao-pagina-v615>section,#painelProducao .producao-pagina-v615 .producao-filtros-card-v615{padding:14px}#painelProducao .producao-acoes-v615 button{flex:1 1 auto}}
+
+/* Execução manual: um cartão por item, com os controles acessíveis em telas pequenas. */
+#painelProducao .producao-execucao-v617{display:grid;gap:12px;margin-bottom:20px;min-width:0}
+#painelProducao .producao-exec-card-v617{min-width:0;padding:14px;border-radius:14px;background:#f8fafc;overflow-wrap:anywhere}
+#painelProducao .producao-exec-card-v617 p{margin:6px 0}
+#painelProducao .producao-exec-campos-v617{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:12px;align-items:end;margin-top:12px}
+#painelProducao .producao-exec-campos-v617 label{margin:0;min-width:0}
+#painelProducao .producao-exec-campos-v617 input{margin-top:5px;width:100%;min-width:0}
+@media(max-width:720px){#painelProducao .producao-exec-campos-v617{grid-template-columns:1fr}}
