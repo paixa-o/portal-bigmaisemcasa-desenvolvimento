@@ -1,0 +1,31 @@
+/* Exclusivo à área integral de Produção; não altera o CSS dos outros módulos. */
+#painelProducao{min-width:0}
+#painelProducao .producao-topo-v615{margin-bottom:14px}
+#painelProducao .producao-topo-v615 h2{margin:0 0 4px}
+#painelProducao .producao-nav-v615{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#painelProducao .producao-nav-v615 button{flex:0 1 auto;min-height:42px}
+#painelProducao .producao-nav-v615 button[aria-pressed="true"]{background:#a8102b;color:#fff;border-color:#a8102b}
+#painelProducao .producao-pagina-v615{display:grid;gap:16px;min-width:0}
+#painelProducao .producao-pagina-v615>h2{font-size:19px;color:#a8102b;margin:0}
+#painelProducao .producao-pagina-v615>p{margin:0}
+#painelProducao .producao-pagina-v615 .producao-filtros-v615{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;margin:0}
+#painelProducao .producao-filtros-v615 label{min-width:0;margin:0}
+#painelProducao .producao-filtros-v615 :is(input,select){width:100%;min-width:0;margin:5px 0 0}
+#painelProducao .producao-bloco-v615{min-width:0;margin:0}
+#painelProducao .producao-bloco-v615 h3{margin:0 0 12px;font-size:16px}
+#painelProducao .producao-bloco-v615>button{margin:4px 8px 4px 0}
+#painelProducao .producao-bloco-v615>label{max-width:460px}
+#painelProducao .producao-bloco-v615 table{width:100%}
+#painelProducao table input[type="checkbox"]{width:18px;min-height:18px;accent-color:#a8102b}
+#painelProducao .producao-acoes-v615{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#painelProducao .producao-acoes-v615 button{flex:0 1 auto}
+#painelProducao .producao-pagina-v615 .indicadores{margin:0}
+#painelProducao .producao-pagina-v615 [role="status"]:empty,#producaoStatus615:empty{display:none}
+#painelProducao .producao-pagina-v615 [role="status"]{overflow-wrap:anywhere}
+#painelProducao .producao-pagina-v615>section{padding:18px 20px;background:white;border-radius:22px}
+#painelProducao .producao-pagina-v615 .producao-filtros-card-v615{padding:18px 20px}
+#painelProducao .producao-pagina-v615 .producao-filtros-card-v615>button{margin-top:12px}
+#painelProducao .producao-pagina-v615 .table-scroll{max-width:100%;overflow:auto}
+#painelProducao .producao-pagina-v615 .producao-mapa-v615 section{box-shadow:none;border:0;border-radius:0;padding:0}
+@media(max-width:900px){#painelProducao .producao-pagina-v615 .producao-filtros-v615{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){#painelProducao .producao-nav-v615 button{flex:1 1 42%;font-size:13px}#painelProducao .producao-pagina-v615 .producao-filtros-v615{grid-template-columns:1fr}#painelProducao .producao-pagina-v615>section,#painelProducao .producao-pagina-v615 .producao-filtros-card-v615{padding:14px}#painelProducao .producao-acoes-v615 button{flex:1 1 auto}}
