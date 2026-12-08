@@ -1,0 +1,8 @@
+# v6.0.16 — correções móveis e relatório de Produção
+
+Ativo conferido na referência 8d7208536be86b2fa7d935dae517d2cf75227a46 (v6.0.10). Base DEV a77e31e69c8300863a89f61fc26742345e60292b (v6.0.15). Validação primeiro no desenvolvimento; não transferir código de Produção em homologação ao ativo.
+
+- Cálculo de Horas integrado ao portal, sem iframe, reutilizando as funções originais da calculadora e seus campos. Acesso direto antigo horas/index.html preservado. Eventos inline substituídos por listeners; estilos escopados; sessão e botão Início do portal.
+- Correção mobile DEV/TRC: impedir deslocamento horizontal do diálogo e apresentar produtos em cartões até 900px. Mantém tabela no desktop. Não altera validações, salvamento ou dados.
+- Nova aba Relatórios: designações ativas por separador, contagem de designações, pedidos distintos, linhas designadas, revisão de origem e detalhe por pedido/SKU, filtros existentes e impressão. Quantidade apresentada é a quantidade atual da origem, não quantidade efetivamente separada. Não registrar separação concluída a partir de designações ou status Entregue. Ainda não há dados de execução do coletor; exibir Não registrado. Canceladas ficam na aba Designações. Não altera SQL, Edge, permissões ou banco.
+- Testes simulados: jornada normal, hora extra, virada do dia, reset, vinculação dos 13 eventos, ausência do iframe, ordem dos scripts, media queries e referência ao relatório. Sintaxe dos módulos verificada. Não equivale a teste de navegador, largura real, PWA, impressão ou salvamento. Revisar outras janelas se o problema se repetir. Depois de validar, preparar hotfix separado da base ativa sem levar o módulo Produção.
