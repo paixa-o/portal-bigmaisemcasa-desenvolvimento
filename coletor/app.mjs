@@ -1,4 +1,4 @@
-import { abrirColetor } from '../producao/coletor-ui.mjs?v=5';
+import { abrirColetor, interpretarEtiquetaPeso } from '../producao/coletor-ui.mjs?v=6';
 const BASE="https://lnvasplogizmwksncqhs.supabase.co",KEY="sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk",$=id=>document.getElementById(id);
 const TTL=12*60*60*1000,INATIVO=60*60*1000;
 let sessao=null,fechar=null,geracao=0,ocupado=false,renovando=null,install=null,timer=null;
@@ -24,11 +24,11 @@ $('instalar').addEventListener('click',async()=>{if(!install)return;const p=inst
 window.addEventListener('appinstalled',()=>{$('instalar').hidden=true;install=null;});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
 
-// Diagnóstico de etiquetas: não interpreta peso, não consulta API e nunca executa uma baixa.
+// Diagnóstico local: interpreta o formato observado, não consulta API nem executa baixa.
 function resumirLeituraEtiqueta(codigo,origem){
  const s=String(codigo);
  if(!s.trim()||s.length>256)return null;
- return JSON.stringify(s)+' | '+s.length+' caracteres | '+(/^[0-9]+$/.test(s)?'numérico':'não exclusivamente numérico')+' | '+origem;
+ const e=interpretarEtiquetaPeso(s);return JSON.stringify(s)+' | '+s.length+' caracteres | '+(/^[0-9]+$/.test(s)?'numérico':'não exclusivamente numérico')+' | '+origem+(e?.valida?' | Formato balança: bloco '+e.identificacao+' | '+e.peso.replace('.',',')+' kg | DV válido':e?' | Formato balança inválido':' | Código direto (SKU/EAN, sem extrair peso)');
 }
 const testeEtiquetas=$('testeEtiquetas'),testeCodigo=$('testeCodigo'),testeResultado=$('testeResultado'),testeStatus=$('testeStatus');
 let leiturasEtiqueta=[];
