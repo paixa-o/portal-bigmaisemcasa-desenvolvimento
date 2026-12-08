@@ -396,7 +396,7 @@ const entMoney=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const entFields=['entInicio','entFim','entLoja','entId','entBuscaHistoricoDev2','entConsultar','entLimpar'];
 function entMsg(t='',error=false){$('entMensagem').textContent=t;$('entMensagem').classList.toggle('erro',error);}
 function syncEntControls(){syncDoc53();if(!$('painelHome54').hidden)renderHome54();$('semModulos48').hidden=!token||!!permissions?.acoes?.length||minDisponivel48;$('tabSolicitacoes').hidden=!temAcao('consultar');$('tabEntregas').hidden=!temAcao('consultar_entregas');for(const id of ['tabSolicitacoes','tabEntregas','tabMinhas48'])$(id).disabled=busy;for(const id of entFields)$(id).disabled=busy||entAcesso===false;$('entAnterior').disabled=busy||entAcesso===false||entCursors.length<2||!entFilters;$('entProxima').disabled=busy||entAcesso===false||!entNext||!entFilters;for(const b of $('entLinhas').querySelectorAll('button'))b.disabled=busy;syncEntEditor();syncEnt31();}
-function setModule(deliveries){if(deliveries!=='producao'&&!$('painelProducao').hidden)fecharPreviaProducaoV1();$('painelProducao').hidden=deliveries!=='producao'||!acRoot54();guardarModuloDev83(deliveries);if(deliveries!==true)limpaRelDev2();if(deliveries!=='min')clearMinSession();$('painelHome54').hidden=deliveries!=='home';$('tabHome54').classList.toggle('sec',deliveries!=='home');$('tabHome54').setAttribute('aria-pressed',String(deliveries==='home'));if(deliveries==='home')renderHome54();const ac=deliveries==='ac'||deliveries==='cad',cad=ac&&cadAdmin();if(!cad)cadClear();if(!ac)acClear();$('painelAcessos').hidden=!ac;cadSyncPanels();$('painelEntregas').hidden=deliveries!==true;$('painelSolicitacoes').hidden=deliveries!==false||!temAcao('consultar');for(const [id,active] of [['tabSolicitacoes',deliveries===false],['tabEntregas',deliveries===true],['tabCadastros',cad],['tabAcessos',ac],['tabMinhas48',deliveries==='min']]){$(id).classList.toggle('sec',!active);$(id).setAttribute('aria-pressed',String(active));}}
+function setModule(deliveries){$('painelHorasIntegrado').hidden=deliveries!=='horas';if(deliveries!=='producao'&&!$('painelProducao').hidden)fecharPreviaProducaoV1();$('painelProducao').hidden=deliveries!=='producao'||!acRoot54();guardarModuloDev83(deliveries);if(deliveries!==true)limpaRelDev2();if(deliveries!=='min')clearMinSession();$('painelHome54').hidden=deliveries!=='home';$('tabHome54').classList.toggle('sec',deliveries!=='home');$('tabHome54').setAttribute('aria-pressed',String(deliveries==='home'));if(deliveries==='home')renderHome54();const ac=deliveries==='ac'||deliveries==='cad',cad=ac&&cadAdmin();if(!cad)cadClear();if(!ac)acClear();$('painelAcessos').hidden=!ac;cadSyncPanels();$('painelEntregas').hidden=deliveries!==true;$('painelSolicitacoes').hidden=deliveries!==false||!temAcao('consultar');for(const [id,active] of [['tabSolicitacoes',deliveries===false],['tabEntregas',deliveries===true],['tabCadastros',cad],['tabAcessos',ac],['tabMinhas48',deliveries==='min']]){$(id).classList.toggle('sec',!active);$(id).setAttribute('aria-pressed',String(active));}}
 function entDefaultDates(){// Periodo conhecido da massa ficticia; livremente editavel.
  const hoje=hoje59();$('entInicio').value=hoje.slice(0,8)+'01';$('entFim').value=hoje;}
 function entClearRows(){entFilters=null;entCursors=[null];entNext=null;$('entLinhas').replaceChildren();$('entTabela').hidden=true;$('entResumoFiltro').textContent='Consulte o histórico para exibir os totais.';$('entQuantidadeRotulo').textContent='Quantidade de entregas';$('entQuantidadeRotulo').title='Soma das entregas dos motoristas, sem duplicar a participação dos ajudantes';for(const id of ['entTotal','entQuantidade','entComissao','entTempo','entPagina'])$(id).textContent='—';}
@@ -1287,7 +1287,7 @@ $('rh57').addEventListener('click',async()=>{if(busy||!token||!entFilters||!temA
 
 // 58: presentation only. Keep all 57 business handlers intact.
 function saudacaoPortal58(nome){const primeiro=typeof nome==='string'?nome.trim().split(/\s+/)[0]:'';return primeiro?`Olá, ${primeiro.charAt(0).toLocaleUpperCase('pt-BR')+primeiro.slice(1).toLocaleLowerCase('pt-BR')}, seja bem-vindo!`:'Olá, seja bem-vindo!';}
-function visual58(){const a=$('acesso'),p=$('portal'),home=$('painelHome54');const modulos=[['painelSolicitacoes','Central de Solicitações de Devolução (DEV), Troca (TRC) e Estorno (EST)'],['painelEntregas','Lançamento de Entregas, Equipe e Comissões'],['painelAcessos','Administração de usuários, perfis e lojas'],['painelProducao','Central de Produção'],['painelMinhas','Acompanhamento individual de entregas e comissões']];const active=modulos.find(([id])=>!$(id).hidden&&(!p.hidden||id==='painelMinhas'));$('moduloTitulo58').textContent=active?active[1]:'Portal Bigmais em Casa';$('usuario58').textContent=saudacaoPortal58(permissions?.nome);document.body.dataset.vista59=!a.hidden?'login':(!home.hidden&&!p.hidden?'home':'modulo');document.body.classList.toggle('visual-original-dev',document.body.dataset.vista59==='modulo');document.body.classList.toggle('painel-dev',document.body.dataset.vista59==='modulo');document.body.classList.toggle('motorista-dev',active?.[0]==='painelMinhas');const info=document.querySelector('header .info-usuario-home span');info.textContent=permissions?[permissions.perfil,...permissions.lojas.map(l=>l.rotulo)].join(' • '):'Acesso conforme perfil';} const observer58=new MutationObserver(visual58);for(const id of ['acesso','portal','painelHome54','painelSolicitacoes','painelEntregas','painelCadastros','painelAcessos','painelMinhas','painelProducao'])observer58.observe($(id),{attributes:true,attributeFilter:['hidden']});visual58();
+function visual58(){const a=$('acesso'),p=$('portal'),home=$('painelHome54');const modulos=[['painelSolicitacoes','Central de Solicitações de Devolução (DEV), Troca (TRC) e Estorno (EST)'],['painelEntregas','Lançamento de Entregas, Equipe e Comissões'],['painelAcessos','Administração de usuários, perfis e lojas'],['painelProducao','Central de Produção'],['painelMinhas','Acompanhamento individual de entregas e comissões'],['painelHorasIntegrado','Cálculo de Horas']];const active=modulos.find(([id])=>!$(id).hidden&&(!p.hidden||id==='painelMinhas'));$('moduloTitulo58').textContent=active?active[1]:'Portal Bigmais em Casa';$('usuario58').textContent=saudacaoPortal58(permissions?.nome);document.body.dataset.vista59=!a.hidden?'login':(!home.hidden&&!p.hidden?'home':'modulo');document.body.classList.toggle('visual-original-dev',document.body.dataset.vista59==='modulo');document.body.classList.toggle('painel-dev',document.body.dataset.vista59==='modulo');document.body.classList.toggle('motorista-dev',active?.[0]==='painelMinhas');const info=document.querySelector('header .info-usuario-home span');info.textContent=permissions?[permissions.perfil,...permissions.lojas.map(l=>l.rotulo)].join(' • '):'Acesso conforme perfil';} const observer58=new MutationObserver(visual58);for(const id of ['acesso','portal','painelHome54','painelSolicitacoes','painelEntregas','painelCadastros','painelAcessos','painelMinhas','painelProducao','painelHorasIntegrado'])observer58.observe($(id),{attributes:true,attributeFilter:['hidden']});visual58();
 // Restore original three-dot action menu; move existing buttons, not their handlers.
 function fecharMenus58(exc){for(const d of document.querySelectorAll('.menu-acoes58[open]'))if(d!==exc)d.open=false;}
 function menus58(){for(const cell of $('linhas').querySelectorAll('td:last-child')){if(cell.querySelector('.menu-acoes58')||!cell.querySelector('button'))continue;const d=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div');d.className='menu-acoes58';summary.textContent='⋮';summary.setAttribute('aria-label','Ações da solicitação');summary.title='Ações da solicitação';list.className='acoes58';const linha=document.createElement('div');linha.className='acoes-linha-dev4';for(const b of [...cell.children]){const t=b.textContent.trim();if(t==='Canhoto'||t==='E-mail Fin.'){b.classList.add('btn-acao-tabela',t==='Canhoto'?'btn-canhoto':'btn-email-fin');linha.append(b);}else{b.classList.add(t==='Prévia WhatsApp'?'acao-whatsapp-dev':/Cancelar/.test(t)?'acao-risco-dev':/Concluir/.test(t)?'acao-confirmar-dev':/Comprovante|Registro de estorno/.test(t)?'acao-comprovante-dev':'acao-auxiliar-dev');list.append(b);}}d.append(summary,list);if(list.children.length)linha.append(d);cell.append(linha);d.addEventListener('toggle',()=>{if(!d.open)return;fecharMenus58(d);const r=summary.getBoundingClientRect();list.style.left=Math.max(8,Math.min(innerWidth-list.offsetWidth-8,r.right-list.offsetWidth))+'px';list.style.top=Math.max(8,Math.min(innerHeight-list.offsetHeight-8,r.bottom+4))+'px';});list.addEventListener('click',e=>{if(e.target.closest('button'))d.open=false;});}}
@@ -1531,59 +1531,12 @@ window.addEventListener('scroll',e=>{if(e.target.closest?.('.acoes-admin-dev5'))
 window.addEventListener('resize',()=>{for(const d of document.querySelectorAll('.menu-admin-dev5[open]'))d.open=false;});
 new MutationObserver(()=>syncEntEditor()).observe($('painelEntregas'),{attributes:true,attributeFilter:['hidden']});
 
-// Calculadora independente incorporada: o portal e seus dados continuam na mesma página.
-const horasPortal605={abertura:null,timer:null,origem:null,sequencia:0};
-function fecharHorasPortal(){
- const d=$('horasPortalDialog'),f=$('horasPortalFrame'),h=horasPortal605;
- clearTimeout(h.timer);h.timer=null;h.abertura=null;delete d.dataset.horasEstado;d.removeAttribute('aria-busy');
- if(d.open)d.close();
- f.removeAttribute('src');f.setAttribute('aria-hidden','true');f.tabIndex=-1;
- const origem=h.origem;h.origem=null;
- if(origem?.isConnected)origem.focus({preventScroll:true});
-}
-function falhaHorasPortal605(){
- const d=$('horasPortalDialog'),h=horasPortal605;
- if(!d.open||d.dataset.horasEstado!=='carregando')return;
- clearTimeout(h.timer);h.timer=null;h.abertura=null;d.dataset.horasEstado='erro';d.removeAttribute('aria-busy');
- $('horasPortalEstado').textContent='Não foi possível carregar o Cálculo de Horas. Tente novamente ou volte ao portal.';
- $('horasPortalTentar').hidden=false;$('horasPortalFechar').textContent='← Voltar ao Portal';
- $('horasPortalFrame').removeAttribute('src');
-}
-function carregarHorasPortal605(){
- const d=$('horasPortalDialog'),f=$('horasPortalFrame'),h=horasPortal605;
- clearTimeout(h.timer);h.abertura=String(++h.sequencia);
- d.dataset.horasEstado='carregando';d.setAttribute('aria-busy','true');
- $('horasPortalEstado').textContent='Carregando Cálculo de Horas…';
- $('horasPortalTentar').hidden=true;$('horasPortalFechar').textContent='Cancelar';
- f.setAttribute('aria-hidden','true');f.tabIndex=-1;
- const url=new URL('./horas/index.html',location.href);url.searchParams.set('incorporado','1');
- url.searchParams.set('v',document.querySelector('meta[name="portal-versao"]')?.content||'v6.0.15');
- url.searchParams.set('abertura',h.abertura);
- const id=h.abertura;h.timer=setTimeout(()=>{if(h.abertura===id)falhaHorasPortal605();},15000);
- f.src=url.href;
-}
-function abrirHorasPortal(origem){
- const d=$('horasPortalDialog');if(d.open)return;
- horasPortal605.origem=origem||document.activeElement;carregarHorasPortal605();d.showModal();
-}
+// Calculadora integrada, link direto legado preservado.
+function fecharHorasPortal(){const p=$('painelHorasIntegrado');p.hidden=true;window.bigmaisHorasIntegrado?.reset();}
 document.addEventListener('click',e=>{
- const a=e.target.closest?.('a[href]');if(!a||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target==='_blank')return;
- if(a.href!==new URL('./horas/index.html',location.href).href)return;
- if(typeof $('horasPortalDialog').showModal!=='function')return;
- e.preventDefault();abrirHorasPortal(a);
-});
-$('horasPortalFechar').addEventListener('click',fecharHorasPortal);
-$('horasPortalTentar').addEventListener('click',()=>{if($('horasPortalDialog').open&&$('horasPortalDialog').dataset.horasEstado==='erro')carregarHorasPortal605();});
-$('horasPortalDialog').addEventListener('cancel',e=>{e.preventDefault();fecharHorasPortal();});
-window.addEventListener('message',e=>{
- const d=$('horasPortalDialog'),f=$('horasPortalFrame'),h=horasPortal605;
- if(e.origin!==location.origin||e.source!==f.contentWindow||!d.open||!h.abertura||e.data?.abertura!==h.abertura)return;
- if(e.data.tipo==='bigmais:horas:atividade'&&d.dataset.horasEstado==='pronto'){atividadeSessao606();return;}
- if(e.data.tipo==='bigmais:horas:pronto'&&d.dataset.horasEstado==='carregando'){
-  clearTimeout(h.timer);h.timer=null;d.dataset.horasEstado='pronto';d.removeAttribute('aria-busy');
-  f.removeAttribute('aria-hidden');f.tabIndex=0;f.focus({preventScroll:true});
- }else if(e.data.tipo==='bigmais:horas:erro')falhaHorasPortal605();
- else if(e.data.tipo==='bigmais:horas:voltar')fecharHorasPortal();
+ const a=e.target.closest?.('a[href]');if(!a||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||a.target==='_blank'||!token||busy||$('portal').hidden)return;
+ if(a.href!==new URL('./horas/index.html',location.href).href||!window.bigmaisHorasIntegrado)return;
+ e.preventDefault();setModule('horas');window.bigmaisHorasIntegrado.abrir();
 });
 
 // Inicialização dos fluxos operacionais restaurados.
