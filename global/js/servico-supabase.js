@@ -98,3 +98,99 @@ async function portalEnviarEdge({ base, chave, op, payload }) {
   }
   return r;
 }
+
+
+// Requisições específicas de sessão: mantém os contratos, prazos e erros
+// existentes. Credenciais são fornecidas somente no momento da chamada.
+function portalEncerrarSessaoRemota(base, chave, token) {
+  return fetch(base + '/auth/v1/logout?scope=local', {
+      method: 'POST',
+      headers: { apikey: chave, Authorization: 'Bearer ' + token },
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+      signal: AbortSignal.timeout(12000),
+    }).catch(() => {});
+}
+
+async function portalSolicitarRenovacao(base, chave, s) {
+  const r = await fetch(base + '/functions/v1/bigmais-autenticacao', {
+    method: 'POST',
+    headers: { apikey: chave, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      op: 'renovarSessaoPortal',
+      dados: { login: s.login, tipo: s.tipo, refresh_token: s.refresh },
+    }),
+    cache: 'no-store',
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(30000),
+  });
+  if (r.status === 400 || r.status === 401 || r.status === 403) {
+    const e = Error('Acesso ou sessão não está mais disponível. Entre novamente.');
+    e.definitivo = true;
+    throw e;
+  }
+  if (!r.ok) throw Error('Não foi possível renovar a autenticação.');
+  const d = await r.json();
+  return d;
+}
+
+async function portalConsultarAcessoRenovado(base, chave, token) {
+  const r = await fetch(base + '/rest/v1/rpc/bigmais_exp_contexto_acesso', {
+    method: 'POST',
+    headers: {
+      apikey: chave,
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json',
+      'Content-Profile': 'public',
+      'Accept-Profile': 'public',
+    },
+    body: '{}',
+    cache: 'no-store',
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
+  });
+  if (r.status === 401 || r.status === 403) {
+    const e = Error('Acesso revogado. Entre novamente.');
+    e.definitivo = true;
+    throw e;
+  }
+  if (!r.ok) throw Error('Não foi possível conferir as permissões.');
+  return r;
+}
+
+async function portalEnviarRecuperacao(base, chave, op, dados, jwt = '') {
+  const headers = { apikey: chave, 'Content-Type': 'application/json' };
+  if (jwt) headers.Authorization = 'Bearer ' + jwt;
+  const nomes = {
+    emitir: 'emitirLinkRecuperacaoNativo819',
+    solicitar: 'solicitarRedefinicaoDev819',
+    listar: 'listarRedefinicoesDev819',
+    encerrar: 'encerrarRedefinicaoDev819',
+  };
+  if (!Object.hasOwn(nomes, op)) throw Error('Operação inválida.');
+  let resp;
+  try {
+    resp = await fetch(base + '/functions/v1/bigmais-recuperacao', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ op: nomes[op], dados }),
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+      signal: AbortSignal.timeout(60000),
+    });
+  } catch {
+    throw Error('Não foi possível comunicar com o servidor. Confira o resultado antes de repetir.');
+  }
+  const r = await resp.json().catch(() => null);
+  if (!resp.ok || !r || typeof r.ok !== 'boolean')
+    throw Error(
+      r?.mensagem ||
+        'Recuperação indisponível ou não confirmada. Procure o responsável pelo cadastro.'
+    );
+  if (!r.ok) throw Error(r.mensagem || 'Operação não confirmada.');
+  return r;
+}

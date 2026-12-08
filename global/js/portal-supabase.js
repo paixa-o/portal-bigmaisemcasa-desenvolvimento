@@ -461,14 +461,7 @@ function terminarSessao606(mensagem) {
   setBusy(false);
   msg(mensagem, true);
   if (antigo && api)
-    fetch(BASE + '/auth/v1/logout?scope=local', {
-      method: 'POST',
-      headers: { apikey: api, Authorization: 'Bearer ' + antigo },
-      cache: 'no-store',
-      credentials: 'omit',
-      redirect: 'error',
-      signal: AbortSignal.timeout(12000),
-    }).catch(() => {});
+    portalEncerrarSessaoRemota(BASE, api, antigo);
 }
 function atividadeSessao606() {
   const s = sessaoDev83,
@@ -496,50 +489,12 @@ function armarExpiracaoDev83() {
   );
 }
 async function solicitarRenovacao606(s) {
-  const r = await fetch(BASE + '/functions/v1/bigmais-autenticacao', {
-    method: 'POST',
-    headers: { apikey: EDGE_PUBLIC_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      op: 'renovarSessaoPortal',
-      dados: { login: s.login, tipo: s.tipo, refresh_token: s.refresh },
-    }),
-    cache: 'no-store',
-    credentials: 'omit',
-    redirect: 'error',
-    signal: AbortSignal.timeout(30000),
-  });
-  if (r.status === 400 || r.status === 401 || r.status === 403) {
-    const e = Error('Acesso ou sessão não está mais disponível. Entre novamente.');
-    e.definitivo = true;
-    throw e;
-  }
-  if (!r.ok) throw Error('Não foi possível renovar a autenticação.');
-  const d = await r.json();
+  const d = await portalSolicitarRenovacao(BASE, EDGE_PUBLIC_KEY, s);
   return portalValidarRespostaRenovacao(s, d);
 }
 async function conferirAcesso606(s, novo) {
   if (s.tipo !== 'interno') return;
-  const r = await fetch(BASE + '/rest/v1/rpc/bigmais_exp_contexto_acesso', {
-    method: 'POST',
-    headers: {
-      apikey: EDGE_PUBLIC_KEY,
-      Authorization: 'Bearer ' + novo.token,
-      'Content-Type': 'application/json',
-      'Content-Profile': 'public',
-      'Accept-Profile': 'public',
-    },
-    body: '{}',
-    cache: 'no-store',
-    credentials: 'omit',
-    redirect: 'error',
-    signal: AbortSignal.timeout(15000),
-  });
-  if (r.status === 401 || r.status === 403) {
-    const e = Error('Acesso revogado. Entre novamente.');
-    e.definitivo = true;
-    throw e;
-  }
-  if (!r.ok) throw Error('Não foi possível conferir as permissões.');
+  const r = await portalConsultarAcessoRenovado(BASE, EDGE_PUBLIC_KEY, novo.token);
   const ctx = contextoValido(await r.json());
   if (portalAssinaturaPermissoes(ctx) !== portalAssinaturaPermissoes(permissions)) {
     const e = Error('Suas permissões foram alteradas. Entre novamente para atualizar seu acesso.');
@@ -6820,37 +6775,7 @@ $('conta46Nome').addEventListener('change', () => {
 // Recuperação de conta operacional ativa, separada da ativação inicial.
 let recuperar819Ctx = null;
 async function chamadaRecuperacao819(op, dados, jwt = '') {
-  const headers = { apikey: EDGE_PUBLIC_KEY, 'Content-Type': 'application/json' };
-  if (jwt) headers.Authorization = 'Bearer ' + jwt;
-  const nomes = {
-    emitir: 'emitirLinkRecuperacaoNativo819',
-    solicitar: 'solicitarRedefinicaoDev819',
-    listar: 'listarRedefinicoesDev819',
-    encerrar: 'encerrarRedefinicaoDev819',
-  };
-  if (!Object.hasOwn(nomes, op)) throw Error('Operação inválida.');
-  let resp;
-  try {
-    resp = await fetch(BASE + '/functions/v1/bigmais-recuperacao', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ op: nomes[op], dados }),
-      cache: 'no-store',
-      credentials: 'omit',
-      redirect: 'error',
-      signal: AbortSignal.timeout(60000),
-    });
-  } catch {
-    throw Error('Não foi possível comunicar com o servidor. Confira o resultado antes de repetir.');
-  }
-  const r = await resp.json().catch(() => null);
-  if (!resp.ok || !r || typeof r.ok !== 'boolean')
-    throw Error(
-      r?.mensagem ||
-        'Recuperação indisponível ou não confirmada. Procure o responsável pelo cadastro.'
-    );
-  if (!r.ok) throw Error(r.mensagem || 'Operação não confirmada.');
-  return r;
+  return portalEnviarRecuperacao(BASE, EDGE_PUBLIC_KEY, op, dados, jwt);
 }
 // Fila de recuperação: solicitação pública de resposta neutra; gestão autorizada.
 function fecharSolicitar819() {
