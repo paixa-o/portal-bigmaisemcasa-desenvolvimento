@@ -42,3 +42,5 @@ html{background:#edf0f3;color:#25354b;color-scheme:light}header{background:#fff;
  .coletor-modal{width:calc(100% - 12px);border-radius:10px}.coletor-modal-cabecalho{padding:8px}.coletor-modal-corpo{padding:8px;gap:6px}.coletor-modal-rodape{padding:6px;gap:4px}
  .coletor-substituto,.coletor-sugestao,.coletor-unidades{padding:7px;font-size:12px;gap:4px}.coletor-substituto strong{font-size:15px}
 }
+
+#conexao{padding:7px 9px;margin:0 0 6px;border-radius:7px;background:#e8f3eb;color:#234e32;font-size:12px}#conexao.pendente{background:#fff1d6;color:#704600}.coletor-sync{font-size:11px;color:#855500;font-weight:600}

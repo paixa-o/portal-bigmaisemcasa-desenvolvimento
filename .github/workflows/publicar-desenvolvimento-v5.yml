@@ -101,6 +101,7 @@ jobs:
           coletor/index.html
           coletor/manifest.json
           coletor/app.mjs
+          coletor/offline.mjs
           coletor/estilo.css
           coletor/sw.js
           ARQUIVOS
