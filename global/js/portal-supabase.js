@@ -1053,7 +1053,7 @@ $('recuperar819Dialog').addEventListener('cancel',e=>{e.preventDefault();if(!bus
 function protegerLink609(link,callback){
  const tokenHash=link.searchParams.get('token')||'';
  if(!/^[A-Za-z0-9_-]{16,512}$/.test(tokenHash))throw Error('Link de recuperação inválido. Solicite um novo link.');
- const destino=new URL(callback);destino.searchParams.set('v','v6.0.15');destino.hash='bigmais_recovery='+encodeURIComponent(tokenHash);return destino.href;
+ const destino=new URL(callback);destino.searchParams.set('v','v6.0.16');destino.hash='bigmais_recovery='+encodeURIComponent(tokenHash);return destino.href;
 }
 $('recuperar819Gerar').addEventListener('click',async()=>{
  const r=recuperar819Ctx;
@@ -1151,7 +1151,7 @@ $('doc53Imprimir').onclick=imprimirDocDev8;
 $('relatorio53').onclick=()=>{if(busy||!token)return;try{resolveHistDev2();geraPdfDev2(entReadFilters());}catch(e){entMsg(e.message,true);}};
 
 let previaProducaoFecharV1=null,previaProducaoGeracaoV1=0,previaProducaoAbrindoV1=false;
-const producaoAbas615=[['departamentos','producaoSeparacao615'],['designacoes','producaoDesignacoes615'],['mapas','producaoMapas615'],['painel','producaoPedidos615'],['importacao','producaoImportacao615']];
+const producaoAbas615=[['departamentos','producaoSeparacao615'],['designacoes','producaoDesignacoes615'],['mapas','producaoMapas615'],['relatorio','producaoRelatorio616'],['painel','producaoPedidos615'],['importacao','producaoImportacao615']];
 function producaoAba615(modo){for(const [m,id] of producaoAbas615){const b=$(id);b.classList.toggle('sec',m!==modo);b.setAttribute('aria-pressed',String(m===modo));}}
 function fecharPreviaProducaoV1(){previaProducaoGeracaoV1++;previaProducaoAbrindoV1=false;const f=previaProducaoFecharV1;previaProducaoFecharV1=null;if(f)f();$('producaoConteudo615').replaceChildren();$('producaoStatus615').textContent='';}
 async function abrirPreviaProducaoV1(modo='departamentos'){
@@ -1159,7 +1159,7 @@ async function abrirPreviaProducaoV1(modo='departamentos'){
  if(busy||!acRoot54()||previaProducaoAbrindoV1)return;
  const status=$('producaoStatus615');
  if(previaProducaoFecharV1?.podeNavegar&&!previaProducaoFecharV1.podeNavegar()){status.textContent='Conclua a operação em andamento antes de trocar de área.';return;}
- if(!$('painelProducao').hidden&&previaProducaoFecharV1?.mostrarAba&&['departamentos','designacoes','mapas'].includes(modo)){if(previaProducaoFecharV1.mostrarAba(modo)){producaoAba615(modo);status.textContent='';}return;}
+ if(!$('painelProducao').hidden&&previaProducaoFecharV1?.mostrarAba&&['departamentos','designacoes','mapas','relatorio'].includes(modo)){if(previaProducaoFecharV1.mostrarAba(modo)){producaoAba615(modo);status.textContent='';}return;}
  fecharPreviaProducaoV1();setModule('producao');producaoAba615(modo);status.textContent='Abrindo área de Produção…';status.classList.remove('erro');
  const sessao=sessaoDev83,g=++previaProducaoGeracaoV1;previaProducaoAbrindoV1=true;
  const atual=()=>!!token&&sessaoDev83===sessao&&g===previaProducaoGeracaoV1&&acRoot54()&&!$('painelProducao').hidden&&!$('portal').hidden;
@@ -1167,9 +1167,9 @@ async function abrirPreviaProducaoV1(modo='departamentos'){
  const validarServidor=async(body,signal)=>{if(!atual())throw Error('Sessão indisponível.');let r;try{r=await fetch(BASE+'/functions/v1/bigmais-producao-dev',{method:'POST',headers:{apikey:EDGE_PUBLIC_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',credentials:'omit',redirect:'error',signal});}catch{throw Error('Não foi possível validar no servidor experimental. Tente novamente.');}if(!atual())throw Error('Sessão indisponível.');let data;try{data=await r.json();}catch{throw Error('Resposta de validação inválida.');}if(!r.ok||data?.ok!==true)throw Error(typeof data?.mensagem==='string'?data.mensagem:'Validação do servidor não confirmada.');return data;};
 
  try{await autorizar();if(!atual())return;const opcoes={autorizar,validarServidor,atual,host:$('producaoConteudo615'),onClose:()=>{if(g===previaProducaoGeracaoV1)previaProducaoFecharV1=null;}};
- if(modo==='importacao'){const m=await import('../../producao/previa-ui.mjs?v=v6.0.15');if(!atual())return;previaProducaoFecharV1=m.abrirPreviaProducao(opcoes);}
- else if(modo==='painel'){const m=await import('../../producao/painel-ui.mjs?v=v6.0.15');if(!atual())return;previaProducaoFecharV1=m.abrirPainelProducao(opcoes);}
- else{const m=await import('../../producao/departamentos-ui.mjs?v=v6.0.15');if(!atual())return;previaProducaoFecharV1=m.abrirDepartamentosProducao({...opcoes,abaInicial:modo});}
+ if(modo==='importacao'){const m=await import('../../producao/previa-ui.mjs?v=v6.0.16');if(!atual())return;previaProducaoFecharV1=m.abrirPreviaProducao(opcoes);}
+ else if(modo==='painel'){const m=await import('../../producao/painel-ui.mjs?v=v6.0.16');if(!atual())return;previaProducaoFecharV1=m.abrirPainelProducao(opcoes);}
+ else{const m=await import('../../producao/departamentos-ui.mjs?v=v6.0.16');if(!atual())return;previaProducaoFecharV1=m.abrirDepartamentosProducao({...opcoes,abaInicial:modo});}
  status.textContent='';}
  catch(e){if(atual()){status.textContent='Não foi possível abrir esta área. Confira o acesso e selecione a área novamente.';status.classList.add('erro');}}
  finally{if(g===previaProducaoGeracaoV1)previaProducaoAbrindoV1=false;}
