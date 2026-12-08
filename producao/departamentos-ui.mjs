@@ -114,7 +114,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
     else if(separada>0&&separada<solicitada)motivo='Quantidade menor que a solicitada';
    }
   }
-  return [original,motivo?(manual?'Separação: ':'')+motivo:'',i.situacao_separacao==='REVISAR'?'Origem alterada — revisar conferência':'',i.complemento_de?'Complemento da designação #'+i.complemento_de:'',i.origem_superada?'Registro histórico de separação anterior':''].filter(Boolean).join(' · ');
+  return [original,motivo?(manual?'Separação: ':'')+motivo:'',i.situacao_separacao==='REVISAR'?'Origem alterada — revisar conferência':'',i.complemento_de?'Complemento da designação #'+i.complemento_de:'',i.origem_superada?'Registro histórico de separação anterior':'',...(i.historico_retiradas||[]).map(h=>'Conferência '+dt(h.em)+': retirada '+qtd(h.retirada,i.unidade_designada)+' · saldo '+qtd(h.saldo_depois,i.unidade_designada)+' · '+h.motivo)].filter(Boolean).join(' · ');
  }
  function inicioPedidoConferencia(itens,n){return n===0||itens[n].pedido_id!==itens[n-1].pedido_id;}
  function montarConferencia(destino,linhas){
@@ -182,6 +182,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
     if(d.situacao==='RASCUNHO'&&!aberta&&!final&&!concluidos&&!itens.some(i=>i.complemento_de))a.append(bot('Cancelar designação',()=>cancelar(d.id)));
     card.append(a);
    }
+   if(Number(d.retiradas)>0)card.append(el('p',d.retiradas+' item(ns) com conferência de retirada registrada.','nota'));
    histRows.append(card);
   }
  }
@@ -214,12 +215,35 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  }
  function estadoBotoes(){const alvo=alvoDesignacao(),{ctx,pessoas}=atualizarColaboradores(alvo);selecao.textContent=alvo.length+' item(ns) selecionado(s) em '+new Set(alvo.map(i=>i.loja_id+':'+i.pedido_id)).size+' pedido(s).';salvar.disabled=ocupado||!ctx||!pessoas.some(c=>c.id===sep.value)||!alvo.length||alvo.length>1000;marc.disabled=ocupado||!visiveis().some(i=>i.situacao_separacao==='PENDENTE');desmarc.disabled=ocupado||!selecionados.size;imprimir.disabled=ocupado||!mapaAtual;imprimirRelatorio.disabled=ocupado||!dados||!linhasConferencia().length;}
  function travar(v){ocupado=v;for(const f of [...Object.values(fs),sep,tipo,varianteMapa])f.disabled=v;for(const b of dlg.querySelectorAll('button,input[type=checkbox]'))b.disabled=v||b.dataset.indisponivel==='true';estadoBotoes();atualizarResumoPedidos();}
+ let chaveRetirada=null;
+ async function conferirRetirada(i){
+  if(ocupado||!dados||!atual()||i.situacao_separacao!=='REVISAR'||!i.acao_retirada)return;
+  const un=i.unidade_designada,prev=Number(i.quantidade_retirar),saldo=Number(i.saldo_separado_acumulado),alvo=Number(i.alvo_retirada);
+  let q=String(prev);
+  if(un==='KG'&&alvo>0&&prev>0){
+   const v=window.prompt('Informe o peso líquido REAL retirado em KG. Sugestão: '+qtd(prev,un)+'. Saldo físico registrado: '+qtd(saldo,un),String(prev).replace('.',','));if(v===null)return;q=v.trim().replace(',','.');
+  }
+  if(!/^\d{1,11}(\.\d{1,3})?$/.test(q)||Number(q)>saldo){mensagem('Confira a quantidade retirada.',true);return;}
+  const motivo=window.prompt('Informe a justificativa da conferência (até 300 caracteres).',i.status_origem==='CANCELADO'?'Cancelamento do pedido':i.item_cortado?'Corte na origem':'Redução da quantidade');if(motivo===null)return;
+  if(!motivo.trim()||motivo.trim().length>300){mensagem('Justificativa obrigatória, até 300 caracteres.',true);return;}
+  const acao=i.acao_retirada==='LIBERAR'?'Confirme que este item não foi separado nem enviado ao coletor. Liberar somente esta linha?':'Confirme que conferiu o produto físico na compra e '+(Number(q)>0?'retirou '+qtd(Number(q),un):'não é necessário retirar quantidade')+'. Saldo após conferência: '+qtd(saldo-Number(q),un)+'.';
+  if(!window.confirm('Pedido '+i.pedido_id+' — '+i.descricao+'\n'+acao))return;
+  const d={designacao_id:i.designacao_id,item_id:i.item_id,revisao:dados.revisao,conferencia:i.revisao_conferencia,quantidade:q,motivo:motivo.trim()},k=JSON.stringify(d);
+  if(chaveRetirada?.k!==k)chaveRetirada={k,id:crypto.randomUUID()};
+  const g=++geracao;travar(true);let ok=false;
+  try{const r=await request('conferir_retirada',{...d,chave:chaveRetirada.id},g);if(!r)return;if(r.modo!=='RETIRADA'||r.id!==i.designacao_id)throw Error('Conferência não confirmada');ok=true;chaveRetirada=null;}
+  catch(e){if(vivo(g))mensagem('Conferência não confirmada. Atualize a lista antes de repetir; não retire novamente.',true);}
+  finally{if(vivo(g)){travar(false);if(ok&&await carregar())mensagem('Conferência registrada. Histórico preservado.');}}
+ }
  function acaoAlteracao(i){
+  if(i.situacao_separacao==='REVISAR'&&i.acao_retirada){
+   const b=bot(i.acao_retirada==='LIBERAR'?'Liberar item':Number(i.quantidade_retirar)>0?'Conferir retirada: '+qtd(i.quantidade_retirar,i.unidade_designada):'Confirmar conferência',()=>conferirRetirada(i));b.disabled=ocupado;return b;
+  }
   if(i.situacao_separacao==='REVISAR'&&Number(i.quantidade_complementar)>0){
    const b=bot('Designar saldo: '+qtd(i.quantidade_complementar,i.unidade),()=>complementar(i));b.disabled=ocupado;return b;
   }
   if(i.situacao_separacao==='REVISAR')return i.finalizado_em?'Conferência necessária':'Aguarda conciliação';
-  return i.complemento_de?'Complemento #'+i.designacao_id:'—';
+  return i.historico_retiradas?.length?'Retirada conferida':i.complemento_de?'Complemento #'+i.designacao_id:'—';
  }
  let chaveComplemento=null;
  async function complementar(i){
@@ -233,10 +257,10 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
   finally{if(vivo(g)){travar(false);if(id&&await carregar())mensagem('Complemento #'+id+' designado. Histórico preservado.');}}
  }
  function renderAlteracoes(){
-  const rows=visiveis(true).filter(i=>!i.origem_superada).filter(i=>i.situacao_separacao==='REVISAR'||i.complemento_de||i.item_incluido===true||i.item_ajustado===true||i.item_cortado===true||(i.qtd_original!=null&&Number(i.qtd_original)!==Number(i.qtd_origem)));
-  const tipo=i=>i.situacao_separacao!=='REVISAR'&&i.complemento_de?'Complemento da designação #'+i.complemento_de:i.situacao_separacao==='REVISAR'?(i.status_origem==='CANCELADO'?'Pedido cancelado · revisar':i.item_cortado?'Corte na origem · revisar':Number(i.qtd_origem)!==Number(i.quantidade_designada)?'Quantidade alterada · revisar':'Origem alterada · revisar'):i.item_cortado?'Cortado na origem':i.item_incluido?'Incluído na origem':'Ajustado na origem';
+  const rows=visiveis(true).filter(i=>!i.origem_superada).filter(i=>i.situacao_separacao==='REVISAR'||i.historico_retiradas?.length||i.complemento_de||i.item_incluido===true||i.item_ajustado===true||i.item_cortado===true||(i.qtd_original!=null&&Number(i.qtd_original)!==Number(i.qtd_origem)));
+  const tipo=i=>i.situacao_separacao!=='REVISAR'&&i.historico_retiradas?.length?'Conferência registrada':i.situacao_separacao!=='REVISAR'&&i.complemento_de?'Complemento da designação #'+i.complemento_de:i.situacao_separacao==='REVISAR'?(i.status_origem==='CANCELADO'?'Pedido cancelado · revisar':i.item_cortado?'Corte na origem · revisar':Number(i.qtd_origem)!==Number(i.quantidade_designada)?'Quantidade alterada · revisar':'Origem alterada · revisar'):i.item_cortado?'Cortado na origem':i.item_incluido?'Incluído na origem':'Ajustado na origem';
   alteracoesTitulo.textContent='Alterações de pedidos ('+rows.length+')';
-  alteracoesCorpo.replaceChildren(rows.length?table(['Pedido','SKU','Produto','Status do pedido','Alteração','Qtd. original','Qtd. atual','Qtd. designada','Qtd. separada acumulada','Ação'],rows.map(i=>[i.pedido_id,i.sku,i.descricao,i.status_origem,tipo(i),i.qtd_original==null?'—':qtd(i.qtd_original,i.unidade),qtd(i.qtd_origem,i.unidade),qtdDesignada(i),i.quantidade_separada==null&&!i.saldo_anterior?'—':qtd(i.saldo_separado_acumulado??i.quantidade_separada,i.unidade_designada||i.unidade),acaoAlteracao(i)])):el('p','Nenhuma alteração nos filtros atuais.','nota'));
+  alteracoesCorpo.replaceChildren(rows.length?table(['Pedido','SKU','Produto','Status do pedido','Alteração','Qtd. original','Qtd. atual','Qtd. designada','Saldo físico registrado','Retirada registrada','Ação'],rows.map(i=>[i.pedido_id,i.sku,i.descricao,i.status_origem,tipo(i),i.qtd_original==null?'—':qtd(i.qtd_original,i.unidade),qtd(i.qtd_origem,i.unidade),qtdDesignada(i),i.quantidade_separada==null&&!i.saldo_anterior?'—':qtd(i.saldo_separado_acumulado??i.quantidade_separada,i.unidade_designada||i.unidade),i.historico_retiradas?.length?qtd(i.retirado_acumulado,i.unidade_designada):'—',acaoAlteracao(i)])):el('p','Nenhuma alteração nos filtros atuais.','nota'));
  }
  function render(){if(!dados||encerrado)return;renderAlteracoes();const rows=visiveis();indicadores.replaceChildren();for(const [t,n] of [['Pedidos',new Set(rows.map(i=>i.loja_id+':'+i.pedido_id)).size],['Linhas de produtos',rows.length],['Pendentes',rows.filter(i=>i.situacao_separacao==='PENDENTE').length],['Designados',rows.filter(i=>i.situacao_separacao==='DESIGNADO').length]]){const b=el('div',undefined,'painel');b.append(el('span',t),el('strong',String(n)));indicadores.append(b);}
 
