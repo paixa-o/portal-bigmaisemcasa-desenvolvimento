@@ -1,4 +1,4 @@
-import { abrirColetor, interpretarEtiquetaBalanca } from '../producao/coletor-ui.mjs?v=11';
+import { abrirColetor } from '../producao/coletor-ui.mjs?v=11';
 const BASE="https://lnvasplogizmwksncqhs.supabase.co",KEY="sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk",$=id=>document.getElementById(id);
 const TTL=12*60*60*1000,INATIVO=60*60*1000;
 let sessao=null,fechar=null,geracao=0,ocupado=false,renovando=null,install=null,timer=null;
@@ -23,23 +23,3 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;$
 $('instalar').addEventListener('click',async()=>{if(!install)return;const p=install;install=null;$('instalar').hidden=true;try{await p.prompt();}catch{}});
 window.addEventListener('appinstalled',()=>{$('instalar').hidden=true;install=null;});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
-
-// Diagnóstico local: interpreta o formato observado, não consulta API nem executa baixa.
-function resumirLeituraEtiqueta(codigo,origem){
- const s=String(codigo);
- if(!s.trim()||s.length>256)return null;
- const e=interpretarEtiquetaBalanca(s);return JSON.stringify(s)+' | '+s.length+' caracteres | '+(/^[0-9]+$/.test(s)?'numérico':'não exclusivamente numérico')+' | '+origem+(e?.valida?' | Formato balança: bloco '+e.identificacao+' | '+'campo variável '+e.campoVariavel+' (preço/peso não determinado) | DV válido':e?' | Formato balança inválido':' | Código direto (SKU/EAN, sem extrair peso)');
-}
-const testeEtiquetas=$('testeEtiquetas'),testeCodigo=$('testeCodigo'),testeResultado=$('testeResultado'),testeStatus=$('testeStatus');
-let leiturasEtiqueta=[];
-function registrarEtiqueta(origem){
- const linha=resumirLeituraEtiqueta(testeCodigo.value,origem);
- if(!linha){testeStatus.textContent='Bipe ou informe um código válido.';testeCodigo.focus();return;}
- if(leiturasEtiqueta.length>=30){testeStatus.textContent='Limite de 30 leituras. Copie o resultado e limpe a lista.';return;}
- leiturasEtiqueta.push(linha);testeResultado.value=leiturasEtiqueta.join('\n');testeCodigo.value='';testeStatus.textContent=leiturasEtiqueta.length+' leitura(s) registrada(s) somente nesta tela.';testeCodigo.focus();
-}
-testeCodigo.addEventListener('keydown',e=>{if(e.key==='Enter'||(e.key==='Tab'&&!e.shiftKey&&testeCodigo.value.trim())){e.preventDefault();registrarEtiqueta(e.key);}});
-$('testeRegistrar').addEventListener('click',()=>registrarEtiqueta('manual'));
-$('testeLimpar').addEventListener('click',()=>{leiturasEtiqueta=[];testeCodigo.value='';testeResultado.value='';testeStatus.textContent='Leituras limpas.';testeCodigo.focus();});
-$('testeTeclado').addEventListener('change',e=>{testeCodigo.inputMode=e.target.checked?'text':'none';testeCodigo.focus();});
-testeEtiquetas.addEventListener('toggle',()=>{if(testeEtiquetas.open)testeCodigo.focus();});
