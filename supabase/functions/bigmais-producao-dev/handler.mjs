@@ -82,8 +82,15 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    const u=await api('/auth/v1/user',pub,t),cl=claims(t);
    if(!UUID.test(u?.id??'')||cl.sub!==u.id||cl.role!=='authenticated'||!UUID.test(cl.session_id??'')||!/^\S+@example\.com$/i.test(u.email??''))falhar(401,'Sessão inválida.');
    const ctx=async()=>contexto(await api('/rest/v1/rpc/bigmais_exp_producao_contexto_v1',pub,t,{}));
-   const inicial=await ctx();
    const d=await lerJson(req);
+   if(d&&typeof d==='object'&&!Array.isArray(d)&&['coletor_listar','coletor_iniciar','coletor_concluir'].includes(d.op)){
+    if(Object.keys(d).some(k=>!['op','dados'].includes(k))||!d.dados||typeof d.dados!=='object'||Array.isArray(d.dados)||JSON.stringify(d.dados).length>4096)falhar(400,'Requisição inválida.');
+    const op={coletor_listar:'listar',coletor_iniciar:'iniciar',coletor_concluir:'concluir'}[d.op];
+    const r=await api('/rest/v1/rpc/bigmais_exp_producao_coletor_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_operacao:op,p_dados:d.dados});
+    if(r?.homologacao!==true||r.modo!==(op==='listar'?'DEPARTAMENTOS':'EXECUCAO'))falhar(409,'Operação não confirmada.');
+    return reply({ok:true,...r});
+   }
+   const inicial=await ctx();
    if(!d||typeof d!=='object'||Array.isArray(d)||!['previa','confirmar','historico','painel','detalhe','departamentos','designar','cancelar_designacao','iniciar_separacao','concluir_separacao'].includes(d.op))falhar(400,'Operação inválida.');
    if(['departamentos','designar','cancelar_designacao','iniciar_separacao','concluir_separacao'].includes(d.op)){
     if(Object.keys(d).some(k=>!['op','dados'].includes(k))||!d.dados||typeof d.dados!=='object'||Array.isArray(d.dados)||JSON.stringify(d.dados).length>60000)falhar(400,'Requisição inválida.');

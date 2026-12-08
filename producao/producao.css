@@ -144,3 +144,15 @@
 }
 
 #painelProducao .producao-pagina-v615 label[hidden]{display:none!important}
+
+/* Coletor de homologação: interface touch, leitura por teclado. */
+#painelColetorDev .coletor-dev{max-width:760px;margin:auto;display:grid;gap:12px;padding:12px}
+#painelColetorDev h2,#painelColetorDev h3{margin:0;color:#a31230}
+#painelColetorDev label{display:flex;flex-direction:column;gap:8px;line-height:1.4}
+#painelColetorDev :is(input,select,button){min-height:48px;border-radius:12px}
+#painelColetorDev :is(input,select){width:100%;box-sizing:border-box}
+#painelColetorDev .coletor-lista{display:grid;gap:12px}
+#painelColetorDev .coletor-produto{padding:16px;border-radius:16px}
+#painelColetorDev .coletor-item{display:grid;gap:8px;padding:12px;margin:10px 0;background:#f5f7fa;border:1px solid #dce2ea;border-radius:12px}
+#painelColetorDev p{margin:0;overflow-wrap:anywhere}
+#painelColetorDev .coletor-item button{width:100%}
