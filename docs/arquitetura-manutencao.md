@@ -10,7 +10,7 @@ O portal é uma aplicação web estática publicada pelo GitHub Pages, com servi
 | --- | --- | --- |
 | Entrada principal | index.html | Estrutura dos formulários, diálogos e painéis; ordem de scripts e estilos |
 | Coordenação | global/js/portal-supabase.js | Estado da interface, sessão, chamadas remotas, eventos e fluxos ainda não extraídos |
-| Infraestrutura | global/js/utilitarios.js, politica-sessao.js, servico-supabase.js | Utilitários, política de sessão e transporte |
+| Infraestrutura | global/js/utilitarios.js, politica-sessao.js, servico-supabase.js, eventos-atualizacao.js | Utilitários, política de sessão, transporte e notificações privadas |
 | Administração | global/js/administracao/ | Permissões, filtros, cadastros e formulários de acesso |
 | Solicitações | solicitacoes/ | Regras operacionais, formulários, consultas, operações, comprovantes e comunicações |
 | Entregas | entregas/ | Regras de lançamentos, consultas, competências e relatórios |
@@ -48,4 +48,4 @@ Em regressão, registrar o commit e o sintoma, identificar a última versão apr
 
 ## Pendências conhecidas
 
-Controlador central ainda parcialmente modularizado e sem formatação integral aprovada. Consolidação CSS ainda depende de homologação visual. A ordem efetiva e aplicação dos scripts SQL não foram verificadas no banco. Revisão integrada e auditoria de segurança pendentes. O inventário não é um procedimento de instalação do banco. Consultar [inventário estrutural](inventario-estrutura.md) e os registros individuais de modularização.
+Formatação integral aprovada e modularização estrutural concluída nas frentes administrativas, sessão, transporte, solicitações e entregas. A coordenação de estado, eventos e gravação permanece intencionalmente no controlador. Consolidação CSS aprovada em CI, com homologação visual pendente. Rastreabilidade SQL por hashes registrada em [rastreabilidade SQL DEV](rastreabilidade-sql-dev.md), sem certificar o estado atual ou a instalação reproduzível. Revisão integrada e auditoria de segurança pendentes. Consultar [inventário estrutural](inventario-estrutura.md), [auditoria inicial](auditoria-banco-dev.md) e [grants](auditoria-grants-dev.md).

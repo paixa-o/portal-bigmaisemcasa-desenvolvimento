@@ -43,3 +43,7 @@ Não execute scripts históricos do Supabase em bloco: eles representam etapas, 
 - [Histórico da revisão 8](LEIA-ME.txt): registro legado; não utilizar como instrução atual de instalação.
 
 Esta é a primeira etapa de organização; o controlador central, o HTML e o histórico SQL ainda exigem refatoração e formatação completa.
+
+## Guia de transferência técnica
+
+Consulte [guia de transferência](docs/guia-transferencia-ti.md), [rastreabilidade SQL](docs/rastreabilidade-sql-dev.md) e [auditoria de segurança](docs/auditoria-grants-dev.md). A publicação oficial permanece condicionada à homologação.

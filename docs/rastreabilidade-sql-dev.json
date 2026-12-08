@@ -1,0 +1,1322 @@
+{
+  "data": "2026-12-08",
+  "ambiente": "desenvolvimento",
+  "referencia": "36e4d8c02b3f547594a68cc95d8ea6e95b5e0a7d",
+  "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
+  "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
+  "resumo": {
+    "arquivos": 46,
+    "migracoes": 72,
+    "arquivosComCorrespondencia": 32,
+    "arquivosExatos": 32,
+    "arquivosSemCorrespondencia": 14,
+    "migracoesSemCorrespondencia": 40
+  },
+  "arquivos": [
+    {
+      "arquivo": "docs/sql/autorizar-link-nativo819-rascunho.sql",
+      "categoria": "rascunho",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "4482704a083f94c71cbe453ab01bc97b345dc976",
+      "bytes": 2265,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "docs/sql/backup-funcoes-antes-v6.0.7.sql",
+      "categoria": "historico",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "83dc64e4f7a7721d6611da999c393aac19246e9c",
+      "bytes": 13189,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "docs/sql/sincronizar-v6.0.7.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "925cc593205b1cab3224ca709b9a0249b3fb4e5a",
+      "bytes": 20325,
+      "correspondencias": [
+        {
+          "versao": "20261206233411",
+          "nome": "sincronizar_dev_v607",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-cadastro-integrado-dev21.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "2aedc1f56b2fe83eca570c548659289d9877f932",
+      "bytes": 3431,
+      "correspondencias": [
+        {
+          "versao": "20261208205909",
+          "nome": "cadastro_integrado_dev21",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-cadastro-unificado.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "a02610adfe4aa30183cf471ebeb4f1dedb914770",
+      "bytes": 14183,
+      "correspondencias": [
+        {
+          "versao": "20261208174706",
+          "nome": "cadastro_unificado_lojas_dev17",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-edicao-unificada-dev22.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "fed35b0d249a9d356221264afadf3a3eaedb7b78",
+      "bytes": 3230,
+      "correspondencias": [
+        {
+          "versao": "20261208210423",
+          "nome": "edicao_unificada_dev22",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-exclusao-perfis-cargos.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "a63b1d6598f08280e7e9e8cd4a9dc802925420d0",
+      "bytes": 1678,
+      "correspondencias": [
+        {
+          "versao": "20261208201500",
+          "nome": "exclusao_perfis_cargos_dev17",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-perfis-dinamicos-dev19.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "9011eaaaf455c8470b35eef7fcaf803c6f6b693e",
+      "bytes": 6796,
+      "correspondencias": [
+        {
+          "versao": "20261208204438",
+          "nome": "perfis_dinamicos_dev19",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-primeiro-acesso-individual.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "2f6de2748f67e866c8299aeb8940faf88992b345",
+      "bytes": 1875,
+      "correspondencias": [
+        {
+          "versao": "20261208175251",
+          "nome": "primeiro_acesso_individual_dev17",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-reconhecer-importados.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "df0782afff92fb179f63e6689403148c190ac094",
+      "bytes": 5230,
+      "correspondencias": [
+        {
+          "versao": "20261208185721",
+          "nome": "reconhecer_importados_dev17",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-tipos-acesso-dev20.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "e0816788cc15246e2efd163974b7cbff8b0ba802",
+      "bytes": 12495,
+      "correspondencias": [
+        {
+          "versao": "20261208204955",
+          "nome": "tipos_acesso_dev20",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.17-tipos-acesso.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "d0b47ff8d20b07c2661da1db8bbb039488a55d03",
+      "bytes": 2960,
+      "correspondencias": [
+        {
+          "versao": "20261208200703",
+          "nome": "tipos_acesso_individual_dev17",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.8-identidade-antes.sql",
+      "categoria": "historico",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "3a8f955a38776672f789045565f5d6a504e2d21d",
+      "bytes": 12717,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "docs/sql/v6.0.8-identidade.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "805abd13d11e066add6bcf9ea305ae608b1592d9",
+      "bytes": 18554,
+      "correspondencias": [
+        {
+          "versao": "20261207094024",
+          "nome": "identidade_funcional_v608",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/autorizar-previa-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "e3b5d974904e9b271966b966b8769b2b802b6a25",
+      "bytes": 1781,
+      "correspondencias": [
+        {
+          "versao": "20261207181403",
+          "nome": "producao_autorizar_previa_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-baixa-sugestao-v2.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "fbdbdac725719fbfc49e6a6977ef1ad341b7c6be",
+      "bytes": 23075,
+      "correspondencias": [
+        {
+          "versao": "20261208121045",
+          "nome": "coletor_baixa_sugestao_v2",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-conciliacao-fisica-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "6333fa0920348192c0005927598dd6f936d96e5d",
+      "bytes": 32660,
+      "correspondencias": [
+        {
+          "versao": "20261208163655",
+          "nome": "coletor_conciliacao_fisica_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-conciliacao-fisica-v2.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "2b89880683cb8988b3fd48bd33393efcb66a8cf0",
+      "bytes": 57432,
+      "correspondencias": [
+        {
+          "versao": "20261208163752",
+          "nome": "coletor_conciliacao_fisica_v2",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-correcoes-v3.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "102f3d2cc52b76c595f4863ba0dc387b8c966fdf",
+      "bytes": 26388,
+      "correspondencias": [
+        {
+          "versao": "20261208122802",
+          "nome": "coletor_correcoes_v3",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-peso-superior-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "45b6b64a0efd248076de729f3d9056fc33384d13",
+      "bytes": 23826,
+      "correspondencias": [
+        {
+          "versao": "20261208135411",
+          "nome": "coletor_peso_superior_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-sugestao-etiquetas-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "5647fb98ffc50f3e8b046a427d3ab9927e347478",
+      "bytes": 16190,
+      "correspondencias": [
+        {
+          "versao": "20261208142539",
+          "nome": "coletor_sugestao_etiquetas_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/coletor-sugestao-unidades-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "fcacc13e6305f7b816abf8eb598087d563786c48",
+      "bytes": 16896,
+      "correspondencias": [
+        {
+          "versao": "20261208143249",
+          "nome": "coletor_sugestao_unidades_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/complementos-finalizados-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "c7c7b149784716b34ff19c4da53c49a09cb66555",
+      "bytes": 34514,
+      "correspondencias": [
+        {
+          "versao": "20261208162549",
+          "nome": "producao_complementos_finalizados_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/conferencia-retiradas-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "1afd1ba5a47533a0b093c213b9c8a62061d14d52",
+      "bytes": 51982,
+      "correspondencias": [
+        {
+          "versao": "20261208163100",
+          "nome": "producao_conferencia_retiradas_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/designacoes-base-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "eceff640035a27b595e74ee9305850abb4ee4d49",
+      "bytes": 6827,
+      "correspondencias": [
+        {
+          "versao": "20261208100115",
+          "nome": "producao_designacoes_base_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/designacoes-homologacao-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "d0aa34eb186328b138e523e6c51bf3117192a6f5",
+      "bytes": 6697,
+      "correspondencias": [
+        {
+          "versao": "20261208100428",
+          "nome": "producao_designacoes_homologacao_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/designacoes-preservar-cadastros-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "d043e0dec7a5c721d1a9598ac277207f504d8448",
+      "bytes": 7328,
+      "correspondencias": [
+        {
+          "versao": "20261208100905",
+          "nome": "producao_designacoes_preservar_cadastros_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/execucao-homologacao-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "41aa1c560ad501bc909c76766a2261806f36ae50",
+      "bytes": 11174,
+      "correspondencias": [
+        {
+          "versao": "20261208110903",
+          "nome": "producao_execucao_homologacao_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/gestao-somente-designacao-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "e1391aac79eaddbfe888e67db5c301c3779d20bb",
+      "bytes": 8105,
+      "correspondencias": [
+        {
+          "versao": "20261208124049",
+          "nome": "producao_gestao_somente_designacao_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/habilitacao-separadores-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "0492abc4fe15f3078584bb98e457fbe4ca447a98",
+      "bytes": 67417,
+      "correspondencias": [
+        {
+          "versao": "20261208172529",
+          "nome": "producao_habilitacao_separadores_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/homologacao-gravacao-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "f6dacff11a71fd94991a2f498236943f92a20713",
+      "bytes": 4425,
+      "correspondencias": [
+        {
+          "versao": "20261207185630",
+          "nome": "producao_homologacao_gravacao_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/importar-pedidos-lote-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "d47cc3a2dd78c4856bc8dd91cd9be65f66e32aef",
+      "bytes": 14356,
+      "correspondencias": [
+        {
+          "versao": "20261207180137",
+          "nome": "producao_importar_pedidos_lote_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/importar-servidor-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "fe819c766feb8306fd373abe7323042efe3bd240",
+      "bytes": 2497,
+      "correspondencias": [
+        {
+          "versao": "20261207182336",
+          "nome": "producao_importar_servidor_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/massa-coletor-dev-v1.sql",
+      "categoria": "massa-dev",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "c498a41b3eaebb515d95372ee8191533da070bcf",
+      "bytes": 32975,
+      "correspondencias": [
+        {
+          "versao": "20261208115509",
+          "nome": "producao_massa_coletor_dev_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/massa-etiquetas-fisicas-dev-v1.sql",
+      "categoria": "massa-dev",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "ca63c8d803f473976c377ac3589b3a9a6d257b44",
+      "bytes": 2311,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/massa-pesaveis-unidades-dev-v1.sql",
+      "categoria": "massa-dev",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "79ab1eb907afeeac43dbbc167517537b3f93dbc0",
+      "bytes": 1671,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/painel-consulta-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "d16ffa66f649f15f046ce977eacc3e15dffe50c1",
+      "bytes": 5957,
+      "correspondencias": [],
+      "candidatosPorNome": [
+        "20261208094115",
+        "20261208094143"
+      ],
+      "situacao": "candidato-sem-igualdade"
+    },
+    {
+      "arquivo": "supabase/producao/reconciliar-origem-v1.sql",
+      "categoria": "script-producao-modulo",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "fe5e49fa253f3a03c63a22de1100746962867df6",
+      "bytes": 27402,
+      "correspondencias": [
+        {
+          "versao": "20261208161809",
+          "nome": "producao_reconciliar_origem_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/testar-designacoes-base-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "4dd730c1814b8b4cd25b65ea168895a1ba54b7c1",
+      "bytes": 3579,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/testar-designacoes-homologacao-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "7a65b7cf76542b9b0f15a6c7f9990a82b7ec3b68",
+      "bytes": 2770,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/testar-execucao-homologacao-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "9aaef13361660aeec16f064919b64f43767e9fac",
+      "bytes": 3997,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/testar-homologacao-gravacao-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "28b303584c5e828415dafe6f6c7b9c875ec60699",
+      "bytes": 4113,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/testar-importar-pedidos-lote-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "a764e792bb06e41bde06592308b5affeb95810b9",
+      "bytes": 5865,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/testar-importar-servidor-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "03d8c05601222544ad747c142cb9dcb4939a9212",
+      "bytes": 3845,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/testar-massa-coletor-dev-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "1c57c20a60e8987e96cd6bad7a27faa0935fde41",
+      "bytes": 3574,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/testar-painel-consulta-v1.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "c95bc4c4dc593fffe5b7c15a973111cec7183e3b",
+      "bytes": 2184,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    }
+  ],
+  "migracoes": [
+    {
+      "version": "20261205231814",
+      "name": "historico_portal_59_busca_indicadores_rls",
+      "comandos": 1,
+      "bytes": 3494,
+      "sha256": "06a43fc71f3ad3d46762242a22464f5d1e6a11071d14ef077691b47bd080ca05",
+      "git_blob": "503bebdfb56d67ce093187b6c0ab00b262a39e1c",
+      "git_blob_lf": "383cf071439a556d91cf4781710128f2508c21f4"
+    },
+    {
+      "version": "20261205233547",
+      "name": "comprovantes_privados_portal_desenvolvimento",
+      "comandos": 1,
+      "bytes": 210,
+      "sha256": "994c104e9f334e2d25294d463e6ec5afd670115079a098038f8fd6e7f695a192",
+      "git_blob": "edef61ff8a44a1ac7daaac278d2f9170a9dcd394",
+      "git_blob_lf": "18be3ad9e42d8a01cd02662a6a00176f2817226d"
+    },
+    {
+      "version": "20261206094603",
+      "name": "historico_dev4_referencia_modalidade",
+      "comandos": 1,
+      "bytes": 1226,
+      "sha256": "e1c9c3725e7f2f8e0d1a825f8a5f8c2c2ad96c1903aaa966cc2ed06d6bff19de",
+      "git_blob": "7fe017f834ee2cc91af704a6efd427cb648b0854",
+      "git_blob_lf": "191d153209c3606e54b545c34db8881106549a2e"
+    },
+    {
+      "version": "20261206100429",
+      "name": "dev5_historico_bloqueio_consulta_ficticia",
+      "comandos": 1,
+      "bytes": 7633,
+      "sha256": "7e9b398db127698735514a6da958f46a10a5a322893d69e851f7990519d7bbee",
+      "git_blob": "37498e428eb732b03aedf26546dfdcd04938611c",
+      "git_blob_lf": "37498e428eb732b03aedf26546dfdcd04938611c"
+    },
+    {
+      "version": "20261206100936",
+      "name": "preparar_cadastros_e_entregas_historicas",
+      "comandos": 1,
+      "bytes": 4660,
+      "sha256": "fbbd3239a1ae5af26284212abe8e6e6055d19719973d5b5016cc4cc494a2ab72",
+      "git_blob": "62e10784eaae5a03d70be94d42ac8e35390abf8c",
+      "git_blob_lf": "d94d2abba4a4d19f0b1e435af88f4fb39511537a"
+    },
+    {
+      "version": "20261206102819",
+      "name": "substituir_massa_ficticia_lote_real_validado_20261206",
+      "comandos": 1,
+      "bytes": 9917,
+      "sha256": "cb7596eddcd889967923e22d33a095582d122c979985c2e32464e59dc636baef",
+      "git_blob": "48db050f8bc3c0aabd598f4a252d734c7d9dd2b8",
+      "git_blob_lf": "6dd5bc7e3b24aed286f0f6c209263966d5879cfc"
+    },
+    {
+      "version": "20261206103407",
+      "name": "dev6_historico_ordem_elegibilidade",
+      "comandos": 1,
+      "bytes": 4825,
+      "sha256": "7336d19989b30755b857dab44a188782039879cb22be1c20e575ffc2a2573b0c",
+      "git_blob": "78a96c763d32dd01909302c6ba29e903cf731b5f",
+      "git_blob_lf": "8c96236152ebf096698b4e6e92945565c6132bff"
+    },
+    {
+      "version": "20261206105622",
+      "name": "importar_historico_real_preservando_protocolos_dev89",
+      "comandos": 1,
+      "bytes": 6875,
+      "sha256": "24ee7a2424ac15774050668f14e5866f7d2a808b88a36bbf9a5f3a1011b8156b",
+      "git_blob": "b6413b598e0b988c4da315254b1a6c7999b171af",
+      "git_blob_lf": "2db1ecac38b39147b7729523778adb859a6d0ebd"
+    },
+    {
+      "version": "20261206110744",
+      "name": "dev7_vinculo_perfil_extras",
+      "comandos": 1,
+      "bytes": 5305,
+      "sha256": "b480fd222a09ca3af02d64dfd4ed4b60f151b5a3fdf05fee065f44e06ca6e08e",
+      "git_blob": "76019a8c66d67afcaf22bbde6b57efb7538be17d",
+      "git_blob_lf": "76019a8c66d67afcaf22bbde6b57efb7538be17d"
+    },
+    {
+      "version": "20261206111011",
+      "name": "dev7_perfil_cadastro_funcionario",
+      "comandos": 1,
+      "bytes": 2911,
+      "sha256": "072713cd758393892bea2694307b210cce04bb5606d7afb1f35d16f51a7220bf",
+      "git_blob": "93a75bf18c04d264a4623c5c18bbbe83915f0867",
+      "git_blob_lf": "93a75bf18c04d264a4623c5c18bbbe83915f0867"
+    },
+    {
+      "version": "20261206111607",
+      "name": "dev7_preservar_perfil_permissoes_administrativas",
+      "comandos": 1,
+      "bytes": 1012,
+      "sha256": "a74cfd8879898063a3435449914fb36e6e805995b4a105a292054f0ec7275e33",
+      "git_blob": "3af8aae661aad389b65110e5d7857f402592d687",
+      "git_blob_lf": "cc9c42b9ef7540afa2a079b9242df3efde7476e8"
+    },
+    {
+      "version": "20261206125513",
+      "name": "backup_operacional_pre_migracao_dados_reais_20261206",
+      "comandos": 1,
+      "bytes": 2917,
+      "sha256": "2ddf23e065914c787f24d1acf1eefff463b8686687f3d17ab6aeef79c23e6675",
+      "git_blob": "86d7624fa76b12ae0556f4dd65a1ee6c19a7aefe",
+      "git_blob_lf": "1dd86cde45de92fb21197863c88039c938d23011"
+    },
+    {
+      "version": "20261206125551",
+      "name": "area_privada_importacao_dados_reais_20261206",
+      "comandos": 1,
+      "bytes": 574,
+      "sha256": "de919f648aa687498f98e5eeec35cfbd4189efc02f165440b1d9bc9965251e3f",
+      "git_blob": "eb983fc22cb7fb6ab26e3e475caf8b5458320345",
+      "git_blob_lf": "ee2372b717cae8dc56d9f8b9cdbeba8ced13c959"
+    },
+    {
+      "version": "20261206130951",
+      "name": "preparar_solicitacoes_historicas_com_vinculo_original",
+      "comandos": 1,
+      "bytes": 1466,
+      "sha256": "a9cc49f49fb08806bdf42ab161687942f71acc6fce8c3b0ca50e7f743fb5ee93",
+      "git_blob": "a31f73a84eebe434c6129756852cfe355a7030a8",
+      "git_blob_lf": "e8195e45491f8df3d30edba1f4ef84feeb1ae044"
+    },
+    {
+      "version": "20261206131215",
+      "name": "corrigir_quantidades_fracionadas_historicas_para_inteiros",
+      "comandos": 1,
+      "bytes": 1822,
+      "sha256": "d921383559b41b9f877645d05c850a7a22ef3ce0e5e0a3398dff9afeb7a058a5",
+      "git_blob": "6a5304938354617ebf886fe122e6882bed20b917",
+      "git_blob_lf": "2e3864240393a4e284e29d92463c4e2cdcd281e3"
+    },
+    {
+      "version": "20261206133454",
+      "name": "importar_modelos_perfis_legados_para_revisao",
+      "comandos": 1,
+      "bytes": 1015,
+      "sha256": "08f357bbe589de18ee6705741315ddcd03b7c100662cc0f2239910696e63ba6e",
+      "git_blob": "e199262321310fdcf170f85b2ed12c682e793dad",
+      "git_blob_lf": "e0b65bce22de8f3ebd181443481542e1a9a6d59b"
+    },
+    {
+      "version": "20261206134608",
+      "name": "exclusao_segura_lojas_perfis_dev88",
+      "comandos": 1,
+      "bytes": 4581,
+      "sha256": "35e32c741619ad8c20554151298d95cc357b8f624d17f41e252766b7cafd5731",
+      "git_blob": "716b487404335f9b141b3baccc8a17cffec39c2a",
+      "git_blob_lf": "be95586d68653ba4763947c528ad94c917ee699d"
+    },
+    {
+      "version": "20261206134752",
+      "name": "arquivar_resquicios_lojas_solicitacoes_teste",
+      "comandos": 1,
+      "bytes": 2859,
+      "sha256": "3588b9632e93c59d1d2a38edc9051f6ec35fd037a594a00c65c1bf375475dcb4",
+      "git_blob": "68eddf7b43c36e042b5ac8c57fd3b8ab09a88827",
+      "git_blob_lf": "ee8485eb39513ed81b1b173debb683592d7d766a"
+    },
+    {
+      "version": "20261206135653",
+      "name": "importar_usuarios_pendentes_e_perfis_producao_dev89",
+      "comandos": 1,
+      "bytes": 5591,
+      "sha256": "1cbb54a84c76f4a2ceb9b932743350d6e921d11631d0f993654dcf98e02212e4",
+      "git_blob": "d105fc0b00e8f8389b175f41b43e231a81b30cb6",
+      "git_blob_lf": "53e26d7a66944d2216ba1fc1db9f1575c3b101e1"
+    },
+    {
+      "version": "20261206135807",
+      "name": "proteger_vinculos_cadastrais_importados_dev89",
+      "comandos": 1,
+      "bytes": 1018,
+      "sha256": "7b5af5858d5c60fc31bd249605eef512a0a00ad204d3726880c0eb04371dd607",
+      "git_blob": "39ff16422d1796971f8d4d80492300ac9b63e6df",
+      "git_blob_lf": "0cb8fed4ccddeccdc95493eec2e63adefa5681fb"
+    },
+    {
+      "version": "20261206135951",
+      "name": "arquivar_contas_ficticias_restantes_dev89",
+      "comandos": 1,
+      "bytes": 2930,
+      "sha256": "130f8c27135392d13506ce78dd9b07d3aafe9535a5cd07229a504a3faad68cd7",
+      "git_blob": "903e1a0650533d1aaddaed0e149cd647766682ae",
+      "git_blob_lf": "dcb80cc166d09cc4a9a2e0d66c9f35c6086ceb70"
+    },
+    {
+      "version": "20261206141035",
+      "name": "descricao_unidade_itens_edicao_dev810",
+      "comandos": 1,
+      "bytes": 485,
+      "sha256": "5486225c1d26b25efa0801451a1f1bc884597351d69f736400ce062b249b1d42",
+      "git_blob": "0cad30b5ff4ebc1041da40d27bf56673ea8aff60",
+      "git_blob_lf": "04661deb48140f3e7066018e59ef7c88d2493bed"
+    },
+    {
+      "version": "20261206142726",
+      "name": "contexto_nome_autenticado_dev811",
+      "comandos": 1,
+      "bytes": 450,
+      "sha256": "301764e27a8ac33f6fa0d95da295405babd8dbcae52a0e398c7ac3a62ec5e99e",
+      "git_blob": "f007070df858f102b8b0c502a400c569c5d514f3",
+      "git_blob_lf": "a60a0d670ecc246542889dd140afed06e7b57418"
+    },
+    {
+      "version": "20261206144111",
+      "name": "permitir_conclusao_e_cancelamento_estornos_historicos_pendentes",
+      "comandos": 1,
+      "bytes": 2037,
+      "sha256": "ab82d68f5e9f5c8804845eee92fb7529dd456b4c59dfe0b387dabc9c7bbe8972",
+      "git_blob": "55a3bf265746a878179bd0a3667079f8ee85d44c",
+      "git_blob_lf": "7ff937d84162ad5a9afa545a38eb0daf541dea33"
+    },
+    {
+      "version": "20261206144244",
+      "name": "restaurar_consulta_individual_nome_chapa_dev812",
+      "comandos": 1,
+      "bytes": 5046,
+      "sha256": "c724d3f077a92bdbdb17ecd16fdee0e1a8f1fc8159e6b69814927005de469708",
+      "git_blob": "66e8c8ee98f651ac1fabd73a5d4ad40778262703",
+      "git_blob_lf": "66e8c8ee98f651ac1fabd73a5d4ad40778262703"
+    },
+    {
+      "version": "20261206144823",
+      "name": "ajustar_comparacao_chapa_numerica_dev812",
+      "comandos": 1,
+      "bytes": 4172,
+      "sha256": "45ae731bd3b942b09c11f573fcb161abd3b743a8787989fa802c42365145e797",
+      "git_blob": "b0ba7ef29794064e4ab2f11aad432b85257dd9e0",
+      "git_blob_lf": "55679664d3bc208541c30ad0c4ccd11d5491a59c"
+    },
+    {
+      "version": "20261206150042",
+      "name": "edicao_unificada_e_total_motoristas_dev813",
+      "comandos": 1,
+      "bytes": 2485,
+      "sha256": "31d0f2b7cb30689f2619922c27a1cbea7793cdab7754eb4b3b980f33d4b4228b",
+      "git_blob": "280a05a6816618c474279a3ee420c5eb3d1a7d85",
+      "git_blob_lf": "4dcc56fe3e5416b97490a39ecc875915222c0f20"
+    },
+    {
+      "version": "20261206152229",
+      "name": "edicao_estornos_nao_finalizados_dev815",
+      "comandos": 1,
+      "bytes": 7219,
+      "sha256": "e4d3b1e4e5ec8c9c123b7f7390455dc35f33435b5b7356805fd4aaa5718934de",
+      "git_blob": "ff93c0b37d673179e23c0d306ca76980e256569e",
+      "git_blob_lf": "cc00e125d1ab9fe274004052c5d4ff201731ccff"
+    },
+    {
+      "version": "20261206152253",
+      "name": "corrigir_lista_campos_edicao_estorno_dev815",
+      "comandos": 1,
+      "bytes": 364,
+      "sha256": "3ef6293c85523947b1bc9195e0a55279d7a384ad7d4aa4735b399cacb17c24fd",
+      "git_blob": "896ee6fac829b99698d6204568d7c7c866ff82e5",
+      "git_blob_lf": "00b5ae498f16aff99fbe762cd3f872c58fd942e4"
+    },
+    {
+      "version": "20261206160330",
+      "name": "recuperacao_senha_conta_ativa_dev818",
+      "comandos": 1,
+      "bytes": 5968,
+      "sha256": "61173365424fb6d5ab174c7b859ffa8191e4abceeed9d22c1346c14bfb168027",
+      "git_blob": "264ec4b9f18164e942dd92e85d5f350dd9439226",
+      "git_blob_lf": "8a69bf7acf4826822c16eaa2016ee0953820ca64"
+    },
+    {
+      "version": "20261206162818",
+      "name": "restaurar_fila_solicitacoes_reset_dev819",
+      "comandos": 1,
+      "bytes": 5312,
+      "sha256": "fe1114d26616fe276a4cf6f07dc60e74facd92502ba1019ee2f42ba96942f132",
+      "git_blob": "f6cc2128544fae8ba5b7403b8d63802b30d3fd2f",
+      "git_blob_lf": "6cdd94b4ca87381aacc35c475289495516c03427"
+    },
+    {
+      "version": "20261206163330",
+      "name": "proteger_reemissao_durante_recuperacao_dev819",
+      "comandos": 1,
+      "bytes": 2580,
+      "sha256": "6a5bd48602a1ee984310815c9e3c9b86f7e3ceed911cf89e71275dfd28f99da8",
+      "git_blob": "037da7fabb705b1a5963cc37e1166d29aca784d1",
+      "git_blob_lf": "8df0f1b1cb216e69266fec9fe21d449e7dde1a89"
+    },
+    {
+      "version": "20261206174553",
+      "name": "autorizar_link_nativo819",
+      "comandos": 1,
+      "bytes": 2249,
+      "sha256": "276c5d452edb126dcc3b92bac5fb376cc67b9e673109dbedf6d72f4874f96d0d",
+      "git_blob": "37b106e4012c121503beb872ddb8b59801814bd2",
+      "git_blob_lf": "c0ad999d9a4647d2b5fae8c8f250e2d05a2135d7"
+    },
+    {
+      "version": "20261206233411",
+      "name": "sincronizar_dev_v607",
+      "comandos": 1,
+      "bytes": 20325,
+      "sha256": "35e75bd84fc5a94bba2419c7915bc5f8daf204ea3fb186dce2af8a28404656eb",
+      "git_blob": "925cc593205b1cab3224ca709b9a0249b3fb4e5a",
+      "git_blob_lf": "a173831d26e6ca1e638453f6a9d1a086105a92f1"
+    },
+    {
+      "version": "20261207094024",
+      "name": "identidade_funcional_v608",
+      "comandos": 1,
+      "bytes": 18554,
+      "sha256": "3e3e7dc36275fb078df7cefd7a4c6a2b73e59321c8846f760b367dbdd9f92abc",
+      "git_blob": "805abd13d11e066add6bcf9ea305ae608b1592d9",
+      "git_blob_lf": "b3764cd9b29843ae25b29b56055b8c3b46cc51e6"
+    },
+    {
+      "version": "20261207105425",
+      "name": "corrigir_nome_abreviado_vinculo_existente_v609",
+      "comandos": 1,
+      "bytes": 10114,
+      "sha256": "8b78d57f916304b4dbb7d2f4a3044196f1e7d9c0dcf1ecad1a1a25b56173e677",
+      "git_blob": "9386b9813f6d82336dc48140f57bffb8a40ae976",
+      "git_blob_lf": "7a8b00edec3fb84ed2f89d8d65185f4c8713ab27"
+    },
+    {
+      "version": "20261207135033",
+      "name": "base_central_pedidos_fase_1",
+      "comandos": 1,
+      "bytes": 5780,
+      "sha256": "94b90e982ba15f4841a28a39ab75f1a7ecf2bed1131888c3a8409425679f26a6",
+      "git_blob": "38fa7a98732cd7b6af5a07bd4ddb1eaa2b2f2c5f",
+      "git_blob_lf": "38fa7a98732cd7b6af5a07bd4ddb1eaa2b2f2c5f"
+    },
+    {
+      "version": "20261207160845",
+      "name": "remover_historico_validado_local_20261207",
+      "comandos": 1,
+      "bytes": 8961,
+      "sha256": "5b0e9ee663bfa28fa9ff72286357073d74c4e5f14a2470399aa3393047dd7c83",
+      "git_blob": "3dbed08590c933fda991879a74dd9eeae5e3b4c5",
+      "git_blob_lf": "badfbcdb0432b833b5e42678ffcdf62b0f378627"
+    },
+    {
+      "version": "20261207165204",
+      "name": "equalizar_rpc_legadas_sem_dependencias_20261207",
+      "comandos": 1,
+      "bytes": 5713,
+      "sha256": "983e82ffebbb53d259db47c3f3dda7f60f99cac9b904d6f0a646091c1885c59f",
+      "git_blob": "902500575b7d43ac768450476367ec3b0a85ec9c",
+      "git_blob_lf": "f9231c2fc481cb0c3fd0612c029b7c749b269503"
+    },
+    {
+      "version": "20261207170546",
+      "name": "equalizar_historicos_obsoletos_20261207",
+      "comandos": 1,
+      "bytes": 1927,
+      "sha256": "df3e05069bd434ecc9ffd7ff51dcf3ad961ef00a01369a43bb307fef586a3ec3",
+      "git_blob": "4ae845b17a25e73e2c6b645f74f182263263a46a",
+      "git_blob_lf": "596455d81dc37d59b715de35811a28c163112011"
+    },
+    {
+      "version": "20261207180137",
+      "name": "producao_importar_pedidos_lote_v1",
+      "comandos": 1,
+      "bytes": 14356,
+      "sha256": "29ebafc822af944298621999de825a3bc6f7f8e892ebec0c5b048dfb12c6df90",
+      "git_blob": "d47cc3a2dd78c4856bc8dd91cd9be65f66e32aef",
+      "git_blob_lf": "d47cc3a2dd78c4856bc8dd91cd9be65f66e32aef"
+    },
+    {
+      "version": "20261207181403",
+      "name": "producao_autorizar_previa_v1",
+      "comandos": 1,
+      "bytes": 1781,
+      "sha256": "c20ff823b95121a72a909c576b88973ba51866855b2b4c72ca4d6e913df15bdb",
+      "git_blob": "e3b5d974904e9b271966b966b8769b2b802b6a25",
+      "git_blob_lf": "e3b5d974904e9b271966b966b8769b2b802b6a25"
+    },
+    {
+      "version": "20261207182336",
+      "name": "producao_importar_servidor_v1",
+      "comandos": 1,
+      "bytes": 2497,
+      "sha256": "d58e959ee1284f0769df6b4194ea5c023a07accfbef794c3fee4fb8860e40a4f",
+      "git_blob": "fe819c766feb8306fd373abe7323042efe3bd240",
+      "git_blob_lf": "fe819c766feb8306fd373abe7323042efe3bd240"
+    },
+    {
+      "version": "20261207185630",
+      "name": "producao_homologacao_gravacao_v1",
+      "comandos": 1,
+      "bytes": 4425,
+      "sha256": "31fe9aa5aa303d360a6b74e3c48c264a59d3698b3cfbe033f161985ab0789378",
+      "git_blob": "f6dacff11a71fd94991a2f498236943f92a20713",
+      "git_blob_lf": "f6dacff11a71fd94991a2f498236943f92a20713"
+    },
+    {
+      "version": "20261208094115",
+      "name": "producao_painel_consulta_v1",
+      "comandos": 1,
+      "bytes": 5955,
+      "sha256": "89d0b6752f810f6aedb307cab8e1215b6e5a167263e33d20e72b7f6fa8a24d16",
+      "git_blob": "8de1474e1bf36686db019e27f56117ff3b20ca43",
+      "git_blob_lf": "8de1474e1bf36686db019e27f56117ff3b20ca43"
+    },
+    {
+      "version": "20261208094143",
+      "name": "producao_painel_consulta_alias_v1",
+      "comandos": 1,
+      "bytes": 5968,
+      "sha256": "31b094f72ac3f8c8679db954c29a3a95dd9a75164634cdc44db797533ccdf9d8",
+      "git_blob": "c095970c9d94c0f7f501db65432c530d1ebde358",
+      "git_blob_lf": "c095970c9d94c0f7f501db65432c530d1ebde358"
+    },
+    {
+      "version": "20261208100115",
+      "name": "producao_designacoes_base_v1",
+      "comandos": 1,
+      "bytes": 6827,
+      "sha256": "a37ee0b8a9267ee71d296cacfbacac21f5b01fcf26a1b9f1dcdd5be129383f68",
+      "git_blob": "eceff640035a27b595e74ee9305850abb4ee4d49",
+      "git_blob_lf": "eceff640035a27b595e74ee9305850abb4ee4d49"
+    },
+    {
+      "version": "20261208100428",
+      "name": "producao_designacoes_homologacao_v1",
+      "comandos": 1,
+      "bytes": 6697,
+      "sha256": "436a0bd1fb7f732690cb81282be36422ea1406d6315cd880c7691f4b31cc962a",
+      "git_blob": "d0aa34eb186328b138e523e6c51bf3117192a6f5",
+      "git_blob_lf": "d0aa34eb186328b138e523e6c51bf3117192a6f5"
+    },
+    {
+      "version": "20261208100905",
+      "name": "producao_designacoes_preservar_cadastros_v1",
+      "comandos": 1,
+      "bytes": 7328,
+      "sha256": "76417c55431705d16ca0d64226b523786852dcb02c662abae1d555a5ac35380b",
+      "git_blob": "d043e0dec7a5c721d1a9598ac277207f504d8448",
+      "git_blob_lf": "d043e0dec7a5c721d1a9598ac277207f504d8448"
+    },
+    {
+      "version": "20261208110903",
+      "name": "producao_execucao_homologacao_v1",
+      "comandos": 1,
+      "bytes": 11174,
+      "sha256": "d5301643f9aff812782c298e1a8055ac146148109668d980e7166116fdb7d5e3",
+      "git_blob": "41aa1c560ad501bc909c76766a2261806f36ae50",
+      "git_blob_lf": "41aa1c560ad501bc909c76766a2261806f36ae50"
+    },
+    {
+      "version": "20261208115509",
+      "name": "producao_massa_coletor_dev_v1",
+      "comandos": 1,
+      "bytes": 32975,
+      "sha256": "3aa9a09b983f38123604742f61a6527f21d17511aa96d6ae6cee3476b67bb7b8",
+      "git_blob": "c498a41b3eaebb515d95372ee8191533da070bcf",
+      "git_blob_lf": "124875c2e09930fe033583370f9aa7bf147f2ec0"
+    },
+    {
+      "version": "20261208121045",
+      "name": "coletor_baixa_sugestao_v2",
+      "comandos": 1,
+      "bytes": 23075,
+      "sha256": "8bef37d1b45bef4965bf11c47e06773eedc97619b88357c6bdecfebc01f24b40",
+      "git_blob": "fbdbdac725719fbfc49e6a6977ef1ad341b7c6be",
+      "git_blob_lf": "e477737ed54325837514222e3539f34260551c94"
+    },
+    {
+      "version": "20261208122802",
+      "name": "coletor_correcoes_v3",
+      "comandos": 1,
+      "bytes": 26388,
+      "sha256": "2f70104eeb64ec5c192ee6138b14163ef2f321de289ab73f7f377491074fc5ee",
+      "git_blob": "102f3d2cc52b76c595f4863ba0dc387b8c966fdf",
+      "git_blob_lf": "ca2cbd2d55f2115787961f41098343293bffbcc7"
+    },
+    {
+      "version": "20261208124049",
+      "name": "producao_gestao_somente_designacao_v1",
+      "comandos": 1,
+      "bytes": 8105,
+      "sha256": "2add0a71e06c9c6dfbb0af09a0d349b05cffd5195958e2ef5abd933192fc630f",
+      "git_blob": "e1391aac79eaddbfe888e67db5c301c3779d20bb",
+      "git_blob_lf": "e1391aac79eaddbfe888e67db5c301c3779d20bb"
+    },
+    {
+      "version": "20261208135411",
+      "name": "coletor_peso_superior_v1",
+      "comandos": 1,
+      "bytes": 23826,
+      "sha256": "50372f674632731867ede5a6a33059e731fa1df121a601d6acae0ac485c27c8b",
+      "git_blob": "45b6b64a0efd248076de729f3d9056fc33384d13",
+      "git_blob_lf": "cdd0dcb742f2ae5b1bb8e9f0bdeedfedefb88292"
+    },
+    {
+      "version": "20261208142539",
+      "name": "coletor_sugestao_etiquetas_v1",
+      "comandos": 1,
+      "bytes": 16190,
+      "sha256": "37025b238f997d9218f73b2cc4e94675acb5ab821fa926cadaa4c10bf16627fc",
+      "git_blob": "5647fb98ffc50f3e8b046a427d3ab9927e347478",
+      "git_blob_lf": "5647fb98ffc50f3e8b046a427d3ab9927e347478"
+    },
+    {
+      "version": "20261208143249",
+      "name": "coletor_sugestao_unidades_v1",
+      "comandos": 1,
+      "bytes": 16896,
+      "sha256": "55ae95a3a979f110482dbcf87380e843a19640d6563a7b07413a258e6a10a7f1",
+      "git_blob": "fcacc13e6305f7b816abf8eb598087d563786c48",
+      "git_blob_lf": "fcacc13e6305f7b816abf8eb598087d563786c48"
+    },
+    {
+      "version": "20261208161809",
+      "name": "producao_reconciliar_origem_v1",
+      "comandos": 1,
+      "bytes": 27402,
+      "sha256": "1066cf3d8de3ba2f49b7c24b684388d85761fbede6b3f8ada85cb4bfffd30238",
+      "git_blob": "fe5e49fa253f3a03c63a22de1100746962867df6",
+      "git_blob_lf": "061f704e45bc23e8bacd9663c1ab999059f5f002"
+    },
+    {
+      "version": "20261208162549",
+      "name": "producao_complementos_finalizados_v1",
+      "comandos": 1,
+      "bytes": 34514,
+      "sha256": "e594e1e0cf1f184bb2e84d77110617591c9cc1eb92aa25c2c0eb5ffbf80c2bff",
+      "git_blob": "c7c7b149784716b34ff19c4da53c49a09cb66555",
+      "git_blob_lf": "30a39d71596974d0966fd14a918621726e89e42b"
+    },
+    {
+      "version": "20261208163100",
+      "name": "producao_conferencia_retiradas_v1",
+      "comandos": 1,
+      "bytes": 51982,
+      "sha256": "e810c2c43aa021cff42c8ed4eb65752a3723ccfbbb7cbf804368a4e9bb7fb575",
+      "git_blob": "1afd1ba5a47533a0b093c213b9c8a62061d14d52",
+      "git_blob_lf": "5524ce054702740b5db2663a8327b3c69fb44d0b"
+    },
+    {
+      "version": "20261208163655",
+      "name": "coletor_conciliacao_fisica_v1",
+      "comandos": 1,
+      "bytes": 32660,
+      "sha256": "6e7ec26b952c990efeb861fcb9ae9087e76a2d133a0ed8129150af752cfdc4b0",
+      "git_blob": "6333fa0920348192c0005927598dd6f936d96e5d",
+      "git_blob_lf": "cb19d47c7b1bc7df474426cdfd2c8c4415b719f1"
+    },
+    {
+      "version": "20261208163752",
+      "name": "coletor_conciliacao_fisica_v2",
+      "comandos": 1,
+      "bytes": 57432,
+      "sha256": "d848dded221f1ec3c1e03f808b84547d14829adfc176cdc9cdf330c2e673dd80",
+      "git_blob": "2b89880683cb8988b3fd48bd33393efcb66a8cf0",
+      "git_blob_lf": "d3e6c79957f2e5846079e7dc98a13709edde33af"
+    },
+    {
+      "version": "20261208172529",
+      "name": "producao_habilitacao_separadores_v1",
+      "comandos": 1,
+      "bytes": 67417,
+      "sha256": "1377a147835f2dca43e7900f050a3d18a3734e0866f10cd58f80e33320d23a3a",
+      "git_blob": "0492abc4fe15f3078584bb98e457fbe4ca447a98",
+      "git_blob_lf": "0492abc4fe15f3078584bb98e457fbe4ca447a98"
+    },
+    {
+      "version": "20261208174706",
+      "name": "cadastro_unificado_lojas_dev17",
+      "comandos": 1,
+      "bytes": 14183,
+      "sha256": "6965276972a54734cf53a7cdd59e8ca29259b54356f9829878fb2a44a87478a7",
+      "git_blob": "a02610adfe4aa30183cf471ebeb4f1dedb914770",
+      "git_blob_lf": "a02610adfe4aa30183cf471ebeb4f1dedb914770"
+    },
+    {
+      "version": "20261208175251",
+      "name": "primeiro_acesso_individual_dev17",
+      "comandos": 1,
+      "bytes": 1875,
+      "sha256": "01ece5693f60903081c57aa28b5161ecaf741c8090ae3af8b71c294220591b85",
+      "git_blob": "2f6de2748f67e866c8299aeb8940faf88992b345",
+      "git_blob_lf": "2f6de2748f67e866c8299aeb8940faf88992b345"
+    },
+    {
+      "version": "20261208185721",
+      "name": "reconhecer_importados_dev17",
+      "comandos": 1,
+      "bytes": 5230,
+      "sha256": "71298a14fd8e56812864a5509f0a6d826b24bf0a8531478ebab7a0d8578e1bf1",
+      "git_blob": "df0782afff92fb179f63e6689403148c190ac094",
+      "git_blob_lf": "df0782afff92fb179f63e6689403148c190ac094"
+    },
+    {
+      "version": "20261208200703",
+      "name": "tipos_acesso_individual_dev17",
+      "comandos": 1,
+      "bytes": 2960,
+      "sha256": "4d0bb3f786b84371bf98d811a7704bb31c905e12b29414da16b385dcebffa67f",
+      "git_blob": "d0b47ff8d20b07c2661da1db8bbb039488a55d03",
+      "git_blob_lf": "d0b47ff8d20b07c2661da1db8bbb039488a55d03"
+    },
+    {
+      "version": "20261208201500",
+      "name": "exclusao_perfis_cargos_dev17",
+      "comandos": 1,
+      "bytes": 1678,
+      "sha256": "1d003f95d3f76525702dce4b759d1aa6714a0a23165ac9ac951e8ace9fea9b30",
+      "git_blob": "a63b1d6598f08280e7e9e8cd4a9dc802925420d0",
+      "git_blob_lf": "a63b1d6598f08280e7e9e8cd4a9dc802925420d0"
+    },
+    {
+      "version": "20261208204438",
+      "name": "perfis_dinamicos_dev19",
+      "comandos": 1,
+      "bytes": 6796,
+      "sha256": "b4a903f113f65b5c96efb22ee670065b2383f69c93b24b9419e437f1d8598759",
+      "git_blob": "9011eaaaf455c8470b35eef7fcaf803c6f6b693e",
+      "git_blob_lf": "9011eaaaf455c8470b35eef7fcaf803c6f6b693e"
+    },
+    {
+      "version": "20261208204955",
+      "name": "tipos_acesso_dev20",
+      "comandos": 1,
+      "bytes": 12495,
+      "sha256": "520a962cd7fabb5fe8388fa3489b11f6e99e3c25d8c10cd91d467a1db0549d51",
+      "git_blob": "e0816788cc15246e2efd163974b7cbff8b0ba802",
+      "git_blob_lf": "e0816788cc15246e2efd163974b7cbff8b0ba802"
+    },
+    {
+      "version": "20261208205909",
+      "name": "cadastro_integrado_dev21",
+      "comandos": 1,
+      "bytes": 3431,
+      "sha256": "242173599a1d90cce500c6396e023860e77c27401a7f5ae8ab070aed5fa2af5e",
+      "git_blob": "2aedc1f56b2fe83eca570c548659289d9877f932",
+      "git_blob_lf": "2aedc1f56b2fe83eca570c548659289d9877f932"
+    },
+    {
+      "version": "20261208210423",
+      "name": "edicao_unificada_dev22",
+      "comandos": 1,
+      "bytes": 3230,
+      "sha256": "59cc48323c496438637d0c75814902fb7b81b8167a2a227d96377a494ca201a9",
+      "git_blob": "fed35b0d249a9d356221264afadf3a3eaedb7b78",
+      "git_blob_lf": "fed35b0d249a9d356221264afadf3a3eaedb7b78"
+    }
+  ]
+}

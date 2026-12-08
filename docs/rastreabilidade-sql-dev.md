@@ -1,0 +1,67 @@
+# Rastreabilidade SQL — ambiente experimental
+
+Data: 08/12/2026. Referência: 36e4d8c02b3f547594a68cc95d8ea6e95b5e0a7d.
+
+## Evidências
+
+46 arquivos SQL; 72 migrações registradas; 32 arquivos com igualdade exata de conteúdo registrado; 14 sem igualdade; 40 migrações sem arquivo idêntico encontrado. Comparação somente leitura, pelos hashes Git blob e SHA-256 do histórico. Nenhum conteúdo de migração que possa incluir dados operacionais foi exportado. O inventário original mantém a coluna de aplicação não verificada: histórico não prova estado efetivo, idempotência ou que uma migração não tenha sido substituída posteriormente.
+
+| Arquivo | Categoria | Evidência de histórico |
+| --- | --- | --- |
+| `docs/sql/autorizar-link-nativo819-rascunho.sql` | rascunho | Sem correspondência exata |
+| `docs/sql/backup-funcoes-antes-v6.0.7.sql` | historico | Sem correspondência exata |
+| `docs/sql/sincronizar-v6.0.7.sql` | alteracao-documentada | 20261206233411 (exata) |
+| `docs/sql/v6.0.17-cadastro-integrado-dev21.sql` | alteracao-documentada | 20261208205909 (exata) |
+| `docs/sql/v6.0.17-cadastro-unificado.sql` | alteracao-documentada | 20261208174706 (exata) |
+| `docs/sql/v6.0.17-edicao-unificada-dev22.sql` | alteracao-documentada | 20261208210423 (exata) |
+| `docs/sql/v6.0.17-exclusao-perfis-cargos.sql` | alteracao-documentada | 20261208201500 (exata) |
+| `docs/sql/v6.0.17-perfis-dinamicos-dev19.sql` | alteracao-documentada | 20261208204438 (exata) |
+| `docs/sql/v6.0.17-primeiro-acesso-individual.sql` | alteracao-documentada | 20261208175251 (exata) |
+| `docs/sql/v6.0.17-reconhecer-importados.sql` | alteracao-documentada | 20261208185721 (exata) |
+| `docs/sql/v6.0.17-tipos-acesso-dev20.sql` | alteracao-documentada | 20261208204955 (exata) |
+| `docs/sql/v6.0.17-tipos-acesso.sql` | alteracao-documentada | 20261208200703 (exata) |
+| `docs/sql/v6.0.8-identidade-antes.sql` | historico | Sem correspondência exata |
+| `docs/sql/v6.0.8-identidade.sql` | alteracao-documentada | 20261207094024 (exata) |
+| `supabase/producao/autorizar-previa-v1.sql` | script-producao-modulo | 20261207181403 (exata) |
+| `supabase/producao/coletor-baixa-sugestao-v2.sql` | script-producao-modulo | 20261208121045 (exata) |
+| `supabase/producao/coletor-conciliacao-fisica-v1.sql` | script-producao-modulo | 20261208163655 (exata) |
+| `supabase/producao/coletor-conciliacao-fisica-v2.sql` | script-producao-modulo | 20261208163752 (exata) |
+| `supabase/producao/coletor-correcoes-v3.sql` | script-producao-modulo | 20261208122802 (exata) |
+| `supabase/producao/coletor-peso-superior-v1.sql` | script-producao-modulo | 20261208135411 (exata) |
+| `supabase/producao/coletor-sugestao-etiquetas-v1.sql` | script-producao-modulo | 20261208142539 (exata) |
+| `supabase/producao/coletor-sugestao-unidades-v1.sql` | script-producao-modulo | 20261208143249 (exata) |
+| `supabase/producao/complementos-finalizados-v1.sql` | script-producao-modulo | 20261208162549 (exata) |
+| `supabase/producao/conferencia-retiradas-v1.sql` | script-producao-modulo | 20261208163100 (exata) |
+| `supabase/producao/designacoes-base-v1.sql` | script-producao-modulo | 20261208100115 (exata) |
+| `supabase/producao/designacoes-homologacao-v1.sql` | script-producao-modulo | 20261208100428 (exata) |
+| `supabase/producao/designacoes-preservar-cadastros-v1.sql` | script-producao-modulo | 20261208100905 (exata) |
+| `supabase/producao/execucao-homologacao-v1.sql` | script-producao-modulo | 20261208110903 (exata) |
+| `supabase/producao/gestao-somente-designacao-v1.sql` | script-producao-modulo | 20261208124049 (exata) |
+| `supabase/producao/habilitacao-separadores-v1.sql` | script-producao-modulo | 20261208172529 (exata) |
+| `supabase/producao/homologacao-gravacao-v1.sql` | script-producao-modulo | 20261207185630 (exata) |
+| `supabase/producao/importar-pedidos-lote-v1.sql` | script-producao-modulo | 20261207180137 (exata) |
+| `supabase/producao/importar-servidor-v1.sql` | script-producao-modulo | 20261207182336 (exata) |
+| `supabase/producao/massa-coletor-dev-v1.sql` | massa-dev | 20261208115509 (exata) |
+| `supabase/producao/massa-etiquetas-fisicas-dev-v1.sql` | massa-dev | Sem correspondência exata |
+| `supabase/producao/massa-pesaveis-unidades-dev-v1.sql` | massa-dev | Sem correspondência exata |
+| `supabase/producao/painel-consulta-v1.sql` | script-producao-modulo | Candidato: 20261208094115, 20261208094143; conteúdo divergente |
+| `supabase/producao/reconciliar-origem-v1.sql` | script-producao-modulo | 20261208161809 (exata) |
+| `supabase/producao/testar-designacoes-base-v1.sql` | teste | Sem correspondência exata |
+| `supabase/producao/testar-designacoes-homologacao-v1.sql` | teste | Sem correspondência exata |
+| `supabase/producao/testar-execucao-homologacao-v1.sql` | teste | Sem correspondência exata |
+| `supabase/producao/testar-homologacao-gravacao-v1.sql` | teste | Sem correspondência exata |
+| `supabase/producao/testar-importar-pedidos-lote-v1.sql` | teste | Sem correspondência exata |
+| `supabase/producao/testar-importar-servidor-v1.sql` | teste | Sem correspondência exata |
+| `supabase/producao/testar-massa-coletor-dev-v1.sql` | teste | Sem correspondência exata |
+| `supabase/producao/testar-painel-consulta-v1.sql` | teste | Sem correspondência exata |
+
+## Procedimento para manutenção
+
+1. Identificar ambiente e commit; obter backup apropriado e verificar recuperação em ambiente isolado.
+2. Conferir histórico, dependências, objetos e versões efetivas. O diretório supabase/producao refere-se ao módulo funcional de produção e separação, não ao ambiente oficial.
+3. Não usar massas DEV, testes, rascunhos ou backups como migrações de implantação. Não reaplicar os arquivos históricos automaticamente.
+4. Mudanças futuras devem ter uma migração nova e revisada, com autorização, plano de reversão ou correção, análise de grants/RLS e teste em ambiente isolado. Não reconstruir uma instalação do zero a partir desta lista.
+5. As 40 migrações sem correspondência de conteúdo devem ser reconciliadas com fontes autorizadas antes de declarar a instalação reproduzível. Verificar também o candidato painel-consulta-v1 e massas específicas. Não copiar statements históricos com dados de pessoas para o Git.
+6. Conferir `auditoria-banco-dev.md` e `auditoria-grants-dev.md` antes da promoção oficial.
+
+Arquivo estruturado: [rastreabilidade-sql-dev.json](rastreabilidade-sql-dev.json). A verificação local testa a consistência dos hashes dos arquivos, não consulta o banco.
