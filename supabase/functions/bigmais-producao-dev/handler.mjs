@@ -84,7 +84,16 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    const ctx=async()=>contexto(await api('/rest/v1/rpc/bigmais_exp_producao_contexto_v1',pub,t,{}));
    const inicial=await ctx();
    const d=await lerJson(req);
-   if(!d||typeof d!=='object'||Array.isArray(d)||!['previa','confirmar','historico'].includes(d.op))falhar(400,'Operação inválida.');
+   if(!d||typeof d!=='object'||Array.isArray(d)||!['previa','confirmar','historico','painel','detalhe'].includes(d.op))falhar(400,'Operação inválida.');
+   if(d.op==='painel'||d.op==='detalhe'){
+    const keys=d.op==='painel'?['op','filtros']:['op','pedido_pk'];
+    if(Object.keys(d).some(k=>!keys.includes(k)))falhar(400,'Campos inesperados.');
+    if(d.op==='painel'&&(!d.filtros||typeof d.filtros!=='object'||Array.isArray(d.filtros)||JSON.stringify(d.filtros).length>4096))falhar(400,'Filtros inválidos.');
+    if(d.op==='detalhe'&&(typeof d.pedido_pk!=='string'||!/^[1-9][0-9]{0,17}$/.test(d.pedido_pk)))falhar(400,'Pedido inválido.');
+    const painel=await api('/rest/v1/rpc/bigmais_exp_producao_painel_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_filtros:d.op==='painel'?d.filtros:{},p_pedido_pk:d.op==='detalhe'?d.pedido_pk:null});
+    if(painel?.homologacao!==true||painel.modo!==(d.op==='painel'?'PAINEL':'DETALHE'))falhar(409,'Consulta não confirmada.');
+    return reply({ok:true,...painel});
+   }
    if(d.op==='historico'){
     if(Object.keys(d).length!==1)falhar(400,'Campos inesperados.');
     const lotes=await api('/rest/v1/rpc/bigmais_exp_producao_lotes_homologacao_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id});
