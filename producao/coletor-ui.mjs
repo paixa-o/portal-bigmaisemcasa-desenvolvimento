@@ -13,7 +13,7 @@ export function situacaoDesignacao(g){
  if(g[0]?.finalizado_em)return 'finalizadas';
  if(g.some(i=>i.situacao_separacao==='REVISAR'))return 'andamento';
  if(g.length&&g.every(i=>['SEPARADO','DIVERGENCIA'].includes(i.situacao_separacao)))return 'concluidas';
- if(g.some(i=>i.iniciado_coletor_em||i.iniciado_em||i.situacao_separacao==='EM_SEPARACAO'))return 'andamento';
+ if(g.some(i=>i.iniciado_coletor_em||i.iniciado_em||['EM_SEPARACAO','SEPARADO','DIVERGENCIA'].includes(i.situacao_separacao)))return 'andamento';
  return 'pendentes';
 }
 export function abrirColetor({host,atual,request}){
