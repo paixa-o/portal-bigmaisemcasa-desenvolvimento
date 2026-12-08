@@ -1,5 +1,27 @@
 import { gerarMapasProducao } from './mapas-producao.mjs?v=v6.0.16-unidades1';
 
+// Explica as incompatibilidades sem alterar a regra de designação.
+export function diagnosticarDesignacao(itens){
+ if(!itens.length)return '';
+ const campos=[['loja_id','Loja',i=>i.loja||i.loja_id],['rota','Rota / Retirada',i=>i.rota],['departamento','Departamento',i=>i.departamento]];
+ const problemas=[];
+ for(const [campo,rotulo,exibir] of campos){
+  const valores=new Map();
+  let ausentes=0;
+  for(const i of itens){
+   if(!i[campo]){ausentes++;continue;}
+   valores.set(i[campo],exibir(i));
+  }
+  if(valores.size>1){
+   const nomes=[...valores.values()].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR'));
+   const resumo=nomes.slice(0,4).join(', ')+(nomes.length>4?' e mais '+(nomes.length-4):'');
+   problemas.push(rotulo+': '+valores.size+' opções na seleção ('+resumo+').');
+  }
+  if(ausentes)problemas.push(rotulo+': '+ausentes+' item(ns) sem informação.');
+ }
+ return problemas.length?'Não é possível salvar a designação. '+problemas.join(' ')+' Cada designação deve conter uma única loja, uma única rota/retirada e um único departamento. Ajuste os filtros indicados e marque os pendentes visíveis novamente.':'';
+}
+
 // Interface provisória de homologação: nenhuma tarefa é enviada ao coletor.
 export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,abaInicial='departamentos'}){
  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -40,7 +62,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  const lsep=el('label','Colaborador de teste');const sep=el('select');sep.id='producaoColaboradorDesignacao';const contextoSep=el('p','Selecione os itens para identificar os colaboradores autorizados.','nota');contextoSep.id='producaoContextoDesignacao';sep.setAttribute('aria-describedby',contextoSep.id);lsep.append(sep);sep.addEventListener('change',()=>{pendente=null;estadoBotoes();});design.append(lsep,contextoSep);
  const selecao=el('p','Nenhum item selecionado.','nota');const marc=bot('Marcar pendentes visíveis',()=>{for(const i of visiveis())if(i.situacao_separacao==='PENDENTE')selecionados.add(i.item_id);pendente=null;render();});
  const desmarc=bot('Limpar seleção',()=>{selecionados.clear();pendente=null;render();});const salvar=bot('Salvar designação de teste',()=>designar(),'');
- design.append(selecao,marc,desmarc,salvar,el('p','Selecione itens pendentes da mesma loja, rota/retirada e departamento. Os filtros são opcionais quando a seleção identifica esses dados.','nota'));
+ design.append(selecao,marc,desmarc,salvar,el('p','Cada designação reúne itens de uma única loja, rota/retirada e departamento. Pode incluir vários pedidos. Selecione esses filtros antes de marcar os pendentes visíveis para evitar uma seleção incompatível.','nota'));
  const hist=el('section',undefined,'painel secao-original-dev producao-bloco-v615');hist.append(el('h3','Designações de teste'));const histRows=el('div',undefined,'producao-designacoes-resumo');hist.append(el('p','Acompanhe o progresso por designação. A execução e as correções são exclusivas do coletor.','nota'),el('h3','Designações e histórico'),histRows);
  const mapa=el('section',undefined,'painel secao-original-dev producao-bloco-v615 producao-mapa-v615');mapa.append(el('h3','Mapas de produção'));
  const tipo=el('select');options(tipo,[['consolidado','Completo'],['analitico','Detalhado'],['mapaPorProduto','Produção']],'Selecione o modelo');tipo.value='mapaPorProduto';const varianteMapa=el('select');options(varianteMapa,[['sugestao','Açougue / Perecíveis — Tem? e Sugestão'],['unidades','Hortfrutti — Unidades e Separador']]);varianteMapa.value='sugestao';const varianteLabel=el('label','Formato do mapa Completo');varianteLabel.append(varianteMapa);varianteLabel.hidden=true;const descricaoModelo=el('p','', 'nota');const descricoesModelos={consolidado:'Volume total por produto dentro de cada departamento.',analitico:'Item por item, organizado por pedido e produto.',mapaPorProduto:'Departamento → produto → pedido, com total por produto e quantidades de cada compra.'};function atualizarModelo(){varianteLabel.hidden=tipo.value!=='consolidado';descricaoModelo.textContent=descricoesModelos[tipo.value]||'Selecione o modelo de mapa.';}tipo.addEventListener('change',()=>{atualizarModelo();limparMapa();});varianteMapa.addEventListener('change',limparMapa);atualizarModelo();
@@ -210,7 +232,8 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
   if(sep.dataset.opcoes!==assinatura){options(sep,opcoes,texto);sep.dataset.opcoes=assinatura;}
   sep.disabled=ocupado||!pessoas.length;
   const rotulo=dados?.itens.find(i=>i.loja_id===loja)?.loja||loja;
-  contextoSep.textContent=alvo.length&&!ctx?'Seleção incompatível: marque itens da mesma loja, rota/retirada e departamento.':!loja?'Selecione uma loja ou marque itens da mesma loja para carregar os colaboradores.':!pessoas.length?'Nenhum colaborador ativo autorizado para '+rotulo+'.':ctx?ctx.rotulo+' · '+ctx.rota+' · '+ctx.departamento+' · '+pessoas.length+' colaborador(es) disponível(is).':rotulo+' · '+pessoas.length+' colaborador(es) disponível(is).';
+  contextoSep.textContent=alvo.length&&!ctx?(diagnosticarDesignacao(alvo)||'Seleção incompatível. Confira a loja, rota/retirada e departamento.'):!loja?'Selecione uma loja ou marque itens da mesma loja para carregar os colaboradores.':!pessoas.length?'Nenhum colaborador ativo autorizado para '+rotulo+'.':ctx?ctx.rotulo+' · '+ctx.rota+' · '+ctx.departamento+' · '+pessoas.length+' colaborador(es) disponível(is).':rotulo+' · '+pessoas.length+' colaborador(es) disponível(is).';
+  contextoSep.setAttribute('role','status');contextoSep.setAttribute('aria-live','polite');contextoSep.classList.toggle('erro',!!alvo.length&&!ctx);
   return {ctx,pessoas};
  }
  function estadoBotoes(){const alvo=alvoDesignacao(),{ctx,pessoas}=atualizarColaboradores(alvo);selecao.textContent=alvo.length+' item(ns) selecionado(s) em '+new Set(alvo.map(i=>i.loja_id+':'+i.pedido_id)).size+' pedido(s).';salvar.disabled=ocupado||!ctx||!pessoas.some(c=>c.id===sep.value)||!alvo.length||alvo.length>1000;marc.disabled=ocupado||!visiveis().some(i=>i.situacao_separacao==='PENDENTE');desmarc.disabled=ocupado||!selecionados.size;imprimir.disabled=ocupado||!mapaAtual;imprimirRelatorio.disabled=ocupado||!dados||!linhasConferencia().length;}
