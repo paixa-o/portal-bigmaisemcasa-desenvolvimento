@@ -109,3 +109,30 @@
  #producaoConferenciaImpressao .producao-conferencia-grid :is(th,td){padding:4px!important;font-size:10px}
  #producaoConferenciaImpressao .producao-conferencia-grid .producao-conferencia-cabecalho{padding:0 0 8px!important}
 }
+
+/* Consulta auxiliar em janela modal nativa, sem trocar os filtros da lista. */
+#painelProducao .producao-detalhe-dialog{box-sizing:border-box;width:min(1120px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:90vh;overflow:auto;border:1px solid #cbd4df;border-radius:20px;padding:20px;background:#fff;color:#26354c;box-shadow:0 15px 50px #1e293b33}
+#painelProducao .producao-detalhe-dialog::backdrop{background:#17203388}
+#painelProducao .producao-detalhe-topo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#painelProducao .producao-detalhe-topo h3{margin:0;color:#a31230;font-size:18px}
+#painelProducao .producao-detalhe-corpo .table-scroll{overflow:auto;max-width:100%}
+#painelProducao .producao-detalhe-corpo table{min-width:820px}
+#painelProducao .producao-mapa-documento{display:grid;gap:18px;min-width:0}
+#painelProducao .producao-mapa-grid{table-layout:fixed;min-width:760px;width:100%}
+#painelProducao .producao-mapa-grid :is(th,td){white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+#painelProducao .producao-mapa-grid .producao-mapa-cabecalho{background:#fff;color:#26354c;text-transform:none;padding:12px}
+#painelProducao .producao-mapa-cabecalho h3{color:#a31230;margin:0 0 8px}
+#painelProducao .producao-mapa-cabecalho p{margin:3px 0;font-weight:normal}
+@page producaoMapaPaisagem{size:A4 landscape;margin:8mm}
+@page producaoMapaRetrato{size:A4 portrait;margin:8mm}
+@media print{
+ body.producaoConferenciaImprimindo>#producaoConferenciaImpressao.producao-mapa-impressao[data-orientacao="paisagem"]{page:producaoMapaPaisagem}
+ body.producaoConferenciaImprimindo>#producaoConferenciaImpressao.producao-mapa-impressao[data-orientacao="retrato"]{page:producaoMapaRetrato}
+ #producaoConferenciaImpressao .producao-mapa-grupo{margin:0!important;padding:0!important;overflow:visible!important;break-inside:auto!important}
+ #producaoConferenciaImpressao .producao-mapa-grupo+.producao-mapa-grupo{break-before:page;page-break-before:always}
+ #producaoConferenciaImpressao .producao-mapa-grid :is(td,th){font-size:10.5pt;line-height:1.25;padding:5px 4px!important}
+ #producaoConferenciaImpressao .producao-mapa-grid td{height:34px}
+ #producaoConferenciaImpressao .producao-mapa-grid .producao-mapa-cabecalho{background:white!important;border:0!important;padding:0 0 10px!important}
+ #producaoConferenciaImpressao .producao-mapa-cabecalho h3{font:bold 15pt Arial,sans-serif;margin:0 0 6px}
+ #producaoConferenciaImpressao .producao-mapa-cabecalho p{font:10pt Arial,sans-serif;margin:3px 0}
+}

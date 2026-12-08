@@ -41,8 +41,8 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  design.append(selecao,marc,desmarc,salvar,el('p','Selecione itens pendentes da mesma loja, rota/retirada e departamento. Os filtros são opcionais quando a seleção identifica esses dados.','nota'));
  const hist=el('section',undefined,'painel secao-original-dev producao-bloco-v615');hist.append(el('h3','Designações de teste'));const execRows=el('div',undefined,'producao-execucao-v617');const histRows=el('div');hist.append(el('p','Registro manual pelo administrador, em nome da designação. Use apenas pedidos fictícios.','nota'),execRows,el('h3','Histórico de designações (sem aplicar filtros)'),histRows);
  const mapa=el('section',undefined,'painel secao-original-dev producao-bloco-v615 producao-mapa-v615');mapa.append(el('h3','Mapas de produção'));
- const tipo=el('select');options(tipo,[['analitico','1 — Analítico por pedido/item'],['consolidado','2 — Consolidado por produto'],['mapaPorProduto','3 — Produto com detalhamento por pedido']],'Selecione o modelo');tipo.value='analitico';tipo.addEventListener('change',limparMapa);
- const gerar=bot('Gerar mapa dos itens filtrados',()=>gerarMapa(),'');const imprimir=bot('Imprimir mapa',()=>imprimirMapa());imprimir.disabled=true;const rel=el('div');mapa.append(tipo,gerar,imprimir,rel);
+ const tipo=el('select');options(tipo,[['analitico','1 — Analítico por pedido/item'],['consolidado','2 — Consolidado por produto'],['mapaPorProduto','3 — Produto com detalhamento por pedido']],'Selecione o modelo');tipo.value='analitico';const varianteMapa=el('select');options(varianteMapa,[['sugestao','Açougue / Perecíveis — Tem? e Sugestão'],['unidades','Hortfrutti — Unidades e Separador']]);varianteMapa.value='sugestao';const varianteLabel=el('label','Formato do consolidado');varianteLabel.append(varianteMapa);varianteLabel.hidden=true;tipo.addEventListener('change',()=>{varianteLabel.hidden=tipo.value!=='consolidado';limparMapa();});varianteMapa.addEventListener('change',limparMapa);
+ const gerar=bot('Gerar mapa dos itens filtrados',()=>gerarMapa(),'');const imprimir=bot('Imprimir mapa',()=>imprimirMapa());imprimir.disabled=true;const rel=el('div');mapa.append(tipo,varianteLabel,gerar,imprimir,rel);
  const relatorio=el('section',undefined,'painel secao-original-dev producao-bloco-v615');const relatorioConteudo=el('div');const imprimirRelatorio=bot('Imprimir relatório',()=>imprimirConferenciaNaPagina(relatorioConteudo));relatorio.append(el('h3','Relatório de conferência'),el('p','Somente itens com execução concluída, inclusive divergências. A coluna Sugestão fica livre para preenchimento durante a conferência.','nota'),imprimirRelatorio,relatorioConteudo);
  const filtroCard=el('div',undefined,'painel secao-original-dev producao-filtros-card-v615');filtroCard.append(filtros,pedidosBox,limpar);dlg.append(title,aviso,nav,info,filtroCard,indicadores,design,lista,hist,mapa,relatorio);host.replaceChildren(dlg);
  function mostrarAba(aba){if(ocupado||encerrado)return false;abaAtual=aba;const separacao=aba==='departamentos',mapas=aba==='mapas',rel=aba==='relatorio';title.textContent=separacao?'Separação por departamento':mapas?'Mapas de produção':rel?'Relatório de produção por separador':'Designações de separação';filtroCard.hidden=false;indicadores.hidden=!separacao&&!mapas;design.hidden=!separacao;lista.hidden=!separacao;hist.hidden=aba!=='designacoes';mapa.hidden=!mapas;relatorio.hidden=!rel;fs.situacao.closest('label').hidden=rel||aba==='designacoes';if(rel)renderRelatorio();return true;}
@@ -130,11 +130,11 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
   const linhas=itensConferenciaDesignacao(id);if(!linhas.length){mensagem('Nenhum item concluído nesta designação.',true);return;}
   const conteudo=el('div');montarConferencia(conteudo,linhas);imprimirConferenciaNaPagina(conteudo);
  }
- function imprimirConferenciaNaPagina(conteudo){
-  if(!conteudo||ocupado||encerrado||!atual()||!conteudo.querySelector('.producao-conferencia-grid'))return;
+ function imprimirConferenciaNaPagina(conteudo,ehMapa=false){
+  if(!conteudo||ocupado||encerrado||!atual()||!conteudo.querySelector(ehMapa?'.producao-mapa-grid':'.producao-conferencia-grid'))return;
   limparImpressaoAtiva?.();
   if(document.body.classList.contains('print53Ativo')){mensagem('Conclua a impressão em andamento antes de imprimir a conferência.',true);return;}
-  const area=el('div');area.id='producaoConferenciaImpressao';area.setAttribute('aria-hidden','true');
+  const area=el('div');area.id='producaoConferenciaImpressao';area.setAttribute('aria-hidden','true');if(ehMapa){area.classList.add('producao-mapa-impressao');area.dataset.orientacao=conteudo.dataset.orientacao==='paisagem'?'paisagem':'retrato';}
   for(const filho of conteudo.children)area.append(filho.cloneNode(true));
   for(const e of area.querySelectorAll('.table-scroll')){e.style.removeProperty('overflow-x');e.style.removeProperty('overflow-y');e.style.removeProperty('overflow');}
   const limpar=()=>{window.removeEventListener('afterprint',limpar);area.remove();document.body.classList.remove('producaoConferenciaImprimindo');if(limparImpressaoAtiva===limpar)limparImpressaoAtiva=null;};
@@ -192,7 +192,7 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
   return {ctx,pessoas};
  }
  function estadoBotoes(){const alvo=alvoDesignacao(),{ctx,pessoas}=atualizarColaboradores(alvo);selecao.textContent=alvo.length+' item(ns) selecionado(s) em '+new Set(alvo.map(i=>i.loja_id+':'+i.pedido_id)).size+' pedido(s).';salvar.disabled=ocupado||!ctx||!pessoas.some(c=>c.id===sep.value)||!alvo.length||alvo.length>1000;marc.disabled=ocupado||!visiveis().some(i=>i.situacao_separacao==='PENDENTE');desmarc.disabled=ocupado||!selecionados.size;imprimir.disabled=ocupado||!mapaAtual;imprimirRelatorio.disabled=ocupado||!dados||!linhasConferencia().length;}
- function travar(v){ocupado=v;for(const f of [...Object.values(fs),sep,tipo])f.disabled=v;for(const b of dlg.querySelectorAll('button,input[type=checkbox],.producao-execucao-v617 input'))b.disabled=v||b.dataset.indisponivel==='true';estadoBotoes();atualizarResumoPedidos();}
+ function travar(v){ocupado=v;for(const f of [...Object.values(fs),sep,tipo,varianteMapa])f.disabled=v;for(const b of dlg.querySelectorAll('button,input[type=checkbox],.producao-execucao-v617 input'))b.disabled=v||b.dataset.indisponivel==='true';estadoBotoes();atualizarResumoPedidos();}
  function render(){if(!dados||encerrado)return;const rows=visiveis();indicadores.replaceChildren();for(const [t,n] of [['Pedidos',new Set(rows.map(i=>i.loja_id+':'+i.pedido_id)).size],['Linhas de produtos',rows.length],['Pendentes',rows.filter(i=>i.situacao_separacao==='PENDENTE').length],['Designados',rows.filter(i=>i.situacao_separacao==='DESIGNADO').length]]){const b=el('div',undefined,'painel');b.append(el('span',t),el('strong',String(n)));indicadores.append(b);}
 
  const linhas=rows.map(i=>{const cb=el('input');cb.type='checkbox';cb.checked=selecionados.has(i.item_id);cb.dataset.indisponivel=String(i.situacao_separacao!=='PENDENTE');cb.disabled=ocupado||cb.dataset.indisponivel==='true';cb.setAttribute('aria-label','Selecionar SKU '+i.sku+' do pedido '+i.pedido_id);cb.addEventListener('change',()=>{if(cb.checked)selecionados.add(i.item_id);else selecionados.delete(i.item_id);pendente=null;estadoBotoes();});return [cb,i.pedido_id,i.loja,i.rota||'—',i.departamento||'Sem classificação',i.sku,i.descricao,qtd(i.qtd_origem,i.unidade),situacao(i.situacao_separacao),i.separador||'—'];});
@@ -208,22 +208,45 @@ export function abrirDepartamentosProducao({validarServidor,atual,onClose,host,a
  const g=++geracao;travar(true);mensagem('Salvando rascunho…');let sucesso=false;
  try{const r=await request('designar',{...p,chave:pendente.id},g);if(!r)return;if(r.modo!=='DESIGNACAO'||r.itens!==itens.length)throw Error('Resultado inválido.');sucesso=true;pendente=null;}catch(e){if(vivo(g))mensagem('Designação não confirmada. Atualize a lista para verificar antes de tentar novamente.',true);}finally{if(vivo(g)){travar(false);if(sucesso){selecionados.clear();const carregou=await carregar();if(carregou&&!encerrado&&atual())mensagem('Designação de teste salva. Nenhuma tarefa enviada ao coletor.');}}}}
  async function cancelar(id){if(ocupado||!atual()||!window.confirm('Cancelar este rascunho e liberar seus itens?'))return;const g=++geracao;travar(true);let sucesso=false;try{const r=await request('cancelar_designacao',{id},g);if(!r)return;if(r.modo!=='CANCELAMENTO'||r.id!==id||r.situacao!=='CANCELADA')throw Error('Cancelamento inválido.');sucesso=true;}catch(e){if(vivo(g))mensagem('Cancelamento não confirmado. Atualize a lista.',true);}finally{if(vivo(g)){travar(false);if(sucesso){const carregou=await carregar();if(carregou&&!encerrado&&atual())mensagem('Rascunho cancelado. Itens liberados.');}}}}
- function gerarMapa(){limparMapa();if(!dados||!tipo.value)return;try{if(fs.inicio.value&&fs.fim.value&&fs.inicio.value>fs.fim.value)throw Error('Confira o período.');const rows=visiveis().filter(i=>['PENDENTE','DESIGNADO','EM_SEPARACAO'].includes(i.situacao_separacao));if(!rows.length)throw Error('Nenhum item elegível nos filtros atuais.');const m=gerarMapasProducao(rows);const nome=tipo.options[tipo.selectedIndex].text;const content=el('section');content.append(el('h2','Mapa de Produção'),el('p',nome+' · Homologação · Gerado em '+new Date().toLocaleString('pt-BR')),el('p','Previsão: '+(fs.inicio.value?data(fs.inicio.value):'Todas')+' até '+(fs.fim.value?data(fs.fim.value):'Todas')));
- const labels=new Map(rows.map(i=>[i.loja_id,i.loja]));const grupos=new Map();for(const i of m[tipo.value]){const k=JSON.stringify([i.loja_id,i.departamento]);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(i);}
- for(const entries of grupos.values()){const g=entries[0];content.append(el('h3',(labels.get(g.loja_id)||g.loja_id)+' — '+g.departamento));
- if(tipo.value==='analitico')content.append(table(['Feito?','Pedido','Rota','SKU','EAN','Descrição','Quantidade','Observação'],entries.map(i=>[i.feito?'Sim':'',i.pedido_id,i.rota,i.sku,i.ean,i.descricao,qtd(i.quantidade,i.unidade),i.observacao])));
- else if(tipo.value==='consolidado')content.append(table(['Tem?','Sugestão','Descrição','EAN','SKU','Quantidade','Unidades','Separador'],entries.map(i=>['','',i.descricao,i.ean,i.sku,qtd(i.quantidade,i.unidade),i.unidades??'—',i.separadores.join(', ')])));
- else for(const i of entries){content.append(el('h4','SKU: '+i.sku+' · EAN: '+i.ean+' — '+i.descricao+' · '+qtd(i.quantidade,i.unidade)),table(['Pedido','Rota','Quantidade','Unidades','Observação'],i.pedidos.map(p=>[p.pedido_id,p.rota,qtd(p.quantidade,i.unidade),p.unidades??'—',p.observacao])));}
- const t=m.totais.filter(x=>x.loja_id===g.loja_id&&x.departamento===g.departamento);content.append(el('p','Total: '+t.map(x=>qtd(x.quantidade,x.unidade)).join(' · ')));}
- content.append(el('p','UN e KG são totalizados separadamente. Unidades de pesáveis não informadas aparecem como —.','nota'));rel.append(content);mapaAtual=content;imprimir.disabled=false;mensagem('Mapa gerado com '+m.analitico.length+' linha(s).');}catch(e){mensagem(e instanceof Error?e.message:'Mapa não gerado.',true);}}
- function imprimirMapa(){if(mapaAtual)imprimirConteudo(mapaAtual,'Mapa de Produção');}
- function imprimirConteudo(conteudo,titulo,conferencia=false){
-  if(!conteudo||!atual()||ocupado)return;
-  const w=window.open('','_blank');if(!w){mensagem('Permita a abertura da janela de impressão.',true);return;}
-  w.opener=null;const d=w.document;d.title=titulo+' — Homologação';
-  const style=d.createElement('style');style.textContent='@page{size:A4 '+(conferencia?'portrait':'landscape')+';margin:10mm}*{box-sizing:border-box}body{margin:0;font:11px Arial,sans-serif;color:#111}h2,h3,h4{margin:10px 0 5px}table{border-collapse:collapse;width:100%;margin:6px 0;table-layout:fixed}th,td{border:1px solid #999;padding:5px;text-align:left;white-space:normal;overflow-wrap:anywhere;vertical-align:top}th{background:#eee}thead{display:table-header-group}tr{break-inside:avoid}h3,h4{break-after:avoid}p{margin:5px 0}.table-scroll{display:block!important;overflow:visible!important;max-width:none!important;width:100%!important;max-height:none!important}.producao-conferencia-cabecalho{background:#fff;border:0;padding:0 0 8px}.producao-conferencia-meta h3{font-size:15px;margin:0 0 7px}.producao-conferencia-meta p{font-size:12px;margin:3px 0;font-weight:normal}.producao-conferencia-grid td{height:30px;font-size:11px}.producao-conferencia-grid th{font-size:11px}.producao-conferencia-divergencia{font-weight:bold}.producao-conferencia-grupo+.producao-conferencia-grupo{break-before:page;page-break-before:always}@media print{button{display:none}.table-scroll{overflow:visible!important}}';
-  d.head.append(style);const copia=d.importNode(conteudo,true);for(const e of copia.querySelectorAll('.table-scroll')){e.style.removeProperty('overflow-x');e.style.removeProperty('overflow-y');e.style.removeProperty('overflow');}d.body.append(copia);
-  const b=d.createElement('button');b.textContent='Imprimir / Salvar PDF';b.addEventListener('click',()=>w.print());d.body.append(b);w.focus();w.print();
+ function tabelaMapa(headers,rows,widths,cabecalho){
+  const wrap=table(headers,rows);wrap.classList.add('producao-mapa-tabela');wrap.style.removeProperty('overflow-x');
+  const t=wrap.querySelector('table');t.classList.add('producao-mapa-grid');
+  const cols=el('colgroup');for(const w of widths){const c=el('col');c.style.width=w+'%';cols.append(c);}t.prepend(cols);
+  const tr=el('tr'),th=el('th');th.colSpan=headers.length;th.className='producao-mapa-cabecalho';for(const [tag,txt] of cabecalho)th.append(el(tag,txt));tr.append(th);t.tHead.prepend(tr);return wrap;
  }
+ function gerarMapa(){
+  limparMapa();if(!dados||!tipo.value)return;
+  try{
+   if(fs.inicio.value&&fs.fim.value&&fs.inicio.value>fs.fim.value)throw Error('Confira o período.');
+   const rows=visiveis().filter(i=>['PENDENTE','DESIGNADO','EM_SEPARACAO'].includes(i.situacao_separacao));if(!rows.length)throw Error('Nenhum item elegível nos filtros atuais.');
+   const m=gerarMapasProducao(rows),modelo=tipo.value,variante=varianteMapa.value;
+   const content=el('div',undefined,'producao-mapa-documento');content.dataset.orientacao=modelo==='consolidado'?'retrato':'paisagem';
+   const labels=new Map(rows.map(i=>[i.loja_id,i.loja])),grupos=new Map();
+   for(const i of m[modelo]){const k=JSON.stringify([i.loja_id,i.departamento]);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(i);}
+   const periodo=(fs.inicio.value?data(fs.inicio.value):'Todas')+' até '+(fs.fim.value?data(fs.fim.value):'Todas'),gerado=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+   for(const entries of grupos.values()){
+    const g=entries[0],bloco=el('section',undefined,'producao-mapa-grupo');
+    const base=[['h3','MAPA DE PRODUÇÃO — '+g.departamento],['p',(labels.get(g.loja_id)||g.loja_id)+' · Previsão: '+periodo],['p','Rota: '+(fs.rota.value||'Todas as selecionadas')+' · Gerado: '+gerado+' · Homologação']];
+    const t=m.totais.filter(x=>x.loja_id===g.loja_id&&x.departamento===g.departamento),total='Total: '+t.map(x=>qtd(x.quantidade,x.unidade)).join(' · ');
+    if(modelo==='analitico'){
+     const linhas=entries.map(i=>['',i.pedido_id,i.rota,i.sku,i.ean,i.descricao,qtd(i.quantidade,i.unidade),i.observacao]);
+     bloco.append(tabelaMapa(['Feito?','Pedido','Rota','SKU','EAN','Descrição','Quantidade','Observação'],linhas,[5,12,10,7,12,27,10,17],[...base,['p',total]]));
+    }else if(modelo==='consolidado'){
+     if(variante==='unidades'){
+      const ordenados=[...entries].sort((a,b)=>(b.unidades??-1)-(a.unidades??-1)||a.descricao.localeCompare(b.descricao,'pt-BR'));
+      bloco.append(tabelaMapa(['Tem?','Descrição','EAN','SKU','Quantidade','Unidades','Separador'],ordenados.map(i=>['',i.descricao,i.ean,i.sku,qtd(i.quantidade,i.unidade),i.unidades??'—',i.separadores.join(', ')]),[6,34,14,9,13,10,14],[...base,['p',total],['p','Unidades não informadas: —']]));
+     }else bloco.append(tabelaMapa(['Tem?','Sugestão','Descrição','EAN','SKU','Quantidade'],entries.map(i=>['','',i.descricao,i.ean,i.sku,qtd(i.quantidade,i.unidade)]),[6,19,35,15,10,15],[...base,['p',total]]));
+    }else{
+     const linhas=[];for(const i of entries){
+      for(const p of i.pedidos)linhas.push(['',i.descricao+' · SKU '+i.sku+' · EAN '+(i.ean||'—'),p.pedido_id,p.rota,qtd(p.quantidade,i.unidade),p.unidades??'—',p.observacao]);
+     }
+     bloco.append(tabelaMapa(['Feito?','Produto / SKU / EAN','Pedido','Rota','Quantidade','Unidades','Observação'],linhas,[5,32,12,10,12,10,19],[...base,['p',total]]));
+    }
+    content.append(bloco);
+   }
+   rel.append(content);mapaAtual=content;imprimir.disabled=false;mensagem('Mapa gerado com '+m.analitico.length+' linha(s).');
+  }catch(e){mensagem(e instanceof Error?e.message:'Mapa não gerado.',true);}
+ }
+ function imprimirMapa(){if(mapaAtual)imprimirConferenciaNaPagina(mapaAtual,true);}
  mostrarAba(abaInicial);encerrar.mostrarAba=mostrarAba;encerrar.podeNavegar=()=>!ocupado;carregar();return encerrar;
 }
