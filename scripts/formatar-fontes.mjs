@@ -9,16 +9,8 @@ const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
   .filter((file) => /\.(?:js|mjs|html)$/.test(file))
   .filter((file) => !/^(?:docs|supabase|scripts)\//.test(file));
 
-// These files have literal-text checks in the deployment workflow.
-// Format them after migrating those checks to structural validation.
-const reserved = new Set([
-  'global/js/config.js',
-  'index.html',
-  'entregas/motorista/index.html',
-  'entregas/motorista.html',
-  'horas/index.html',
-  'coletor/index.html',
-]);
+// Deployment contracts are now checked independently of formatting.
+const reserved = new Set();
 
 const report = { formatted: [], unchanged: [], reserved: [], rejected: [] };
 
@@ -36,14 +28,15 @@ for (const file of files) {
   }
 
   // Debug-check compares parsed syntax trees and a second formatting pass.
-  const check = run([prettier, '--debug-check', file]);
+  const options = ['--embedded-language-formatting', 'off'];
+  const check = run([prettier, ...options, '--debug-check', file]);
   if (check.status !== 0) {
-    report.rejected.push({ file, stage: 'debug-check' });
+    report.rejected.push({ file, stage: 'debug-check', diagnostic: (check.stderr || check.stdout || '').split('\n').slice(0, 2).join(' ').slice(0, 300) });
     continue;
   }
 
   const previous = readFileSync(file, 'utf8');
-  const formatted = run([prettier, file]);
+  const formatted = run([prettier, ...options, file]);
   if (formatted.status !== 0 || !formatted.stdout.trim()) {
     report.rejected.push({ file, stage: 'format' });
     continue;
@@ -56,7 +49,7 @@ for (const file of files) {
 
   writeFileSync(file, formatted.stdout, 'utf8');
   const syntax = /\.(?:js|mjs)$/.test(file) ? run(['--check', file]) : { status: 0 };
-  const repeat = run([prettier, '--check', file]);
+  const repeat = run([prettier, ...options, '--check', file]);
 
   if (syntax.status !== 0 || repeat.status !== 0) {
     writeFileSync(file, previous, 'utf8');
@@ -68,7 +61,7 @@ for (const file of files) {
 }
 
 writeFileSync(
-  'docs/relatorio-formatacao-fontes.json',
+  'docs/relatorio-formatacao-html.json',
   JSON.stringify(report, null, 2) + '\n'
 );
 console.log(JSON.stringify(report, null, 2));

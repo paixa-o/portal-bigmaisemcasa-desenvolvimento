@@ -1,0 +1,46 @@
+name: Validar formatação HTML e contratos de publicação
+on:
+  push:
+    branches: [refatoracao/formatacao-html]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: formatacao-html
+  cancel-in-progress: false
+jobs:
+  validar:
+    if: github.repository == 'paixa-o/portal-bigmaisemcasa-desenvolvimento' && github.ref == 'refs/heads/refatoracao/formatacao-html'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --test scripts/validar-contratos-publicacao.test.mjs
+      - run: node scripts/validar-contratos-publicacao.mjs .
+      - run: node scripts/formatar-fontes.mjs
+      - run: node scripts/validar-contratos-publicacao.mjs .
+      - run: npm test
+      - run: git diff --check
+      - name: Registrar candidato sem publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/refatoracao/formatacao-html"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git add docs/relatorio-formatacao-html.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Formatar HTML e fontes aprovadas pelos contratos estruturais"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/refatoracao/formatacao-html
