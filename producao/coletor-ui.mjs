@@ -39,7 +39,12 @@ export function abrirColetor({host,atual,request}){
  busca.type='text';busca.inputMode='none';busca.autocomplete='off';busca.placeholder='Bipe ou digite SKU / EAN';busca.maxLength=64;
  const teclado=el('input');teclado.type='checkbox';teclado.addEventListener('change',()=>{busca.inputMode=teclado.checked?'text':'none';foco();});
  const barra=el('div',null,'painel coletor-bipe');barra.append(label('Identificar produto',busca),bot('Localizar',()=>bipar(),'primario'),label('Teclado virtual',teclado),progresso);
- const voltar=bot('Trocar designação',()=>{if(ocupado)return;designacao='';trabalho.hidden=true;inicio.hidden=false;busca.value='';renderEscolha();});
+ function voltarDesignacoes(aposFinalizar=false){
+  designacao='';trabalho.hidden=true;inicio.hidden=false;busca.value='';
+  if(aposFinalizar){filtroDesignacao='todas';sel.value='';itens=[];}
+  renderEscolha();if(aposFinalizar)root.scrollIntoView({block:'start'});
+ }
+ const voltar=bot('Trocar designação',()=>{if(ocupado)return;voltarDesignacoes();});
  const recarregar=bot('Atualizar tarefas',()=>carregar());
  const botoesAbas=[];for(const [k,t] of [['pendentes','Pendentes'],['todos','Todos'],['concluidos','Concluídos']]){const b=bot(t,()=>{filtro=k;render();foco();});b.dataset.filtro=k;botoesAbas.push(b);abas.append(b);}
  const finalizar=bot('Finalizar separação',()=>{if(ocupado||!listaValida||daDesignacao().some(i=>!feito(i))||!daDesignacao().length)return;if(window.confirm('Confirmar a finalização desta designação? Todos os registros já foram enviados.'))gravar('coletor_finalizar',{designacao_id:designacao},'Separação finalizada.');},'verde');
@@ -111,6 +116,6 @@ export function abrirColetor({host,atual,request}){
  async function chamada(op,dados){const c=new AbortController();ctrl=c;const t=setTimeout(()=>c.abort(),30000);try{return await request(op,dados,c.signal);}finally{clearTimeout(t);if(ctrl===c)ctrl=null;}}
  async function ler(){const r=await chamada('coletor_listar',{});if(!vivo())return false;if(r.modo!=='DEPARTAMENTOS'||!Array.isArray(r.itens))throw Error('Lista inválida.');itens=r.itens;listaValida=true;if(designacao&&!daDesignacao().length){designacao='';trabalho.hidden=true;inicio.hidden=false;}return true;}
  async function carregar(){if(ocupado||modal||!vivo())return;listaValida=false;travar(true);mensagem('Consultando tarefas…');try{if(await ler())mensagem('Tarefas atualizadas.');}catch(e){if(vivo())mensagem('Consulta indisponível. Atualize antes de operar.',true);}finally{if(vivo()){travar(false);foco();}}}
- async function gravar(op,dados,txt){if(ocupado||!vivo()||!listaValida)return;listaValida=false;travar(true);mensagem('Registrando…');try{const r=await chamada(op,dados);if(!vivo())return;if(r.designacao_id!==dados.designacao_id||(['coletor_baixar','coletor_corrigir'].includes(op)&&(r.modo!=='EXECUCAO'||r.item_id!==dados.item_id))||(op==='coletor_abrir'&&r.modo!=='ABERTURA')||(op==='coletor_finalizar'&&(r.modo!=='FINALIZACAO'||!r.finalizado_em)))throw Error('Registro não confirmado.');if(await ler())mensagem(txt);}catch(e){if(vivo())mensagem('Registro ou atualização não confirmado. Atualize as tarefas antes de repetir.',true);}finally{if(vivo()){travar(false);foco();}}}
+ async function gravar(op,dados,txt){if(ocupado||!vivo()||!listaValida)return;listaValida=false;let finalConfirmada=false;travar(true);mensagem('Registrando…');try{const r=await chamada(op,dados);if(!vivo())return;if(r.designacao_id!==dados.designacao_id||(['coletor_baixar','coletor_corrigir'].includes(op)&&(r.modo!=='EXECUCAO'||r.item_id!==dados.item_id))||(op==='coletor_abrir'&&r.modo!=='ABERTURA')||(op==='coletor_finalizar'&&(r.modo!=='FINALIZACAO'||!r.finalizado_em)))throw Error('Registro não confirmado.');if(op==='coletor_finalizar'){finalConfirmada=true;voltarDesignacoes(true);}if(await ler())mensagem(txt);}catch(e){if(vivo())mensagem(finalConfirmada?'Separação finalizada. Não foi possível atualizar a lista; toque em Atualizar.':'Registro ou atualização não confirmado. Atualize as tarefas antes de repetir.',true);}finally{if(vivo()){travar(false);if(finalConfirmada)sel.focus();else foco();}}}
  carregar();return ()=>{encerrado=true;ctrl?.abort();modalFechar?.();itens=[];root.remove();};
 }

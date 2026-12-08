@@ -70,7 +70,7 @@
 
 /* Relatório operacional de conferência, com cabeçalho por separador/rota/dia. */
 #painelProducao .producao-conferencia-grupo{margin:16px 0;min-width:0}
-#painelProducao .producao-conferencia-grid{table-layout:fixed;width:100%;min-width:820px;white-space:normal}
+#painelProducao .producao-conferencia-grid{table-layout:fixed;width:100%;min-width:1000px;white-space:normal}
 #painelProducao .producao-conferencia-grid :is(th,td){white-space:normal;overflow-wrap:anywhere;vertical-align:top}
 #painelProducao .producao-conferencia-grid td:last-child{min-width:0}
 #painelProducao .producao-conferencia-grid .producao-conferencia-cabecalho{background:#fff;color:#202b3e;text-transform:none;padding:12px 14px}
@@ -81,7 +81,7 @@
 /* Conferência na própria página: somente o documento selecionado vai à impressão. */
 #producaoConferenciaImpressao{display:none}
 #painelProducao #departamentosProducaoV1 .producao-bloco-v615 .painel>button{margin:4px 8px 4px 0}
-@page producaoConferenciaA4{size:A4 portrait;margin:10mm}
+@page producaoConferenciaA4{size:A4 landscape;margin:8mm}
 @media print{
  html:has(body.producaoConferenciaImprimindo){height:auto!important;overflow:visible!important;background:#fff!important}
  body.producaoConferenciaImprimindo{display:block!important;position:static!important;height:auto!important;min-height:0!important;max-height:none!important;width:auto!important;max-width:none!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important;color:#111!important}
@@ -104,9 +104,11 @@
  #producaoConferenciaImpressao button{display:none!important}
 }
 
-/* Oito colunas de conferência: descrição com espaço próprio, sem corte na folha A4. */
+/* Conferência A4 paisagem: descrição, sugestão e observação em colunas próprias. */
 @media print{
- #producaoConferenciaImpressao .producao-conferencia-grid :is(th,td){padding:4px!important;font-size:10px}
+ #producaoConferenciaImpressao .producao-conferencia-grid :is(th,td){padding:6px 5px!important;font:10pt/1.3 Arial,sans-serif!important;vertical-align:middle}
+ #producaoConferenciaImpressao .producao-conferencia-grid th{font-weight:700!important}
+ #producaoConferenciaImpressao .producao-conferencia-grid td.producao-conferencia-divergencia{font-weight:700!important}
  #producaoConferenciaImpressao .producao-conferencia-grid .producao-conferencia-cabecalho{padding:0 0 8px!important}
 }
 
