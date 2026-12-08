@@ -96,3 +96,80 @@ function portalMontarRelatorioRh(d, f, preview, podeLoja, devRH) {
       res.motoristas + res.ajudantes !== Number(d.entregas)) throw Error('Totais de exportação divergentes.');
   return preview ? res : devRH.excel(res);
 }
+
+// Renderização do relatório de conferência; o controlador gerencia a janela.
+function portalRenderizarLinhasRelatorio(id, rows, obter, doc) {
+  const frag = doc.createDocumentFragment();
+  for (const row of rows) {
+    const tr = doc.createElement('tr');
+    for (const v of row) {
+      const td = doc.createElement('td');
+      td.textContent = v ?? '—';
+      tr.append(td);
+    }
+    frag.append(tr);
+  }
+  obter(id).replaceChildren(frag);
+}
+
+function portalRenderizarRelatorioEntregas(f, rows, sum, obter, doc, devRelatorios, histPeopleDev2, entMoney) {
+  obter('relatorio-filtros').textContent =
+    devRelatorios.dataBR(f.p_inicio) +
+    ' a ' +
+    devRelatorios.dataBR(f.p_fim) +
+    ' · ' +
+    (f.p_loja || 'Todas as lojas autorizadas') +
+    ' · ' +
+    (f.p_entregador_id
+      ? histPeopleDev2.get(f.p_entregador_id) || 'Entregador selecionado'
+      : 'Todos os entregadores');
+  obter('relatorio-data').textContent =
+    'Emitido em ' + new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  const frag = doc.createDocumentFragment();
+  for (const [k, v] of [
+    ['Lançamentos', sum.registros],
+    ['Qtd. motoristas', sum.motoristas],
+    ['Qtd. ajudantes', sum.ajudantes],
+    ['Comissão total', entMoney.format(sum.centavos / 100)],
+  ]) {
+    const d = doc.createElement('div'),
+      sp = doc.createElement('span'),
+      st = doc.createElement('strong');
+    sp.textContent = k;
+    st.textContent = v;
+    d.append(sp, st);
+    frag.append(d);
+  }
+  obter('relatorio-kpis').replaceChildren(frag);
+  portalRenderizarLinhasRelatorio(
+    'relatorio-resumo',
+    sum.grupos.map((g) => [
+      g.chapa,
+      g.nome,
+      g.funcao,
+      g.dias,
+      g.quantidade,
+      entMoney.format(g.centavos / 100),
+    ]),
+    obter,
+    doc
+  );
+  portalRenderizarLinhasRelatorio(
+    'relatorio-itens',
+    rows.map((r) => [
+      devRelatorios.dataBR(r.data),
+      r.loja,
+      r.chapa,
+      r.nome,
+      r.funcao,
+      entMoney.format(r.tarifa),
+      r.quantidade,
+      entMoney.format(r.comissao),
+      r.lancadoPor,
+      r.observacao || 'Não disponível',
+    ]),
+    obter,
+    doc
+  );
+  obter('relatorio').hidden = true;
+}

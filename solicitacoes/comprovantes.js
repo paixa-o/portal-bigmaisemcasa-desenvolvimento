@@ -243,3 +243,191 @@ function portalCamposDetalhesSolicitacao(r, o) {
   ['Motivo cancelamento', o.motivoCancelamento],
 ];
 }
+
+// Renderização de documentos operacionais, sem chamadas remotas.
+function portalCriarRenderizadorDocumentos() {
+  const PORTAL_ENSAIO = true;
+  const portalDocumentosLiberados = () => true;
+  // 10.14C2 — canhoto em duas vias, composição local e dados exclusivamente de teste.
+  const devCanhotoAviso = 'PORTAL BIGMAIS EM CASA — CONFERIR NO RECEBIMENTO';
+  const comprovanteEnsaio = () => portalComunicacaoEmEnsaio();
+  const avisoEnsaioComprovante = 'VALIDAÇÃO — CÓPIA DE ENSAIO — SEM VALIDADE OPERACIONAL';
+  function devCanhotoMontar(o) {
+    return portalMontarDadosCanhoto(o, portalDocumentosLiberados);
+  }
+  function devCanhotoRenderizar(doc, m) {
+    const el = (tag, txt, cls) => {
+      const e = doc.createElement(tag);
+      if (cls) e.className = cls;
+      if (txt !== undefined) e.textContent = txt;
+      return e;
+    };
+    const grupos = [];
+    for (let i = 0; i < Math.max(1, m.produtos.length); i += 5)
+      grupos.push(m.produtos.slice(i, i + 5));
+    return grupos.map((grupo, i) => {
+      const folha = el('div', undefined, 'canhoto-folha-dev');
+      for (const v of m.vias) {
+        const via = el(
+            'article',
+            undefined,
+            'canhoto-via-dev ' + (v === m.vias[0] ? 'canhoto-primeira-dev' : 'canhoto-segunda-dev')
+          ),
+          cab = el('div', undefined, 'canhoto-cab-dev');
+        cab.append(
+          el(
+            'div',
+            v.rotulo + (grupos.length > 1 ? ' — Folha ' + (i + 1) + ' de ' + grupos.length : ''),
+            'canhoto-rotulo-dev'
+          ),
+          el('h3', 'BIGMAIS EM CASA — ' + v.titulo),
+          el('p', devCanhotoAviso, 'canhoto-aviso-dev')
+        );
+        if (comprovanteEnsaio()) cab.append(el('p', avisoEnsaioComprovante, 'canhoto-ensaio-rc2'));
+        via.append(cab);
+        const dados = el('div', undefined, 'canhoto-dados-dev');
+        for (const [k, x] of m.dados) dados.append(el('div', k + ': ' + x));
+        via.append(dados);
+        const bloco = (t, s) => {
+          const b = el('div', undefined, 'canhoto-bloco-dev');
+          b.append(el('h4', t), el('p', s));
+          return b;
+        };
+        via.append(
+          bloco('Dados do cliente', m.cliente),
+          bloco(
+            m.loja ? 'Modalidade de entrega e motivo' : 'Endereço de coleta e motivo',
+            m.endereco + ' | Motivo: ' + m.motivo + ' | Obs.: ' + m.observacao
+          )
+        );
+        if (m.compraInteira)
+          via.append(
+            bloco(
+              m.acao.toUpperCase() + ' TOTAL — COMPRA INTEIRA',
+              m.produtos.length
+                ? 'Itens discriminados na conferência gravada.'
+                : 'Conferir volumes e itens conforme cupom/nota do pedido.'
+            )
+          );
+        if (grupo.length) {
+          const table = el('table', undefined, 'canhoto-tabela-dev'),
+            head = el('thead'),
+            tr = el('tr');
+          for (const t of [
+            'OK',
+            'SKU',
+            'EAN',
+            'Descrição do produto',
+            m.concluida ? 'Qtd. gravada' : 'Qtd. solic.',
+            'Qtd. conf.',
+          ])
+            tr.append(el('th', t));
+          head.append(tr);
+          table.append(head);
+          const body = el('tbody');
+          for (const p of grupo) {
+            const r = el('tr');
+            for (const t of ['☐', p.sku, p.ean, p.descricao, p.quantidade, ''])
+              r.append(el('td', t));
+            body.append(r);
+          }
+          table.append(body);
+          via.append(table);
+        }
+        if (grupos.length > 1) via.className += ' canhoto-multiplo-dev';
+        via.append(
+          el(
+            'p',
+            v.termo +
+              (comprovanteEnsaio()
+                ? ' Apenas demonstração, sem confirmação real de recebimento.'
+                : ''),
+            'canhoto-termo-dev'
+          ),
+          el('p', m.dataOperacao + ': ____/____/20____ às ____:____.', 'canhoto-data-dev')
+        );
+        const ass = el('div', undefined, 'canhoto-assinaturas-dev');
+        for (const t of m.assinaturas) ass.append(el('div', t));
+        via.append(ass, el('p', 'Confira os dados antes de assinar', 'canhoto-aviso-dev'));
+        folha.append(via);
+      }
+      return folha;
+    });
+  }
+
+  // Comprovante documental, sem inferir que houve pagamento. Dados inseridos exclusivamente por textContent.
+  function renderComprovanteEstorno(doc, o) {
+    const el = (tag, t, cls) => {
+      const e = doc.createElement(tag);
+      if (cls) e.className = cls;
+      if (t !== undefined) e.textContent = t;
+      return e;
+    };
+    const texto = (v) =>
+      v === undefined || v === null || String(v).trim() === '' ? 'Não informado' : String(v);
+    const folha = el('article', undefined, 'estorno-impresso-rc2');
+    folha.append(
+      el('p', 'BIGMAIS EM CASA', 'estorno-marca-rc2'),
+      el('h3', 'COMPROVANTE DE ESTORNO'),
+      el(
+        'p',
+        'Registro da solicitação — não comprova pagamento ou crédito bancário.',
+        'estorno-nota-rc2'
+      )
+    );
+    if (comprovanteEnsaio()) folha.append(el('p', avisoEnsaioComprovante, 'canhoto-ensaio-rc2'));
+    const bloco = (titulo, campos) => {
+      const b = el('section', undefined, 'estorno-bloco-rc2'),
+        d = el('dl');
+      b.append(el('h4', titulo));
+      for (const [k, v] of campos) {
+        const cel = el('div');
+        cel.append(el('dt', k), el('dd', texto(v)));
+        d.append(cel);
+      }
+      b.append(d);
+      return b;
+    };
+    folha.append(
+      bloco('Identificação', [
+        ['Protocolo', o.protocolo],
+        ['Status registrado', o.status],
+        ['Data da solicitação', o.dataSolicitacao],
+        ['Loja', o.loja],
+        ...(o.lojaCnpj ? [['CNPJ da loja', portalFormatarDocumento(o.lojaCnpj)]] : []),
+        ['Pedido', o.numeroPedido],
+        ['Devolução vinculada', o.protocoloDevolucao],
+        ['Solicitante', o.solicitante],
+      ]),
+      bloco('Cliente e dados fiscais', [
+        ['Cliente', o.cliente?.nome],
+        [portalTipoDocumento(o.cliente?.cpf), portalFormatarDocumento(o.cliente?.cpf)],
+        ['Telefone', portalFormatarTelefone(o.cliente?.telefone)],
+        ['NF pedido', o.nfPedido],
+        ['NF devolução', o.nfDevolucao],
+        ['Sequência cliente', o.sequenciaCliente],
+      ]),
+      bloco('Dados financeiros', [
+        ['Forma de pagamento', o.formaPagamento],
+        ['Valor do pedido', o.valorPedido],
+        ['Valor devolvido', o.valorDevolvido],
+        ['Valor do estorno', o.valorEstorno],
+      ]),
+      bloco('Motivo e observações', [
+        ['Motivo', o.motivo],
+        ['Observação', o.observacao],
+        ...(o.motivoCancelamento ? [['Motivo do cancelamento', o.motivoCancelamento]] : []),
+      ])
+    );
+    const ass = el('div', undefined, 'estorno-assinatura-rc2');
+    ass.append(el('span', 'Responsável pela conferência'), el('span', 'Data: ____/____/________'));
+    folha.append(ass);
+    return folha;
+  }
+
+  return {
+    canhoto: devCanhotoMontar,
+    render: devCanhotoRenderizar,
+    estorno: renderComprovanteEstorno,
+  };
+}
