@@ -3156,7 +3156,26 @@
         <div class="dialogAcoes"><button class="sec" id="colNovoCancelar" type="button">Cancelar</button><button type="submit">Salvar colaborador</button></div>
       </form>
     </dialog>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=3"></script>
+    <dialog id="colJornadaDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="colJornadaTitulo">
+      <h2 id="colJornadaTitulo">Jornada de trabalho</h2>
+      <p id="colJornadaNome" class="confirmRegistro"></p>
+      <p id="colJornadaMsg" role="status" aria-live="polite"></p>
+      <h3>Histórico de jornadas</h3>
+      <div id="colJornadaHistorico"></div>
+      <form id="colJornadaForm" hidden>
+        <h3>Nova jornada semanal</h3>
+        <p class="nota">Selecione os dias trabalhados. Intervalo opcional. A versão anterior é preservada. Nesta etapa, apenas jornadas diurnas e nova vigência posterior à última.</p>
+        <label>Vigência a partir de *<input type="date" id="colJornadaInicio" required /></label>
+        <div class="tableWrap">
+          <table><thead><tr><th>Trabalha</th><th>Dia</th><th>Entrada</th><th>Almoço</th><th>Retorno</th><th>Saída</th><th>Horas líquidas</th></tr></thead><tbody id="colJornadaDias"></tbody></table>
+        </div>
+        <p id="colJornadaTotal" class="nota" role="status"></p>
+        <div class="dialogAcoes"><button type="submit">Salvar nova jornada</button></div>
+      </form>
+      <div class="dialogAcoes"><button class="sec" id="colJornadaFechar" type="button">Fechar</button></div>
+    </dialog>
+    <script src="global/js/administracao/jornadas-colaboradores.js?v=1"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=4"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=1"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
     <script src="global/js/portal-supabase.js?v=v6.0.17-equipe-real1"></script>

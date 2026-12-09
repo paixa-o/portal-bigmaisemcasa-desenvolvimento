@@ -407,6 +407,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/colaboradores/jornadas-reais-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/colaboradores/modelos-sugeridos-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"

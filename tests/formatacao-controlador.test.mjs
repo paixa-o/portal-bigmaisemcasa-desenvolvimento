@@ -148,3 +148,20 @@ test('cadastro setorial usa apenas dados funcionais normalizados e catálogo aut
   assert.throws(()=>preparar({...campos,cpf:'123'},dados),/Confira/);
   assert.throws(()=>preparar(campos,{...dados,pode_vincular:false}),/autorizada/);
 });
+
+
+test('jornada real calcula minutos líquidos e rejeita horários diurnos inválidos',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../global/js/administracao/jornadas-colaboradores.js',import.meta.url),'utf8'),ctx);
+  const minutos=vm.runInContext('portalMinutosJornada',ctx);
+  const validar=vm.runInContext('portalValidarJornadaReal',ctx);
+  const dia={dia:1,entrada:'08:00',almoco:'12:00',retorno:'13:00',saida:'17:00'};
+  assert.equal(minutos(dia),480);
+  assert.equal(minutos({...dia,almoco:null,retorno:null}),540);
+  assert.throws(()=>minutos({...dia,saida:'07:00'}),/horários/);
+  assert.throws(()=>minutos({...dia,retorno:null}),/horários/);
+  const pessoa={id:'p',loja:'9'},d={pessoa:'p',loja:'9',hoje:'2026-12-09',inicio_minimo:'2026-12-09',pode_editar:true,revisao:'a'.repeat(32),versoes:[{inicio:'2026-12-09',fim:null,ciclo_atual:true,criado_em:'2026-12-09T12:00:00Z',minutos:480,dias:[dia]}]};
+  assert.equal(validar(d,pessoa),d);
+  assert.throws(()=>validar({...d,loja:'5'},pessoa),/inválida/);
+  assert.throws(()=>validar({...d,versoes:[{...d.versoes[0],minutos:481}]},pessoa),/inválido/);
+});
