@@ -108,6 +108,7 @@ test('administração local usa permissões existentes e limita a resposta às l
   const pessoa={id:'p',nome:'Exemplo',chapa:'001',cargo:'Teste',cargo_id:cargo.id,telefone:'',situacao:'Ativo',lojas:['9'],revisao:'a'.repeat(32)};
   const resposta={pessoas:[pessoa],cargos:[cargo],limite:250};
   assert.equal(validar(resposta,contexto.lojas),resposta);
+  assert.equal(validar({...resposta,pessoas:[{...pessoa,chapa:null}]},contexto.lojas).pessoas[0].chapa,null);
   assert.throws(()=>validar({...resposta,pessoas:[{...pessoa,lojas:['9','5']}]},contexto.lojas),/inválida/);
   assert.throws(()=>validar({...resposta,pessoas:[{...pessoa,cpf:'teste'}]},contexto.lojas),/inválida/);
 });

@@ -15,7 +15,7 @@ function portalValidarFuncionariosLocais(dados, lojas) {
         typeof c.nome !== 'string' || typeof c.descricao !== 'string') ||
       new Set(dados.cargos.map(c=>c.id)).size !== dados.cargos.length ||
       dados.pessoas.some(p => !p || typeof p.id !== 'string' || typeof p.nome !== 'string' ||
-        typeof p.chapa !== 'string' || typeof p.telefone !== 'string' ||
+        (p.chapa !== null && typeof p.chapa !== 'string') || typeof p.telefone !== 'string' ||
         typeof p.cargo !== 'string' || !['Ativo','Inativo'].includes(p.situacao) ||
         !/^[a-f0-9]{32}$/.test(p.revisao || '') || !Array.isArray(p.lojas) || !p.lojas.length ||
         p.lojas.some(l => !lojas.some(x => x.id === l)) ||
@@ -68,7 +68,7 @@ function portalCriarFuncionariosLocais({post, sessao, lojas, podeAcessar, ocupad
 
   function filtradas() {
     const q = busca.value.trim().toLocaleLowerCase('pt-BR');
-    return (dados?.pessoas || []).filter(p => [p.nome,p.chapa,p.cargo].some(v => v.toLocaleLowerCase('pt-BR').includes(q)));
+    return (dados?.pessoas || []).filter(p => [p.nome,p.chapa || '',p.cargo].some(v => v.toLocaleLowerCase('pt-BR').includes(q)));
   }
 
   function render() {
@@ -85,7 +85,7 @@ function portalCriarFuncionariosLocais({post, sessao, lojas, podeAcessar, ocupad
     const body = table.createTBody();
     for (const p of pessoas.slice(pagina*10,(pagina+1)*10)) {
       const tr = body.insertRow();
-      for (const v of [p.nome,p.chapa,p.cargo,p.lojas.map(id=>lojas().find(l=>l.id===id)?.rotulo || id).join(' · '),p.situacao])
+      for (const v of [p.nome,p.chapa || '—',p.cargo,p.lojas.map(id=>lojas().find(l=>l.id===id)?.rotulo || id).join(' · '),p.situacao])
         tr.insertCell().textContent = v;
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'sec'; b.textContent = 'Editar';
@@ -129,7 +129,7 @@ function portalCriarFuncionariosLocais({post, sessao, lojas, podeAcessar, ocupad
   function editar(p) {
     if (!podeAcessar() || ocupado() || emCurso || !dados?.pessoas.includes(p)) return;
     alvo=p;
-    $('funcLocalNome').textContent=p.nome+' · Chapa '+p.chapa;
+    $('funcLocalNome').textContent=p.nome+(p.chapa ? ' · Chapa '+p.chapa : ' · Chapa não informada');
     cargo.replaceChildren(new Option('Selecione um cargo',''));
     for (const c of dados.cargos) cargo.add(new Option(c.nome,c.id));
     cargo.value=p.cargo_id || '';
