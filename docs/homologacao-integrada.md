@@ -19,8 +19,8 @@ Cada cenário deve registrar commit, data, ambiente, responsável, resultado obs
 | H09 | Entregas | Lançamento e edição, tarifa histórica, totais, competência fechada, relatórios RH | Entregas sintéticas | aprovado pelo responsável |
 | H10 | Motoristas | URL antiga e atual; chapa válida, inválida, sessão expirada e limitação de tentativas | Entregador de teste | parcialmente aprovado |
 | H11 | Horas | Comparar cálculo integrado e independente, virada de dia e pausas | Casos de referência aprovados | aprovado pelo responsável |
-| H12 | Produção | Importação, separação por departamento, designação, mapas e relatório do separado/designado | Pedidos de homologação | pendente |
-| H13 | Coletor | Operação offline, fila, sincronização, conflito, pesáveis e etiquetas | Dispositivo e dados de teste | pendente |
+| H12 | Produção | Importação, separação por departamento, designação, mapas e relatório do separado/designado | Pedidos de homologação | aprovado pelo responsável |
+| H13 | Coletor | Operação offline, fila, sincronização, conflito, pesáveis e etiquetas | Dispositivo e dados de teste | aprovado pelo responsável |
 | H14 | Realtime | Duas sessões, canal próprio, reconexão e edição protegida | Dois navegadores/contas de teste | parcialmente aprovado |
 | H15 | Visual | Celular e desktop, menus, diálogos, impressão e atualização de cache | Navegadores e dispositivo móvel | parcialmente aprovado |
 | H16 | Storage | Download autorizado e não autorizado, escopo, expiração e arquivo inválido | PDF sintético e duas contas | parcialmente aprovado |
@@ -140,3 +140,51 @@ Escopo relatado: cadastro, edição e exclusão de entrega de teste; tarifas atu
 ### Rodada 5 — produção e coletor
 
 Executar H12 e H13 em DEV com massa sintética e contas de homologação. Conferir importação CSV válida, rejeição de arquivo inválido, reimportação sem duplicação indevida, lojas, departamentos, quantidades e unidades; separar vários pedidos por departamento, designar diferentes separadores ao mesmo pedido, acompanhar progresso e relatório do separado/designado; gerar e conferir os três modelos de mapas de produção, impressão e totais; validar coletor por conta autorizada, itens unitários e pesáveis, etiquetas, fila offline, reconexão, sincronização sem duplicação, tratamento de conflitos e isolamento por loja/perfil. Não operar pedidos reais ou publicar em produção. Registrar divergências por cenário; deixar pendente o que não foi executado.
+
+### Resultado da rodada 5 — produção e coletor
+
+Data: 08/12/2026. Ambiente informado: DEV. Referência documental anterior: 51c74ec4b20f1d3a585bc94ef283aaf3b3c501f3 (workflow DEV concluído com sucesso). Commit efetivamente executado no navegador não informado. Evidência: checklist preenchido pelo responsável técnico, 35/35 aprovados, sem observações; não houve execução independente pelo assistente. Acumulado das cinco rodadas: 114/114 itens relatados como aprovados, além do reteste visual de estornos registrado separadamente.
+
+| Área | Verificação | Resultado relatado |
+|---|---|---|
+| Importação de pedidos | Importar CSV válido | Aprovado |
+| Importação de pedidos | Rejeitar arquivos inválidos | Aprovado |
+| Importação de pedidos | Reimportar sem duplicidades indevidas | Aprovado |
+| Importação de pedidos | Conferir produtos e departamentos | Aprovado |
+| Importação de pedidos | Conferir quantidades, unidades e lojas | Aprovado |
+| Importação de pedidos | Conferir histórico de importações | Aprovado |
+| Gestão da produção | Visualizar pedidos no painel | Aprovado |
+| Gestão da produção | Filtrar por loja e departamento | Aprovado |
+| Gestão da produção | Designar produtos de várias compras ao mesmo separador | Aprovado |
+| Gestão da produção | Designar departamentos da mesma compra a diferentes separadores | Aprovado |
+| Gestão da produção | Alterar designação | Aprovado |
+| Gestão da produção | Acompanhar progresso | Aprovado |
+| Gestão da produção | Conferir quantidades pendentes e concluídas | Aprovado |
+| Gestão da produção | Conferir relatório de produtos separados e designados | Aprovado |
+| Mapas de produção | Gerar primeiro modelo | Aprovado |
+| Mapas de produção | Gerar segundo modelo | Aprovado |
+| Mapas de produção | Gerar terceiro modelo | Aprovado |
+| Mapas de produção | Conferir produtos, quantidades e totais | Aprovado |
+| Mapas de produção | Conferir organização visual e impressão | Aprovado |
+| Coletor de separação | Entrar com conta autorizada | Aprovado |
+| Coletor de separação | Visualizar designações | Aprovado |
+| Coletor de separação | Separar unitários | Aprovado |
+| Coletor de separação | Separar pesáveis | Aprovado |
+| Coletor de separação | Registrar separação parcial | Aprovado |
+| Coletor de separação | Concluir separação | Aprovado |
+| Coletor de separação | Gerar e conferir etiquetas | Aprovado |
+| Coletor de separação | Conferir atualização do painel administrativo | Aprovado |
+| Sincronização e segurança | Operar offline | Aprovado |
+| Sincronização e segurança | Preservar registros pendentes | Aprovado |
+| Sincronização e segurança | Reconectar e sincronizar | Aprovado |
+| Sincronização e segurança | Evitar duplicidades na sincronização | Aprovado |
+| Sincronização e segurança | Tratar alterações conflitantes | Aprovado |
+| Sincronização e segurança | Conferir restrições de loja e permissões | Aprovado |
+| Sincronização e segurança | Conferir interface móvel | Aprovado |
+| Sincronização e segurança | Conferir interface desktop | Aprovado |
+
+H12 e H13 aprovados nos cenários relatados. H03 recebe evidência adicional de escopo, H14 de reconexão/sincronização do coletor (canal próprio e reconexão de outros módulos não explicitados), H15 de visual e impressão nos módulos de produção; esses cenários permanecem parcialmente aprovados. Aprovação funcional não equivale à certificação integral de segurança nem à recuperação comprovada.
+
+### Rodada 6 — segurança residual e recuperação
+
+Consolidar os itens ainda não explicitamente cobertos em H01–H05, H08, H10 e H14–H17: links usados/expirados, renovação/expiração/revogação de sessões, matriz de escopo entre lojas, autorização efetiva de RPC por identidades restritas/inativas, edição cadastral e preservação de extras, distinção entre reativação funcional e acesso, aviso documental, limite de tentativas da consulta individual, canal próprio e reconexão, atualização de cache, escopo/expiração/arquivo inválido de comprovantes. Revisar exposição do seletor público, proteção de senha vazada e dependências externas da Edge Function legada. Executar apenas no DEV com contas e dados sintéticos; não registrar credenciais ou dados pessoais. H18 exige backup restaurável autorizado e ambiente isolado conforme [plano de recuperação](plano-recuperacao-dev.md), sem restauração sobre projetos ativos, sem custos novos sem autorização. Inventário estrutural não substitui backup. H19 e publicação oficial permanecem pendentes de aceite e plano de reversão.
