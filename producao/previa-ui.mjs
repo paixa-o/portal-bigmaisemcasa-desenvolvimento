@@ -1,6 +1,6 @@
-import { prepararImportacao } from './importador-csv.mjs?v=v6.0.16';
+import { prepararImportacao, validarLimitesImportacao } from './importador-csv.mjs?v=v6.0.17-previa-local1';
 
-// Prévia dupla e gravação limitada aos pares fictícios de homologação.
+// Prévia local sem envio de CSV; prévia dupla e gravação limitadas ao ensaio.
 export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose, host }) {
   const el = (tag, txt, cls) => {
     const e = document.createElement(tag);
@@ -16,7 +16,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   const intro = el('p', 'Selecione os relatórios Completo e Rotas da mesma extração.', 'nota');
   const aviso = el(
     'p',
-    'Desenvolvimento — somente os arquivos fictícios autorizados poderão ser gravados. Os demais relatórios permitem apenas prévia. Não utilize dados reais de clientes.',
+    'Desenvolvimento — use somente arquivos de teste sem dados pessoais. A conferência local não envia os CSVs ao servidor. A validação no servidor continua destinada exclusivamente à homologação fictícia.',
     'notice'
   );
   const form = el('form');
@@ -34,11 +34,13 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   const completo = labelFile('Completo (CSV) *'),
     rotas = labelFile('Rotas (CSV) *');
   const footer = el('div', undefined, 'campos2');
-  const analisar = el('button', 'Validar arquivos no servidor');
+  const analisar = el('button', 'Conferir arquivos localmente');
   analisar.type = 'submit';
+  const analisarServidor = el('button', 'Validar no servidor (teste)', 'sec');
+  analisarServidor.type = 'submit';
   const fechar = el('button', 'Limpar arquivos', 'sec');
   fechar.type = 'button';
-  footer.append(analisar, fechar);
+  footer.append(analisar, analisarServidor, fechar);
   const estado = el('p');
   estado.setAttribute('role', 'status');
   estado.setAttribute('aria-live', 'polite');
@@ -93,6 +95,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   function travar(v) {
     ocupado = v;
     analisar.disabled = v;
+    analisarServidor.disabled = v;
     completo.disabled = v;
     rotas.disabled = v;
     atualizar.disabled = v;
@@ -176,7 +179,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   }
   function render(r, c, h1, h2, remoto) {
     const s = r.resumo;
-    const h = el('h3', 'Prévia validada no servidor');
+    const h = el('h3', remoto ? 'Prévia validada no servidor' : 'Prévia local — sem envio de arquivos');
     const indicadores = el('div', undefined, 'indicadores kpis-dev');
     const kpi = (nome, v) => {
       const b = el('div', undefined, 'painel');
@@ -186,7 +189,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
     kpi('Pedidos', s.pedidos);
     kpi('Linhas de produtos', s.itens);
     kpi('Pedidos elegíveis à separação', s.elegiveisProducao);
-    kpi('Itens elegíveis', s.itensElegiveis);
+    kpi('Linhas em pedidos elegíveis', s.itensElegiveis);
     const tabela = el('table'),
       thead = el('thead'),
       tr = el('tr'),
@@ -216,9 +219,11 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
     );
     const nota = el(
       'p',
-      remoto.gravacao_liberada === true
-        ? 'Prévia aprovada. Confirme a gravação dos pedidos fictícios.'
-        : 'Prévia aprovada. Somente os dois pares fictícios autorizados podem ser gravados.',
+      !remoto
+        ? 'Conferência de estrutura e escopo local. Nenhum arquivo enviado, nenhum pedido gravado. Não é uma autorização de importação.'
+        : remoto.gravacao_liberada === true
+          ? 'Prévia aprovada. Confirme a gravação dos pedidos fictícios.'
+          : 'Prévia aprovada. Somente os dois pares fictícios autorizados podem ser gravados.',
       'notice'
     );
     resultado.replaceChildren(
@@ -232,7 +237,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
       nota
     );
     resultado.hidden = false;
-    if (remoto.gravacao_liberada === true) {
+    if (remoto?.gravacao_liberada === true) {
       const confirmar = el('button', 'Confirmar importação de teste');
       confirmar.type = 'button';
       confirmar.addEventListener('click', confirmarLote);
@@ -319,6 +324,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (ocupado || encerrado) return;
+    const modoServidor = e.submitter === analisarServidor;
     limpar();
     const g = geracao;
     travar(true);
@@ -333,7 +339,9 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
         b = await ler(rotas.files[0]);
       if (!vivo(g)) return;
       if (a.hash === b.hash) throw Error('Selecione dois relatórios diferentes.');
-      const dados = prepararImportacao(a.texto, b.texto);
+      const dados = validarLimitesImportacao(
+        prepararImportacao(a.texto, b.texto, modoServidor ? undefined : ctx.lojas)
+      );
       const permitido = new Set(ctx.lojas.map((l) => l.id));
       if (dados.pedidos.some((p) => !permitido.has(p.pedido.loja_id)))
         throw Error('Há pedidos de lojas não autorizadas.');
@@ -345,6 +353,11 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
         JSON.stringify(final.lojas) !== JSON.stringify(ctx.lojas)
       )
         throw Error('O contexto mudou. Valide os arquivos novamente.');
+      if (!modoServidor) {
+        render(dados, final, a.hash, b.hash, null);
+        estado.textContent = 'Conferência local concluída. Nenhum CSV enviado ou pedido gravado.';
+        return;
+      }
       estado.textContent = 'Validando os arquivos no servidor experimental…';
       controller = new AbortController();
       const timeout = setTimeout(() => controller?.abort(), 60000);

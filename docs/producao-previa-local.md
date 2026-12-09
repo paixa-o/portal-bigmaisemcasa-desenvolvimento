@@ -1,0 +1,7 @@
+# Produção — conferência local de CSV (DEV)
+
+Primeiro incremento para preparar a futura importação operacional, sem alterar a gravação homologada. O usuário pode conferir Completo e Rotas no navegador, com o catálogo de lojas obtido da sessão autorizada. O catálogo precisa ser inequívoco: números e IDs únicos. A conferência verifica formato, cruzamento dos arquivos, escopo e limites do servidor (2.000 pedidos, 50.000 itens, 1.000 itens por pedido; 10 MiB para o par). A consulta de contexto continua online; o conteúdo dos CSVs não é transmitido na modalidade local. Não é autorização definitiva de gravação.
+
+A opção explícita Validar no servidor (teste) mantém a prévia dupla, prova, revisão, pares de hashes e confirmação de homologação anteriores. O mapa legado do servidor continua inalterado. A prévia local pode reconhecer uma loja autorizada adicional, mas isso não libera a gravação nessa loja. Os indicadores de linhas em pedidos elegíveis não certificam elegibilidade individual de cada produto.
+
+Utilizar somente arquivos sintéticos sem dados pessoais em DEV. A importação real, RPCs operacionais, regras de elegibilidade, catálogo e designações reais permanecem pendentes. Não houve alteração de Supabase ou da produção oficial. Testes adicionais cobrem catálogo dinâmico e ambíguo, limites e formulário local sem chamada de envio. O cache dos dois módulos e do controlador foi atualizado.

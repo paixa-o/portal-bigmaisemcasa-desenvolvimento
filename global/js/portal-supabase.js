@@ -7136,7 +7136,7 @@ async function abrirPreviaProducaoV1(modo = 'departamentos') {
       },
     };
     if (modo === 'importacao') {
-      const m = await import('../../producao/previa-ui.mjs?v=v6.0.16');
+      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-previa-local1');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPreviaProducao(opcoes);
     } else if (modo === 'painel') {

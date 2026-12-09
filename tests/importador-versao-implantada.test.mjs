@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {prepararImportacao} from '../producao/importador-csv.mjs';
+import {prepararImportacao,validarLimitesImportacao} from '../producao/importador-csv.mjs';
+import {abrirPreviaProducao} from '../producao/previa-ui.mjs';
 const dados=JSON.parse(readFileSync(new URL('../docs/cenarios-importador-dev.json',import.meta.url),'utf8'));
 const csv=(cols,rows)=>[cols.join(';'),...rows.map(x=>cols.map(k=>x[k]??'').join(';'))].join('\n');
 test('importador conserva aceitação e mensagens observadas na versão implantada',()=>{
@@ -14,4 +15,62 @@ test('importador conserva aceitação e mensagens observadas na versão implanta
  assert.deepEqual(observado,esperado,JSON.stringify({loja,modalidade,status,unidade,qtd}));
  }
  assert.equal(aceitos,90);assert.equal(rejeitados,294);
+});
+
+function parCsv(loja='12'){
+ const c={NUMERO_LOJA:loja,DATA_PEDIDO:'08/12/2026',PEDIDO_ID:'999999',DATA_ENTREGA_RETIRADA:'09/12/2026',RETIRADA_ENTREGA:'ENTREGA',STATUS_PEDIDO:'PAGAMENTO AUTORIZADO',SKU:'123',DESCRICAO:'Produto sintético',QTD:'1',UN:'UN'};
+ const r={LOJA:loja,PEDIDO:'999999',DATA_PEDIDO:'08/12/2026','VALOR ORIGINAL':'10,00',VALOR:'10,00',TAXA:'0,00',TIPO:'ENTREGA',PREVISAO_ENTREGA:'09/12/2026',STATUS_PEDIDO:'PAGAMENTO AUTORIZADO'};
+ return [csv(dados.colunasCompleto,[c]),csv(dados.colunasRotas,[r])];
+}
+const lojas12=[{id:'loja-sintetica-12',numero:'12',rotulo:'Loja 12 - Teste'}];
+test('prévia local usa o catálogo autorizado sem ampliar o mapa legado',()=>{
+ const [a,b]=parCsv();
+ assert.throws(()=>prepararImportacao(a,b),/Loja não reconhecida/);
+ const n=validarLimitesImportacao(prepararImportacao(a,b,lojas12));
+ assert.equal(n.pedidos[0].pedido.loja_id,'loja-sintetica-12');
+ assert.equal(n.resumo.porLoja['12'],1);
+ assert.throws(()=>prepararImportacao(...parCsv('9'),lojas12),/Loja não reconhecida/);
+ for(const invalido of [null,[],[{}],[...lojas12,...lojas12],[...lojas12,{...lojas12[0],numero:'13'}]]){
+  assert.throws(()=>prepararImportacao(a,b,invalido),/Catálogo de lojas autorizadas/);
+ }
+});
+test('prévia recusa volumes acima dos limites do servidor',()=>{
+ const item={};
+ const pedido={itens:[item]};
+ const n={resumo:{itens:1},pedidos:[pedido]};
+ assert.equal(validarLimitesImportacao(n),n);
+ for(const invalido of [{...n,pedidos:[]},{...n,pedidos:Array(2001).fill(pedido)},{...n,resumo:{itens:50001}},{...n,pedidos:[{itens:Array(1001).fill(item)}]}]){
+  assert.throws(()=>validarLimitesImportacao(invalido),/Limites da importação/);
+ }
+});
+test('conferência local pelo formulário não envia CSV ou cria autorização de gravação',async()=>{
+ const anterior=globalThis.document;
+ const elementos=[];
+ class E{
+  constructor(tag){this.tagName=tag;this.children=[];this.listeners={};this.classList={remove(){},add(){}};this.textContent='';elementos.push(this);}
+  append(...xs){this.children.push(...xs);}
+  replaceChildren(...xs){this.children=xs;}
+  setAttribute(k,v){this[k]=v;}
+  addEventListener(k,v){this.listeners[k]=v;}
+  reset(){}
+  remove(){}
+ }
+ globalThis.document={createElement:tag=>new E(tag)};
+ try{
+  const host=new E('host'), [a,b]=parCsv();
+  let contexto=0,envios=0;
+  const fechar=abrirPreviaProducao({
+   host,atual:()=>true,autorizar:async()=>{contexto++;return {modo:'PREVIA',gravacao_liberada:false,revisao:'0',lojas:lojas12};},
+   validarServidor:async()=>{envios++;throw Error('Não deve enviar CSV');}
+  });
+  const [completo,rotas]=elementos.filter(e=>e.tagName==='input');
+  completo.files=[new File([a],'completo.csv')];rotas.files=[new File([b],'rotas.csv')];
+  const form=elementos.find(e=>e.tagName==='form');
+  const btn=elementos.find(e=>e.textContent==='Conferir arquivos localmente');
+  await form.listeners.submit({preventDefault(){},submitter:btn});
+  assert.equal(envios,0);assert.equal(contexto,2);
+  assert.ok(elementos.some(e=>e.textContent==='Conferência local concluída. Nenhum CSV enviado ou pedido gravado.'));
+  assert.ok(!elementos.some(e=>e.textContent==='Confirmar importação de teste'));
+  fechar();
+ }finally{globalThis.document=anterior;}
 });

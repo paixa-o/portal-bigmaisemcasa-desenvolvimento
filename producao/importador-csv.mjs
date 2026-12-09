@@ -1,7 +1,28 @@
 // Módulo Produção — normalizador e prévia sem gravação. Não incluir no site antes da revisão de permissões.
-function prepararImportacao(completo, rotas) {
+function prepararImportacao(completo, rotas, lojasAutorizadas) {
   'use strict';
-  const LOJAS = { 1: 'loja-1-1088', 8: 'loja-8-3408', 9: 'loja-9-5181' };
+  // O mapa legado mantém o contrato com o servidor de homologação implantado.
+  // Na prévia local, o catálogo autorizado substitui o mapa por completo.
+  let LOJAS = { 1: 'loja-1-1088', 8: 'loja-8-3408', 9: 'loja-9-5181' };
+  if (lojasAutorizadas !== undefined) {
+    if (!Array.isArray(lojasAutorizadas) || !lojasAutorizadas.length)
+      throw Error('Catálogo de lojas autorizadas indisponível.');
+    LOJAS = Object.create(null);
+    const ids = new Set();
+    for (const l of lojasAutorizadas) {
+      if (
+        typeof l?.numero !== 'string' ||
+        !/^\d{1,12}$/.test(l.numero) ||
+        typeof l.id !== 'string' ||
+        !l.id.trim() ||
+        Object.hasOwn(LOJAS, l.numero) ||
+        ids.has(l.id)
+      )
+        throw Error('Catálogo de lojas autorizadas inválido ou ambíguo.');
+      LOJAS[l.numero] = l.id;
+      ids.add(l.id);
+    }
+  }
   const STATUS = new Set([
     'ENTREGUE',
     'CANCELADO',
@@ -289,4 +310,18 @@ function prepararImportacao(completo, rotas) {
     pedidos,
   };
 }
-export { prepararImportacao };
+// Mesmos limites quantitativos da Edge Function experimental; não concede autorização.
+function validarLimitesImportacao(norm) {
+  if (
+    !norm?.resumo ||
+    !Array.isArray(norm.pedidos) ||
+    norm.pedidos.length < 1 ||
+    norm.pedidos.length > 2000 ||
+    norm.resumo.itens > 50000 ||
+    norm.pedidos.some((p) => !Array.isArray(p.itens) || p.itens.length < 1 || p.itens.length > 1000)
+  )
+    throw Error('Limites da importação excedidos (2.000 pedidos, 50.000 itens, 1.000 itens por pedido).');
+  return norm;
+}
+
+export { prepararImportacao, validarLimitesImportacao };
