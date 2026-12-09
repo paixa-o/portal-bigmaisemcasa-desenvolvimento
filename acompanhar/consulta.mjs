@@ -10,7 +10,7 @@ function render(d){
   const status=d.status==='Aguardando Financeiro'?'Aguardando o financeiro':d.status;
   fragment.append(make('h2',tipos[d.tipo]||'Solicitação'),make('span',status,'estado '+(d.status==='Cancelada'?'cancelada':d.status==='Concluída'?'':'pendente')));
   const dl=make('dl');
-  for(const [k,v] of [['Data',d.data],['Unidade',d.loja],['Pedido',d.pedido],['Cliente',d.cliente],['CPF / CNPJ',d.documento],['Telefone',d.telefone],['Valor do estorno',d.valor]]){
+  for(const [k,v] of [['Data de abertura',d.registro||d.data],['Unidade',d.loja],['Pedido',d.pedido],['Cliente',d.cliente],['CPF / CNPJ',d.documento],['Telefone',d.telefone],['Valor do estorno',d.valor]]){
     if(!v)continue;const item=make('div');item.append(make('dt',k),make('dd',v));dl.append(item);
   }
   if(d.protocolo)fragment.append(make('p','Protocolo: '+d.protocolo));
@@ -21,13 +21,14 @@ function render(d){
   const rotulos={'Aguardando Financeiro':'Encaminhada ao financeiro','Concluída':'Solicitação concluída','Cancelada':'Solicitação cancelada','Em andamento':'Solicitação em andamento'};
   function etapa(titulo,quando,classe){
     const li=make('li',titulo,classe);
-    li.append(make('div',quando?(quando.includes(' às ')?quando:quando+' · horário não registrado'):'Data e horário não registrados','momento'));
+    li.append(make('div',quando?(quando.includes(' às ')?quando:quando+' · horário indisponível'):'Horário indisponível no histórico','momento'));
     etapas.append(li);
   }
-  etapa('Solicitação registrada',d.registro,'feita');
   const eventos=Array.isArray(d.eventos)?d.eventos.filter(e=>rotulos[e.estado]):[];
+  const aguardandoInicio=d.status==='Em andamento'&&eventos.length===0;
+  etapa('Solicitação registrada',d.registro,aguardandoInicio?'atual':'feita');
   for(const [i,e] of eventos.entries())etapa(rotulos[e.estado],e.quando,i===eventos.length-1&&e.estado===d.status&&d.status!=='Concluída'?'atual':'feita');
-  if(eventos.at(-1)?.estado!==d.status)etapa(rotulos[d.status]||d.status,null,d.status==='Concluída'?'feita':'atual');
+  if(!aguardandoInicio&&eventos.at(-1)?.estado!==d.status)etapa(rotulos[d.status]||d.status,null,d.status==='Concluída'?'feita':'atual');
   if(!['Concluída','Cancelada'].includes(d.status))etapas.append(make('li','Solicitação concluída'));
   fragment.append(etapas);
   if(d.compraInteira)fragment.append(make('h2','Itens da solicitação'),make('p','Compra inteira.'));

@@ -13,3 +13,7 @@ Todos os protocolos existentes e novos têm consulta simplificada automática (t
 ## v4 — link na mensagem
 
 Prévia WhatsApp de devoluções, trocas e estornos e mensagem do comprovante PDF incluem o endereço individual em linha própria, antes da despedida. Se a emissão falhar, a mensagem inclui o endereço de consulta simplificada e orienta a usar o protocolo original; a indisponibilidade do link completo é informada ao operador. Nenhum envio automático.
+
+## Histórico transacional de eventos (2026-12-09)
+
+O banco registra automaticamente INSERT, UPDATE real e DELETE de solicitações, com hora do servidor (`timestamptz`), protocolo, identificador do registro, estado anterior/novo, colunas alteradas (sem valores pessoais) e ator autenticado quando disponível. Eventos de importação não são confundidos com abertura histórica. A consulta pública utiliza somente abertura e transições de estado, em horário America/Sao_Paulo, com recuperação da auditoria anterior quando vinculada ao protocolo e, para estornos concluídos, do comprovante registrado quando não houver conclusão auditada. Não inventa datas; registros sem evidência permanecem identificados como históricos incompletos. Leitura, cópia ou abertura do WhatsApp não equivalem a envio confirmado. O histórico privado não concede acesso direto aos perfis anon/authenticated.
