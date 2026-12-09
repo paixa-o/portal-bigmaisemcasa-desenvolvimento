@@ -92,3 +92,22 @@ test('consultas administrativas iniciam acessos e cargos sem espera serial', asy
   resolverCargos([]);
   assert.equal(await resultado,true);
 });
+
+
+test('administração local usa permissões existentes e limita a resposta às lojas autorizadas', () => {
+  const ctx=vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../global/js/administracao/funcionarios-locais.js',import.meta.url),'utf8'),ctx);
+  const permitir=vm.runInContext('portalPodeAdministrarFuncionarioLocal',ctx);
+  const validar=vm.runInContext('portalValidarFuncionariosLocais',ctx);
+  const contexto={perfil:'atendimento',escopo_global:false,acoes:['consultar_usuarios','editar_usuarios'],lojas:[{id:'9'}]};
+  assert.equal(permitir('sessao',contexto),true);
+  assert.equal(permitir('sessao',{...contexto,acoes:['consultar_usuarios']}),false);
+  assert.equal(permitir('sessao',{...contexto,escopo_global:true}),false);
+  assert.equal(permitir('',contexto),false);
+  const cargo={id:'11111111-1111-1111-1111-111111111111',nome:'Teste',descricao:''};
+  const pessoa={id:'p',nome:'Exemplo',chapa:'001',cargo:'Teste',cargo_id:cargo.id,telefone:'',situacao:'Ativo',lojas:['9'],revisao:'a'.repeat(32)};
+  const resposta={pessoas:[pessoa],cargos:[cargo],limite:250};
+  assert.equal(validar(resposta,contexto.lojas),resposta);
+  assert.throws(()=>validar({...resposta,pessoas:[{...pessoa,lojas:['9','5']}]},contexto.lojas),/inválida/);
+  assert.throws(()=>validar({...resposta,pessoas:[{...pessoa,cpf:'teste'}]},contexto.lojas),/inválida/);
+});

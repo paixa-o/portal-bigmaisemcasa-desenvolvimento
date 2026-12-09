@@ -854,6 +854,22 @@
               <button class="sec" id="func48Abrir" type="button">Funcionários e tarifas</button>
             </div>
           </div>
+          <section class="secao-original-dev" id="funcLocalPainel" hidden>
+            <div class="cabecalho-secao-dev">
+              <h2>Funcionários das lojas habilitadas</h2>
+              <button class="sec" id="funcLocalAtualizar" type="button">Atualizar</button>
+            </div>
+            <p class="nota">Edite cargo funcional e telefone dos funcionários autorizados. Contas superiores, tarifas, vínculos e acessos continuam protegidos.</p>
+            <label for="funcLocalBusca">Buscar nome, chapa ou cargo</label>
+            <input id="funcLocalBusca" type="search" autocomplete="off" />
+            <p id="funcLocalMsg" role="status"></p>
+            <div class="tableWrap" id="funcLocalLista"></div>
+            <div class="paginacao paginacao-dev">
+              <button class="sec" id="funcLocalAnterior" type="button">Anterior</button>
+              <span id="funcLocalPagina"></span>
+              <button class="sec" id="funcLocalProxima" type="button">Próxima</button>
+            </div>
+          </section>
           <p class="notice" id="acNoticeDev3">
             Administração restrita a usuários autorizados. Confira a identidade antes de emitir
             códigos.
@@ -3068,9 +3084,26 @@
         </div>
       </form>
     </dialog>
+    <dialog id="funcLocalEditor" class="dialogAmplo modal-operacional-dev" aria-labelledby="funcLocalTitulo">
+      <h2 id="funcLocalTitulo">Editar dados funcionais</h2>
+      <p id="funcLocalNome" class="confirmRegistro"></p>
+      <form id="funcLocalForm">
+        <label for="funcLocalCargo">Cargo funcional *</label>
+        <select id="funcLocalCargo" required></select>
+        <p class="nota" id="funcLocalDescricao"></p>
+        <label for="funcLocalTelefone">Telefone</label>
+        <input id="funcLocalTelefone" type="tel" inputmode="tel" maxlength="15" />
+        <p id="funcLocalEditMsg" role="status"></p>
+        <div class="dialogAcoes">
+          <button class="sec" id="funcLocalFechar" type="button">Cancelar</button>
+          <button id="funcLocalSalvar" type="submit">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="global/js/administracao/funcionarios-locais.js?v=1"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=1"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-desempenho1"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-func-local1"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>
 </html>

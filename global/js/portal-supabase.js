@@ -34,6 +34,17 @@ const gestaoCargos = portalCriarGestaoCargos({
   podeEditar: () => !!token && acRoot54() && !busy && !$('painelAcessos').hidden,
   atualizarFuncionarios: () => func48Open(true),
 });
+const gestaoFuncionariosLocais = portalCriarFuncionariosLocais({
+  post: (...args) => post(...args),
+  sessao: () => token,
+  lojas: () => permissions?.lojas || [],
+  podeAcessar: () => funcLocalPermitido() && !$('painelAcessos').hidden,
+  ocupado: () => busy,
+  definirOcupado: setBusy,
+});
+function funcLocalPermitido() {
+  return portalPodeAdministrarFuncionarioLocal(token, permissions) && (!minMode || minDisponivel48);
+}
 const histPeopleDev2 = new Map();
 let rhPreviewDev2 = null;
 let funcaoEnt59 = '';
@@ -848,7 +859,7 @@ async function restaurarSessaoDev83() {
   if (!ok || v.tipo !== 'interno' || !token || minMode) return;
   if (v.modulo === 'sol' && temAcao('consultar')) $('tabSolicitacoes').click();
   else if (v.modulo === 'ent' && temAcao('consultar_entregas')) $('tabEntregas').click();
-  else if (v.modulo === 'ac' && (acAdmin() || cadAdmin())) $('tabAcessos').click();
+  else if (v.modulo === 'ac' && (acAdmin() || cadAdmin() || funcLocalPermitido())) $('tabAcessos').click();
   else if (v.modulo === 'min' && minDisponivel48) $('tabMinhas48').click();
   else if (v.modulo === 'producao' && producaoAbasPermitidas().length)
     await abrirPreviaProducaoV1(portalNormalizarAbaProducao(v.producaoAba));
@@ -4363,6 +4374,7 @@ async function carregarUsuariosImportadosDev89(refresh = false) {
   }
 }
 function acClear() {
+  gestaoFuncionariosLocais.limpar();
   $('modeloStatusFiltro').value = 'true';
   $('modeloBuscaFiltro').value = '';
   modeloPaginaDev7 = 0;
@@ -4420,8 +4432,9 @@ function syncAc() {
   $('acLojasLinkDev2').hidden = !cadCanRead('lojas');
   $('acAbrirLojasDev2').disabled = busy || !cadCanRead('lojas');
   $('acPerfisLinkDev2').hidden = !acCan54('gerenciar_perfis');
-  $('tabAcessos').hidden = !(ok || cadAdmin());
-  $('tabAcessos').disabled = busy || !(ok || cadAdmin());
+  $('tabAcessos').hidden = !(ok || cadAdmin() || funcLocalPermitido());
+  $('tabAcessos').disabled = busy || !(ok || cadAdmin() || funcLocalPermitido());
+  gestaoFuncionariosLocais.sync();
   $('acUsuariosDev3').hidden = !ok;
   $('cargosFuncionaisAbrir').hidden = !acRoot54();
   $('cargosFuncionaisAbrir').disabled = busy;
@@ -7282,7 +7295,7 @@ function renderHome54() {
       'tabAcessos',
       'Usuários (Admin)',
       'Acessos, consultas, separação e perfis',
-      acAdmin() || cadAdmin(),
+      acAdmin() || cadAdmin() || funcLocalPermitido(),
     ],
   ];
   const producao = producaoAbasPermitidas().length > 0;
@@ -8687,7 +8700,7 @@ async function adminRefreshDev3() {
   if (ok && t === token) registrarAtualizacao6('ac');
 }
 async function adminDev3() {
-  if (busy || !(acAdmin() || cadAdmin())) return;
+  if (busy || !(acAdmin() || cadAdmin() || funcLocalPermitido())) return;
   setModule('ac');
   msg();
   await adminRefreshDev3();
@@ -9744,7 +9757,7 @@ function moduloAtualizacao6() {
   if (!$('painelSolicitacoes').hidden && temAcao('consultar')) return 'sol';
   if (!$('painelEntregas').hidden && temAcao('consultar_entregas') && entAcesso !== false)
     return 'ent';
-  if (!$('painelAcessos').hidden && (acAdmin() || cadAdmin())) return 'ac';
+  if (!$('painelAcessos').hidden && (acAdmin() || cadAdmin() || funcLocalPermitido())) return 'ac';
   return null;
 }
 function sessaoAtualizacao6() {
@@ -9831,6 +9844,8 @@ async function atualizarAdmin6(active) {
   }
   if (!ainda()) return false;
   if (acCan54('gerenciar_perfis')) ok = (await modelOpen(true)) === true && ok;
+  if (!ainda()) return false;
+  if (funcLocalPermitido()) ok = (await gestaoFuncionariosLocais.carregar()) === true && ok;
   return ok;
 }
 async function atualizarDados6(auto = false) {

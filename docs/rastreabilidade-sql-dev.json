@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 59,
-    "migracoes": 84,
-    "arquivosComCorrespondencia": 44,
-    "arquivosExatos": 40,
+    "arquivos": 60,
+    "migracoes": 85,
+    "arquivosComCorrespondencia": 45,
+    "arquivosExatos": 41,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -334,6 +334,24 @@
       ],
       "candidatosPorNome": [
         "funcionario_escopo_edicao_local_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/funcionarios-local-contato-cargo-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "f056a1a99d60e34358a4e96bba1d7f73ad54d4bd",
+      "bytes": 5781,
+      "correspondencias": [
+        {
+          "versao": "20261209230201",
+          "nome": "funcionarios_local_contato_cargo_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "funcionarios_local_contato_cargo_v1"
       ],
       "situacao": "correspondencia-exata"
     },
@@ -1658,6 +1676,15 @@
       "sha256": "542638e396bb93eacbe9edbf5ff6aec97794fdb0636d4fae116eeb6eb571b5a9",
       "git_blob": "0f6d8cb69f9f85eb49d75ffff8949596154f5baa",
       "git_blob_lf": "0f6d8cb69f9f85eb49d75ffff8949596154f5baa"
+    },
+    {
+      "version": "20261209230201",
+      "name": "funcionarios_local_contato_cargo_v1",
+      "comandos": 1,
+      "bytes": 5781,
+      "sha256": "225b78bbec14876aeeb17d82ddc63256bcb35d728c373a1e1bfc6add65ab1339",
+      "git_blob": "f056a1a99d60e34358a4e96bba1d7f73ad54d4bd",
+      "git_blob_lf": "f056a1a99d60e34358a4e96bba1d7f73ad54d4bd"
     }
   ]
 }
