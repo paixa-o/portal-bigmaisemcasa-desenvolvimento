@@ -22,3 +22,7 @@ Contexto, consulta por área e painel v2 instalados no Supabase DEV em migraçã
 ### Gestão delegada
 
 Em 09/12/2026, a RPC de mutação v2 foi instalada no DEV, com grant exclusivo de service_role entre os papéis API. As sete funções internas v2 não têm grants a anon, authenticated ou service_role. A Edge v15 foi implantada com gestão habilitada e importação v2 bloqueada. Catálogo de 38 ações aplicado após aprovação da publicação e ensaios. Permanecem pendentes as duas RPCs de importação e histórico e a homologação prática com login real.
+
+### Catálogo completo
+
+Em 09/12/2026, as RPCs de homologação e histórico v2 foram instaladas com grant exclusivo de service_role entre os papéis da API. O importador interno v2 não possui grant de execução para anon, authenticated ou service_role. A Edge v16 foi implantada com JWT obrigatório e importação delegada limitada aos pares fictícios. O catálogo foi ampliado a 39 ações após ensaio e publicação. Permanecem necessárias a homologação autenticada real, com os CSVs originais, e a associação persistente de escopo a lotes para uma eventual importação operacional. Nenhuma permissão operacional foi concedida automaticamente.
