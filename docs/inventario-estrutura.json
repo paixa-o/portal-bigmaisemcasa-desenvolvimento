@@ -245,6 +245,11 @@
   },
   "sql": [
     {
+      "arquivo": "docs/liberacao/ensaio-estrutura-aditiva.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada"
+    },
+    {
       "arquivo": "docs/sql/autorizar-link-nativo819-rascunho.sql",
       "categoria": "rascunho",
       "aplicacao": "nao-verificada"
