@@ -97,24 +97,6 @@ export function abrirDepartamentosProducao({
   nav.append(bot('Atualizar dados', () => carregar()));
   const filtros = el('div', undefined, 'producao-filtros-v615'),
     fs = {};
-  function dataPrevisaoHoje(agora = new Date()) {
-    const partes = Object.fromEntries(
-      new Intl.DateTimeFormat('pt-BR', {
-        timeZone: 'America/Sao_Paulo',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      })
-        .formatToParts(agora)
-        .map((p) => [p.type, p.value])
-    );
-    return partes.year + '-' + partes.month + '-' + partes.day;
-  }
-  function iniciarPrevisaoHoje() {
-    const hoje = dataPrevisaoHoje();
-    fs.inicio.value = hoje;
-    fs.fim.value = hoje;
-  }
 
   function options(f, values, empty = 'Todos') {
     const old = f.value;
@@ -172,9 +154,9 @@ export function abrirDepartamentosProducao({
   ]);
   sit.value = 'PENDENTE';
   campo('separador', 'Separador', 'select');
-  campo('inicio', 'Previsão inicial', 'date');
-  campo('fim', 'Previsão final', 'date');
-  iniciarPrevisaoHoje();
+  campo('inicio', 'Previsão inicial (opcional)', 'date');
+  campo('fim', 'Previsão final (opcional)', 'date');
+  // Sem restrição de data até o usuário escolher um período.
   campo('busca', 'Pedido, SKU ou produto', 'search');
   const pedidosBox = el('details', undefined, 'producao-pedidos-multi');
   const pedidosResumo = el('summary', 'Pedidos: todos');
@@ -215,7 +197,8 @@ export function abrirDepartamentosProducao({
   pedidosBusca.addEventListener('input', renderPedidos);
   const limpar = bot('Limpar filtros', () => {
     for (const f of Object.values(fs)) f.value = '';
-    iniciarPrevisaoHoje();
+    fs.inicio.value = '';
+    fs.fim.value = '';
     sit.value = 'PENDENTE';
     pedidosSelecionados.clear();
     pedidosBusca.value = '';

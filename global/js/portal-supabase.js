@@ -7176,11 +7176,11 @@ async function abrirPreviaProducaoV1(modo = null) {
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPreviaProducao({...opcoes, delegado, pilotoReal: contexto.piloto_real === true});
     } else if (modo === 'painel') {
-      const m = await import('../../producao/painel-ui.mjs?v=v6.0.17-piloto1');
+      const m = await import('../../producao/painel-ui.mjs?v=v6.0.17-filtros1');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPainelProducao(opcoes);
     } else {
-      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-gestao1');
+      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-filtros1');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirDepartamentosProducao({ ...opcoes, abaInicial: modo, somenteLeitura: delegado, operacoesDelegadas });
     }

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ACOES_PRODUCAO, criarPoliticaProducao, dependenciasProducaoValidas } from '../producao/permissoes.mjs';
 
 const contexto = (acoes = [], extras = {}) => ({
@@ -75,4 +76,14 @@ test('mapas e relatórios não implicam acesso a pedidos ou importação', () =>
   assert.equal(p.podeExecutar('consultar_relatorio',['loja-a']),true);
   assert.equal(p.podeExecutar('detalhe',['loja-a']),false);
   assert.equal(p.podeExecutar('previa',['loja-a']),false);
+});
+
+test('painel e separação não ocultam pedidos futuros por uma data inicial automática',()=>{
+  for(const nome of ['painel-ui.mjs','departamentos-ui.mjs']){
+    const fonte=readFileSync(new URL('../producao/'+nome,import.meta.url),'utf8');
+    assert.doesNotMatch(fonte,/iniciarPrevisaoHoje|dataPrevisaoHoje/);
+    assert.match(fonte,/campo\('inicio', 'Previsão inicial \(opcional\)', 'date'\)/);
+    assert.match(fonte,/campo\('fim', 'Previsão final \(opcional\)', 'date'\)/);
+    assert.match(fonte,/fs\.inicio\.value = '';\s*fs\.fim\.value = '';/);
+  }
 });

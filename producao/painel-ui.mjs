@@ -47,24 +47,6 @@ export function abrirPainelProducao({ autorizar, validarServidor, atual, onClose
   const form = el('form', undefined, 'painel secao-original-dev producao-filtros-card-v615');
   const campos = el('div', undefined, 'producao-filtros-v615');
   const fs = {};
-  function dataPrevisaoHoje(agora = new Date()) {
-    const partes = Object.fromEntries(
-      new Intl.DateTimeFormat('pt-BR', {
-        timeZone: 'America/Sao_Paulo',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      })
-        .formatToParts(agora)
-        .map((p) => [p.type, p.value])
-    );
-    return partes.year + '-' + partes.month + '-' + partes.day;
-  }
-  function iniciarPrevisaoHoje() {
-    const hoje = dataPrevisaoHoje();
-    fs.inicio.value = hoje;
-    fs.fim.value = hoje;
-  }
 
   function campo(key, label, kind, values = []) {
     const l = el('label', label);
@@ -95,9 +77,9 @@ export function abrirPainelProducao({ autorizar, validarServidor, atual, onClose
     ['RETIRADA', 'Retirada'],
   ]);
   campo('turno', 'Turno', 'select');
-  campo('inicio', 'Previsão inicial', 'date');
-  campo('fim', 'Previsão final', 'date');
-  iniciarPrevisaoHoje();
+  campo('inicio', 'Previsão inicial (opcional)', 'date');
+  campo('fim', 'Previsão final (opcional)', 'date');
+  // Sem restrição de data até o usuário escolher um período.
   const busca = campo('busca', 'Número do pedido', 'search');
   busca.placeholder = 'Buscar pedido';
   const filtrosAcoes = el('div', undefined, 'campos2');
@@ -105,7 +87,8 @@ export function abrirPainelProducao({ autorizar, validarServidor, atual, onClose
   consultar.type = 'submit';
   const limpar = bot('Limpar filtros', () => {
     form.reset();
-    iniciarPrevisaoHoje();
+    fs.inicio.value = '';
+    fs.fim.value = '';
     carregar(0);
   });
   filtrosAcoes.append(consultar, limpar);
