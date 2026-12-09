@@ -101,11 +101,14 @@ export function atualizarFicha(pessoa, dados) {
   return validarSituacao({ ...pessoa, funcao, ...validarJornada(dados), setor: dados.setor === true });
 }
 
+export const TIPOS_EVENTO = ['Reunião', 'Alinhamento', 'Treinamento', 'Feedback', 'Reconhecimento', 'Compromisso', 'Demanda', 'Acompanhamento'];
+export const TIPOS_OCORRENCIA = ['Falta justificada', 'Falta injustificada', 'Atraso',
+  'Advertência verbal', 'Advertência escrita', 'Atestado', 'Suspensão', 'Outro'];
+
 export function validarRegistro(pessoas, dados) {
   const pessoa = pessoas.find(p => p.id === Number(dados.id));
   if (!pessoa?.setor || !pessoa.ativo) throw Error('Colaborador não habilitado para registro.');
-  const tipos = ['Falta justificada', 'Falta injustificada', 'Atraso', 'Advertência verbal',
-    'Advertência escrita', 'Atestado', 'Suspensão', 'Férias', 'Folga', 'Outro'];
+  const tipos = [...TIPOS_OCORRENCIA, ...TIPOS_EVENTO, 'Férias', 'Folga'];
   if (!tipos.includes(dados.tipo)) throw Error('Tipo de registro inválido.');
   const dataValida = v => /^\d{4}-\d{2}-\d{2}$/.test(v) &&
     !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
@@ -113,7 +116,19 @@ export function validarRegistro(pessoas, dados) {
   if (!dataValida(data) || (fim && (!dataValida(fim) || fim < data))) throw Error('Confira as datas.');
   const obs = String(dados.obs ?? '').trim();
   if (obs.length > 500) throw Error('Observação muito extensa.');
-  return { id: pessoa.id, tipo: dados.tipo, data, fim, obs };
+  const registro = { id: pessoa.id, tipo: dados.tipo, data, fim, obs };
+  if (TIPOS_EVENTO.includes(dados.tipo)) {
+    const titulo = String(dados.titulo ?? '').trim();
+    const inicioHora = String(dados.inicioHora ?? '');
+    const fimHora = String(dados.fimHora ?? '');
+    const horaValida = v => /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v);
+    if (!titulo || titulo.length > 120) throw Error('Informe um título de até 120 caracteres.');
+    if (Boolean(inicioHora) !== Boolean(fimHora) ||
+        (inicioHora && (!horaValida(inicioHora) || !horaValida(fimHora) ||
+        ((fim || data) === data && fimHora <= inicioHora)))) throw Error('Confira os horários do evento.');
+    Object.assign(registro, { titulo, inicioHora, fimHora, compartilharAgenda: dados.compartilharAgenda === true });
+  }
+  return registro;
 }
 
 // Datas funcionais são datas civis, sem conversão de fuso horário.
@@ -127,6 +142,7 @@ export function categoriaRegistro(tipo) {
   if (['Advertência verbal', 'Advertência escrita', 'Suspensão'].includes(tipo)) return 'disciplinar';
   if (tipo === 'Atestado') return 'afastamento';
   if (['Férias', 'Folga'].includes(tipo)) return 'descanso';
+  if (TIPOS_EVENTO.includes(tipo)) return 'evento';
   return 'outro';
 }
 

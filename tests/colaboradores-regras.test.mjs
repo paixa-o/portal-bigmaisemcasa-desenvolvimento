@@ -92,3 +92,14 @@ test('histórico preserva pessoa, ordenação e datas civis', async () => {
   assert.equal(categoriaRegistro('Advertência verbal'),'disciplinar');
   assert.equal(categoriaRegistro('Atestado'),'afastamento');
 });
+
+test('eventos têm título, horários coerentes e compartilhamento explícito', () => {
+  const pessoas=[{...motorista,setor:true}];
+  const dados={id:1,tipo:'Reunião',data:'2026-12-10',titulo:'Alinhamento',inicioHora:'09:00',fimHora:'10:00'};
+  assert.equal(validarRegistro(pessoas,dados).compartilharAgenda,false);
+  assert.equal(validarRegistro(pessoas,{...dados,compartilharAgenda:true}).compartilharAgenda,true);
+  assert.throws(()=>validarRegistro(pessoas,{...dados,titulo:''}),/título/);
+  assert.throws(()=>validarRegistro(pessoas,{...dados,fimHora:'08:00'}),/horários/);
+  assert.throws(()=>validarRegistro(pessoas,{...dados,fimHora:''}),/horários/);
+  assert.equal(validarRegistro(pessoas,{...dados,tipo:'Atestado',compartilharAgenda:true}).compartilharAgenda,undefined);
+});
