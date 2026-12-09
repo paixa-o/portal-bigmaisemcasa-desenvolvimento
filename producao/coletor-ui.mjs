@@ -255,7 +255,9 @@ export function focarCampoBipe(campo, { ativo, ocupado, trabalhoVisivel, modalAb
 export function criarFeedbackLeitura(ambiente = globalThis) {
   let audio = null, ativo = true, fechado = false, geracao = 0;
   const vibrar = (padrao) => {
-    try { ambiente.navigator?.vibrate?.(padrao); } catch {}
+    try {
+      return ambiente.navigator?.vibrate?.(padrao) === true;
+    } catch { return false; }
   };
   function preparar() {
     if (fechado || !ativo) return null;
@@ -272,22 +274,23 @@ export function criarFeedbackLeitura(ambiente = globalThis) {
   function emitir(ok) {
     if (fechado || !ativo) return;
     const seq = ++geracao;
-    vibrar(ok ? 65 : [100, 65, 100]);
+    const vibracaoAceita = vibrar(ok ? 180 : [220, 100, 220]);
     const pronto = preparar();
-    if (!pronto) return;
+    if (!pronto) return vibracaoAceita;
     pronto.then(permitido => {
       if (!permitido || fechado || !ativo || seq !== geracao || !audio || audio.state !== 'running') return;
       try {
         const agora = audio.currentTime + 0.005;
-        const tons = ok ? [[950, 0, 0.09]] : [[330, 0, 0.10], [220, 0.16, 0.13]];
+        const tons = ok ? [[1800, 0, 0.10]] : [[720, 0, 0.13], [440, 0.20, 0.16]];
         for (const [hz, atraso, duracao] of tons) {
           const oscilador = audio.createOscillator();
           const ganho = audio.createGain();
           const inicio = agora + atraso, fim = inicio + duracao;
-          oscilador.type = 'sine';
+          oscilador.type = 'triangle';
           oscilador.frequency.setValueAtTime(hz, inicio);
           ganho.gain.setValueAtTime(0, inicio);
-          ganho.gain.linearRampToValueAtTime(0.16, inicio + 0.012);
+          ganho.gain.linearRampToValueAtTime(0.38, inicio + 0.006);
+          ganho.gain.setValueAtTime(0.38, fim - 0.025);
           ganho.gain.linearRampToValueAtTime(0, fim);
           oscilador.connect(ganho);
           ganho.connect(audio.destination);
@@ -297,6 +300,7 @@ export function criarFeedbackLeitura(ambiente = globalThis) {
         }
       } catch {}
     }).catch(() => {});
+    return vibracaoAceita;
   }
   return {
     preparar,
@@ -489,7 +493,17 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
   });
   const retornoLabel = label('Som/vibração', retornoLeitura);
   retornoLabel.classList.add('coletor-teclado');
-  bipeMeta.append(tecladoLabel, retornoLabel, progresso);
+  const testarRetorno = bot('Testar som/vibração', () => {
+    feedback.habilitar(retornoLeitura.checked);
+    if (!retornoLeitura.checked) {
+      mensagem('Ative Som/vibração para testar.');
+    } else {
+      const aceito = feedback.emitir(true);
+      mensagem(aceito ? 'Teste enviado: confira o som e a vibração.' : 'Vibração indisponível ou bloqueada pelo navegador. Confira as configurações do coletor.');
+    }
+    foco();
+  });
+  bipeMeta.append(tecladoLabel, retornoLabel, testarRetorno, progresso);
   barra.append(bipeLinha, bipeMeta);
   function voltarDesignacoes(aposFinalizar = false) {
     designacao = '';
