@@ -127,6 +127,6 @@ function portalDependenciasProducao(prefix, admin, obter, conceder) {
     if (!root) continue;
     const dep = children.some(k => obter(prefix + k)?.checked);
     if (admin || dep) root.checked = true;
-    root.disabled = root.disabled || admin || dep || !conceder(main);
+    root.disabled = admin || dep || !conceder(main);
   }
 }

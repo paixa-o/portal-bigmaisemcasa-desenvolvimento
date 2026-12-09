@@ -92,7 +92,7 @@ test('prévia de Produção contém oito opções desabilitadas sem chaves de en
   }
   assert.match(fs.children[1].textContent,/Ainda não disponíveis/);
 });
-test('dependências candidatas preservam bloqueios, herança e ausência de controles',()=>{
+test('dependências candidatas liberam a consulta ao retirar a ação dependente e respeitam concessão',()=>{
   for(const prefix of ['acP_','modP_','novoP7_']){
     for(const [gerenciar,conferir] of [[true,false],[false,true],[false,false],[true,true]]){
       const m={
@@ -105,6 +105,14 @@ test('dependências candidatas preservam bloqueios, herança e ausência de cont
       assert.equal(m.consultar_separacao_producao.checked,gerenciar);
       assert.equal(m.consultar_separacao_producao.disabled,gerenciar);
       assert.equal(m.consultar_designacoes_producao.checked,gerenciar||conferir);
+      assert.equal(m.consultar_designacoes_producao.disabled,gerenciar||conferir);
+      m.gerenciar_designacoes_producao.checked=false;
+      m.conferir_retiradas_producao.checked=false;
+      call(novo,'portalDependenciasProducao',prefix,false,k=>m[k.slice(prefix.length)],()=>true);
+      assert.equal(m.consultar_separacao_producao.disabled,false);
+      assert.equal(m.consultar_designacoes_producao.disabled,false);
+      call(novo,'portalDependenciasProducao',prefix,false,k=>m[k.slice(prefix.length)],()=>false);
+      assert.equal(m.consultar_separacao_producao.disabled,true);
       assert.equal(m.consultar_designacoes_producao.disabled,true);
     }
     assert.doesNotThrow(()=>call(novo,'portalDependenciasProducao',prefix,false,()=>undefined,()=>false));
