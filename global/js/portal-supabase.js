@@ -4551,16 +4551,18 @@ async function acLoadBaseDev3(refresh = false) {
   setBusy(true);
   if (!refresh) acMessage('Consultando acessos...');
   try {
-    const { data } = await post('/rest/v1/rpc/bigmais_exp_admin_listar_acessos_dev7', {}, true);
-    if (token !== active || !acAdmin()) return false;
-    acData = acValidate(data);
-    try {
-      await gestaoCargos.carregar();
-    } catch {
-      // O catálogo indisponível não interrompe as outras consultas administrativas.
+    // Leituras independentes: uma viagem de rede não precisa aguardar a outra.
+    const [base, catalogo] = await Promise.allSettled([
+      post('/rest/v1/rpc/bigmais_exp_admin_listar_acessos_dev7', {}, true),
+      gestaoCargos.carregar(),
+    ]);
+    if (token !== active) return false;
+    if (!acAdmin() || base.status === 'rejected' || catalogo.status === 'rejected') {
       gestaoCargos.limpar();
     }
-    if (token !== active || !acAdmin()) return false;
+    if (!acAdmin()) return false;
+    if (base.status === 'rejected') throw base.reason;
+    acData = acValidate(base.value.data);
     acPage = paginaAnterior;
     acIndicadoresDev();
     $('acLojaDev').value = acData.lojas.some((l) => l.id === lojaFiltro) ? lojaFiltro : '';
@@ -7264,10 +7266,9 @@ async function abrirColetorDev() {
       host.textContent = 'Não foi possível abrir o coletor. Volte ao início e tente novamente.';
   }
 }
+let assinaturaHome54 = null;
 function renderHome54() {
   const root = $('homeCards54');
-  root.replaceChildren();
-  $('homeUsuario54').textContent = email ? `Usuário: ${email}` : '';
   const cards = [
     ['tabSolicitacoes', 'DEV / TRC / EST', 'Devoluções, trocas e estornos', temAcao('consultar')],
     [
@@ -7284,6 +7285,18 @@ function renderHome54() {
       acAdmin() || cadAdmin(),
     ],
   ];
+  const producao = producaoAbasPermitidas().length > 0;
+  const colaboradoresVisivel = acAdmin() || cadAdmin();
+  const assinatura = JSON.stringify([email, cards.map(c => c[3]), producao, !!permissions, colaboradoresVisivel]);
+  if (assinaturaHome54 === assinatura && root.childElementCount > 0) {
+    // Alterar apenas a disponibilidade evita recriar elementos e perder foco.
+    for (const b of root.querySelectorAll('button.card-modulo'))
+      b.disabled = busy || b.dataset.carregando === 'true';
+    return;
+  }
+  assinaturaHome54 = assinatura;
+  root.replaceChildren();
+  $('homeUsuario54').textContent = email ? `Usuário: ${email}` : '';
   for (const [id, t, d, ok] of cards) {
     if (!ok) continue;
     const b = document.createElement('button');
@@ -7299,7 +7312,7 @@ function renderHome54() {
     b.addEventListener('click', () => $(id).click());
     root.append(b);
   }
-  if (producaoAbasPermitidas().length) {
+  if (producao) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'card-modulo';
@@ -7335,7 +7348,7 @@ function renderHome54() {
   a.append(s, p);
   root.append(a);
   // Prévia sem dados reais, visível no menu de administração.
-  if (acAdmin() || cadAdmin()) {
+  if (colaboradoresVisivel) {
     const colaboradores = document.createElement('button');
     colaboradores.type = 'button';
     colaboradores.className = 'card-modulo';
@@ -7346,39 +7359,38 @@ function renderHome54() {
     descricao.textContent = 'Equipe do setor, jornada, ocorrências e férias';
     colaboradores.append(titulo, descricao);
     colaboradores.addEventListener('click', async () => {
-      if (!token || busy || !(acAdmin() || cadAdmin())) return;
+      if (!token || busy || colaboradores.dataset.carregando === 'true' || !(acAdmin() || cadAdmin())) return;
       const sessao = token;
+      colaboradores.dataset.carregando = 'true';
       colaboradores.disabled = true;
       let perfis = [];
       let cargos = [];
       let perfisDisponiveis = false;
       if (acAdmin()) {
-        try {
-          const data = await modelFetch();
-          const nomes = new Map(acGroups.flatMap(([, acoes]) => acoes));
-          perfis = data.modelos
-            .filter((m) => m.ativo && m.acoes.every(acGrant54))
-            .map((m) => ({
-              id: m.id,
-              nome: m.nome,
-              acoes: m.acoes.map((acao) => nomes.get(acao) || acao),
-            }));
-          perfisDisponiveis = true;
-        } catch (err) {
-          if (sessao === token && err.status === 401) {
+        const [modelos, catalogo] = await Promise.allSettled([modelFetch(), gestaoCargos.carregar()]);
+        if (sessao === token && acAdmin()) {
+          if ([modelos, catalogo].some(r => r.status === 'rejected' && r.reason?.status === 401)) {
             clearSession();
             msg('Sessão encerrada. Entre novamente.', true);
+          } else {
+            if (modelos.status === 'fulfilled') {
+              const nomes = new Map(acGroups.flatMap(([, acoes]) => acoes));
+              perfis = modelos.value.modelos
+                .filter((m) => m.ativo && m.acoes.every(acGrant54))
+                .map((m) => ({
+                  id: m.id,
+                  nome: m.nome,
+                  acoes: m.acoes.map((acao) => nomes.get(acao) || acao),
+                }));
+              perfisDisponiveis = true;
+            }
+            if (catalogo.status === 'fulfilled') cargos = catalogo.value;
+            else gestaoCargos.limpar();
           }
         }
       }
-      if (sessao === token && acAdmin()) {
-        try {
-          cargos = await gestaoCargos.carregar();
-        } catch {
-          // A prévia informa quando o catálogo real está indisponível.
-        }
-      }
-      if (sessao !== token || busy || !(acAdmin() || cadAdmin()) || $('painelHome54').hidden) {
+      delete colaboradores.dataset.carregando;
+      if (sessao !== token || busy || !(acAdmin() || cadAdmin()) || $('painelHome54').hidden || !colaboradores.isConnected) {
         colaboradores.disabled = busy;
         return;
       }

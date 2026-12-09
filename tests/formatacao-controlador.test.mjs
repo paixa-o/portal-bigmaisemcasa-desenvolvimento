@@ -29,3 +29,66 @@ test('seis fluxos formatados preservam a referência integral aprovada', () => {
     assert.equal(createHash('sha256').update(atual).digest('hex'), hash, nome);
   }
 });
+
+
+test('menu inicial conserva os elementos em sincronizações sem alteração de acesso', () => {
+  const inicio = source.indexOf('let assinaturaHome54 = null;');
+  const fim = source.indexOf("\n$('tabHome54').addEventListener", inicio);
+  assert.ok(inicio >= 0 && fim > inicio);
+  const elemento = () => ({
+    dataset: {}, children: [], disabled: false,
+    append(...els) { this.children.push(...els); },
+    addEventListener() {},
+    replaceChildren() { this.children = []; },
+    get childElementCount() { return this.children.length; },
+    querySelectorAll() { return this.children.filter(x => x.className === 'card-modulo' && x.type === 'button'); },
+  });
+  const root = elemento(), usuario = elemento();
+  const ctx = vm.createContext({
+    $: id => id === 'homeCards54' ? root : usuario,
+    document: { createElement: elemento, querySelector: () => ({ href: '/horas' }) },
+    email: 'teste', busy: false, permissions: {}, minDisponivel48: false,
+    temAcao: () => true, acAdmin: () => true, cadAdmin: () => true,
+    producaoAbasPermitidas: () => [],
+  });
+  vm.runInContext(source.slice(inicio,fim),ctx);
+  vm.runInContext('renderHome54()',ctx);
+  const primeiro = root.children[0];
+  ctx.busy = true;
+  vm.runInContext('renderHome54()',ctx);
+  assert.equal(root.children[0], primeiro);
+  assert.equal(primeiro.disabled,true);
+  ctx.busy = false;
+  vm.runInContext('renderHome54()',ctx);
+  assert.equal(root.children[0],primeiro);
+  assert.equal(primeiro.disabled,false);
+  const col = root.children.at(-1);
+  col.dataset.carregando='true';
+  vm.runInContext('renderHome54()',ctx);
+  assert.equal(col.disabled,true);
+  ctx.temAcao = () => false;
+  vm.runInContext('renderHome54()',ctx);
+  assert.notEqual(root.children[0],primeiro);
+  assert.ok(root.children.length > 0);
+});
+
+test('consultas administrativas iniciam acessos e cargos sem espera serial', async () => {
+  const inicio = source.indexOf('async function acLoadBaseDev3(');
+  const fim = source.indexOf('\nfunction cadPermissionDeps',inicio);
+  assert.ok(inicio >= 0 && fim > inicio);
+  const el = {value:''};
+  let resolverBase, resolverCargos;
+  const chamadas=[];
+  const ctx=vm.createContext({
+    busy:false,token:'sessao',acPage:0,acData:null,
+    $:()=>el,acAdmin:()=>true,acRender(){},acIndicadoresDev(){},acMessage(){},setBusy(){},acValidate:x=>x,
+    post:()=>{chamadas.push('base');return new Promise(r=>resolverBase=r);},
+    gestaoCargos:{carregar(){chamadas.push('cargos');return new Promise(r=>resolverCargos=r);},limpar(){chamadas.push('limpar');}},
+  });
+  vm.runInContext(source.slice(inicio,fim),ctx);
+  const resultado=vm.runInContext('acLoadBaseDev3(true)',ctx);
+  assert.deepEqual(chamadas,['base','cargos']);
+  resolverBase({data:{lojas:[],pendentes:[]}});
+  resolverCargos([]);
+  assert.equal(await resultado,true);
+});
