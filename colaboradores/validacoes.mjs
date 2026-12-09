@@ -115,3 +115,23 @@ export function validarRegistro(pessoas, dados) {
   if (obs.length > 500) throw Error('Observação muito extensa.');
   return { id: pessoa.id, tipo: dados.tipo, data, fim, obs };
 }
+
+// Datas funcionais são datas civis, sem conversão de fuso horário.
+export function formatarDataFuncional(valor) {
+  const data = String(valor ?? '');
+  return /^\d{4}-\d{2}-\d{2}$/.test(data) ? data.split('-').reverse().join('/') : '—';
+}
+
+export function categoriaRegistro(tipo) {
+  if (['Falta justificada', 'Falta injustificada', 'Atraso'].includes(tipo)) return 'frequencia';
+  if (['Advertência verbal', 'Advertência escrita', 'Suspensão'].includes(tipo)) return 'disciplinar';
+  if (tipo === 'Atestado') return 'afastamento';
+  if (['Férias', 'Folga'].includes(tipo)) return 'descanso';
+  return 'outro';
+}
+
+export function ordenarHistorico(registros, pessoaId) {
+  return registros.filter(r => r.id === pessoaId).sort((a, b) =>
+    b.data.localeCompare(a.data) ||
+    String(b.criadoEm ?? '').localeCompare(String(a.criadoEm ?? '')));
+}

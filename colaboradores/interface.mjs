@@ -3,7 +3,7 @@
 // Interface da demonstração; nenhum dado real é consultado.
 
 import { people, records } from './dados-demonstracao.mjs';
-import { normalizarChapa, localizarPessoa, criarColaborador, salvarCadastro, alterarSituacao, possuiAtuacaoPortal, validarRegistro } from './validacoes.mjs';
+import { normalizarChapa, localizarPessoa, criarColaborador, salvarCadastro, alterarSituacao, possuiAtuacaoPortal, validarRegistro, formatarDataFuncional, categoriaRegistro, ordenarHistorico } from './validacoes.mjs';
 import { lerCatalogoLojas } from './catalogo-lojas.mjs';
 import { formularioCadastro, ligarFormulario, lerFormulario } from './formulario-cadastro.mjs';
 
@@ -42,7 +42,7 @@ function render(){
  const listing=tab==='Colaboradores'||tab==='Pessoas cadastradas';
  $('filters').innerHTML=listing?'<label>Buscar nome ou chapa<input id="search" placeholder="Nome ou chapa"></label><label>Loja<select id="store"><option value="">Todas</option>'+lojas.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.rotulo)+'</option>').join('')+'</select></label><label>Situação<select id="status"><option value="ativos">Ativos</option><option value="inativos">Inativos</option><option value="todos">Todos</option></select></label><label>Tipo de vínculo<select id="vinculo"><option value="">Todos</option><option value="setor">Colaborador</option><option value="usuario">Usuário do portal</option><option value="somente">Sem acesso operacional</option><option value="motorista">Motorista</option><option value="ajudante">Ajudante</option><option value="consulta">Consulta individual</option><option value="separacao">Separação</option></select></label><button class="primary" id="new">+ Novo colaborador</button>':'<div class="actions colaboradores-acao-registro"><button id="record" type="button">+ Registrar ' + (tab==='Férias'?'férias':tab==='Folgas'?'folga':'ocorrência') + '</button></div>';
  if(listing){$('search').value=query;$('store').value=store;$('status').value=status;$('vinculo').value=vinculo;$('vinculo').onchange=e=>{vinculo=e.target.value;list()};$('search').oninput=e=>{query=e.target.value;list()};$('store').onchange=e=>{store=e.target.value;list()};$('status').onchange=e=>{status=e.target.value;list()};$('new').onclick=newPerson;list()}
- else{$('record').onclick=()=>recordForm();const rows=records.filter(r=>team.some(p=>p.id===r.id)&&(tab==='Férias'?r.tipo==='Férias':tab==='Folgas'?r.tipo==='Folga':!['Férias','Folga'].includes(r.tipo)));$('contagem').textContent=rows.length+' registro(s)';$('content').innerHTML='<div class="table-scroll"><table class="tabela-solicitacoes"><thead><tr><th>Colaborador</th><th>Tipo</th><th>Data</th><th>Até</th><th>Observação</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(people.find(p=>p.id===r.id).nome)+'</td><td>'+esc(r.tipo)+'</td><td>'+esc(r.data)+'</td><td>'+esc(r.fim||'—')+'</td><td>'+esc(r.obs)+'</td></tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<p>Nenhum registro.</p>')}
+ else{$('record').onclick=()=>recordForm();const rows=records.filter(r=>team.some(p=>p.id===r.id)&&(tab==='Férias'?r.tipo==='Férias':tab==='Folgas'?r.tipo==='Folga':!['Férias','Folga'].includes(r.tipo)));$('contagem').textContent=rows.length+' registro(s)';$('content').innerHTML='<div class="table-scroll"><table class="tabela-solicitacoes"><thead><tr><th>Colaborador</th><th>Tipo</th><th>Data</th><th>Até</th><th>Observação</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(people.find(p=>p.id===r.id).nome)+'</td><td>'+esc(r.tipo)+'</td><td>'+esc(formatarDataFuncional(r.data))+'</td><td>'+esc(formatarDataFuncional(r.fim))+'</td><td>'+esc(r.obs)+'</td></tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<p>Nenhum registro.</p>')}
 }
 function list(){const rows=people.filter(p=>(tab==='Pessoas cadastradas'||p.setor)&&(!store||p.loja===store)&&(status==='todos'||p.ativo===(status==='ativos'))&&(!vinculo||(vinculo==='usuario'?possuiAtuacaoPortal(p):vinculo==='somente'?!possuiAtuacaoPortal(p):p[vinculo]))&&(p.nome+' '+p.chapa).toLowerCase().includes(query.toLowerCase()));$('contagem').textContent=rows.length+' registro(s) no filtro';$('content').innerHTML='<div class="table-scroll"><table class="tabela-solicitacoes"><thead><tr><th>Nome / chapa</th><th>Loja</th><th>Função</th><th>Vínculos</th><th>Situação</th><th>Ação</th></tr></thead><tbody>'+rows.map(p=>'<tr><td><strong>'+esc(p.nome)+'</strong><br><small>'+esc(p.chapa)+'</small></td><td>'+esc(rotuloLoja(p.loja))+'</td><td>'+esc(p.funcao)+'</td><td>'+tags(p)+'</td><td><span class="badge colaboradores-situacao" data-situacao="'+(p.ativo?'Ativo':'Inativo')+'">'+(p.ativo?'Ativo':'Inativo')+'</span></td><td><button class="sec" data-person="'+p.id+'">Abrir ficha</button></td></tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<p>Nenhuma pessoa encontrada.</p>')}
 function show(html) {
@@ -51,10 +51,24 @@ function show(html) {
   if (!$('editor').open) $('editor').showModal();
 }
 function historicoOcorrencias(id) {
-  const itens = records.filter(r => r.id === id);
-  return '<h3>Histórico de ocorrências</h3>' +
-    (itens.length ? itens.map(r => '<p>' + esc(r.data) + ' • ' + esc(r.tipo) + '</p>').join('') :
-      '<p class="nota">Nenhuma ocorrência registrada.</p>');
+  const itens = ordenarHistorico(records, id);
+  const dataHora = new Intl.DateTimeFormat('pt-BR', {
+    dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo',
+  });
+  const cards = itens.map(r => {
+    const periodo = formatarDataFuncional(r.data) +
+      (r.fim && r.fim !== r.data ? ' a ' + formatarDataFuncional(r.fim) : '');
+    const criado = r.criadoEm && Number.isFinite(Date.parse(r.criadoEm))
+      ? dataHora.format(new Date(r.criadoEm)) : 'Não informado no exemplo';
+    return '<article class="colaboradores-historico-item" data-categoria="' + categoriaRegistro(r.tipo) + '">' +
+      '<header><strong>' + esc(r.tipo) + '</strong><span class="nota">' + esc(periodo) + '</span></header>' +
+      '<p>' + esc(r.obs || 'Sem observação.') + '</p>' +
+      '<p class="nota">Registro: ' + esc(criado) + '</p></article>';
+  }).join('');
+  return '<div class="colaboradores-historico-topo"><h3>Histórico de ocorrências</h3>' +
+    '<span class="nota">' + itens.length + ' registro(s)</span></div>' +
+    (itens.length ? '<div class="colaboradores-historico-lista">' + cards + '</div>' :
+      '<p class="nota colaboradores-historico-vazio">Nenhuma ocorrência registrada.</p>');
 }
 
 function atualizarHistoricoFicha(id) {
@@ -67,13 +81,13 @@ function atualizarHistoricoFicha(id) {
 function editarCadastro(pessoa, chapa) {
   const existente = Boolean(pessoa);
   const p = pessoa || { chapa, setor: true, ativo: true };
-  const historico = existente ? '<section id="historicoFicha" data-pessoa="' + p.id + '">' +
+  const historico = existente ? '<section class="painel" id="historicoFicha" data-pessoa="' + p.id + '">' +
     historicoOcorrencias(p.id) + '</section>' : '';
   show('<h2>' + (existente ? esc(p.nome) : 'Novo cadastro (demonstração)') + '</h2>' +
     '<p class="nota">Chapa ' + esc(p.chapa) + (existente ? ' • ' + esc(rotuloLoja(p.loja)) : ' • Não encontrada na base fictícia') + '</p>' +
     (existente ? tags(p) : '') +
     formularioCadastro(p, lojas, esc, perfis, catalogo.perfisDisponiveis) +
-    (existente ? '<div class="actions"><button class="sec" type="button" id="alterarSituacao">' +
+    (existente ? '<div class="actions colaboradores-acoes-ficha"><button class="sec" type="button" id="alterarSituacao">' +
       (p.ativo ? 'Inativar cadastro' : 'Reativar cadastro') + '</button>' +
       (p.setor && p.ativo ? '<button class="sec" type="button" id="addRecord">Registrar ocorrência</button>' : '') +
       '</div>' : '') + historico);
@@ -164,6 +178,7 @@ function recordForm(id) {
     try {
       registro = validarRegistro(people, Object.fromEntries(new FormData(e.target)));
       if (id != null && registro.id !== id) throw Error('Colaborador diferente da ficha aberta.');
+      registro.criadoEm = new Date().toISOString();
       records.push(registro);
     } catch (err) { $('registroMsg').textContent = err.message; return; }
     atualizarHistoricoFicha(registro.id);

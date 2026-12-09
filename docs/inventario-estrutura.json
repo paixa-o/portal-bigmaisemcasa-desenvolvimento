@@ -8,7 +8,7 @@
     },
     {
       "arquivo": "colaboradores/estilo.css",
-      "bytes": 4860
+      "bytes": 6816
     },
     {
       "arquivo": "coletor/estilo.css",
@@ -52,7 +52,7 @@
     },
     {
       "arquivo": "global/css/identidade-visual.css",
-      "bytes": 15980
+      "bytes": 16304
     },
     {
       "arquivo": "global/css/impressao.css",
@@ -76,7 +76,7 @@
     },
     {
       "arquivo": "global/css/portal.css",
-      "bytes": 86439
+      "bytes": 86702
     },
     {
       "arquivo": "global/css/pwa.css",

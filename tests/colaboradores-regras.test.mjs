@@ -75,3 +75,20 @@ test('perfil operacional é explícito, validado no catálogo e independente do 
   assert.equal(criarColaborador([], {...dados,usuario:false},lojas,perfis).perfilId,'');
   assert.equal(criarColaborador([], {...dados,perfilId:''},lojas,perfis).perfilId,'');
 });
+
+test('histórico preserva pessoa, ordenação e datas civis', async () => {
+  const { formatarDataFuncional, categoriaRegistro, ordenarHistorico } = await import('../colaboradores/validacoes.mjs');
+  const itens = [
+    {id:1,data:'2026-12-03',tipo:'Falta justificada'},
+    {id:2,data:'2026-12-10',tipo:'Folga'},
+    {id:1,data:'2026-12-09',tipo:'Advertência verbal',criadoEm:'2026-12-09T17:00:00Z'},
+    {id:1,data:'2026-12-09',tipo:'Atestado',criadoEm:'2026-12-09T18:00:00Z'},
+  ];
+  assert.deepEqual(ordenarHistorico(itens,1).map(r=>r.tipo),['Atestado','Advertência verbal','Falta justificada']);
+  assert.equal(itens[0].tipo,'Falta justificada');
+  assert.equal(formatarDataFuncional('2026-12-09'),'09/12/2026');
+  assert.equal(formatarDataFuncional(''),'—');
+  assert.equal(categoriaRegistro('Folga'),'descanso');
+  assert.equal(categoriaRegistro('Advertência verbal'),'disciplinar');
+  assert.equal(categoriaRegistro('Atestado'),'afastamento');
+});

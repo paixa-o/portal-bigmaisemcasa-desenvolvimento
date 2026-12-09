@@ -368,6 +368,14 @@
   .visual-original-dev .actions {
     row-gap:8px;
   }
+  /* Grupos de ações independentes: gap exige um contexto de layout.
+     Seletores segmentados e grupos com layout próprio mantêm suas regras. */
+  .visual-original-dev :where(.actions):has(> button:not([hidden]) ~ button:not([hidden])) {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:10px;
+  }
   .visual-original-dev button:disabled:not(.paginacao-dev button) {
     cursor:not-allowed;
   }

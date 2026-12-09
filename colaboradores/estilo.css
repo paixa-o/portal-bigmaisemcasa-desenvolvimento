@@ -220,3 +220,93 @@
     flex: 1 1 auto;
   }
 }
+
+/* Ações da ficha e histórico: mesmas cores e tabela do portal. */
+.colaboradores-dev .colaboradores-acoes-ficha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 20px;
+}
+
+.colaboradores-dev .colaboradores-acoes-ficha button {
+  flex: 0 1 auto;
+  margin: 0;
+}
+
+.colaboradores-dev #historicoFicha {
+  margin-top: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.colaboradores-dev .colaboradores-historico-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.colaboradores-dev .colaboradores-historico-topo h3 {
+  margin: 0;
+}
+
+.colaboradores-dev .colaboradores-historico-lista {
+  display: grid;
+  gap: 10px;
+}
+
+.colaboradores-dev .colaboradores-historico-item {
+  border: 1px solid var(--acab-borda, #cbd4df);
+  border-left: 4px solid #2866b6;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.colaboradores-dev .colaboradores-historico-item[data-categoria="disciplinar"] {
+  border-left-color: #b31532;
+}
+
+.colaboradores-dev .colaboradores-historico-item[data-categoria="frequencia"] {
+  border-left-color: #a46b08;
+}
+
+.colaboradores-dev .colaboradores-historico-item[data-categoria="descanso"] {
+  border-left-color: #208653;
+}
+
+.colaboradores-dev .colaboradores-historico-item[data-categoria="afastamento"] {
+  border-left-color: #7652a9;
+}
+
+.colaboradores-dev .colaboradores-historico-item header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 6px;
+  background: transparent;
+  color: inherit;
+}
+
+.colaboradores-dev .colaboradores-historico-item p {
+  margin: 5px 0 0;
+  white-space: pre-wrap;
+}
+
+.colaboradores-dev .colaboradores-historico-item .nota {
+  font-size: 12px;
+}
+
+.colaboradores-dev .colaboradores-historico-vazio {
+  padding: 14px;
+  background: #f0f4f9;
+  border-radius: 10px;
+}
