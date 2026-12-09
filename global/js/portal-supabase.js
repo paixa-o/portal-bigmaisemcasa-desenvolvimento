@@ -5075,6 +5075,11 @@ function modelRender() {
     const td = tr.insertCell();
     if (acCan54('gerenciar_perfis') && r.acoes.every(acGrant54))
       td.append(btnDev3('Editar', () => modelEdit(r)));
+    if (acRoot54() && r.ativo) {
+      const sugestao = btnDev3('Colaboradores e agenda', () => gestaoPermissoesColaboradores.abrirModelo(r));
+      sugestao.className = 'sec';
+      td.append(' ', sugestao);
+    }
     if (acRoot54()) {
       const del = btnDev3('Excluir', () => excluirModeloDev88(r));
       del.className = 'sec';

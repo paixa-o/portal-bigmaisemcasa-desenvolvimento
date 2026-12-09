@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 55,
-    "migracoes": 80,
-    "arquivosComCorrespondencia": 40,
-    "arquivosExatos": 36,
+    "arquivos": 56,
+    "migracoes": 81,
+    "arquivosComCorrespondencia": 41,
+    "arquivosExatos": 37,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -298,6 +298,24 @@
       ],
       "candidatosPorNome": [
         "cargos_funcionais_catalogo_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/modelos-sugeridos-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "ce35f01236a9e32f3cf3987d9a25e89c978bd4fe",
+      "bytes": 6809,
+      "correspondencias": [
+        {
+          "versao": "20261209221312",
+          "nome": "colaboradores_modelos_sugeridos_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "colaboradores_modelos_sugeridos_v1"
       ],
       "situacao": "correspondencia-exata"
     },
@@ -1550,6 +1568,15 @@
       "sha256": "87e46436e90a2718ce1b7ae7b9ba5598cafe165018c778bdc8313b1db7dc7144",
       "git_blob": "9e5567c8faf094ba061de38ab238ce43ff23d9f3",
       "git_blob_lf": "9e5567c8faf094ba061de38ab238ce43ff23d9f3"
+    },
+    {
+      "version": "20261209221312",
+      "name": "colaboradores_modelos_sugeridos_v1",
+      "comandos": 1,
+      "bytes": 6809,
+      "sha256": "a4c18272485b731395d6e724ef9e3c2d4c635267e5e35d1358fa17fcfb23a33b",
+      "git_blob": "ce35f01236a9e32f3cf3987d9a25e89c978bd4fe",
+      "git_blob_lf": "ce35f01236a9e32f3cf3987d9a25e89c978bd4fe"
     }
   ]
 }

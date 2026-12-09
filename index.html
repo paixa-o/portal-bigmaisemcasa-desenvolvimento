@@ -3077,9 +3077,12 @@
       <h2 id="colPermTitulo">Permissões de colaboradores por loja</h2>
       <p id="colPermPessoa" class="confirmRegistro"></p>
       <form id="colPermForm">
-        <label for="colPermLoja">Loja autorizada</label>
-        <select id="colPermLoja" disabled></select>
-        <p class="nota">As permissões são independentes por loja. Ao selecionar uma ação, seus pré-requisitos são incluídos; ao retirar um pré-requisito, as ações dependentes também são retiradas.</p>
+        <div id="colPermLojaWrap">
+          <label for="colPermLoja">Loja autorizada</label>
+          <select id="colPermLoja" disabled></select>
+          <div class="actions"><button class="sec" id="colPermSugestao" type="button" disabled>Acrescentar sugestões do perfil</button></div>
+        </div>
+        <p class="nota" id="colPermOrientacao">As permissões são independentes por loja.</p>
         <div id="colPermGrupos" class="acGroups"></div>
         <p id="colPermResumo" class="nota" aria-live="polite"></p>
         <p id="colPermMsg" role="status" aria-live="polite"></p>
@@ -3091,10 +3094,10 @@
         </div>
       </form>
     </dialog>
-    <script src="global/js/administracao/permissoes-colaboradores.js?v=1"></script>
+    <script src="global/js/administracao/permissoes-colaboradores.js?v=2"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=1"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-colperms1"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-colperms2"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>
 </html>

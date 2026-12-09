@@ -36,3 +36,13 @@ test('somente conta operacional ativa e não privilegiada é elegível', () => {
   for(const variacao of [{ativo:false},{propria:true},{tipo_acesso:'individual'},{perfil:'admin'},{acoes:['gerenciar_usuarios']}])
     assert.equal(elegivel({...conta,...variacao}),false);
 });
+
+test('modelo sugerido valida identidade, revisão e dependências sem conceder lojas', () => {
+  const validarModelo = vm.runInContext('portalValidarModeloColaboradores', ctx);
+  const id = '11111111-1111-1111-1111-111111111111';
+  const modelo = {id,nome:'Assistente',revisao_perfil:id,revisao:dados.revisao,catalogo,acoes:['consultar_colaboradores']};
+  assert.equal(validarModelo(modelo,id).nome,'Assistente');
+  assert.throws(()=>validarModelo(modelo,'outro'),/inválida/);
+  assert.throws(()=>validarModelo({...modelo,acoes:['registrar_atestados']}),/inválida/);
+  assert.throws(()=>validarModelo({...modelo,revisao_perfil:null}),/inválida/);
+});
