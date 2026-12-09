@@ -352,6 +352,11 @@
       "aplicacao": "nao-verificada"
     },
     {
+      "arquivo": "supabase/colaboradores/autorizacao-loja-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/colaboradores/base-protegida-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"

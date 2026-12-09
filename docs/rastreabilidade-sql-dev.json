@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 53,
-    "migracoes": 78,
-    "arquivosComCorrespondencia": 38,
-    "arquivosExatos": 34,
+    "arquivos": 54,
+    "migracoes": 79,
+    "arquivosComCorrespondencia": 39,
+    "arquivosExatos": 35,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -228,6 +228,24 @@
       ],
       "candidatosPorNome": [],
       "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/colaboradores/autorizacao-loja-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "60172890ea0268b6b1129b638adf6be35d7eaa3c",
+      "bytes": 6431,
+      "correspondencias": [
+        {
+          "versao": "20261209215229",
+          "nome": "colaboradores_autorizacao_loja_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "colaboradores_autorizacao_loja_v1"
+      ],
+      "situacao": "correspondencia-exata"
     },
     {
       "arquivo": "supabase/colaboradores/base-protegida-v1.sql",
@@ -1496,6 +1514,15 @@
       "sha256": "1438fe59a5f0da80e338693d0d3ea7d7b7a67cce805ea552e9452e85fcf0b116",
       "git_blob": "789dc8468911663a7b92d0bc745dca2eaea768f2",
       "git_blob_lf": "789dc8468911663a7b92d0bc745dca2eaea768f2"
+    },
+    {
+      "version": "20261209215229",
+      "name": "colaboradores_autorizacao_loja_v1",
+      "comandos": 1,
+      "bytes": 6431,
+      "sha256": "3802c4d185f6c8e8c7cbf058ebc2d479853977fc604100590df4f3306ae959d2",
+      "git_blob": "60172890ea0268b6b1129b638adf6be35d7eaa3c",
+      "git_blob_lf": "60172890ea0268b6b1129b638adf6be35d7eaa3c"
     }
   ]
 }
