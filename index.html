@@ -879,6 +879,7 @@
             <div class="cabecalho-secao-dev">
               <h2>Funcionários com acesso operacional</h2>
               <div class="actions">
+                <button id="cargosFuncionaisAbrir" class="sec" type="button" hidden>Cargos funcionais</button>
                 <button id="acCriarConta46" type="button">+ Novo funcionário</button
                 ><button class="sec" id="acAtualizar" type="button" hidden>↻ Atualizar dados</button
                 ><button hidden="" id="acNovo" type="button">+ Vincular conta existente</button>
@@ -1307,7 +1308,8 @@
                   <div class="campos2">
                     <div>
                       <label id="conta48CargoLabel" for="conta48Cargo">Cargo profissional *</label
-                      ><input id="conta48Cargo" maxlength="120" /><label
+                      ><select id="conta48Cargo"><option value="">Selecione o cargo</option></select>
+                      <p class="nota" id="conta48CargoDescricao"></p><label
                         id="conta604FuncaoLabel"
                         for="conta604Funcao"
                         hidden
@@ -2618,13 +2620,8 @@
                 <div class="lojas51" id="func50Lojas"></div>
               </fieldset>
               <label for="func48Cargo">Cargo profissional *</label
-              ><input
-                autocomplete="off"
-                id="func48Cargo"
-                maxlength="120"
-                required=""
-                placeholder="Ex.: Orientador Técnico"
-              />
+              ><select id="func48Cargo" required=""><option value="">Selecione o cargo</option></select>
+              <p class="nota" id="func48CargoDescricao"></p>
               <p class="nota">
                 Cargo real na empresa. Não define as permissões do portal nem a atuação em entregas.
               </p>
@@ -3054,8 +3051,26 @@
         ><button id="sessaoContinuar606" type="button">Continuar conectado</button>
       </div>
     </dialog>
+    <dialog id="cargosFuncionaisDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="cargoCatalogoTitulo">
+      <h2 id="cargoCatalogoTitulo">Cargos funcionais</h2>
+      <p class="nota">Cadastro central de cargos e atribuições profissionais. Não modifica permissões de acesso.</p>
+      <form id="cargoCatalogoForm">
+        <label for="cargoCatalogoSelecionado">Cargo cadastrado</label>
+        <select id="cargoCatalogoSelecionado"><option value="">Novo cargo</option></select>
+        <label for="cargoCatalogoNome">Nome do cargo *</label>
+        <input id="cargoCatalogoNome" maxlength="120" required />
+        <label for="cargoCatalogoDescricao">Descrição e atribuições</label>
+        <textarea id="cargoCatalogoDescricao" maxlength="2000" rows="5" placeholder="Descreva as responsabilidades e atividades do cargo."></textarea>
+        <p id="cargoCatalogoMsg" role="status" aria-live="polite"></p>
+        <div class="dialogAcoes">
+          <button id="cargoCatalogoFechar" class="sec" type="button">Fechar</button>
+          <button id="cargoCatalogoSalvar" type="submit">Salvar cargo</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="global/js/administracao/cargos-funcionais.js?v=1"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-consulta5"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-cargos1"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>
 </html>

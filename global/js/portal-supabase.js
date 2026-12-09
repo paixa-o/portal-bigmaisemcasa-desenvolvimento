@@ -28,6 +28,12 @@ const politicaAdministrativaPortal = portalCriarPoliticaAdministrativa({
 // Sessão por aba: somente token temporário e identificação mínima; nunca senha ou dados de operação.
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co';
 const $ = (id) => document.getElementById(id);
+const gestaoCargos = portalCriarGestaoCargos({
+  post: (...args) => post(...args),
+  sessao: () => token,
+  podeEditar: () => !!token && acRoot54() && !busy && !$('painelAcessos').hidden,
+  atualizarFuncionarios: () => func48Open(true),
+});
 const histPeopleDev2 = new Map();
 let rhPreviewDev2 = null;
 let funcaoEnt59 = '';
@@ -107,6 +113,7 @@ async function post(path, body, auth = false) {
   return portalEnviarRest({ base: BASE, chave: key, token, path, body, auth });
 }
 function clearSession() {
+  gestaoCargos.limpar();
   fecharColetorDev();
   fecharPreviaProducaoV1();
   ocultarSenha609();
@@ -4323,7 +4330,7 @@ async function carregarUsuariosImportadosDev89(refresh = false) {
         conta46Ctx.importado = r;
         $('conta46Nome').value = r.nome;
         $('conta46Exibicao').value = r.nome;
-        $('conta48Cargo').value = r.cargo;
+        gestaoCargos.preencher('conta48Cargo', r.cargo);
         $('conta50Tipo').value = 'operacional';
         contaTipo51();
         $('conta46Login').value = r.usuario_id.toLowerCase();
@@ -4415,6 +4422,8 @@ function syncAc() {
   $('tabAcessos').hidden = !(ok || cadAdmin());
   $('tabAcessos').disabled = busy || !(ok || cadAdmin());
   $('acUsuariosDev3').hidden = !ok;
+  $('cargosFuncionaisAbrir').hidden = !acRoot54();
+  $('cargosFuncionaisAbrir').disabled = busy;
   $('admin-kpis').hidden = !ok;
   $('acNoticeDev3').hidden = !ok;
   $('func48Dialog').hidden = !acRoot54();
@@ -4544,6 +4553,13 @@ async function acLoadBaseDev3(refresh = false) {
     const { data } = await post('/rest/v1/rpc/bigmais_exp_admin_listar_acessos_dev7', {}, true);
     if (token !== active || !acAdmin()) return false;
     acData = acValidate(data);
+    try {
+      await gestaoCargos.carregar();
+    } catch {
+      // O catálogo indisponível não interrompe as outras consultas administrativas.
+      gestaoCargos.limpar();
+    }
+    if (token !== active || !acAdmin()) return false;
     acPage = paginaAnterior;
     acIndicadoresDev();
     $('acLojaDev').value = acData.lojas.some((l) => l.id === lojaFiltro) ? lojaFiltro : '';
@@ -5480,7 +5496,7 @@ function openConta46(r = null, existente = null, origemEntrega = false) {
   $('conta48Chapa').value = existente?.chapa || '';
   $('conta50Cpf').value = existente?.cpf || '';
   $('conta50Tel').value = existente?.telefone || '';
-  $('conta48Cargo').value = existente?.cargo || '';
+  gestaoCargos.preencher('conta48Cargo', existente?.cargo || '');
   $('conta48Motorista').value = existente?.motorista ?? '';
   $('conta48Ajudante').value = existente?.ajudante ?? '';
   $('conta50M').checked = !!existente?.motorista;
@@ -5956,7 +5972,7 @@ function func48Edit(a) {
   $('func48NomeCompleto').value = a.nome;
   $('func48Chapa').value = a.chapa || '';
   $('func48Chapa').readOnly = !!a.entregador_id && !!a.chapa;
-  $('func48Cargo').value = a.cargo || '';
+  gestaoCargos.preencher('func48Cargo', a.cargo || '');
   $('func50Cpf').value = a.cpf || '';
   $('func50Tel').value = a.telefone || '';
   escopo51Montar('func', a.lojas || []);
@@ -7333,6 +7349,7 @@ function renderHome54() {
       const sessao = token;
       colaboradores.disabled = true;
       let perfis = [];
+      let cargos = [];
       let perfisDisponiveis = false;
       if (acAdmin()) {
         try {
@@ -7353,6 +7370,13 @@ function renderHome54() {
           }
         }
       }
+      if (sessao === token && acAdmin()) {
+        try {
+          cargos = await gestaoCargos.carregar();
+        } catch {
+          // A prévia informa quando o catálogo real está indisponível.
+        }
+      }
       if (sessao !== token || busy || !(acAdmin() || cadAdmin()) || $('painelHome54').hidden) {
         colaboradores.disabled = busy;
         return;
@@ -7364,6 +7388,7 @@ function renderHome54() {
             emitidoEm: Date.now(),
             lojas: permissions.lojas.map(({ id, rotulo }) => ({ id, rotulo })),
             perfis,
+            cargos,
             perfisDisponiveis,
           })
         );
@@ -8706,7 +8731,7 @@ function funcaoEntrega604() {
   const v = $('conta604Funcao').value,
     m = v === 'Motorista' || v === 'Motorista e ajudante',
     a = v === 'Ajudante' || v === 'Motorista e ajudante';
-  $('conta48Cargo').value = m || a ? v : '';
+  gestaoCargos.preencher('conta48Cargo', m || a ? v : '');
   $('conta50M').checked = m;
   $('conta50A').checked = a;
   $('conta604Participacao').hidden = !m && !a;
@@ -8729,6 +8754,7 @@ function configContaDev3(fromEnt) {
   cargo.readOnly = fromEnt;
   cargo.hidden = fromEnt;
   $('conta48CargoLabel').hidden = fromEnt;
+  $('conta48CargoDescricao').hidden = fromEnt;
   if (fromEnt) cargo.required = false;
   funcao.hidden = !fromEnt;
   funcao.disabled = !fromEnt;

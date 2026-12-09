@@ -18,7 +18,10 @@ export function lerCatalogoLojas() {
       const perfis = Array.isArray(dados.perfis) ? dados.perfis.filter(p =>
         typeof p.id === 'string' && p.id && typeof p.nome === 'string' && p.nome &&
         Array.isArray(p.acoes) && p.acoes.every(a => typeof a === 'string')) : [];
-      return { lojas: dados.lojas, origem: 'portal', perfis,
+      const cargos = Array.isArray(dados.cargos) ? dados.cargos.filter(c =>
+        c && typeof c.id === 'string' && typeof c.nome === 'string' &&
+        typeof c.descricao === 'string') : [];
+      return { lojas: dados.lojas, origem: 'portal', perfis, cargos,
         perfisDisponiveis: dados.perfisDisponiveis === true };
     }
   } catch {
@@ -26,6 +29,7 @@ export function lerCatalogoLojas() {
   }
   return {
     lojas: demonstracao, origem: 'demonstracao', perfisDisponiveis: true,
+    cargos: ['Auxiliar de e-commerce', 'Motorista', 'Repositor', 'Gerente', 'Separador'].map((nome, i) => ({id: 'demo-' + i, nome, descricao: ''})),
     perfis: [{ id: 'demo-assistente', nome: 'Assistente (exemplo fictício)',
       acoes: ['Consultar solicitações (exemplo)', 'Registrar solicitações (exemplo)'] }],
   };

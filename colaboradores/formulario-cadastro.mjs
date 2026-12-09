@@ -12,7 +12,7 @@ const camposFinalidade = [
 
 // Mesmo conjunto de campos pessoais e funcionais da administração de usuários.
 // Perfis reais e criação de contas continuam sob responsabilidade do módulo de usuários.
-export function formularioCadastro(pessoa, lojas, esc, perfis = [], perfisDisponiveis = false) {
+export function formularioCadastro(pessoa, lojas, esc, perfis = [], perfisDisponiveis = false, cargos = []) {
   const p = pessoa;
   const input = (nome, rotulo, atributos = '') =>
     '<label>' + rotulo + '<input name="' + nome + '" value="' + esc(p[nome]) + '" ' + atributos + '></label>';
@@ -22,6 +22,10 @@ export function formularioCadastro(pessoa, lojas, esc, perfis = [], perfisDispon
     esc(l.id) + '"' + ((p.lojasAdicionais || []).includes(l.id) ? ' checked' : '') + '> ' + esc(l.rotulo) + '</label>').join('');
   const finalidades = camposFinalidade.map(([k, rotulo]) =>
     '<label class="acCheck"><input type="checkbox" name="' + k + '"' + (p[k] ? ' checked' : '') + '> ' + rotulo + '</label>').join('');
+  const opcoesCargo = cargos.map(c => '<option value="' + esc(c.nome) + '"' +
+    (p.funcao === c.nome ? ' selected' : '') + '>' + esc(c.nome) + '</option>').join('') +
+    (p.funcao && !cargos.some(c => c.nome === p.funcao) ?
+      '<option selected value="' + esc(p.funcao) + '">' + esc(p.funcao) + ' (cadastro de exemplo)</option>' : '');
   const opcoesPerfil = perfis.map(perfil => '<option value="' + esc(perfil.id) + '"' +
     (p.perfilId === perfil.id ? ' selected' : '') + '>' + esc(perfil.nome) + '</option>').join('');
   return '<form id="personForm"><nav class="func-central-nav actions" aria-label="Seções do cadastro">' +
@@ -32,7 +36,8 @@ export function formularioCadastro(pessoa, lojas, esc, perfis = [], perfisDispon
     input('chapa', 'Chapa *', 'readonly required maxlength="40"') +
     input('cpf', 'CPF fictício *', 'required inputmode="numeric" placeholder="000.000.000-00" maxlength="14" autocomplete="off"') +
     input('telefone', 'Telefone fictício (opcional)', 'inputmode="tel" placeholder="(00) 00000-0000" maxlength="15" autocomplete="off"') +
-    input('funcao', 'Cargo profissional *', 'required maxlength="120"') +
+    '<label>Cargo profissional *<select name="funcao" required><option value="">Selecione o cargo</option>' +
+    opcoesCargo + '</select><small class="nota" id="cargoDescricaoDemo"></small></label>' +
     '<label>Loja principal *<select name="loja" required><option value="">Selecione</option>' + opcoes + '</select></label></div>' +
     '<fieldset class="escopo51"><legend>Lojas adicionais</legend><div class="lojas51">' + adicionais + '</div></fieldset>' +
     '<h3>Jornada de trabalho</h3><div class="fields">' +
@@ -64,7 +69,7 @@ export function formularioCadastro(pessoa, lojas, esc, perfis = [], perfisDispon
     '<button class="sec" type="button" id="cancelarCadastro">Cancelar</button><button type="submit">Salvar demonstração</button></div></form>';
 }
 
-export function ligarFormulario(form, perfis = []) {
+export function ligarFormulario(form, perfis = [], cargos = []) {
   const mostrar = aba => {
     form.querySelectorAll('[data-cadastro-painel]').forEach(el => { el.hidden = el.dataset.cadastroPainel !== aba; });
     form.querySelectorAll('[data-cadastro-aba]').forEach(el => {
@@ -75,6 +80,10 @@ export function ligarFormulario(form, perfis = []) {
   };
   form.querySelectorAll('[data-cadastro-aba]').forEach(el => { el.onclick = () => mostrar(el.dataset.cadastroAba); });
   const sincronizar = () => {
+    const cargo = cargos.find(c => c.nome === form.elements.funcao.value);
+    form.querySelector('#cargoDescricaoDemo').textContent = cargo
+      ? cargo.descricao || 'Descrição ainda não cadastrada.'
+      : form.elements.funcao.value ? 'Cargo fictício anterior.' : 'Selecione um cargo cadastrado na administração.';
     const principal = form.elements.loja.value;
     for (const el of form.querySelectorAll('[name="lojasAdicionais"]')) {
       if (el.value === principal) el.checked = false;

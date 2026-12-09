@@ -11,6 +11,7 @@ import { formularioCadastro, ligarFormulario, lerFormulario } from './formulario
 const catalogo = lerCatalogoLojas();
 const lojas = catalogo.lojas;
 const perfis = catalogo.perfis;
+const cargos = catalogo.cargos;
 const rotuloLoja = id => lojas.find(l => l.id === id)?.rotulo || 'Loja de demonstração ' + id;
 // Concilia apenas a loja dos exemplos fictícios, sem importar colaboradores reais.
 for (const p of people) {
@@ -142,19 +143,22 @@ function editarCadastro(pessoa, chapa) {
   show('<h2>' + (existente ? esc(p.nome) : 'Novo cadastro (demonstração)') + '</h2>' +
     '<div class="colaboradores-identificacao"><p class="nota">Chapa ' + esc(p.chapa) + (existente ? ' • ' + esc(rotuloLoja(p.loja)) : ' • Não encontrada na base fictícia') + '</p>' +
     (existente ? '<div class="colaboradores-identificacao-vinculos"><span class="nota">Vínculos e atuações</span>' + tags(p) + '</div>' : '') + '</div>' +
-    formularioCadastro(p, lojas, esc, perfis, catalogo.perfisDisponiveis) +
+    formularioCadastro(p, lojas, esc, perfis, catalogo.perfisDisponiveis, cargos) +
     (existente ? '<div class="actions colaboradores-acoes-ficha"><button class="sec" type="button" id="alterarSituacao">' +
       (p.ativo ? 'Inativar cadastro' : 'Reativar cadastro') + '</button>' +
       (p.setor && p.ativo ? '<button class="sec" type="button" id="addRecord">Novo registro</button>' : '') +
       '</div>' : '') + historico);
   const form = $('personForm');
-  ligarFormulario(form, perfis);
+  ligarFormulario(form, perfis, cargos);
   $('cancelarCadastro').onclick = () => $('editor').close();
   form.onsubmit = e => {
     e.preventDefault();
     let dados;
     try {
       dados = lerFormulario(form);
+      if (!cargos.some(c => c.nome === dados.funcao) && (!existente || dados.funcao !== p.funcao)) {
+        throw Error('Selecione um cargo do catálogo. Cadastre novos cargos na administração.');
+      }
       if (existente) Object.assign(p, salvarCadastro(people, p, dados, lojas, perfis));
       else people.push(criarColaborador(people, dados, lojas, perfis));
     } catch (err) {
