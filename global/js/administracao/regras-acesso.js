@@ -166,3 +166,65 @@ function portalProducaoOperacoesDelegadas(contexto, aba) {
   if (aba === 'designacoes') return [...(gerir ? ['cancelar_designacao','complementar_designacao'] : []), ...(conferir ? ['conferir_retirada'] : [])];
   return [];
 }
+
+// Extensão do catálogo ÚNICO, habilitada somente pelo contrato explícito do servidor.
+const portalCatalogoColaboradores = [
+  ["Colaboradores", [
+    ["consultar_colaboradores","Consultar colaboradores",[]],
+    ["cadastrar_colaboradores","Cadastrar colaboradores",["consultar_colaboradores"]],
+    ["editar_colaboradores","Editar dados funcionais",["consultar_colaboradores"]],
+    ["vincular_colaboradores","Vincular e desvincular do setor",["consultar_colaboradores"]],
+    ["inativar_vinculo_colaborador","Encerrar vínculo setorial",["consultar_colaboradores"]],
+    ["consultar_jornadas","Consultar jornadas",["consultar_colaboradores"]],
+    ["gerenciar_jornadas","Administrar jornadas",["consultar_colaboradores","consultar_jornadas"]],
+    ["consultar_ferias_folgas","Consultar férias e folgas",["consultar_colaboradores"]],
+    ["gerenciar_ferias_folgas","Administrar férias e folgas",["consultar_colaboradores","consultar_ferias_folgas"]],
+    ["consultar_registros_funcionais","Consultar registros funcionais (restrita)",["consultar_colaboradores"]],
+    ["gerenciar_registros_funcionais","Administrar registros funcionais (restrita)",["consultar_colaboradores","consultar_registros_funcionais"]],
+    ["consultar_advertencias","Consultar medidas disciplinares (restrita)",["consultar_colaboradores"]],
+    ["registrar_advertencias","Registrar medidas disciplinares (restrita)",["consultar_colaboradores","consultar_advertencias"]],
+    ["consultar_atestados","Consultar atestados (restrita)",["consultar_colaboradores"]],
+    ["registrar_atestados","Registrar atestados (restrita)",["consultar_colaboradores","consultar_atestados"]],
+    ["consultar_auditoria_colaboradores","Consultar auditoria funcional (restrita)",["consultar_colaboradores"]],
+  ]],
+  ["Agenda", [
+    ["consultar_agenda","Consultar agenda operacional",[]],
+    ["gerenciar_eventos","Administrar eventos da equipe",["consultar_colaboradores","consultar_agenda"]],
+  ]],
+];
+
+function portalGruposColaboradores(base, contexto) {
+  if (contexto?.colaboradores_catalogo !== 'unificado-v1') return base;
+  return [...base, ...portalCatalogoColaboradores.map(([grupo, acoes]) =>
+    [grupo, acoes.map(([codigo, descricao]) => [codigo, descricao])])];
+}
+
+function portalDependenciasColaboradores(prefix, admin, obter, conceder) {
+  const entradas = portalCatalogoColaboradores.flatMap(([, acoes]) => acoes);
+  // Quando o contrato ainda não está ativo, não existem controles reais.
+  const controles = new Map(entradas.map(([codigo]) => [codigo, obter(prefix + codigo)]));
+  const disponivel = codigo => !!controles.get(codigo);
+  if (!entradas.some(([codigo]) => disponivel(codigo))) return;
+  // Não permitir uma nova ação cujo pré-requisito não pode ser concedido.
+  for (const [codigo, , deps] of entradas) {
+    const campo = controles.get(codigo);
+    if (!campo || admin || !conceder(codigo)) continue;
+    if (deps.some(d => !controles.get(d)?.checked && !conceder(d))) {
+      campo.checked = false;
+      campo.disabled = true;
+    }
+  }
+  // Requisitos transitivos são explicitados no catálogo do servidor.
+  const exigidas = new Set();
+  for (const [codigo, , deps] of entradas) {
+    if (controles.get(codigo)?.checked) for (const dep of deps) exigidas.add(dep);
+  }
+  for (const [codigo] of entradas) {
+    const campo = controles.get(codigo);
+    if (!campo) continue;
+    if (admin || (exigidas.has(codigo) && conceder(codigo))) campo.checked = true;
+    // Os formulários de perfil nem sempre reinicializam disabled entre alterações.
+    // Não reabilitar controles herdados, protegidos ou não editáveis.
+    if (admin || exigidas.has(codigo) || !conceder(codigo)) campo.disabled = true;
+  }
+}

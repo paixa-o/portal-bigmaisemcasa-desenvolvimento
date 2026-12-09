@@ -110,3 +110,37 @@ test('catálogo completo acrescenta somente importação com permissão explíci
  }
  assert.equal(JSON.stringify(call(novo,'portalProducaoOperacoesDelegadas',{...d,acoes:['consultar_designacoes_producao','conferir_retiradas_producao']},'designacoes')),'["conferir_retirada"]');
 });
+
+
+test('catálogo de colaboradores só amplia os grupos após contrato explícito do servidor', () => {
+  const grupos = vm.runInContext('portalGruposColaboradores', novo);
+  const base = [['Existente', [['consultar', 'Consultar']]]];
+  for (const contexto of [{}, {colaboradores_catalogo:'pendente'}, {colaboradores_catalogo:true}])
+    assert.equal(grupos(base,contexto),base);
+  const integrado = grupos(base,{colaboradores_catalogo:'unificado-v1'});
+  const chaves = integrado.flatMap(([,acoes])=>acoes.map(([codigo])=>codigo));
+  assert.equal(chaves.length,19);
+  assert.equal(new Set(chaves).size,19);
+  assert.equal(integrado[0],base[0]);
+  assert.ok(chaves.includes('consultar_atestados'));
+  assert.ok(chaves.includes('gerenciar_eventos'));
+});
+test('dependências de colaboradores são adicionadas no formulário único sem alterar outras permissões',()=>{
+  const deps = vm.runInContext('portalDependenciasColaboradores',novo);
+  const catalogo=vm.runInContext('portalCatalogoColaboradores',novo);
+  const campos=new Map(catalogo.flatMap(([,acoes])=>acoes.map(([k])=>['acP_'+k,{checked:false,disabled:false}])));
+  campos.get('acP_registrar_atestados').checked=true;
+  deps('acP_',false,id=>campos.get(id),()=>true);
+  assert.equal(campos.get('acP_consultar_atestados').checked,true);
+  assert.equal(campos.get('acP_consultar_colaboradores').disabled,true);
+  assert.equal(campos.get('acP_consultar_advertencias').checked,false);
+  deps('modP_',false,()=>undefined,()=>true);
+});
+test('dependência que não pode ser concedida bloqueia a nova ação',()=>{
+  const deps=vm.runInContext('portalDependenciasColaboradores',novo);
+  const campos=new Map([['acP_consultar_colaboradores',{checked:false,disabled:true}],['acP_editar_colaboradores',{checked:true,disabled:false}]]);
+  deps('acP_',false,id=>campos.get(id),k=>k==='editar_colaboradores');
+  assert.equal(campos.get('acP_editar_colaboradores').checked,false);
+  assert.equal(campos.get('acP_editar_colaboradores').disabled,true);
+  assert.equal(campos.get('acP_consultar_colaboradores').checked,false);
+});

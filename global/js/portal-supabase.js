@@ -192,10 +192,11 @@ async function logout() {
   return failed;
 }
 function contextoValido(d) {
-  const grupos = portalGruposProducao(acGroupsBase, d);
+  const grupos = portalGruposColaboradores(portalGruposProducao(acGroupsBase, d), d);
   const chaves = grupos.flatMap(g => g[1].map(x => x[0]));
   const validado = portalValidarContextoAcesso(d, chaves);
-  if (permissions && permissions.producao_catalogo !== validado.producao_catalogo)
+  if (permissions && (permissions.producao_catalogo !== validado.producao_catalogo ||
+      permissions.colaboradores_catalogo !== validado.colaboradores_catalogo))
     throw Error('Catálogo de permissões atualizado. Entre novamente.');
   acGroups = grupos;
   acKeys = chaves;
