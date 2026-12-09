@@ -111,6 +111,7 @@ jobs:
           colaboradores/catalogo-lojas.mjs
           colaboradores/formulario-cadastro.mjs
           colaboradores/agenda-interna.mjs
+          colaboradores/recorrencia.mjs
           colaboradores/mascaras-cadastro.mjs
           acompanhar/index.html
           acompanhar/estilo.css

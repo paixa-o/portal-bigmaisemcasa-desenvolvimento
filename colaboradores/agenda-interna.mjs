@@ -1,5 +1,6 @@
 // Projeção de registros existentes, sem persistência, rede ou dados sensíveis.
-import { TIPOS_EVENTO } from './validacoes.mjs';
+import { TIPOS_EVENTO } from './validacoes.mjs?v=11';
+import { ocorrenciasNoPeriodo, resumoRecorrencia } from './recorrencia.mjs?v=1';
 
 export function dataLocal(agora = new Date()) {
   const partes = new Intl.DateTimeFormat('en-CA', {
@@ -21,6 +22,7 @@ export function montarAgenda(registros, pessoas, filtros, lojasPermitidas) {
   const dataValida = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
     Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
   if (!dataValida(inicio) || !dataValida(fim) || fim < inicio) throw Error('Confira o período da agenda.');
+  if (Date.parse(fim) - Date.parse(inicio) > 366 * 86400000) throw Error('Selecione um período de até 367 dias.');
   const permitidas = new Set(lojasPermitidas);
   const porId = new Map(pessoas.map(p => [p.id, p]));
   const itens = [];
@@ -34,11 +36,12 @@ export function montarAgenda(registros, pessoas, filtros, lojasPermitidas) {
     const categoria = descanso ? r.tipo : 'Evento';
     if (tipo && categoria !== tipo) continue;
     const final = r.fim || r.data;
-    if (!dataValida(r.data) || !dataValida(final) || final < r.data || r.data > fim || final < inicio) continue;
-    itens.push({
+    if (!dataValida(r.data) || !dataValida(final) || final < r.data || r.data > fim) continue;
+    const periodos = ocorrenciasNoPeriodo(evento ? r : { ...r, frequencia: 'unica' }, inicio, fim);
+    for (const periodo of periodos) itens.push({
       pessoaId: p.id, nome: p.nome, loja: p.loja, tipo: r.tipo, categoria,
       titulo: evento ? String(r.titulo || r.tipo) : r.tipo,
-      inicio: r.data, fim: final,
+      ...periodo, recorrencia: evento ? resumoRecorrencia(r) : '',
       inicioHora: evento ? r.inicioHora || '' : '',
       fimHora: evento ? r.fimHora || '' : '',
     });

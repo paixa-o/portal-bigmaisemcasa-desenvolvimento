@@ -3,9 +3,10 @@
 // Interface da demonstração; nenhum dado real é consultado.
 
 import { people, records } from './dados-demonstracao.mjs';
-import { normalizarChapa, localizarPessoa, criarColaborador, salvarCadastro, alterarSituacao, possuiAtuacaoPortal, validarRegistro, formatarDataFuncional, categoriaRegistro, ordenarHistorico, TIPOS_EVENTO, TIPOS_OCORRENCIA, gruposRegistro } from './validacoes.mjs';
+import { normalizarChapa, localizarPessoa, criarColaborador, salvarCadastro, alterarSituacao, possuiAtuacaoPortal, validarRegistro, formatarDataFuncional, categoriaRegistro, ordenarHistorico, TIPOS_EVENTO, TIPOS_OCORRENCIA, gruposRegistro } from './validacoes.mjs?v=11';
 import { lerCatalogoLojas } from './catalogo-lojas.mjs';
-import { intervaloInicial, montarAgenda } from './agenda-interna.mjs';
+import { intervaloInicial, montarAgenda } from './agenda-interna.mjs?v=11';
+import { FREQUENCIAS, resumoRecorrencia } from './recorrencia.mjs?v=1';
 import { formularioCadastro, ligarFormulario, lerFormulario } from './formulario-cadastro.mjs';
 
 const catalogo = lerCatalogoLojas();
@@ -87,7 +88,8 @@ function listarAgenda() {
       (item.fim !== item.inicio ? ' a ' + formatarDataFuncional(item.fim) : '');
     const horario = item.inicioHora ? item.inicioHora + '–' + item.fimHora : 'Dia inteiro';
     return '<tr><td>' + esc(periodo) + '<br><small>' + esc(horario) + '</small></td>' +
-      '<td><strong>' + esc(item.titulo) + '</strong><br><small>' + esc(item.tipo) + '</small></td>' +
+      '<td><strong>' + esc(item.titulo) + '</strong><br><small>' + esc(item.tipo) +
+      (item.recorrencia ? ' • ' + esc(item.recorrencia) : '') + '</small></td>' +
       '<td>' + esc(item.nome) + '</td><td>' + esc(rotuloLoja(item.loja)) + '</td>' +
       '<td><button class="sec" data-person="' + item.pessoaId + '">Abrir ficha</button></td></tr>';
   }).join('');
@@ -119,7 +121,8 @@ function historicoRegistros(id) {
       '<header><strong>' + esc(r.tipo) + '</strong><span class="nota">' + esc(periodo + horario) + '</span></header>' +
       (r.titulo ? '<p><strong>' + esc(r.titulo) + '</strong></p>' : '') +
       '<p>' + esc(r.obs || 'Sem observação.') + '</p>' +
-      (r.compartilharAgenda ? '<p class="nota">Incluído na agenda interna da demonstração.</p>' : '') +
+      (r.compartilharAgenda ? '<p class="nota">Incluído na agenda interna da demonstração.' +
+        (resumoRecorrencia(r) ? ' • ' + esc(resumoRecorrencia(r)) : '') + '</p>' : '') +
       '<p class="nota">Registro: ' + esc(criado) + '</p></article>';
   }).join('');
   return '<div class="colaboradores-historico-topo"><h3>Registros e eventos</h3>' +
@@ -232,7 +235,12 @@ function recordForm(id) {
     '<label>Título *<input name="titulo" maxlength="120"></label>' +
     '<div class="fields colaboradores-registro-campos"><label>Início (opcional)<input type="time" name="inicioHora"></label>' +
     '<label>Término (opcional)<input type="time" name="fimHora"></label></div>' +
-    '<label class="acCheck"><input name="compartilharAgenda" type="checkbox"> Incluir na agenda interna do setor</label>' +
+    '<label class="acCheck"><input name="compartilharAgenda" type="checkbox" checked> Incluir na agenda interna do setor</label>' +
+    '<div id="recorrenciaEvento" class="fields colaboradores-registro-campos" hidden>' +
+    '<label>Frequência<select name="frequencia">' +
+    FREQUENCIAS.map(([k, nome]) => '<option value="' + esc(k) + '">' + esc(nome) + '</option>').join('') +
+    '</select></label><label id="repetirAteWrap" hidden>Repetir até (opcional)<input type="date" name="repetirAte"></label></div>' +
+    '<p class="nota" id="recorrenciaNota" hidden>Sem data de encerramento, a repetição continua indefinidamente. A data final acima é a duração de cada evento, não o fim da repetição.</p>' +
     '<p class="nota">A agenda interna exibe somente o título, período e identificação do compromisso, sem observações.</p></fieldset>' +
     '<label class="colaboradores-observacao">Observação<textarea name="obs" rows="3" maxlength="500" placeholder="Descreva o registro, sem dados sensíveis reais."></textarea></label>' +
     '<p id="registroMsg" role="status"></p><div class="dialogAcoes colaboradores-rodape-form">' +
@@ -242,6 +250,19 @@ function recordForm(id) {
   janela.showModal();
   $('cancelarRegistro').onclick = () => janela.close();
   const form = $('recordForm');
+  function sincronizarRecorrencia() {
+    const visivel = !form.elements.compartilharAgenda.disabled && form.elements.compartilharAgenda.checked;
+    const repetido = visivel && form.elements.frequencia.value !== 'unica';
+    $('recorrenciaEvento').hidden = !visivel;
+    form.elements.frequencia.disabled = !visivel;
+    $('repetirAteWrap').hidden = !repetido;
+    form.elements.repetirAte.disabled = !repetido;
+    form.elements.repetirAte.min = form.elements.data.value;
+    $('recorrenciaNota').hidden = !repetido;
+  }
+  form.elements.compartilharAgenda.onchange = sincronizarRecorrencia;
+  form.elements.frequencia.onchange = sincronizarRecorrencia;
+  form.elements.data.onchange = sincronizarRecorrencia;
   const sincronizarTipo = () => {
     const evento = TIPOS_EVENTO.includes(form.elements.tipo.value);
     const compartilhavel = evento && !['Feedback', 'Acompanhamento'].includes(form.elements.tipo.value);
@@ -252,7 +273,8 @@ function recordForm(id) {
     form.elements.titulo.required = evento;
     form.elements.compartilharAgenda.disabled = !compartilhavel;
     form.elements.compartilharAgenda.closest('label').hidden = !compartilhavel;
-    if (!compartilhavel) form.elements.compartilharAgenda.checked = false;
+    // O valor marcado por padrão é preservado; controles privados ficam desabilitados.
+    sincronizarRecorrencia();
   };
   function sincronizarCategoria() {
     const grupo = grupos.find(g => g.id === form.elements.categoria.value);

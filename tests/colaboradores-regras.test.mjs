@@ -151,3 +151,29 @@ test('adaptador de moeda converte BRL para formato de gravação', async () => {
   assert.equal(moedaParaCadastro(null),'');
   assert.throws(()=>moedaParaCadastro('abc'),/tarifa/);
 });
+
+test('agenda repete um evento sem duplicar o registro funcional',async()=>{
+  const { montarAgenda }=await import('../colaboradores/agenda-interna.mjs');
+  const pessoas=[{...motorista,setor:true}];
+  const registro=validarRegistro(pessoas,{id:1,tipo:'Reunião',titulo:'MCI',data:'2026-12-10',compartilharAgenda:true,frequencia:'semanal',repetirAte:'2026-12-24'});
+  const registros=[registro];
+  const itens=montarAgenda(registros,pessoas,{inicio:'2026-12-11',fim:'2026-12-31'},['09']);
+  assert.deepEqual(itens.map(x=>x.inicio),['2026-12-17','2026-12-24']);
+  assert.equal(registros.length,1);
+  assert.ok(itens.every(x=>x.recorrencia.includes('Semanalmente')));
+});
+test('recorrência mensal mantém dia original e usa último dia de mês curto',async()=>{
+  const { ocorrenciasNoPeriodo }=await import('../colaboradores/recorrencia.mjs');
+  assert.deepEqual(ocorrenciasNoPeriodo({data:'2027-01-31',frequencia:'mensal'},'2027-02-01','2027-04-30').map(x=>x.inicio),['2027-02-28','2027-03-31','2027-04-30']);
+  assert.deepEqual(ocorrenciasNoPeriodo({data:'2024-02-29',frequencia:'anual'},'2025-01-01','2025-12-31').map(x=>x.inicio),['2025-02-28']);
+  assert.deepEqual(ocorrenciasNoPeriodo({data:'2026-12-10',fim:'2026-12-12',frequencia:'semanal'},'2026-12-18','2026-12-18'),[{inicio:'2026-12-17',fim:'2026-12-19'}]);
+  assert.deepEqual(ocorrenciasNoPeriodo({data:'2026-12-10',frequencia:'quinzenal'},'2026-12-10','2026-12-31').map(x=>x.inicio),['2026-12-10','2026-12-25']);
+});
+test('recorrência privada não vai para agenda e encerramento inválido é bloqueado',()=>{
+  const pessoas=[{...motorista,setor:true}];
+  const d={id:1,tipo:'Reunião',titulo:'MCI',data:'2026-12-10',frequencia:'diaria',repetirAte:'2026-12-09'};
+  assert.throws(()=>validarRegistro(pessoas,{...d,compartilharAgenda:true}),/fim da repetição/);
+  assert.equal(validarRegistro(pessoas,{...d,compartilharAgenda:false}).frequencia,'unica');
+  assert.equal(validarRegistro(pessoas,{...d,tipo:'Feedback',compartilharAgenda:true}).compartilharAgenda,false);
+  assert.equal(validarRegistro(pessoas,{...d,tipo:'Feedback',compartilharAgenda:true}).frequencia,'unica');
+});

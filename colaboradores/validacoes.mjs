@@ -1,4 +1,6 @@
 // Validações puras da demonstração. Nenhuma autorização real é concedida aqui.
+import { validarRecorrencia } from './recorrencia.mjs?v=1';
+
 export const FINALIDADES = ['setor', 'usuario', 'consulta', 'motorista', 'ajudante', 'separacao'];
 
 export function normalizarChapa(valor) {
@@ -158,7 +160,9 @@ export function validarRegistro(pessoas, dados) {
     if (Boolean(inicioHora) !== Boolean(fimHora) ||
         (inicioHora && (!horaValida(inicioHora) || !horaValida(fimHora) ||
         ((fim || data) === data && fimHora <= inicioHora)))) throw Error('Confira os horários do evento.');
-    Object.assign(registro, { titulo, inicioHora, fimHora, compartilharAgenda: dados.compartilharAgenda === true && !['Feedback', 'Acompanhamento'].includes(dados.tipo) });
+    const compartilharAgenda = dados.compartilharAgenda === true && !['Feedback', 'Acompanhamento'].includes(dados.tipo);
+    const recorrencia = compartilharAgenda ? validarRecorrencia(dados, data) : { frequencia: 'unica', repetirAte: '' };
+    Object.assign(registro, { titulo, inicioHora, fimHora, compartilharAgenda, ...recorrencia });
   }
   return registro;
 }
