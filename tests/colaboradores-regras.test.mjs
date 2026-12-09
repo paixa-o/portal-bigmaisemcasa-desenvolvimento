@@ -103,3 +103,26 @@ test('eventos têm título, horários coerentes e compartilhamento explícito', 
   assert.throws(()=>validarRegistro(pessoas,{...dados,fimHora:''}),/horários/);
   assert.equal(validarRegistro(pessoas,{...dados,tipo:'Atestado',compartilharAgenda:true}).compartilharAgenda,undefined);
 });
+
+test('agenda interna projeta somente compromissos permitidos sem observações', async () => {
+  const { montarAgenda, intervaloInicial } = await import('../colaboradores/agenda-interna.mjs');
+  const pessoas = [{...motorista,setor:true}, {...motorista,id:2,setor:true,loja:'05'}, {...motorista,id:3,setor:true,ativo:false}];
+  const itens = [
+    {id:1,tipo:'Férias',data:'2026-12-01',fim:'2026-12-12',obs:'privado'},
+    {id:1,tipo:'Reunião',data:'2026-12-10',titulo:'Alinhamento',compartilharAgenda:true,obs:'privado'},
+    {id:1,tipo:'Reunião',data:'2026-12-11',titulo:'Privado',compartilharAgenda:false},
+    {id:1,tipo:'Feedback',data:'2026-12-11',titulo:'Privado',compartilharAgenda:true},
+    {id:1,tipo:'Atestado',data:'2026-12-10',compartilharAgenda:true},
+    {id:2,tipo:'Folga',data:'2026-12-10'},
+    {id:3,tipo:'Folga',data:'2026-12-10'},
+  ];
+  const f={inicio:'2026-12-09',fim:'2026-12-12'};
+  const resultado=montarAgenda(itens,pessoas,f,['09']);
+  assert.deepEqual(resultado.map(r=>r.tipo),['Férias','Reunião']);
+  assert.ok(resultado.every(r=>!Object.hasOwn(r,'obs')));
+  assert.equal(montarAgenda(itens,pessoas,{...f,tipo:'Evento'},['09']).length,1);
+  assert.equal(montarAgenda(itens,pessoas,{...f,loja:'05'},['09']).length,0);
+  assert.throws(()=>montarAgenda(itens,pessoas,{...f,fim:'2026-12-01'},['09']),/período/);
+  assert.deepEqual(intervaloInicial(new Date('2026-12-10T01:00:00Z')),{inicio:'2026-12-09',fim:'2027-01-07'});
+  assert.equal(validarRegistro(pessoas,{id:1,tipo:'Feedback',titulo:'Privado',data:'2026-12-10',compartilharAgenda:true}).compartilharAgenda,false);
+});

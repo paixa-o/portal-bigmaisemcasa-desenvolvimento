@@ -5,6 +5,7 @@
 import { people, records } from './dados-demonstracao.mjs';
 import { normalizarChapa, localizarPessoa, criarColaborador, salvarCadastro, alterarSituacao, possuiAtuacaoPortal, validarRegistro, formatarDataFuncional, categoriaRegistro, ordenarHistorico, TIPOS_EVENTO, TIPOS_OCORRENCIA } from './validacoes.mjs';
 import { lerCatalogoLojas } from './catalogo-lojas.mjs';
+import { intervaloInicial, montarAgenda } from './agenda-interna.mjs';
 import { formularioCadastro, ligarFormulario, lerFormulario } from './formulario-cadastro.mjs';
 
 const catalogo = lerCatalogoLojas();
@@ -20,7 +21,8 @@ for (const p of people) {
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tab='Colaboradores',query='',store='',status='ativos',vinculo='';
-const tabs=['Colaboradores','Registros e eventos','Férias','Folgas','Pessoas cadastradas'];
+const tabs=['Colaboradores','Registros e eventos','Férias','Folgas','Agenda','Pessoas cadastradas'];
+let filtrosAgenda = { ...intervaloInicial(), loja: '', tipo: '' };
 function tags(p) {
   const vinculos = [
     ['setor', 'Equipe do setor'], ['usuario', 'Portal'], ['consulta', 'Consulta'],
@@ -39,11 +41,62 @@ function render(){
  $('metrics').innerHTML=[['Equipe ativa',team.filter(p=>p.ativo).length],['Motoristas da equipe',team.filter(p=>p.motorista).length],['Férias registradas',records.filter(r=>r.tipo==='Férias'&&team.some(p=>p.id===r.id)).length],['Folgas registradas',records.filter(r=>r.tipo==='Folga'&&team.some(p=>p.id===r.id)).length]].map(([l,n])=>'<div class="painel"><span>'+l+'</span><strong>'+n+'</strong></div>').join('');
  $('tabs').innerHTML=tabs.map(t=>'<button type="button" class="'+(t===tab?'':'sec')+'" data-tab="'+t+'" aria-pressed="'+(t===tab)+'">'+t+'</button>').join('');
  $('titulo-lista').textContent=tab==='Colaboradores'?'Colaboradores do setor':tab;
+ if (tab === 'Agenda') { renderAgenda(); return; }
  const listing=tab==='Colaboradores'||tab==='Pessoas cadastradas';
  $('filters').innerHTML=listing?'<label>Buscar nome ou chapa<input id="search" placeholder="Nome ou chapa"></label><label>Loja<select id="store"><option value="">Todas</option>'+lojas.map(l=>'<option value="'+esc(l.id)+'">'+esc(l.rotulo)+'</option>').join('')+'</select></label><label>Situação<select id="status"><option value="ativos">Ativos</option><option value="inativos">Inativos</option><option value="todos">Todos</option></select></label><label>Tipo de vínculo<select id="vinculo"><option value="">Todos</option><option value="setor">Colaborador</option><option value="usuario">Usuário do portal</option><option value="somente">Sem acesso operacional</option><option value="motorista">Motorista</option><option value="ajudante">Ajudante</option><option value="consulta">Consulta individual</option><option value="separacao">Separação</option></select></label><button class="primary" id="new">+ Novo colaborador</button>':'<div class="actions colaboradores-acao-registro"><button id="record" type="button">+ Registrar ' + (tab==='Férias'?'férias':tab==='Folgas'?'folga':'registro') + '</button></div>';
  if(listing){$('search').value=query;$('store').value=store;$('status').value=status;$('vinculo').value=vinculo;$('vinculo').onchange=e=>{vinculo=e.target.value;list()};$('search').oninput=e=>{query=e.target.value;list()};$('store').onchange=e=>{store=e.target.value;list()};$('status').onchange=e=>{status=e.target.value;list()};$('new').onclick=newPerson;list()}
  else{$('record').onclick=()=>recordForm();const rows=records.filter(r=>team.some(p=>p.id===r.id)&&(tab==='Férias'?r.tipo==='Férias':tab==='Folgas'?r.tipo==='Folga':!['Férias','Folga'].includes(r.tipo)));$('contagem').textContent=rows.length+' registro(s)';$('content').innerHTML='<div class="table-scroll"><table class="tabela-solicitacoes"><thead><tr><th>Colaborador</th><th>Tipo</th><th>Data</th><th>Até</th><th>Observação</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(people.find(p=>p.id===r.id).nome)+'</td><td>'+esc(r.tipo)+(r.titulo?'<br><small>'+esc(r.titulo)+'</small>':'')+'</td><td>'+esc(formatarDataFuncional(r.data))+'</td><td>'+esc(formatarDataFuncional(r.fim))+'</td><td>'+esc(r.obs)+'</td></tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<p>Nenhum registro.</p>')}
 }
+function renderAgenda() {
+  $('filters').innerHTML =
+    '<label>Data inicial<input type="date" id="agendaInicio" required></label>' +
+    '<label>Data final<input type="date" id="agendaFim" required></label>' +
+    '<label>Loja<select id="agendaLoja"><option value="">Todas as lojas disponíveis</option>' +
+    lojas.map(l => '<option value="' + esc(l.id) + '">' + esc(l.rotulo) + '</option>').join('') +
+    '</select></label><label>Categoria<select id="agendaTipo"><option value="">Todas</option>' +
+    ['Férias', 'Folga', 'Evento'].map(t => '<option>' + t + '</option>').join('') +
+    '</select></label><button class="sec" id="agendaLimpar" type="button">Próximos 30 dias</button>';
+  const campos = { agendaInicio: 'inicio', agendaFim: 'fim', agendaLoja: 'loja', agendaTipo: 'tipo' };
+  for (const [id, chave] of Object.entries(campos)) {
+    $(id).value = filtrosAgenda[chave];
+    $(id).onchange = () => {
+      filtrosAgenda[chave] = $(id).value;
+      listarAgenda();
+    };
+  }
+  $('agendaLimpar').onclick = () => {
+    filtrosAgenda = { ...intervaloInicial(), loja: '', tipo: '' };
+    renderAgenda();
+  };
+  listarAgenda();
+}
+
+function listarAgenda() {
+  let itens;
+  try {
+    itens = montarAgenda(records, people, filtrosAgenda, lojas.map(l => l.id));
+  } catch (err) {
+    $('contagem').textContent = err.message;
+    $('content').replaceChildren();
+    return;
+  }
+  $('contagem').textContent = itens.length + ' compromisso(s) no período';
+  const linhas = itens.map(item => {
+    const periodo = formatarDataFuncional(item.inicio) +
+      (item.fim !== item.inicio ? ' a ' + formatarDataFuncional(item.fim) : '');
+    const horario = item.inicioHora ? item.inicioHora + '–' + item.fimHora : 'Dia inteiro';
+    return '<tr><td>' + esc(periodo) + '<br><small>' + esc(horario) + '</small></td>' +
+      '<td><strong>' + esc(item.titulo) + '</strong><br><small>' + esc(item.tipo) + '</small></td>' +
+      '<td>' + esc(item.nome) + '</td><td>' + esc(rotuloLoja(item.loja)) + '</td>' +
+      '<td><button class="sec" data-person="' + item.pessoaId + '">Abrir ficha</button></td></tr>';
+  }).join('');
+  $('content').innerHTML = '<p class="nota">Prévia da agenda interna. Férias, folgas e eventos autorizados são obtidos dos registros da equipe nesta sessão. Informações restritas e observações não são exibidas.</p>' +
+    (itens.length ? '<div class="table-scroll"><table class="tabela-solicitacoes"><thead><tr>' +
+      '<th>Período / horário</th><th>Compromisso</th><th>Colaborador</th><th>Loja</th><th>Ação</th>' +
+      '</tr></thead><tbody>' + linhas + '</tbody></table></div>' :
+      '<p class="nota">Nenhum compromisso no período selecionado.</p>');
+}
+
 function list(){const rows=people.filter(p=>(tab==='Pessoas cadastradas'||p.setor)&&(!store||p.loja===store)&&(status==='todos'||p.ativo===(status==='ativos'))&&(!vinculo||(vinculo==='usuario'?possuiAtuacaoPortal(p):vinculo==='somente'?!possuiAtuacaoPortal(p):p[vinculo]))&&(p.nome+' '+p.chapa).toLowerCase().includes(query.toLowerCase()));$('contagem').textContent=rows.length+' registro(s) no filtro';$('content').innerHTML='<div class="table-scroll"><table class="tabela-solicitacoes"><thead><tr><th>Nome / chapa</th><th>Loja</th><th>Função</th><th>Vínculos</th><th>Situação</th><th>Ação</th></tr></thead><tbody>'+rows.map(p=>'<tr><td><strong>'+esc(p.nome)+'</strong><br><small>'+esc(p.chapa)+'</small></td><td>'+esc(rotuloLoja(p.loja))+'</td><td>'+esc(p.funcao)+'</td><td>'+tags(p)+'</td><td><span class="badge colaboradores-situacao" data-situacao="'+(p.ativo?'Ativo':'Inativo')+'">'+(p.ativo?'Ativo':'Inativo')+'</span></td><td><button class="sec" data-person="'+p.id+'">Abrir ficha</button></td></tr>').join('')+'</tbody></table></div>'+(rows.length?'':'<p>Nenhuma pessoa encontrada.</p>')}
 function show(html) {
   $('detail').innerHTML = html;
@@ -65,7 +118,7 @@ function historicoRegistros(id) {
       '<header><strong>' + esc(r.tipo) + '</strong><span class="nota">' + esc(periodo + horario) + '</span></header>' +
       (r.titulo ? '<p><strong>' + esc(r.titulo) + '</strong></p>' : '') +
       '<p>' + esc(r.obs || 'Sem observação.') + '</p>' +
-      (r.compartilharAgenda ? '<p class="nota">Marcado para agenda do setor (prévia, não sincronizado).</p>' : '') +
+      (r.compartilharAgenda ? '<p class="nota">Incluído na agenda interna da demonstração.</p>' : '') +
       '<p class="nota">Registro: ' + esc(criado) + '</p></article>';
   }).join('');
   return '<div class="colaboradores-historico-topo"><h3>Registros e eventos</h3>' +
@@ -171,8 +224,8 @@ function recordForm(id) {
     '<label>Título *<input name="titulo" maxlength="120"></label>' +
     '<div class="fields colaboradores-registro-campos"><label>Início (opcional)<input type="time" name="inicioHora"></label>' +
     '<label>Término (opcional)<input type="time" name="fimHora"></label></div>' +
-    '<label class="acCheck"><input name="compartilharAgenda" type="checkbox"> Incluir na futura agenda do setor</label>' +
-    '<p class="nota">Somente indicação na demonstração. Nenhuma agenda externa está conectada.</p></fieldset>' +
+    '<label class="acCheck"><input name="compartilharAgenda" type="checkbox"> Incluir na agenda interna do setor</label>' +
+    '<p class="nota">A agenda interna exibe somente o título, período e identificação do compromisso, sem observações.</p></fieldset>' +
     '<label class="colaboradores-observacao">Observação<textarea name="obs" rows="3" maxlength="500" placeholder="Descreva o registro, sem dados sensíveis reais."></textarea></label>' +
     '<p id="registroMsg" role="status"></p><div class="dialogAcoes colaboradores-rodape-form">' +
     '<button class="sec" id="cancelarRegistro" type="button">Cancelar</button>' +
@@ -183,11 +236,15 @@ function recordForm(id) {
   const form = $('recordForm');
   const sincronizarTipo = () => {
     const evento = TIPOS_EVENTO.includes(form.elements.tipo.value);
+    const compartilhavel = evento && !['Feedback', 'Acompanhamento'].includes(form.elements.tipo.value);
     $('dadosEvento').hidden = !evento;
     for (const nome of ['titulo', 'inicioHora', 'fimHora', 'compartilharAgenda']) {
       form.elements[nome].disabled = !evento;
     }
     form.elements.titulo.required = evento;
+    form.elements.compartilharAgenda.disabled = !compartilhavel;
+    form.elements.compartilharAgenda.closest('label').hidden = !compartilhavel;
+    if (!compartilhavel) form.elements.compartilharAgenda.checked = false;
   };
   form.elements.tipo.onchange = sincronizarTipo;
   if (tipos.length === 1) form.elements.tipo.value = tipos[0];

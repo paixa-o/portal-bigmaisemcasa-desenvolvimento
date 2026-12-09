@@ -126,7 +126,7 @@ export function validarRegistro(pessoas, dados) {
     if (Boolean(inicioHora) !== Boolean(fimHora) ||
         (inicioHora && (!horaValida(inicioHora) || !horaValida(fimHora) ||
         ((fim || data) === data && fimHora <= inicioHora)))) throw Error('Confira os horários do evento.');
-    Object.assign(registro, { titulo, inicioHora, fimHora, compartilharAgenda: dados.compartilharAgenda === true });
+    Object.assign(registro, { titulo, inicioHora, fimHora, compartilharAgenda: dados.compartilharAgenda === true && !['Feedback', 'Acompanhamento'].includes(dados.tipo) });
   }
   return registro;
 }
