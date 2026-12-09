@@ -1,6 +1,6 @@
 # Piloto de pedidos reais — DEV (candidato inicialmente desligado)
 
-Funções propostas preservam os dados fictícios e passam a distinguir lotes reais por marcador e lojas efetivas. Não aplicar até ensaio completo. Sugestões baseadas nos pedidos importados da loja; não há garantia de estoque ou preço atual. Vínculos de etiquetas fictícios não se aplicam a pedidos reais. Nenhuma alteração no ambiente oficial.
+Funções preservam dados fictícios e distinguem lotes reais por marcador e lojas efetivas. O modo piloto exige contrato V2 para confirmar, inclusive administrador. Sugestões em modo piloto usam cadastro de produtos (UNIDADE/PESO normalizados para UN/KG), sem garantia de estoque ou preço atual. Códigos de balança usam EAN curto cadastrado e DV válido, nunca os vínculos fixos fictícios; ambiguidades são recusadas. Faixa de SKUs criada para massa fictícia não participa da sugestão. Não aplicar até ensaio completo. Nenhuma alteração no ambiente oficial.
 
 ```sql
 CREATE FUNCTION bigmais_exp.producao_piloto_real_ativo() RETURNS boolean LANGUAGE sql STABLE SET search_path TO '' AS $$ SELECT false $$;
@@ -122,29 +122,35 @@ BEGIN
     -- Etiqueta de balança: 2 + 6 de identificação + 5 variáveis + DV.
     -- O campo variável não representa uma quantidade confiável.
     v_bloco:=NULL;v_sku_balanca:=NULL;
-    IF NOT bigmais_exp.producao_piloto_real_ativo() AND v_codigo ~ '^2[0-9]{12}$' AND v_item->>'loja_id'='loja-9-5181' THEN
+    IF v_codigo ~ '^2[0-9]{12}$' AND (bigmais_exp.producao_piloto_real_ativo() OR v_item->>'loja_id'='loja-9-5181') THEN
      SELECT (10-(sum(substring(v_codigo from n for 1)::int * CASE WHEN n%2=0 THEN 3 ELSE 1 END)%10))%10 INTO v_dv FROM generate_series(1,12) n;
      IF v_dv=substring(v_codigo from 13 for 1)::int THEN
       v_bloco:=substring(v_codigo from 2 for 6);
-      v_sku_balanca:=CASE v_bloco WHEN '084770' THEN '990031' WHEN '000090' THEN '990032' WHEN '000680' THEN '990033' ELSE NULL END;
+      IF NOT bigmais_exp.producao_piloto_real_ativo() THEN v_sku_balanca:=CASE v_bloco WHEN '084770' THEN '990031' WHEN '000090' THEN '990032' WHEN '000680' THEN '990033' ELSE NULL END;END IF;
      END IF;
     END IF;
     WITH catalogo AS (
      SELECT DISTINCT i.sku,i.ean,i.descricao,i.unidade FROM bigmais_exp.pedidos_itens i JOIN bigmais_exp.pedidos p ON p.id=i.pedido_pk JOIN bigmais_exp.importacoes_pedidos imp ON imp.id=p.ultima_importacao_id
-     WHERE p.loja_id=v_item->>'loja_id' AND p.arquivo_id IS NULL AND imp.status='CONCLUIDA' AND ((bigmais_exp.producao_piloto_real_ativo() AND bigmais_exp.producao_lote_piloto_v1(imp.resumo,p.loja_id)) OR (NOT bigmais_exp.producao_piloto_real_ativo() AND (p.pedido_id BETWEEN '999999990001' AND '999999990096' AND imp.status='CONCLUIDA' AND imp.resumo->>'origem'='MASSA_FICTICIA_DEV_V1' AND imp.hash_completo='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1' AND imp.hash_rotas='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2')))
+     WHERE NOT bigmais_exp.producao_piloto_real_ativo() AND p.loja_id=v_item->>'loja_id' AND p.arquivo_id IS NULL AND (p.pedido_id BETWEEN '999999990001' AND '999999990096' AND imp.status='CONCLUIDA' AND imp.resumo->>'origem'='MASSA_FICTICIA_DEV_V1' AND imp.hash_completo='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1' AND imp.hash_rotas='bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2')
+     UNION
+     SELECT pr.sku,pr.ean,pr.descricao,CASE pr.unidade WHEN 'PESO' THEN 'KG' ELSE 'UN' END
+     FROM bigmais_exp.produtos pr
+     WHERE bigmais_exp.producao_piloto_real_ativo() AND pr.unidade IN ('PESO','UNIDADE') AND pr.sku~'^[0-9]{1,32}$'
+     AND NOT (pr.sku BETWEEN '990001' AND '990035' AND length(pr.sku)=6)
+     AND (pr.sku=v_codigo OR pr.ean=v_codigo OR (v_bloco IS NOT NULL AND pr.unidade='PESO' AND pr.ean=v_bloco))
     ), exatos AS (
      SELECT * FROM catalogo c WHERE c.sku=v_codigo OR c.ean=v_codigo
     ), encontrados AS (
      SELECT * FROM exatos
      UNION ALL
-     SELECT * FROM catalogo c WHERE NOT EXISTS(SELECT 1 FROM exatos) AND c.sku=v_sku_balanca AND c.ean=v_bloco AND c.unidade='KG'
+     SELECT * FROM catalogo c WHERE NOT EXISTS(SELECT 1 FROM exatos) AND (bigmais_exp.producao_piloto_real_ativo() OR c.sku=v_sku_balanca) AND c.ean=v_bloco AND c.unidade='KG'
     )
     SELECT coalesce(jsonb_agg(to_jsonb(c)),'[]') INTO v_catalogo FROM encontrados c;
     -- Sugestão apenas informativa: KG/UN podem diferir, sem conversão ou alteração do pedido.
     v_erro_sug:=CASE
      WHEN jsonb_array_length(v_catalogo)>1 THEN 'AMBIGUO'
      WHEN jsonb_array_length(v_catalogo)=0 THEN CASE
-      WHEN NOT bigmais_exp.producao_piloto_real_ativo() AND v_codigo ~ '^2[0-9]{12}$' AND v_item->>'loja_id'='loja-9-5181' AND v_dv IS DISTINCT FROM substring(v_codigo from 13 for 1)::int THEN 'DV_INVALIDO'
+      WHEN v_codigo ~ '^2[0-9]{12}$' AND (bigmais_exp.producao_piloto_real_ativo() OR v_item->>'loja_id'='loja-9-5181') AND v_dv IS DISTINCT FROM substring(v_codigo from 13 for 1)::int THEN 'DV_INVALIDO'
       WHEN v_codigo ~ '^2[0-9]{12}$' THEN 'SEM_VINCULO'
       ELSE 'NAO_LOCALIZADO' END
      WHEN v_catalogo->0->>'sku'=v_item->>'sku' THEN 'MESMO_PRODUTO'
@@ -321,9 +327,9 @@ DECLARE v_rev bigint;v_result jsonb;v_ids bigint[];v_chave uuid;v_sep uuid;v_id 
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM bigmais_exp.acessos_auth_exp a JOIN auth.sessions s ON s.user_id=a.auth_id WHERE a.auth_id=p_auth_id AND s.id=p_session_id AND (s.not_after IS NULL OR s.not_after>clock_timestamp()) AND a.ativo AND a.perfil='admin' AND 'gerenciar_usuarios'=ANY(a.acoes)) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Acesso não autorizado';END IF;
  IF jsonb_typeof(p_dados) IS DISTINCT FROM 'object' OR octet_length(p_dados::text)>60000 THEN RAISE EXCEPTION 'Requisição inválida';END IF;
+ IF bigmais_exp.producao_piloto_real_ativo() AND p_operacao IN ('designar','cancelar','complementar','conferir_retirada') THEN RETURN public.bigmais_exp_producao_mutacao_v2(p_auth_id,p_session_id,p_operacao,p_dados);END IF;
  PERFORM pg_advisory_xact_lock(6192026,2);
  SELECT coalesce(max(id),0) INTO v_rev FROM bigmais_exp.importacoes_pedidos WHERE status='CONCLUIDA';
- IF bigmais_exp.producao_piloto_real_ativo() AND p_operacao IN ('designar','cancelar','complementar','conferir_retirada') THEN RETURN public.bigmais_exp_producao_mutacao_v2(p_auth_id,p_session_id,p_operacao,p_dados);END IF;
  IF p_operacao='habilitar_separador' THEN
   IF (p_dados-ARRAY['auth_id','habilitado'])<>'{}' OR coalesce(p_dados->>'auth_id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
  OR jsonb_typeof(p_dados->'habilitado') IS DISTINCT FROM 'boolean' THEN RAISE EXCEPTION 'Habilitação inválida';END IF;
@@ -762,4 +768,54 @@ AS $function$
   )
  SELECT jsonb_build_object('itens',coalesce(jsonb_agg(to_jsonb(b) ORDER BY b.loja_id,b.departamento,b.rota,b.pedido_id,b.sku),'[]')) FROM base b;
 $function$;
+
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_homologar_v1(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE r jsonb; v_id bigint; v_reg bigmais_exp.importacoes_pedidos%ROWTYPE; v_nome text;
+BEGIN
+ IF bigmais_exp.producao_piloto_real_ativo() THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Use o contrato de importação do piloto';END IF;
+ IF p_hash_completo IS NULL OR p_hash_rotas IS NULL OR NOT ((p_hash_completo='d5fa86eb0204d0640fb11400aa8b16bc73e17433b448444b1236da41ad87b0ed' AND p_hash_rotas='6d261ec6b6a2ed296f1fa05843766e4b9fbc3e01774a6fb13a7cd55e53006cfb') OR (p_hash_completo='9135af21047686c81032e3e56b3b212e30d9535d65d288fd2b1b121e4b99e001' AND p_hash_rotas='59f1e61ad9ef62fc818c2f20b99fcd0807675d162413eef2ac9ee272484918b6')) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Somente arquivos de homologação autorizados'; END IF;
+ IF jsonb_typeof(p_lote) IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Lote inválido'; END IF;
+ IF jsonb_array_length(p_lote)<>2 OR EXISTS(SELECT 1 FROM jsonb_array_elements(p_lote) x WHERE x->'pedido'->>'pedido_id' IS NULL OR NOT ((x->'pedido'->>'pedido_id'='999999999001' AND x->'pedido'->>'loja_id'='loja-9-5181') OR (x->'pedido'->>'pedido_id'='999999999002' AND x->'pedido'->>'loja_id'='loja-8-3408'))) THEN RAISE EXCEPTION 'Lote fictício divergente'; END IF;
+ PERFORM pg_advisory_xact_lock(6192026,2);
+ IF p_hash_completo='9135af21047686c81032e3e56b3b212e30d9535d65d288fd2b1b121e4b99e001' AND NOT EXISTS(SELECT 1 FROM bigmais_exp.importacoes_pedidos WHERE hash_completo='d5fa86eb0204d0640fb11400aa8b16bc73e17433b448444b1236da41ad87b0ed' AND hash_rotas='6d261ec6b6a2ed296f1fa05843766e4b9fbc3e01774a6fb13a7cd55e53006cfb' AND status='CONCLUIDA') THEN RAISE EXCEPTION 'Importe primeiro o lote inicial de homologação'; END IF;
+ r:=public.bigmais_exp_producao_importar_servidor_v1(p_auth_id,p_session_id,p_confirmacao,p_hash_completo,p_hash_rotas,p_revisao,p_lote);
+ v_id:=(r->>'importacao_id')::bigint;
+ SELECT * INTO STRICT v_reg FROM bigmais_exp.importacoes_pedidos WHERE id=v_id AND status='CONCLUIDA';
+ SELECT u.nome INTO v_nome FROM bigmais_exp.usuarios u WHERE u.usuario_id=v_reg.iniciado_por;
+ RETURN r||jsonb_build_object('importacao_id',v_id::text,'concluido_em',v_reg.concluido_em,'responsavel',coalesce(v_nome,v_reg.iniciado_por),'homologacao',true);
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_importar_servidor_v1(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+ v_usuario text; v_perfil text; v_loja text; v_adicionais text[];
+BEGIN
+ IF bigmais_exp.producao_piloto_real_ativo() THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Use o contrato de importação do piloto';END IF;
+ IF p_auth_id IS NULL OR p_session_id IS NULL OR p_confirmacao IS DISTINCT FROM 'EXP' THEN
+  RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Importação não autorizada';
+ END IF;
+ -- Bloqueios de linha durante a transação: não confirmar com sessão
+ -- revogada ou acesso inativado entre a verificação e a gravação.
+ PERFORM 1 FROM auth.sessions s WHERE s.id=p_session_id AND s.user_id=p_auth_id AND (s.not_after IS NULL OR s.not_after>clock_timestamp()) FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Importação não autorizada'; END IF;
+ SELECT a.usuario_id,a.perfil,a.loja_id,a.lojas_adicionais INTO v_usuario,v_perfil,v_loja,v_adicionais
+ FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=p_auth_id AND a.ativo AND a.perfil='admin' AND 'gerenciar_usuarios'=ANY(a.acoes) FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Importação não autorizada'; END IF;
+ IF jsonb_typeof(p_lote) IS DISTINCT FROM 'array' OR octet_length(p_lote::text)>30000000 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Lote inválido'; END IF;
+ IF jsonb_array_length(p_lote) NOT BETWEEN 1 AND 2000 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Lote inválido'; END IF;
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_lote) x
+  LEFT JOIN bigmais_exp.lojas l ON l.id=x->'pedido'->>'loja_id'
+  WHERE l.id IS NULL OR NOT bigmais_exp.loja_no_escopo_exp(v_perfil,v_loja,v_adicionais,'Loja '||l.numero||' - '||l.nome))
+ THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Loja não autorizada'; END IF;
+ RETURN bigmais_exp.importar_pedidos_lote_v1(p_hash_completo,p_hash_rotas,p_revisao,v_usuario,p_lote);
+END $function$;
 ```
