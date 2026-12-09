@@ -382,6 +382,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/colaboradores/funcionario-finalidade-obrigatoria-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/colaboradores/funcionarios-local-contato-cargo-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"

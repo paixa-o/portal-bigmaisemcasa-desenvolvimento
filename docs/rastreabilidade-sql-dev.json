@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 60,
-    "migracoes": 85,
-    "arquivosComCorrespondencia": 45,
-    "arquivosExatos": 41,
+    "arquivos": 61,
+    "migracoes": 86,
+    "arquivosComCorrespondencia": 46,
+    "arquivosExatos": 42,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -334,6 +334,24 @@
       ],
       "candidatosPorNome": [
         "funcionario_escopo_edicao_local_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/funcionario-finalidade-obrigatoria-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "b07791067f347a9d895a880a891ac8a7e82b034a",
+      "bytes": 15151,
+      "correspondencias": [
+        {
+          "versao": "20261209230812",
+          "nome": "funcionario_finalidade_obrigatoria_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "funcionario_finalidade_obrigatoria_v1"
       ],
       "situacao": "correspondencia-exata"
     },
@@ -1685,6 +1703,15 @@
       "sha256": "225b78bbec14876aeeb17d82ddc63256bcb35d728c373a1e1bfc6add65ab1339",
       "git_blob": "f056a1a99d60e34358a4e96bba1d7f73ad54d4bd",
       "git_blob_lf": "f056a1a99d60e34358a4e96bba1d7f73ad54d4bd"
+    },
+    {
+      "version": "20261209230812",
+      "name": "funcionario_finalidade_obrigatoria_v1",
+      "comandos": 1,
+      "bytes": 15151,
+      "sha256": "6599b8180d42dfc7bc0fb955d110e8f450cb507172041f76b3e7c934e2e4cab6",
+      "git_blob": "b07791067f347a9d895a880a891ac8a7e82b034a",
+      "git_blob_lf": "b07791067f347a9d895a880a891ac8a7e82b034a"
     }
   ]
 }

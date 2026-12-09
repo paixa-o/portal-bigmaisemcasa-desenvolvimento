@@ -16,7 +16,10 @@ test('nova conta preserva validações, mensagens, aba e dados enviados',()=>{
     const obter=k=>k==='conta46Msg'?msg:{value:dados[k],checked:dados[k]};
     Object.assign(a,{$:obter,conta17Aba:k=>aba=k,escopo51Valores:()=>lojas,contaAcoesDev7:()=>acoes,tarifaDev6:tarifa});
     const anterior=call(a,'contaAnterior',ctx,'token-ficticio',sep);
-    const esperado=anterior?{payload:anterior}:{erro:msg.textContent,...(aba?{aba}:{})};
+    const semFinalidade=anterior && anterior.tipo==='nenhum' && !anterior.motorista && !anterior.ajudante;
+    const esperado=semFinalidade
+      ? {erro:'Selecione pelo menos uma finalidade: acesso ao portal, separação, motorista ou ajudante.',aba:'ac'}
+      : anterior?{payload:anterior}:{erro:msg.textContent,...(aba?{aba}:{})};
     eq(call(b,'portalPrepararNovaConta',ctx,'token-ficticio',sep,obter,()=>lojas,()=>acoes,tarifa),esperado);
   }
 });

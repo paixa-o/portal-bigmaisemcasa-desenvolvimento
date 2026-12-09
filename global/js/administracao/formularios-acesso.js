@@ -192,6 +192,9 @@ function portalPrepararNovaConta(ctx, active, habilitarSeparador, obter, obterLo
   ) {
     return { erro: 'Informe a tarifa da atuação habilitada.' };
   }
+  if (payload.tipo === 'nenhum' && !payload.motorista && !payload.ajudante) {
+    return { erro: 'Selecione pelo menos uma finalidade: acesso ao portal, separação, motorista ou ajudante.', aba: 'ac' };
+  }
   return { payload };
 }
 
