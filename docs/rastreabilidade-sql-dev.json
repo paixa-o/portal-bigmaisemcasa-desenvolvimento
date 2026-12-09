@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 58,
-    "migracoes": 83,
-    "arquivosComCorrespondencia": 43,
-    "arquivosExatos": 39,
+    "arquivos": 59,
+    "migracoes": 84,
+    "arquivosComCorrespondencia": 44,
+    "arquivosExatos": 40,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -316,6 +316,24 @@
       ],
       "candidatosPorNome": [
         "colaboradores_catalogo_unificado_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/funcionario-escopo-edicao-local-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "0f6d8cb69f9f85eb49d75ffff8949596154f5baa",
+      "bytes": 4598,
+      "correspondencias": [
+        {
+          "versao": "20261209224300",
+          "nome": "funcionario_escopo_edicao_local_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "funcionario_escopo_edicao_local_v1"
       ],
       "situacao": "correspondencia-exata"
     },
@@ -1631,6 +1649,15 @@
       "sha256": "e71b718080e1f4cd850b39ff94220ad6be50f3a5ec57145151aaf74b803a47e3",
       "git_blob": "0882b52bf8bef35e081ba6ab95c0a629ad22e26a",
       "git_blob_lf": "0882b52bf8bef35e081ba6ab95c0a629ad22e26a"
+    },
+    {
+      "version": "20261209224300",
+      "name": "funcionario_escopo_edicao_local_v1",
+      "comandos": 1,
+      "bytes": 4598,
+      "sha256": "542638e396bb93eacbe9edbf5ff6aec97794fdb0636d4fae116eeb6eb571b5a9",
+      "git_blob": "0f6d8cb69f9f85eb49d75ffff8949596154f5baa",
+      "git_blob_lf": "0f6d8cb69f9f85eb49d75ffff8949596154f5baa"
     }
   ]
 }
