@@ -4,7 +4,7 @@ Ambiente DEV exclusivamente. Referência inicial: 3d660529ce1e0ba0adb7cafa9a4868
 
 ## Critérios de aceite
 
-Cada cenário deve registrar commit, data, ambiente, responsável, resultado observado e evidência sem credenciais ou dados pessoais. Qualquer falha de autorização, integridade financeira, perda de dados, cálculo ou recuperação impede a liberação. Testes unitários e simulações SQL não substituem execução funcional. Os 19 cenários abaixo ainda não foram executados integralmente. Os resultados negativos preliminares constam em [homologacao-seguranca-dev.md](homologacao-seguranca-dev.md).
+Cada cenário deve registrar commit, data, ambiente, responsável, resultado observado e evidência sem credenciais ou dados pessoais. Qualquer falha de autorização, integridade financeira, perda de dados, cálculo ou recuperação impede a liberação. Testes unitários e simulações SQL não substituem execução funcional. A matriz de 19 cenários abaixo registra o andamento do aceite; os resultados funcionais são relatados pelo responsável e não equivalem a certificação integral. Os resultados negativos preliminares constam em [homologacao-seguranca-dev.md](homologacao-seguranca-dev.md).
 
 | ID | Área | Resultado esperado | Pré-requisito | Situação |
 |---|---|---|---|---|
@@ -13,17 +13,17 @@ Cada cenário deve registrar commit, data, ambiente, responsável, resultado obs
 | H03 | Permissões | Usuários de duas lojas consultam somente o escopo permitido; administrador conforme perfil | Duas contas e registros sintéticos | parcialmente aprovado |
 | H04 | Permissões | Usuário inativo e perfil sem ação não executam RPC protegida | Contas de teste | parcialmente aprovado |
 | H05 | Administração | Cadastrar, editar, inativar e reativar funcionário sem reativar acesso indevidamente; extras preservados | Cadastro sintético | parcialmente aprovado |
-| H06 | Solicitações | Devolução, troca, recolhimento, conversão e cancelamento; filtros e concorrência | Pedidos sintéticos | pendente |
-| H07 | Financeiro | Estorno pendente editável, vínculo financeiro preservado, comprovante privado; finalizados bloqueados conforme regras | Solicitações sintéticas | pendente |
-| H08 | Documentos | Canhoto duas vias, paginação e impressão sem cortes; comprovante com aviso documental | Navegador e impressão/PDF | pendente |
+| H06 | Solicitações | Devolução, troca, recolhimento, conversão e cancelamento; filtros e concorrência | Pedidos sintéticos | aprovado pelo responsável |
+| H07 | Financeiro | Estorno pendente editável, vínculo financeiro preservado, comprovante privado; finalizados bloqueados conforme regras | Solicitações sintéticas | aprovado pelo responsável |
+| H08 | Documentos | Canhoto duas vias, paginação e impressão sem cortes; comprovante com aviso documental | Navegador e impressão/PDF | parcialmente aprovado |
 | H09 | Entregas | Lançamento e edição, tarifa histórica, totais, competência fechada, relatórios RH | Entregas sintéticas | pendente |
 | H10 | Motoristas | URL antiga e atual; chapa válida, inválida, sessão expirada e limitação de tentativas | Entregador de teste | pendente |
 | H11 | Horas | Comparar cálculo integrado e independente, virada de dia e pausas | Casos de referência aprovados | pendente |
 | H12 | Produção | Importação, separação por departamento, designação, mapas e relatório do separado/designado | Pedidos de homologação | pendente |
 | H13 | Coletor | Operação offline, fila, sincronização, conflito, pesáveis e etiquetas | Dispositivo e dados de teste | pendente |
-| H14 | Realtime | Duas sessões, canal próprio, reconexão e edição protegida | Dois navegadores/contas de teste | pendente |
-| H15 | Visual | Celular e desktop, menus, diálogos, impressão e atualização de cache | Navegadores e dispositivo móvel | pendente |
-| H16 | Storage | Download autorizado e não autorizado, escopo, expiração e arquivo inválido | PDF sintético e duas contas | pendente |
+| H14 | Realtime | Duas sessões, canal próprio, reconexão e edição protegida | Dois navegadores/contas de teste | parcialmente aprovado |
+| H15 | Visual | Celular e desktop, menus, diálogos, impressão e atualização de cache | Navegadores e dispositivo móvel | parcialmente aprovado |
+| H16 | Storage | Download autorizado e não autorizado, escopo, expiração e arquivo inválido | PDF sintético e duas contas | parcialmente aprovado |
 | H17 | Segurança | Revisão de SECURITY DEFINER, autorização efetiva, privacidade do seletor público e alerta de senha vazada | Revisão técnica e decisão do responsável | pendente |
 | H18 | Recuperação | Backup restaurável e compatibilidade do banco em ambiente isolado, sem dados reais | Ambiente isolado e backup autorizado | pendente |
 | H19 | Publicação | Pacote DEV, testes CI e evidência de homologação vinculada ao commit | Execução GitHub Actions aprovada e aceite | pendente |
@@ -82,3 +82,43 @@ H01: primeiro acesso e recuperação aprovados; rejeição de links usados/expir
 ### Rodada 3 — solicitações, estornos e documentos
 
 Executar H06, H07, H08 e verificações pertinentes de H14/H16 exclusivamente com registros sintéticos no DEV. Testar devolução, troca, recolhimento, conversão, cancelamento, filtros, edição de estorno pendente, bloqueios após finalização, vínculo financeiro, privacidade de comprovantes e impressão de canhoto em duas vias. Usar duas sessões para verificar concorrência e escopo; não efetuar pagamentos nem utilizar dados reais. Registrar resultados e limitações por cenário.
+
+### Resultado da rodada 3 — solicitações, estornos e documentos
+
+Data: 08/12/2026. Ambiente informado: DEV. Referência documental anterior: c3b1062d559e6fb1290851f6de528e6d8fd3aea2 (workflow DEV aprovado). Commit efetivamente executado no navegador não informado. Evidência: checklist do responsável técnico, 27/27 aprovados, sem observações; não executado independentemente pelo assistente. Acumulado das rodadas 1–3: 51/51 itens aprovados, além do reteste visual registrado separadamente.
+
+| Área | Verificação | Resultado relatado |
+|---|---|---|
+| Solicitações | Cadastrar devolução | Aprovado |
+| Solicitações | Cadastrar troca | Aprovado |
+| Solicitações | Cadastrar recolhimento | Aprovado |
+| Solicitações | Editar solicitação pendente | Aprovado |
+| Solicitações | Converter solicitação elegível | Aprovado |
+| Solicitações | Cancelar solicitação | Aprovado |
+| Solicitações | Filtrar loja, situação e período | Aprovado |
+| Solicitações | Preservar filtros após abertura | Aprovado |
+| Solicitações | Restringir acesso por loja | Aprovado |
+| Estornos | Selecionar devolução elegível | Aprovado |
+| Estornos | Cadastrar estorno | Aprovado |
+| Estornos | Conferir valores financeiros | Aprovado |
+| Estornos | Editar estorno pendente | Aprovado |
+| Estornos | Finalizar estorno de demonstração | Aprovado |
+| Estornos | Bloquear edição após finalização | Aprovado |
+| Estornos | Verificar vínculo devolução-estorno | Aprovado |
+| Estornos | Verificar pedido não pago | Aprovado |
+| Documentos e comprovantes | Anexar comprovante fictício | Aprovado |
+| Documentos e comprovantes | Visualizar e baixar comprovante | Aprovado |
+| Documentos e comprovantes | Bloquear comprovantes para usuários não autorizados | Aprovado |
+| Documentos e comprovantes | Gerar canhoto | Aprovado |
+| Documentos e comprovantes | Conferir divisão 50% por via | Aprovado |
+| Documentos e comprovantes | Conferir impressão e paginação | Aprovado |
+| Interface e sincronização | Verificar janelas, rodapés e botões | Aprovado |
+| Interface e sincronização | Conferir apresentação móvel | Aprovado |
+| Interface e sincronização | Atualizar registros em duas sessões | Aprovado |
+| Interface e sincronização | Proteger contra alterações simultâneas conflitantes | Aprovado |
+
+H06 e H07: aprovados nos cenários funcionais relatados, incluindo concorrência, valores, edição pendente, bloqueio final e acesso a comprovantes. H08: canhoto e impressão aprovados; aviso documental do comprovante não explicitado. H14: duas sessões e proteção contra conflitos aprovadas; canal próprio e reconexão não explicitados. H15: verificações visuais administrativas e operacionais aprovadas nos módulos testados; demais módulos e cache permanecem pendentes. H16: upload fictício e leitura autorizada/não autorizada aprovados; expiração, arquivo inválido e matriz de escopo não discriminados. H03 recebe evidência adicional de restrição por loja, sem detalhamento da matriz de contas. H08, H14, H15 e H16 permanecem parcialmente aprovados. Não confundir aprovação funcional relatada com certificação de segurança ou aceite integral do portal.
+
+### Rodada 4 — entregas e horas
+
+Executar H09, H10 e H11 em DEV, com motoristas e lançamentos fictícios. Conferir criação/edição, tarifas e histórico, totais, filtros, fechamento de competência e relatório RH; comparar URL histórica e atual da consulta individual, autenticação por chapa e isolamento; verificar calculadoras de horas com casos de referência para jornada, pausas, virada de dia e consistência entre interfaces. Não alterar competência ou folha real. Registrar resultados por cenário e deixar testes não executados pendentes.
