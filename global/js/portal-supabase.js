@@ -7231,7 +7231,7 @@ async function abrirColetorDev() {
     !$('portal').hidden;
   host.textContent = 'Abrindo coletor de teste…';
   try {
-    const m = await import('../../producao/coletor-ui.mjs?v=21-peso');
+    const m = await import('../../producao/coletor-ui.mjs?v=22-foco');
     if (!atual()) return;
     fecharColetorUI = m.abrirColetor({
       host,

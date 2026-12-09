@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preparar, aplicar, reconciliar, projetarFila } from './offline.mjs';
-import { referenciaPrecoPedido, gruposColetor, localizarBipe, mascaraPesoDigitado, formatarPesoExistente, situacaoQuantidade } from '../producao/coletor-ui.mjs';
+import { referenciaPrecoPedido, gruposColetor, localizarBipe, mascaraPesoDigitado, formatarPesoExistente, situacaoQuantidade, focarCampoBipe } from '../producao/coletor-ui.mjs';
 const criarItem = (id, extra = {}) => ({
   designacao_id: '10',
   item_id: id,
@@ -177,4 +177,24 @@ test('peso existente, integral e colagem decimal mantêm KG sem deslocamento ind
  assert.deepEqual(situacaoQuantidade(formatarPesoExistente('1.2'),1.2,'KG'),{valor:'1.200',tipo:'INTEGRAL'});
  assert.deepEqual(situacaoQuantidade('5',5,'UN'),{valor:'5',tipo:'INTEGRAL'});
  assert.equal(situacaoQuantidade('0,314',5,'UN'),null);
+});
+
+test('foco automático seleciona o campo de leitura sem rolar a tela',()=>{
+ const chamadas=[];
+ const campo={isConnected:true,disabled:false,focus:o=>chamadas.push(o),select:()=>chamadas.push('selecionar')};
+ const estado={ativo:true,ocupado:false,trabalhoVisivel:true,modalAberto:false};
+ assert.equal(focarCampoBipe(campo,estado),true);
+ assert.deepEqual(chamadas,[{preventScroll:true},'selecionar']);
+ chamadas.length=0;
+ assert.equal(focarCampoBipe(campo,{...estado,selecionar:false}),true);
+ assert.deepEqual(chamadas,[{preventScroll:true}]);
+});
+test('retorno ao bipe respeita janela de edição, operações em curso e saída da designação',()=>{
+ const campo={isConnected:true,disabled:false,focus:()=>assert.fail('Foco indevido'),select:()=>assert.fail('Seleção indevida')};
+ const estado={ativo:true,ocupado:false,trabalhoVisivel:true,modalAberto:false};
+ for(const alteracao of [{ativo:false},{ocupado:true},{trabalhoVisivel:false},{modalAberto:true}]){
+  assert.equal(focarCampoBipe(campo,{...estado,...alteracao}),false);
+ }
+ assert.equal(focarCampoBipe({...campo,disabled:true},estado),false);
+ assert.equal(focarCampoBipe({...campo,isConnected:false},estado),false);
 });

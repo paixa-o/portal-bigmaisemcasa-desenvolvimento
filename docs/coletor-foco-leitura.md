@@ -1,0 +1,3 @@
+# Retorno automático ao campo de leitura — DEV
+
+Após as ações dos botões, inclusive cancelamento de confirmação, o foco e a seleção retornam ao campo SKU/EAN enquanto houver designação aberta. As operações assíncronas retornam ao campo ao destravar a interface; as leituras inválidas também o fazem. A janela de baixa, correção e sugestão conserva seus próprios campos até fechar. Atualizações em segundo plano recuperam foco perdido sem selecionar código em digitação. Retorno à aba visível não interfere em outras telas. A lista de designações, o login e operações em curso não recebem foco indevido. Sem rolagem forçada, sem alterações no banco ou na fila offline. Testes unitários da proteção do foco; validação do teclado físico permanece necessária.

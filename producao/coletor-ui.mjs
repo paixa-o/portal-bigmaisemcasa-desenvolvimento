@@ -214,6 +214,13 @@ export function listarDesignacoes(itens, filtro = 'ativas') {
   });
   return { ativas: ativas.length, finalizadas: historico.length, vis };
 }
+// Retorno ao leitor somente durante uma designação visível e livre de diálogos.
+export function focarCampoBipe(campo, { ativo, ocupado, trabalhoVisivel, modalAberto, selecionar = true }) {
+  if (!ativo || ocupado || !trabalhoVisivel || modalAberto || campo.disabled || !campo.isConnected) return false;
+  campo.focus({ preventScroll: true });
+  if (selecionar) campo.select();
+  return true;
+}
 export function abrirColetor({ host, atual, request, receberAtualizacao, modoOffline = false }) {
   const el = (tag, t, cls) => {
     const e = document.createElement(tag);
@@ -224,7 +231,15 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
   const bot = (t, fn, cls = 'sec') => {
     const b = el('button', t, cls);
     b.type = 'button';
-    b.addEventListener('click', fn);
+    b.addEventListener('click', (e) => {
+      // Ações síncronas, inclusive cancelamento de confirmações.
+      // As operações assíncronas restauram o foco ao destravar a interface.
+      try {
+        fn(e);
+      } finally {
+        foco();
+      }
+    });
     return b;
   };
   const label = (t, c) => {
@@ -437,8 +452,14 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
   trabalho.hidden = true;
   root.append(inicio, info, trabalho);
   host.replaceChildren(root);
-  function foco() {
-    if (vivo() && !ocupado && !trabalho.hidden && !modal) busca.focus({ preventScroll: true });
+  function foco(selecionar = true) {
+    return focarCampoBipe(busca, {
+      ativo: vivo() && document.visibilityState !== 'hidden',
+      ocupado,
+      trabalhoVisivel: !trabalho.hidden && !!designacao,
+      modalAberto: !!modal,
+      selecionar,
+    });
   }
   function mensagem(t, erro = false) {
     info.textContent = t;
@@ -771,9 +792,13 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     );
   }
   function bipar() {
-    if (ocupado || modal || !listaValida) return;
+    if (ocupado || modal || !listaValida) {
+      foco();
+      return;
+    }
     if (modoOffline && !daDesignacao()[0]?.iniciado_coletor_em) {
       mensagem('Abra esta designação com internet antes de separar.', true);
+      foco();
       return;
     }
     const codigo = busca.value.trim();
@@ -801,6 +826,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       return;
     }
     abrirModal(gs[0], false, false, leitura.etiqueta);
+    foco();
   }
   busca.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey && busca.value.trim())) {
@@ -1205,7 +1231,10 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     return true;
   }
   async function carregar() {
-    if (ocupado || modal || !vivo()) return;
+    if (ocupado || modal || !vivo()) {
+      foco();
+      return;
+    }
     listaValida = false;
     travar(true);
     mensagem('Consultando tarefas…');
@@ -1221,7 +1250,10 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     }
   }
   async function gravar(op, dados, txt) {
-    if (ocupado || !vivo() || !listaValida) return;
+    if (ocupado || !vivo() || !listaValida) {
+      foco();
+      return;
+    }
     listaValida = false;
     let finalConfirmada = false;
     travar(true);
@@ -1276,15 +1308,25 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
   }
   receberAtualizacao?.((rows) => {
     if (vivo() && !ocupado && !modal) {
+      const focoInterno = root.contains(document.activeElement) || document.activeElement === document.body;
       itens = rows;
       listaValida = true;
       renderEscolha();
       render();
+      // A sincronização não deve selecionar um código que está sendo digitado.
+      if (focoInterno && document.activeElement === document.body) foco(false);
     }
   });
+  const retomarLeitura = () => {
+    if (document.activeElement === document.body || root.contains(document.activeElement)) {
+      if (document.activeElement !== busca) foco(false);
+    }
+  };
+  document.addEventListener('visibilitychange', retomarLeitura);
   carregar();
   return () => {
     encerrado = true;
+    document.removeEventListener('visibilitychange', retomarLeitura);
     ctrl?.abort();
     modalFechar?.();
     itens = [];
