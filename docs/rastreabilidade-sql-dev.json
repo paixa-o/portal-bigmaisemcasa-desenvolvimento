@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 54,
-    "migracoes": 79,
-    "arquivosComCorrespondencia": 39,
-    "arquivosExatos": 35,
+    "arquivos": 55,
+    "migracoes": 80,
+    "arquivosComCorrespondencia": 40,
+    "arquivosExatos": 36,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -228,6 +228,24 @@
       ],
       "candidatosPorNome": [],
       "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/colaboradores/admin-concessoes-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "9e5567c8faf094ba061de38ab238ce43ff23d9f3",
+      "bytes": 12649,
+      "correspondencias": [
+        {
+          "versao": "20261209220225",
+          "nome": "colaboradores_admin_concessoes_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "colaboradores_admin_concessoes_v1"
+      ],
+      "situacao": "correspondencia-exata"
     },
     {
       "arquivo": "supabase/colaboradores/autorizacao-loja-v1.sql",
@@ -1523,6 +1541,15 @@
       "sha256": "3802c4d185f6c8e8c7cbf058ebc2d479853977fc604100590df4f3306ae959d2",
       "git_blob": "60172890ea0268b6b1129b638adf6be35d7eaa3c",
       "git_blob_lf": "60172890ea0268b6b1129b638adf6be35d7eaa3c"
+    },
+    {
+      "version": "20261209220225",
+      "name": "colaboradores_admin_concessoes_v1",
+      "comandos": 1,
+      "bytes": 12649,
+      "sha256": "87e46436e90a2718ce1b7ae7b9ba5598cafe165018c778bdc8313b1db7dc7144",
+      "git_blob": "9e5567c8faf094ba061de38ab238ce43ff23d9f3",
+      "git_blob_lf": "9e5567c8faf094ba061de38ab238ce43ff23d9f3"
     }
   ]
 }
