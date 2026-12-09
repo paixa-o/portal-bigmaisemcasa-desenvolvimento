@@ -72,3 +72,7 @@ END $fn$;
 REVOKE ALL ON FUNCTION public.bigmais_exp_producao_consulta_v2(uuid,uuid,text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_consulta_v2(uuid,uuid,text) TO service_role;
 ```
+
+## Resultado do ensaio
+
+09/12/2026. Transação temporária no DEV com catálogo de 39 ações e sessão sintética, sem JWT, para a conta operacional existente. Foram aprovados 16 cenários da matriz (4 consultas autorizadas por ação isolada, 12 tentativas cruzadas recusadas) e 3 verificações adicionais (grants, retirada da ação e expiração da sessão). Em cada consulta autorizada foram verificadas as lojas e a ausência de habilitações/colaboradores, os campos removidos e os predicados específicos de área; separação exigiu lista não vazia. Não foi exigida lista não vazia em todas as demais áreas, nem testada a projeção de colaboradores para gestor. A primeira execução falhou por ambiguidade de nome no bloco de teste; corrigida a variável, a execução retornou 16 + 3 e terminou em ROLLBACK. Não foi realizado teste HTTP nem integração de interface. As mutações, os filtros que dependem de colaboradores e a conferência de retiradas ainda precisam de contratos próprios. Não liberar o candidato isoladamente.
