@@ -119,7 +119,7 @@ test('equipe real rejeita lojas externas, candidatos delegados e dados sensívei
   vm.runInContext(readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8'),ctx);
   const validar=vm.runInContext('portalValidarEquipeColaboradores',ctx);
   const contexto={perfil:'atendimento',lojas:[{id:'9',rotulo:'Loja 9'}]};
-  const pessoa={id:'p',nome:'Exemplo',cargo:'Teste',loja:'9',situacao:'Ativo',inicio:'2026-12-09',fim:null};
+  const pessoa={id:'p',nome:'Exemplo',cargo:'Teste',loja:'9',situacao:'Ativo',inicio:'2026-12-09',fim:null,revisao:null,historico:[]};
   const resposta={limite:250,hoje:'2026-12-09',lojas:contexto.lojas,pode_vincular:false,equipe:[pessoa],candidatos:[]};
   assert.equal(validar(resposta,contexto),resposta);
   assert.throws(()=>validar({...resposta,equipe:[{...pessoa,loja:'5'}]},contexto),/inválida/);
@@ -128,6 +128,9 @@ test('equipe real rejeita lojas externas, candidatos delegados e dados sensívei
   assert.throws(()=>validar({...resposta,candidatos:[{}]},contexto),/inválida/);
   const admin={...contexto,perfil:'admin'};
   const candidato={id:'x',nome:'Exemplo',chapa:null,cargo:'Teste',lojas:['9'],revisao:'a'.repeat(32)};
-  assert.equal(validar({...resposta,pode_vincular:true,candidatos:[candidato]},admin).candidatos.length,1);
-  assert.throws(()=>validar({...resposta,pode_vincular:true,candidatos:[{...candidato,id:'p'}]},admin),/inválida/);
+  const equipeAdmin=[{...pessoa,revisao:'b'.repeat(32)}];
+  assert.equal(validar({...resposta,equipe:equipeAdmin,pode_vincular:true,candidatos:[candidato]},admin).candidatos.length,1);
+  assert.throws(()=>validar({...resposta,equipe:equipeAdmin},contexto),/inválida/);
+  assert.throws(()=>validar({...resposta,equipe:[{...pessoa,historico:[{inicio:'2026-12-09',fim:'2026-12-09',encerrado_em:'2026-12-09T12:00:00Z'}]}]},contexto),/inválida/);
+  assert.throws(()=>validar({...resposta,equipe:equipeAdmin,pode_vincular:true,candidatos:[{...candidato,id:'p'}]},admin),/inválida/);
 });

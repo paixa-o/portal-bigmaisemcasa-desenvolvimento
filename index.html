@@ -237,8 +237,10 @@
           </div>
           <div class="painel secao-original-dev">
             <h3>Equipe do setor</h3>
-            <label for="colRealFiltro">Loja</label>
-            <select id="colRealFiltro"></select>
+            <div class="fields">
+              <label>Loja<select id="colRealFiltro"></select></label>
+              <label>Situação<select id="colRealSituacao"><option value="ativos">Ativos</option><option value="inativos">Não vigentes / inativos</option><option value="todos">Todos</option></select></label>
+            </div>
             <p id="colRealResumo" class="nota"></p>
             <p id="colRealMsg" role="status" aria-live="polite"></p>
             <div id="colRealLista" class="tableWrap"></div>
@@ -3136,7 +3138,7 @@
       </form>
     </dialog>
     <script src="global/js/administracao/funcionarios-locais.js?v=2"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=1"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=2"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=1"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
     <script src="global/js/portal-supabase.js?v=v6.0.17-equipe-real1"></script>

@@ -16,7 +16,11 @@ function portalValidarEquipeColaboradores(d, contexto) {
   if (d.equipe.some(p=>!p || !texto(p.id) || !texto(p.nome) || !texto(p.cargo) ||
       !d.lojas.some(l=>l.id===p.loja) || !['Ativo','Inativo'].includes(p.situacao) ||
       !data(p.inicio) || (p.fim!==null && (!data(p.fim) || p.fim<p.inicio)) ||
-      Object.hasOwn(p,'cpf') || Object.hasOwn(p,'telefone')) || !ids(d.equipe)) falhar();
+      Object.hasOwn(p,'cpf') || Object.hasOwn(p,'telefone') ||
+      (d.pode_vincular ? !/^[a-f0-9]{32}$/.test(p.revisao||'') : p.revisao!==null) ||
+      !Array.isArray(p.historico) || p.historico.length>50 || (!d.pode_vincular && p.historico.length>0) ||
+      p.historico.some(h=>!h || !data(h.inicio) || !data(h.fim) || h.fim<h.inicio ||
+        !texto(h.encerrado_em) || !Number.isFinite(Date.parse(h.encerrado_em)))) || !ids(d.equipe)) falhar();
   if (d.candidatos.some(p=>!p || !texto(p.id) || !texto(p.nome) ||
       (p.chapa!==null && !texto(p.chapa)) || (p.cargo!==null && !texto(p.cargo)) ||
       !/^[a-f0-9]{32}$/.test(p.revisao||'') || !Array.isArray(p.lojas) || !p.lojas.length ||
@@ -44,6 +48,7 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     pessoa.replaceChildren();
     loja.replaceChildren();
     filtro.replaceChildren();
+    $('colRealSituacao').value='ativos';
     $('colRealVincular').hidden=true;
     $('colRealDemo').hidden=true;
     $('colRealPagina').textContent='';
@@ -58,23 +63,29 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
       mensagem.textContent='A autorização mudou. Atualize a equipe ou volte ao início.';
     }
     const bloqueado=!podeAcessar() || ocupado() || emCurso;
-    for (const id of ['colRealAtualizar','colRealFiltro','colRealPessoa','colRealLoja','colRealSalvar','colRealAnterior','colRealProxima'])
+    for (const id of ['colRealAtualizar','colRealFiltro','colRealSituacao','colRealPessoa','colRealLoja','colRealSalvar','colRealAnterior','colRealProxima'])
       $(id).disabled=bloqueado;
     $('colRealDemo').hidden=contexto()?.perfil!=='admin';
+    for(const b of lista.querySelectorAll('button')) b.disabled=bloqueado;
     $('colRealSalvar').disabled=bloqueado || !dados?.pode_vincular || !pessoa.value || !loja.value;
     $('colRealAnterior').disabled=bloqueado || pagina===0;
     $('colRealProxima').disabled=bloqueado || (pagina+1)*15>=filtrados().length;
   }
 
   function filtrados() {
-    return (dados?.equipe||[]).filter(p=>!filtro.value || p.loja===filtro.value);
+    return (dados?.equipe||[]).filter(p=>{
+      if(filtro.value && p.loja!==filtro.value)return false;
+      const ativo=p.situacao==='Ativo' && p.inicio<=dados.hoje && (!p.fim || p.fim>dados.hoje);
+      const s=$('colRealSituacao').value;
+      return s==='todos' || (s==='ativos' ? ativo : !ativo);
+    });
   }
 
   function render() {
     lista.replaceChildren();
     const itens=filtrados();
     pagina=Math.min(pagina,Math.max(0,Math.ceil(itens.length/15)-1));
-    const ativos=itens.filter(p=>p.situacao==='Ativo' && p.inicio<=dados.hoje && (!p.fim || p.fim>=dados.hoje)).length;
+    const ativos=itens.filter(p=>p.situacao==='Ativo' && p.inicio<=dados.hoje && (!p.fim || p.fim>dados.hoje)).length;
     $('colRealResumo').textContent=ativos+' integrante(s) ativo(s) · '+itens.length+' vínculo(s)';
     if (!itens.length) {
       const p=document.createElement('p');
@@ -83,14 +94,38 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     } else {
       const table=document.createElement('table');
       const head=table.createTHead().insertRow();
-      for (const titulo of ['Nome','Cargo funcional','Loja','Início','Situação']) {
+      for (const titulo of ['Nome','Cargo funcional','Loja','Início','Encerramento','Situação',...(dados.pode_vincular?['Vínculo e histórico']:[])]) {
         const th=document.createElement('th');th.textContent=titulo;head.append(th);
       }
       const body=table.createTBody();
       for (const p of itens.slice(pagina*15,(pagina+1)*15)) {
         const tr=body.insertRow();
-        const situacao=p.situacao==='Inativo'?'Inativo':p.fim && p.fim<dados.hoje?'Encerrado':p.inicio>dados.hoje?'Previsto':'Ativo';
-        for(const v of [p.nome,p.cargo||'—',rotulo(p.loja),formatar(p.inicio),situacao])tr.insertCell().textContent=v;
+        const encerrado=!!p.fim && p.fim<=dados.hoje;
+        const situacao=encerrado?'Encerrado':p.situacao==='Inativo'?'Inativo':p.inicio>dados.hoje?'Previsto':'Ativo';
+        for(const v of [p.nome,p.cargo||'—',rotulo(p.loja),formatar(p.inicio),formatar(p.fim),situacao])tr.insertCell().textContent=v;
+        if(dados.pode_vincular){
+          const td=tr.insertCell(), acoes=document.createElement('div');
+          acoes.className='actions';
+          if((encerrado && p.situacao==='Ativo') || (!p.fim && p.inicio<=dados.hoje)){
+            const b=document.createElement('button');
+            b.type='button';b.className='sec';b.textContent=encerrado?'Reativar vínculo':'Encerrar vínculo';
+            b.onclick=()=>alterarVinculo(p,encerrado?'reativar':'encerrar');
+            acoes.append(b);
+          }
+          td.append(acoes);
+          if(p.historico.length){
+            const detalhe=document.createElement('details'), resumo=document.createElement('summary');
+            resumo.textContent='Histórico ('+p.historico.length+(p.historico.length===50?'+':'')+')';
+            detalhe.append(resumo);
+            for(const h of p.historico){
+              const linha=document.createElement('p');linha.className='nota';
+              linha.textContent=formatar(h.inicio)+' a '+formatar(h.fim)+' · encerrado em '+
+                new Date(h.encerrado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+              detalhe.append(linha);
+            }
+            td.append(detalhe);
+          }
+        }
       }
       lista.append(table);
     }
@@ -118,7 +153,7 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     render();
   }
 
-  async function carregar() {
+  async function carregar(situacao='ativos') {
     if(!podeAcessar() || painel.hidden || ocupado() || emCurso)return;
     limpar();
     assinatura=escopo();
@@ -127,13 +162,15 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     try {
       const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_equipe_listar_v1',{},true);
       if(!vigente(t,g))return;
+      $('colRealSituacao').value=typeof situacao==='string'?situacao:'ativos';
       montar(data);mensagem.textContent='';
     } catch(err) {
       if(vigente(t,g))mensagem.textContent=err.message||'Consulta indisponível.';
     } finally {emCurso=false;definirOcupado(false);sync();}
   }
 
-  $('colRealAtualizar').onclick=carregar;
+  $('colRealAtualizar').onclick=()=>carregar($('colRealSituacao').value);
+  $('colRealSituacao').onchange=()=>{if(dados){pagina=0;render();}};
   filtro.onchange=()=>{if(dados){pagina=0;render();}};
   pessoa.onchange=selecionarPessoa;
   loja.onchange=sync;
@@ -162,5 +199,27 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     }finally{emCurso=false;definirOcupado(false);sync();}
     if(atualizar && vigente(t,g))await carregar();
   };
+  async function alterarVinculo(p,acao){
+    if(!podeAcessar() || ocupado() || emCurso || !dados?.pode_vincular || !dados.equipe.includes(p))return;
+    const encerrar=acao==='encerrar';
+    if(!confirm((encerrar?'Encerrar':'Reativar')+' o vínculo setorial de '+p.nome+'? As demais atuações e acessos serão preservados.'))return;
+    const t=sessao(),g=geracao;
+    let atualizar=false;
+    emCurso=true;definirOcupado(true);mensagem.textContent='Atualizando vínculo...';
+    try{
+      const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_situacao_vinculo_v1',{
+        p_pessoa:p.id,p_revisao:p.revisao,p_acao:acao
+      },true);
+      if(!vigente(t,g))return;
+      if(data?.id!==p.id || data.acao!==acao)throw Error('Alteração não confirmada.');
+      atualizar=true;
+    }catch(err){
+      if(vigente(t,g)){
+        limpar();
+        mensagem.textContent=(err.message||'Não foi possível confirmar a alteração.')+' Atualize a equipe.';
+      }
+    }finally{emCurso=false;definirOcupado(false);sync();}
+    if(atualizar && vigente(t,g))await carregar(encerrar?'todos':'ativos');
+  }
   return {carregar,limpar,sync};
 }

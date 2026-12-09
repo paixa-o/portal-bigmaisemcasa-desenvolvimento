@@ -377,6 +377,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/colaboradores/ciclo-vinculo-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/colaboradores/equipe-real-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"
