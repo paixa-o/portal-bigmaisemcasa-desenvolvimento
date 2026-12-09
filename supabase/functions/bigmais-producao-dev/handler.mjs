@@ -52,10 +52,10 @@ function escopo(c,pedidos){
  const ids=new Set(c.lojas.map(l=>l.id));
  if(pedidos.some(p=>!ids.has(p.pedido.loja_id)))falhar(403,'Há pedidos de lojas não autorizadas.');
 }
-export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now(),gravacao=false}){
+export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now(),gravacao=false,permissoesV2=false}){
  const enc=new TextEncoder();
  const sha=async b=>hex(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',b)));
- const material=(uid,sid,rev,a,b,exp)=>enc.encode([versao,BASE,uid,sid,rev,a,b,String(exp)].join('\n'));
+ const material=(uid,sid,rev,a,b,exp,v2=false)=>enc.encode([v2?versao+'-permissoes':versao,BASE,uid,sid,rev,a,b,String(exp)].join('\n'));
  async function hmac(secret){return cryptoImpl.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);}
  return async req=>{
   const origin=req.headers.get('origin')||'';
@@ -81,8 +81,26 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    };
    const u=await api('/auth/v1/user',pub,t),cl=claims(t);
    if(!UUID.test(u?.id??'')||cl.sub!==u.id||cl.role!=='authenticated'||!UUID.test(cl.session_id??'')||!/^\S+@example\.com$/i.test(u.email??''))falhar(401,'Sessão inválida.');
-   const ctx=async()=>contexto(await api('/rest/v1/rpc/bigmais_exp_producao_contexto_v1',pub,t,{}));
-   const d=await lerJson(req);
+   let d=await lerJson(req);
+   const v2=d&&typeof d==='object'&&!Array.isArray(d)&&typeof d.op==='string'&&d.op.endsWith('_v2');
+   const areas=['departamentos','designacoes','mapas','relatorio','painel','importacao'];
+   let area;
+   if(v2){
+    if(permissoesV2!==true)falhar(403,'Permissões de produção ainda indisponíveis.');
+    const op=d.op.slice(0,-3);
+    if(!['contexto','consulta_area','designar','cancelar_designacao','complementar_designacao','conferir_retirada','painel','detalhe','historico','previa','confirmar'].includes(op))falhar(400,'Operação inválida.');
+    if(op==='contexto'||op==='consulta_area'){
+     if(Object.keys(d).some(k=>!['op','area'].includes(k))||!areas.includes(d.area)||op==='consulta_area'&&!areas.slice(0,4).includes(d.area))falhar(400,'Área inválida.');
+     area=d.area;
+    }else area=({designar:'departamentos',cancelar_designacao:'designacoes',complementar_designacao:'designacoes',conferir_retirada:'designacoes',painel:'painel',detalhe:'painel',historico:'importacao',previa:'importacao',confirmar:'importacao'})[op];
+    d={...d,op};
+   }
+   const ctx=async()=>{
+    if(!v2)return contexto(await api('/rest/v1/rpc/bigmais_exp_producao_contexto_v1',pub,t,{}));
+    const c=contexto(await api('/rest/v1/rpc/bigmais_exp_producao_contexto_v2',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_area:area}));
+    if(c.area!==area||typeof c.administrador!=='boolean'||!Array.isArray(c.acoes)||c.acoes.some(k=>typeof k!=='string')||new Set(c.acoes).size!==c.acoes.length||!c.lojas.length||new Set(c.lojas.map(l=>l.id)).size!==c.lojas.length)falhar(403,'Contexto de produção inválido.');
+    return c;
+   };
    if(d&&typeof d==='object'&&!Array.isArray(d)&&['coletor_listar','coletor_iniciar','coletor_concluir','coletor_baixar','coletor_sugerir','coletor_finalizar','coletor_corrigir','coletor_abrir','coletor_conciliar','coletor_finalizar_revisao'].includes(d.op)){
     if(Object.keys(d).some(k=>!['op','dados'].includes(k))||!d.dados||typeof d.dados!=='object'||Array.isArray(d.dados)||JSON.stringify(d.dados).length>(d.op==='coletor_finalizar_revisao'?59000:4096))falhar(400,'Requisição inválida.');
     const op={coletor_listar:'listar',coletor_iniciar:'iniciar',coletor_concluir:'concluir',coletor_baixar:'baixar',coletor_sugerir:'sugerir',coletor_finalizar:'finalizar',coletor_corrigir:'corrigir',coletor_abrir:'abrir',coletor_conciliar:'conciliar',coletor_finalizar_revisao:'finalizar_revisao'}[d.op];
@@ -91,11 +109,17 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
     return reply({ok:true,...r});
    }
    const inicial=await ctx();
+   if(v2&&d.op==='contexto')return reply({ok:true,...inicial});
+   if(v2&&d.op==='consulta_area'){
+    const r=await api('/rest/v1/rpc/bigmais_exp_producao_consulta_v2',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_area:area});
+    if(r?.homologacao!==true||r.modo!=='DEPARTAMENTOS'||r.area!==area||!Array.isArray(r.itens)||!Array.isArray(r.designacoes)||!Array.isArray(r.colaboradores)||!Array.isArray(r.habilitacoes))falhar(409,'Consulta não confirmada.');
+    return reply({ok:true,...r});
+   }
    if(!d||typeof d!=='object'||Array.isArray(d)||!['previa','confirmar','historico','painel','detalhe','departamentos','designar','cancelar_designacao','complementar_designacao','conferir_retirada','habilitar_separador'].includes(d.op))falhar(400,'Operação inválida.');
    if(['departamentos','designar','cancelar_designacao','complementar_designacao','conferir_retirada','habilitar_separador'].includes(d.op)){
     if(Object.keys(d).some(k=>!['op','dados'].includes(k))||!d.dados||typeof d.dados!=='object'||Array.isArray(d.dados)||JSON.stringify(d.dados).length>60000)falhar(400,'Requisição inválida.');
     const op={departamentos:'listar',designar:'designar',cancelar_designacao:'cancelar',complementar_designacao:'complementar',conferir_retirada:'conferir_retirada',habilitar_separador:'habilitar_separador'}[d.op];
-    const r=await api('/rest/v1/rpc/bigmais_exp_producao_departamentos_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_operacao:op,p_dados:d.dados});
+    const r=await api(v2?'/rest/v1/rpc/bigmais_exp_producao_mutacao_v2':'/rest/v1/rpc/bigmais_exp_producao_departamentos_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_operacao:op,p_dados:d.dados});
     if(r?.homologacao!==true||r.modo!=={listar:'DEPARTAMENTOS',designar:'DESIGNACAO',cancelar:'CANCELAMENTO',complementar:'COMPLEMENTO',conferir_retirada:'RETIRADA',habilitar_separador:'HABILITACAO',iniciar:'EXECUCAO',concluir:'EXECUCAO'}[op])falhar(409,'Operação não confirmada.');
     return reply({ok:true,...r});
    }
@@ -104,13 +128,13 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
     if(Object.keys(d).some(k=>!keys.includes(k)))falhar(400,'Campos inesperados.');
     if(d.op==='painel'&&(!d.filtros||typeof d.filtros!=='object'||Array.isArray(d.filtros)||JSON.stringify(d.filtros).length>4096))falhar(400,'Filtros inválidos.');
     if(d.op==='detalhe'&&(typeof d.pedido_pk!=='string'||!/^[1-9][0-9]{0,17}$/.test(d.pedido_pk)))falhar(400,'Pedido inválido.');
-    const painel=await api('/rest/v1/rpc/bigmais_exp_producao_painel_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_filtros:d.op==='painel'?d.filtros:{},p_pedido_pk:d.op==='detalhe'?d.pedido_pk:null});
+    const painel=await api(v2?'/rest/v1/rpc/bigmais_exp_producao_painel_v2':'/rest/v1/rpc/bigmais_exp_producao_painel_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_filtros:d.op==='painel'?d.filtros:{},p_pedido_pk:d.op==='detalhe'?d.pedido_pk:null});
     if(painel?.homologacao!==true||painel.modo!==(d.op==='painel'?'PAINEL':'DETALHE'))falhar(409,'Consulta não confirmada.');
     return reply({ok:true,...painel});
    }
    if(d.op==='historico'){
     if(Object.keys(d).length!==1)falhar(400,'Campos inesperados.');
-    const lotes=await api('/rest/v1/rpc/bigmais_exp_producao_lotes_homologacao_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id});
+    const lotes=await api(v2?'/rest/v1/rpc/bigmais_exp_producao_historico_v2':'/rest/v1/rpc/bigmais_exp_producao_lotes_homologacao_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id});
     if(!Array.isArray(lotes))falhar(409,'Histórico não confirmado.');
     return reply({ok:true,modo:'HISTORICO',lotes});
    }
@@ -124,7 +148,7 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    const homologacao=paresHomologacao.has(ha+':'+hb);
    if(d.op==='confirmar'&&!homologacao)falhar(423,'Somente os arquivos fictícios de homologação podem ser gravados.');
    let norm;
-   try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b));}
+   try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),v2?inicial.lojas:undefined);}
    catch(e){const m=e instanceof Error?e.message:'';falhar(400,/^(Completo|Rotas) — linha [0-9]+:/.test(m)||/^(Completo|Rotas):/.test(m)?m:'Arquivos inválidos. Confira o formato UTF-8 e os relatórios.');}
    if(!norm?.resumo||!Array.isArray(norm.pedidos)||norm.pedidos.length<1||norm.pedidos.length>2000||norm.resumo.itens>50000||norm.pedidos.some(p=>!Array.isArray(p.itens)||p.itens.length<1||p.itens.length>1000))falhar(400,'Limites da importação excedidos.');
    escopo(inicial,norm.pedidos);
@@ -132,15 +156,15 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    if(d.op==='previa'){
     if(inicial.revisao!==final.revisao||JSON.stringify(inicial.lojas)!==JSON.stringify(final.lojas))falhar(409,'O contexto mudou. Valide os arquivos novamente.');
     const exp=Math.floor(now()/1000)+TTL;
-    const sig=hex(new Uint8Array(await cryptoImpl.subtle.sign('HMAC',await hmac(secret),material(u.id,cl.session_id,final.revisao,ha,hb,exp))));
+    const sig=hex(new Uint8Array(await cryptoImpl.subtle.sign('HMAC',await hmac(secret),material(u.id,cl.session_id,final.revisao,ha,hb,exp,v2))));
     return reply({ok:true,modo:'PREVIA_SERVIDOR',gravacao_liberada:gravacao&&homologacao,homologacao,revisao:final.revisao,hash_completo:ha,hash_rotas:hb,prova:exp+'.'+sig,expira_em:exp,resumo:norm.resumo});
    }
    if(d.confirmacao!=='EXP'||typeof d.revisao!=='string'||!REV.test(d.revisao)||typeof d.prova!=='string'||!/^[0-9]{1,12}\.[0-9a-f]{64}$/.test(d.prova))falhar(400,'Confirmação ou prévia inválida.');
    const [expStr,sig]=d.prova.split('.'),exp=Number(expStr),agora=Math.floor(now()/1000);
-   if(exp<=agora||exp>agora+TTL||!HASH.test(sig)||!await cryptoImpl.subtle.verify('HMAC',await hmac(secret),unhex(sig),material(u.id,cl.session_id,d.revisao,ha,hb,exp)))falhar(409,'Prévia inválida ou vencida. Valide os mesmos arquivos novamente.');
+   if(exp<=agora||exp>agora+TTL||!HASH.test(sig)||!await cryptoImpl.subtle.verify('HMAC',await hmac(secret),unhex(sig),material(u.id,cl.session_id,d.revisao,ha,hb,exp,v2)))falhar(409,'Prévia inválida ou vencida. Valide os mesmos arquivos novamente.');
    // O banco revalida a sessão, o operador, as lojas e a revisão sob bloqueio.
    // Se houver timeout, não afirmar que o lote falhou: reenvio idêntico é idempotente.
-   let r;try{r=await api('/rest/v1/rpc/bigmais_exp_producao_homologar_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_confirmacao:'EXP',p_hash_completo:ha,p_hash_rotas:hb,p_revisao:d.revisao,p_lote:norm.pedidos},60000);}
+   let r;try{r=await api(v2?'/rest/v1/rpc/bigmais_exp_producao_homologar_v2':'/rest/v1/rpc/bigmais_exp_producao_homologar_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_confirmacao:'EXP',p_hash_completo:ha,p_hash_rotas:hb,p_revisao:d.revisao,p_lote:norm.pedidos},60000);}
    catch{falhar(409,'Gravação não confirmada. Confira a revisão e reenvie os mesmos arquivos; não crie outro lote.');}
    if(!r||typeof r.reenvio!=='boolean'||r.importacao_id===null||r.importacao_id===undefined)falhar(409,'Gravação não confirmada. Confira a importação.');
    return reply({ok:true,modo:'CONCLUIDA',resultado:r});

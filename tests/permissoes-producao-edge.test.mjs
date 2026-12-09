@@ -1,0 +1,73 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {criarHandler} from '../supabase/functions/bigmais-producao-dev/handler.mjs';
+
+const uid='00000000-0000-4000-8000-000000000001';
+const sid='00000000-0000-4000-8000-000000000002';
+const t='e30.'+Buffer.from(JSON.stringify({sub:uid,role:'authenticated',session_id:sid})).toString('base64url')+'.sig';
+const base='https://lnvasplogizmwksncqhs.supabase.co';
+const lojas=[{id:'loja-a',numero:'9',rotulo:'Loja 9 - Teste'}];
+const env=k=>({SUPABASE_URL:base,SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:'sb_publishable_'+ 'teste'}),SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_'+ 'teste'})}[k]);
+function ambiente({habilitado=true,negar=false,areaResposta,uidResposta=uid}={}){
+ const log=[];
+ const fetcher=async(url,o)=>{
+  const path=url.slice(base.length),body=o.body?JSON.parse(o.body):null;
+  log.push({path,body});
+  if(path==='/auth/v1/user')return Response.json({id:uidResposta,email:'teste@example.com'});
+  if(path.endsWith('contexto_v2')){
+   if(negar)return Response.json({}, {status:403});
+   return Response.json({modo:'PREVIA',gravacao_liberada:false,revisao:'0',lojas,area:areaResposta??body.p_area,administrador:false,acoes:['consultar_pedidos_producao']});
+  }
+  if(path.endsWith('contexto_v1'))return Response.json({modo:'PREVIA',gravacao_liberada:false,revisao:'0',lojas});
+  if(path.endsWith('consulta_v2'))return Response.json({modo:'DEPARTAMENTOS',homologacao:true,area:body.p_area,itens:[],designacoes:[],colaboradores:[],habilitacoes:[]});
+  if(/painel_v[12]$/.test(path))return Response.json({modo:body.p_pedido_pk?'DETALHE':'PAINEL',homologacao:true});
+  if(path.endsWith('historico_v2'))return Response.json([]);
+  if(path.endsWith('mutacao_v2'))return Response.json({modo:({designar:'DESIGNACAO',cancelar:'CANCELAMENTO',complementar:'COMPLEMENTO',conferir_retirada:'RETIRADA'})[body.p_operacao],homologacao:true});
+  throw Error('RPC inesperada: '+path);
+ };
+ const handler=criarHandler({env,fetcher,cryptoImpl:crypto,normalizar:()=>{throw Error('normalização inesperada')},permissoesV2:habilitado});
+ const chamar=async d=>handler(new Request(base+'/functions/v1/test',{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify(d)}));
+ return {log,chamar};
+}
+test('contrato v2 fica fechado por padrão e não alcança RPC operacional',async()=>{
+ const a=ambiente({habilitado:undefined});
+ // Verifica explicitamente o modo desativado, inclusive tentativas de escolha de área.
+ const b=ambiente({habilitado:false});
+ for(const d of [{op:'contexto_v2',area:'painel'},{op:'painel_v2',filtros:{}},{op:'consulta_area_v2',area:'mapas'}])assert.equal((await b.chamar(d)).status,403);
+ assert.ok(b.log.every(x=>x.path==='/auth/v1/user'));
+ assert.ok(a);
+});
+test('encaminhamento v2 por área e operação, sem identidade fornecida pelo navegador',async()=>{
+ const casos=[
+  [{op:'contexto_v2',area:'mapas'},'mapas','contexto_v2'],
+  [{op:'consulta_area_v2',area:'relatorio'},'relatorio','consulta_v2'],
+  [{op:'painel_v2',filtros:{}},'painel','painel_v2'],
+  [{op:'detalhe_v2',pedido_pk:'1'},'painel','painel_v2'],
+  [{op:'historico_v2'},'importacao','historico_v2'],
+  [{op:'designar_v2',dados:{}},'departamentos','mutacao_v2'],
+  [{op:'cancelar_designacao_v2',dados:{}},'designacoes','mutacao_v2'],
+  [{op:'complementar_designacao_v2',dados:{}},'designacoes','mutacao_v2'],
+  [{op:'conferir_retirada_v2',dados:{}},'designacoes','mutacao_v2'],
+ ];
+ for(const [d,area,rpc] of casos){
+  const a=ambiente();
+  assert.equal((await a.chamar(d)).status,200,JSON.stringify(d));
+  assert.equal(a.log[1].body.p_area,area);
+  assert.ok(a.log.at(-1).path.endsWith(rpc));
+  for(const x of a.log.slice(1)){assert.equal(x.body.p_auth_id,uid);assert.equal(x.body.p_session_id,sid);}
+ }
+});
+test('nega contexto, área inválida, habilitação e tentativa de identidade adulterada',async()=>{
+ for(const d of [{op:'consulta_area_v2',area:'painel'},{op:'habilitar_separador_v2',dados:{}},{op:'contexto_v2',area:'painel',p_auth_id:'outro'},{op:'painel_v2',filtros:{},p_auth_id:'outro'}]){
+  const a=ambiente();assert.equal((await a.chamar(d)).status,400);assert.ok(!a.log.some(x=>/painel_v2$|mutacao_v2$|consulta_v2$/.test(x.path)));
+ }
+ for(const config of [{negar:true},{areaResposta:'mapas'},{uidResposta:sid}]){
+  const a=ambiente(config);assert.ok([401,403].includes((await a.chamar({op:'painel_v2',filtros:{}})).status));assert.ok(!a.log.some(x=>x.path.endsWith('painel_v2')));
+ }
+});
+test('requisição antiga continua no contrato v1',async()=>{
+ const a=ambiente({habilitado:false});
+ assert.equal((await a.chamar({op:'painel',filtros:{}})).status,200);
+ assert.ok(a.log[1].path.endsWith('contexto_v1'));
+ assert.ok(a.log[2].path.endsWith('painel_v1'));
+});

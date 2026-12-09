@@ -34,3 +34,7 @@ END $fn$;
 REVOKE ALL ON FUNCTION public.bigmais_exp_producao_historico_v2(uuid,uuid) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_historico_v2(uuid,uuid) TO service_role;
 ```
+
+## Ensaio de 09/12/2026
+
+36 cenários da matriz (seis ações isoladas, seis consultas autorizadas e 30 recusas cruzadas) e quatro verificações adicionais: histórico misto ocultado, igualdade do histórico administrativo, histórico sem ação recusado e restrições de execução. Sessão sintética sem JWT; transação revertida. O histórico é específico dos pares fictícios atuais; a futura importação operacional requer associação persistente de lojas por lote.
