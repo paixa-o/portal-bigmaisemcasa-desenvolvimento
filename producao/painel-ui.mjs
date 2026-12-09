@@ -79,7 +79,21 @@ export function abrirPainelProducao({ autorizar, validarServidor, atual, onClose
   campo('turno', 'Turno', 'select');
   campo('inicio', 'Previsão inicial (opcional)', 'date');
   campo('fim', 'Previsão final (opcional)', 'date');
-  // Sem restrição de data até o usuário escolher um período.
+  function dataPrevisaoHoje(agora = new Date()) {
+    const partes = Object.fromEntries(
+      new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(agora).map((p) => [p.type, p.value])
+    );
+    return partes.year + '-' + partes.month + '-' + partes.day;
+  }
+  // Inicia no dia operacional; limpar filtros continua permitindo todos os períodos.
+  const hoje = dataPrevisaoHoje();
+  fs.inicio.value = hoje;
+  fs.fim.value = hoje;
   const busca = campo('busca', 'Número do pedido', 'search');
   busca.placeholder = 'Buscar pedido';
   const filtrosAcoes = el('div', undefined, 'campos2');

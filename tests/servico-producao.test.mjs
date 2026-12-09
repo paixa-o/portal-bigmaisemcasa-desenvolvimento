@@ -45,3 +45,16 @@ test('controlador principal delega todas as chamadas HTTP fetch diretas',()=>{
   const controller=readFileSync(new URL('../global/js/portal-supabase.js',import.meta.url),'utf8');
   assert.equal((controller.match(/\bfetch\s*\(/g)||[]).length,0);
 });
+
+test('produção inicia previsão no dia de Brasília, mas permite limpar as datas',()=>{
+  for(const modulo of ['painel-ui','departamentos-ui']){
+    const src=readFileSync(new URL('../producao/'+modulo+'.mjs',import.meta.url),'utf8');
+    const trecho=src.match(/function dataPrevisaoHoje\(agora = new Date\(\)\) \{[\s\S]*?\n  \}/)?.[0];
+    assert.ok(trecho,modulo);
+    const calc=vm.runInNewContext(trecho+'\ndataPrevisaoHoje');
+    assert.equal(calc(new Date('2026-12-10T01:59:59Z')),'2026-12-09');
+    assert.equal(calc(new Date('2026-12-10T03:00:00Z')),'2026-12-10');
+    assert.match(src,/const hoje = dataPrevisaoHoje\(\);\s*fs\.inicio\.value = hoje;\s*fs\.fim\.value = hoje;/);
+    assert.match(src,/const limpar = bot\('Limpar filtros',[\s\S]*?fs\.inicio\.value = '';\s*fs\.fim\.value = '';/);
+  }
+});
