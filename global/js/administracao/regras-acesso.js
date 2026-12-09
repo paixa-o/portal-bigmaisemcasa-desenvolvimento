@@ -78,3 +78,55 @@ function portalDependenciasSolicitacoes(prefix, admin, obter) {
   if (dep || admin) root.checked = true;
   root.disabled = admin || dep;
 }
+
+// Catálogo candidato: não acrescentar a acKeys enquanto o servidor não estiver integrado.
+const portalAcoesProducaoCandidatas = Object.freeze([
+  ['consultar_separacao_producao', 'Consultar separação'],
+  ['consultar_designacoes_producao', 'Consultar designações'],
+  ['gerenciar_designacoes_producao', 'Gerenciar designações'],
+  ['emitir_mapas_producao', 'Emitir mapas de produção'],
+  ['consultar_relatorios_producao', 'Consultar relatórios'],
+  ['consultar_pedidos_producao', 'Consultar pedidos'],
+  ['importar_pedidos_producao', 'Importar pedidos'],
+  ['conferir_retiradas_producao', 'Conferir retiradas'],
+].map(Object.freeze));
+
+// Prévia explicitamente indisponível: sem id, name ou vínculo com o payload.
+function portalMontarProducaoPendente(root, doc = document) {
+  const fs = doc.createElement('fieldset');
+  const legend = doc.createElement('legend');
+  const nota = doc.createElement('p');
+  legend.textContent = 'Produção';
+  nota.className = 'nota';
+  nota.textContent = 'Permissões em integração no ambiente de desenvolvimento. Ainda não disponíveis para concessão.';
+  fs.disabled = true;
+  fs.append(legend, nota);
+  for (const [, nome] of portalAcoesProducaoCandidatas) {
+    const label = doc.createElement('label');
+    const cb = doc.createElement('input');
+    const span = doc.createElement('span');
+    label.className = 'acCheck';
+    cb.type = 'checkbox';
+    cb.disabled = true;
+    span.textContent = nome;
+    label.append(cb, span);
+    fs.append(label);
+  }
+  root.append(fs);
+  return fs;
+}
+
+// Só opera sobre controles reais com os prefixos administrativos.
+// A prévia pendente não possui esses identificadores.
+function portalDependenciasProducao(prefix, admin, obter, conceder) {
+  for (const [main, children] of [
+    ['consultar_separacao_producao', ['gerenciar_designacoes_producao']],
+    ['consultar_designacoes_producao', ['gerenciar_designacoes_producao', 'conferir_retiradas_producao']],
+  ]) {
+    const root = obter(prefix + main);
+    if (!root) continue;
+    const dep = children.some(k => obter(prefix + k)?.checked);
+    if (admin || dep) root.checked = true;
+    root.disabled = root.disabled || admin || dep || !conceder(main);
+  }
+}

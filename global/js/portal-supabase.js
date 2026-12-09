@@ -4660,6 +4660,7 @@ function acOpenBaseDev7(r = null, central = false) {
     }
     $('acGrupos').append(f);
   }
+  portalMontarProducaoPendente($('acGrupos'));
   montarEscolhaPerfilDev7(r);
   if (r) acApply(r.acoes);
   else acDefault();
@@ -5161,6 +5162,7 @@ function modelEdit(r = null) {
       if (el) el.checked = false;
     }
   }
+  portalMontarProducaoPendente(groups);
   modelRules();
   $('modeloTitulo').textContent = r ? 'Editar perfil personalizado' : 'Novo perfil personalizado';
   acMessage('', false, 'modeloMsg');
@@ -9368,6 +9370,7 @@ function renderContaAcoesDev7() {
     }
     root.append(fs);
   }
+  portalMontarProducaoPendente(root);
   regrasContaDev7();
 }
 $('conta46Perfil').addEventListener('change', renderContaAcoesDev7);

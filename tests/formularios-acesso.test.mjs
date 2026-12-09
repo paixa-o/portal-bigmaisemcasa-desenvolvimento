@@ -73,3 +73,40 @@ test('seleção de permissões preserva ordem e ignora campos ausentes',()=>{
     assert.equal(JSON.stringify(call(novo,'portalPermissoesSelecionadas',prefix,a.obter,chaves)),JSON.stringify(call(antigo,nome)));
   }
 });
+
+test('prévia de Produção contém oito opções desabilitadas sem chaves de envio',()=>{
+  const doc={createElement:tag=>({tag,children:[],append(...xs){this.children.push(...xs);}})};
+  const root=doc.createElement('div');
+  const fs=call(novo,'portalMontarProducaoPendente',root,doc);
+  assert.equal(root.children[0],fs);
+  assert.equal(fs.disabled,true);
+  const labels=fs.children.filter(x=>x.tag==='label');
+  assert.equal(labels.length,8);
+  for(const label of labels){
+    const cb=label.children[0];
+    assert.equal(cb.type,'checkbox');
+    assert.equal(cb.disabled,true);
+    assert.equal(cb.id,undefined);
+    assert.equal(cb.name,undefined);
+    assert.equal(cb.checked,undefined);
+  }
+  assert.match(fs.children[1].textContent,/Ainda não disponíveis/);
+});
+test('dependências candidatas preservam bloqueios, herança e ausência de controles',()=>{
+  for(const prefix of ['acP_','modP_','novoP7_']){
+    for(const [gerenciar,conferir] of [[true,false],[false,true],[false,false],[true,true]]){
+      const m={
+        consultar_separacao_producao:{checked:false,disabled:false},
+        consultar_designacoes_producao:{checked:false,disabled:true},
+        gerenciar_designacoes_producao:{checked:gerenciar},
+        conferir_retiradas_producao:{checked:conferir}
+      };
+      call(novo,'portalDependenciasProducao',prefix,false,k=>m[k.slice(prefix.length)],()=>true);
+      assert.equal(m.consultar_separacao_producao.checked,gerenciar);
+      assert.equal(m.consultar_separacao_producao.disabled,gerenciar);
+      assert.equal(m.consultar_designacoes_producao.checked,gerenciar||conferir);
+      assert.equal(m.consultar_designacoes_producao.disabled,true);
+    }
+    assert.doesNotThrow(()=>call(novo,'portalDependenciasProducao',prefix,false,()=>undefined,()=>false));
+  }
+});
