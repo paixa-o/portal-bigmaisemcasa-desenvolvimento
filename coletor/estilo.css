@@ -866,3 +866,25 @@ button.coletor-designacao-card.sincronizacao {
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
+
+/* Aviso de leitura inválida: centralizado inclusive em telas estreitas. */
+.coletor-modal.coletor-aviso-leitura[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(90vw, 420px);
+  height: fit-content;
+  max-height: 85vh;
+  border: 2px solid #b91c1c;
+  border-radius: 14px;
+  background: #fff;
+  color: #222;
+}
+.coletor-aviso-leitura .coletor-modal-cabecalho {
+  background: #b91c1c;
+  color: #fff;
+}
+.coletor-aviso-leitura .coletor-modal-cabecalho h3 { color: #fff; }
+.coletor-aviso-leitura .coletor-modal-corpo { overflow-wrap: anywhere; }
+.coletor-aviso-leitura .coletor-modal-rodape button { width: 100%; min-height: 48px; }
+.coletor-aviso-leitura::backdrop { background: rgba(0,0,0,.65); }

@@ -584,6 +584,42 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     info.textContent = t;
     info.classList.toggle('erro', erro);
   }
+  function avisarLeitura(titulo, detalhe, codigo) {
+    mensagem(detalhe, true);
+    const d = el('dialog', null, 'coletor-modal coletor-aviso-leitura');
+    modal = d;
+    const tituloEl = el('h3', titulo);
+    tituloEl.id = 'coletor-aviso-titulo';
+    d.setAttribute('aria-labelledby', tituloEl.id);
+    const cab = el('div', null, 'coletor-modal-cabecalho');
+    cab.append(tituloEl);
+    const corpo = el('div', null, 'coletor-modal-corpo');
+    corpo.append(el('p', detalhe), el('p', 'Código lido: ' + codigo));
+    function fechar() {
+      if (modal !== d) return;
+      modal = null;
+      modalFechar = null;
+      d.close();
+      d.remove();
+      foco();
+    }
+    const confirmar = bot('OK — continuar', fechar, 'primario');
+    const rodapeAviso = el('div', null, 'coletor-modal-rodape');
+    rodapeAviso.append(confirmar);
+    d.append(cab, corpo, rodapeAviso);
+    root.append(d);
+    modalFechar = fechar;
+    d.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      fechar();
+    });
+    // Evita confirmar acidentalmente com o Enter enviado pelo leitor.
+    d.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === 'Tab') e.preventDefault();
+    });
+    d.showModal();
+    confirmar.focus();
+  }
   function travar(v) {
     ocupado = v;
     for (const c of root.querySelectorAll('button,input,select,textarea')) c.disabled = v;
@@ -927,20 +963,19 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       gs = leitura.grupos;
     if (gs.length !== 1) {
       feedback.emitir(false);
-      mensagem(
+      avisarLeitura(
+        gs.length ? 'Código ambíguo' : (leitura.erro ? 'Leitura inválida' : 'Produto não pertence à separação'),
         gs.length
-          ? 'Código ambíguo. Escolha o produto na lista.'
-          : (leitura.erro || 'Código não localizado nesta designação.') +
+          ? 'Escolha o produto na lista. Nenhuma baixa realizada.'
+          : (leitura.erro || 'Este código não foi localizado nos pedidos desta designação.') +
               ' Nenhuma baixa realizada.',
-        true
+        codigo
       );
-      foco();
       return;
     }
     if (!gs[0].some(aberto) || gs[0][0].finalizado_em || gs[0][0].finalizacao_pendente) {
       feedback.emitir(false);
-      mensagem('Produto sem pedidos pendentes. Nenhuma nova baixa realizada.', true);
-      foco();
+      avisarLeitura('Produto sem pendência', 'Produto sem pedidos pendentes. Nenhuma nova baixa realizada.', codigo);
       return;
     }
     abrirModal(gs[0], false, false, leitura.etiqueta);
