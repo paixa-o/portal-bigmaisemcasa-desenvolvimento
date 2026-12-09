@@ -90,6 +90,7 @@ jobs:
           global/js/administracao/cadastros.js
           global/js/administracao/cargos-funcionais.js
           global/js/administracao/funcionarios-locais.js
+          global/js/administracao/equipe-colaboradores.js
           global/js/administracao/regras-acesso.js
           global/js/administracao/formularios-acesso.js
           global/js/recuperar-senha-nativo.js

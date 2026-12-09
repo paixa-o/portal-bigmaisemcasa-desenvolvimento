@@ -112,3 +112,22 @@ test('administração local usa permissões existentes e limita a resposta às l
   assert.throws(()=>validar({...resposta,pessoas:[{...pessoa,lojas:['9','5']}]},contexto.lojas),/inválida/);
   assert.throws(()=>validar({...resposta,pessoas:[{...pessoa,cpf:'teste'}]},contexto.lojas),/inválida/);
 });
+
+
+test('equipe real rejeita lojas externas, candidatos delegados e dados sensíveis',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8'),ctx);
+  const validar=vm.runInContext('portalValidarEquipeColaboradores',ctx);
+  const contexto={perfil:'atendimento',lojas:[{id:'9',rotulo:'Loja 9'}]};
+  const pessoa={id:'p',nome:'Exemplo',cargo:'Teste',loja:'9',situacao:'Ativo',inicio:'2026-12-09',fim:null};
+  const resposta={limite:250,hoje:'2026-12-09',lojas:contexto.lojas,pode_vincular:false,equipe:[pessoa],candidatos:[]};
+  assert.equal(validar(resposta,contexto),resposta);
+  assert.throws(()=>validar({...resposta,equipe:[{...pessoa,loja:'5'}]},contexto),/inválida/);
+  assert.throws(()=>validar({...resposta,equipe:[{...pessoa,cpf:'teste'}]},contexto),/inválida/);
+  assert.throws(()=>validar({...resposta,pode_vincular:true},contexto),/inválida/);
+  assert.throws(()=>validar({...resposta,candidatos:[{}]},contexto),/inválida/);
+  const admin={...contexto,perfil:'admin'};
+  const candidato={id:'x',nome:'Exemplo',chapa:null,cargo:'Teste',lojas:['9'],revisao:'a'.repeat(32)};
+  assert.equal(validar({...resposta,pode_vincular:true,candidatos:[candidato]},admin).candidatos.length,1);
+  assert.throws(()=>validar({...resposta,pode_vincular:true,candidatos:[{...candidato,id:'p'}]},admin),/inválida/);
+});

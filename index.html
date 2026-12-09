@@ -226,6 +226,41 @@
           ></nav>
           <p class="nota homeIntro54">Acesso restrito à equipe autorizada.</p>
         </section>
+        <section class="central-original-dev" id="painelColaboradoresReal" hidden aria-label="Gestão de colaboradores">
+          <div class="painel secao-original-dev producao-topo-v615">
+            <div class="cabecalho-secao-dev">
+              <div><h2>Gestão de Colaboradores</h2><p class="nota">Equipe do setor vinculada ao cadastro único de funcionários.</p></div>
+              <div class="actions"><button class="sec" type="button" id="colRealAtualizar">Atualizar</button></div>
+            </div>
+            <p class="nota">Ambiente experimental · Dados cadastrais reais. Jornadas, registros e agenda ainda não estão integrados.</p>
+            <a id="colRealDemo" href="colaboradores/index.html" target="_blank" rel="noopener noreferrer" hidden>Abrir demonstração de jornadas, registros e agenda (dados fictícios)</a>
+          </div>
+          <div class="painel secao-original-dev">
+            <h3>Equipe do setor</h3>
+            <label for="colRealFiltro">Loja</label>
+            <select id="colRealFiltro"></select>
+            <p id="colRealResumo" class="nota"></p>
+            <p id="colRealMsg" role="status" aria-live="polite"></p>
+            <div id="colRealLista" class="tableWrap"></div>
+            <div class="paginacao paginacao-dev">
+              <button class="sec" type="button" id="colRealAnterior">Anterior</button>
+              <span id="colRealPagina"></span>
+              <button class="sec" type="button" id="colRealProxima">Próxima</button>
+            </div>
+            <p id="colRealLimite" class="nota"></p>
+          </div>
+          <div class="painel secao-original-dev" id="colRealVincular" hidden>
+            <h3>Vincular funcionário existente ao setor</h3>
+            <p class="nota">Selecione apenas pessoas que realmente integram a equipe. Não cria nova conta nem altera permissões, cargos ou tarifas.</p>
+            <form id="colRealForm">
+              <div class="fields">
+                <label>Funcionário<select id="colRealPessoa" required></select></label>
+                <label>Loja do setor<select id="colRealLoja" required></select></label>
+              </div>
+              <div class="actions"><button id="colRealSalvar" type="submit" disabled>Vincular à equipe</button></div>
+            </form>
+          </div>
+        </section>
         <section
           class="central-original-dev"
           id="painelProducao"
@@ -3101,9 +3136,10 @@
       </form>
     </dialog>
     <script src="global/js/administracao/funcionarios-locais.js?v=2"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=1"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=1"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-func-local1"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-equipe-real1"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>
 </html>

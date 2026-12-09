@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 61,
-    "migracoes": 86,
-    "arquivosComCorrespondencia": 46,
-    "arquivosExatos": 42,
+    "arquivos": 62,
+    "migracoes": 87,
+    "arquivosComCorrespondencia": 47,
+    "arquivosExatos": 43,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -316,6 +316,24 @@
       ],
       "candidatosPorNome": [
         "colaboradores_catalogo_unificado_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/equipe-real-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "cfa4ef03884857f62d44693033874696844878e4",
+      "bytes": 5898,
+      "correspondencias": [
+        {
+          "versao": "20261209231152",
+          "nome": "colaboradores_equipe_real_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "colaboradores_equipe_real_v1"
       ],
       "situacao": "correspondencia-exata"
     },
@@ -1712,6 +1730,15 @@
       "sha256": "6599b8180d42dfc7bc0fb955d110e8f450cb507172041f76b3e7c934e2e4cab6",
       "git_blob": "b07791067f347a9d895a880a891ac8a7e82b034a",
       "git_blob_lf": "b07791067f347a9d895a880a891ac8a7e82b034a"
+    },
+    {
+      "version": "20261209231152",
+      "name": "colaboradores_equipe_real_v1",
+      "comandos": 1,
+      "bytes": 5898,
+      "sha256": "5578de8bfc8f13edea2dfb77e041d91125f1adef508f0d9184ae045e03c25ad1",
+      "git_blob": "cfa4ef03884857f62d44693033874696844878e4",
+      "git_blob_lf": "cfa4ef03884857f62d44693033874696844878e4"
     }
   ]
 }

@@ -45,6 +45,14 @@ const gestaoFuncionariosLocais = portalCriarFuncionariosLocais({
 function funcLocalPermitido() {
   return portalPodeAdministrarFuncionarioLocal(token, permissions) && (!minMode || minDisponivel48);
 }
+const gestaoEquipeColaboradores = portalCriarEquipeColaboradores({
+  post: (...args) => post(...args),
+  sessao: () => token,
+  contexto: () => permissions,
+  podeAcessar: () => !!token && temAcao('consultar_colaboradores'),
+  ocupado: () => busy,
+  definirOcupado: setBusy,
+});
 const histPeopleDev2 = new Map();
 let rhPreviewDev2 = null;
 let funcaoEnt59 = '';
@@ -125,6 +133,8 @@ async function post(path, body, auth = false) {
 }
 function clearSession() {
   gestaoCargos.limpar();
+  gestaoEquipeColaboradores.limpar();
+  $('painelColaboradoresReal').hidden = true;
   fecharColetorDev();
   fecharPreviaProducaoV1();
   ocultarSenha609();
@@ -2150,6 +2160,7 @@ function entMsg(t = '', error = false) {
 }
 function syncEntControls() {
   syncDoc53();
+  gestaoEquipeColaboradores.sync();
   if (!$('painelHome54').hidden) renderHome54();
   $('semModulos48').hidden = !token || !!permissions?.acoes?.length || minDisponivel48;
   $('tabSolicitacoes').hidden = !temAcao('consultar');
@@ -2163,12 +2174,14 @@ function syncEntControls() {
   syncEnt31();
 }
 function setModule(deliveries) {
+  $('painelColaboradoresReal').hidden = deliveries !== 'colaboradores' || !temAcao('consultar_colaboradores');
+  if ($('painelColaboradoresReal').hidden) gestaoEquipeColaboradores.limpar();
   if (deliveries !== 'coletor') fecharColetorDev();
   $('painelColetorDev').hidden = deliveries !== 'coletor';
   $('painelHorasIntegrado').hidden = deliveries !== 'horas';
   if (deliveries !== 'producao' && !$('painelProducao').hidden) fecharPreviaProducaoV1();
   $('painelProducao').hidden = deliveries !== 'producao' || !producaoAbasPermitidas().length;
-  guardarModuloDev83(deliveries);
+  guardarModuloDev83(deliveries === 'colaboradores' ? 'home' : deliveries);
   if (deliveries !== true) limpaRelDev2();
   if (deliveries !== 'min') clearMinSession();
   $('painelHome54').hidden = deliveries !== 'home';
@@ -7299,7 +7312,7 @@ function renderHome54() {
     ],
   ];
   const producao = producaoAbasPermitidas().length > 0;
-  const colaboradoresVisivel = acAdmin() || cadAdmin();
+  const colaboradoresVisivel = temAcao('consultar_colaboradores');
   const assinatura = JSON.stringify([email, cards.map(c => c[3]), producao, !!permissions, colaboradoresVisivel]);
   if (assinaturaHome54 === assinatura && root.childElementCount > 0) {
     // Alterar apenas a disponibilidade evita recriar elementos e perder foco.
@@ -7360,7 +7373,7 @@ function renderHome54() {
   p.textContent = 'Simulação de saída, jornada 07h20 e hora extra';
   a.append(s, p);
   root.append(a);
-  // Prévia sem dados reais, visível no menu de administração.
+  // Consulta real, com autorização validada novamente pelo servidor.
   if (colaboradoresVisivel) {
     const colaboradores = document.createElement('button');
     colaboradores.type = 'button';
@@ -7371,57 +7384,10 @@ function renderHome54() {
     titulo.textContent = 'Colaboradores';
     descricao.textContent = 'Equipe do setor, jornada, ocorrências e férias';
     colaboradores.append(titulo, descricao);
-    colaboradores.addEventListener('click', async () => {
-      if (!token || busy || colaboradores.dataset.carregando === 'true' || !(acAdmin() || cadAdmin())) return;
-      const sessao = token;
-      colaboradores.dataset.carregando = 'true';
-      colaboradores.disabled = true;
-      let perfis = [];
-      let cargos = [];
-      let perfisDisponiveis = false;
-      if (acAdmin()) {
-        const [modelos, catalogo] = await Promise.allSettled([modelFetch(), gestaoCargos.carregar()]);
-        if (sessao === token && acAdmin()) {
-          if ([modelos, catalogo].some(r => r.status === 'rejected' && r.reason?.status === 401)) {
-            clearSession();
-            msg('Sessão encerrada. Entre novamente.', true);
-          } else {
-            if (modelos.status === 'fulfilled') {
-              const nomes = new Map(acGroups.flatMap(([, acoes]) => acoes));
-              perfis = modelos.value.modelos
-                .filter((m) => m.ativo && m.acoes.every(acGrant54))
-                .map((m) => ({
-                  id: m.id,
-                  nome: m.nome,
-                  acoes: m.acoes.map((acao) => nomes.get(acao) || acao),
-                }));
-              perfisDisponiveis = true;
-            }
-            if (catalogo.status === 'fulfilled') cargos = catalogo.value;
-            else gestaoCargos.limpar();
-          }
-        }
-      }
-      delete colaboradores.dataset.carregando;
-      if (sessao !== token || busy || !(acAdmin() || cadAdmin()) || $('painelHome54').hidden || !colaboradores.isConnected) {
-        colaboradores.disabled = busy;
-        return;
-      }
-      try {
-        sessionStorage.setItem(
-          'bigmais.colaboradores.catalogo.dev',
-          JSON.stringify({
-            emitidoEm: Date.now(),
-            lojas: permissions.lojas.map(({ id, rotulo }) => ({ id, rotulo })),
-            perfis,
-            cargos,
-            perfisDisponiveis,
-          })
-        );
-      } catch {
-        // A prévia direta continua disponível, com catálogo fictício identificado.
-      }
-      location.assign('./colaboradores/index.html');
+    colaboradores.addEventListener('click', () => {
+      if (!token || busy || !temAcao('consultar_colaboradores')) return;
+      setModule('colaboradores');
+      gestaoEquipeColaboradores.carregar();
     });
     root.append(colaboradores);
   }
