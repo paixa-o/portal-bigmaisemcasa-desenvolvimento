@@ -107,6 +107,8 @@ jobs:
           colaboradores/dados-demonstracao.mjs
           colaboradores/interface.mjs
           colaboradores/validacoes.mjs
+          colaboradores/catalogo-lojas.mjs
+          colaboradores/formulario-cadastro.mjs
           acompanhar/index.html
           acompanhar/estilo.css
           acompanhar/consulta.mjs

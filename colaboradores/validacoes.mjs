@@ -1,4 +1,6 @@
-// Regras puras da demonstração. A autorização real será aplicada no servidor.
+// Validações puras da demonstração. Nenhuma autorização real é concedida aqui.
+export const FINALIDADES = ['setor', 'usuario', 'consulta', 'motorista', 'ajudante', 'separacao'];
+
 export function normalizarChapa(valor) {
   const chapa = String(valor ?? '').trim().toUpperCase();
   if (!/^[A-Z0-9]{1,40}$/.test(chapa)) throw Error('Informe uma chapa válida.');
@@ -12,22 +14,71 @@ export function localizarPessoa(pessoas, valor) {
   return resultados[0] ?? null;
 }
 
-export function criarColaborador(pessoas, dados) {
-  const chapa = normalizarChapa(dados.chapa);
-  if (localizarPessoa(pessoas, chapa)) throw Error('Pessoa já cadastrada.');
-  const campos = ['nome', 'loja', 'funcao'];
-  const valores = Object.fromEntries(campos.map(c => [c, String(dados[c] ?? '').trim()]));
-  if (campos.some(c => !valores[c])) throw Error('Preencha nome, loja e função.');
-  return {
-    id: Math.max(0, ...pessoas.map(p => p.id)) + 1,
-    chapa, ...valores, setor: true, motorista: false, usuario: false,
-    separacao: false, ativo: true
-  };
+export function possuiFinalidade(pessoa) {
+  return FINALIDADES.some(k => pessoa[k] === true);
 }
 
-export function atualizarFicha(pessoa, dados) {
+export function possuiAtuacaoPortal(pessoa) {
+  return FINALIDADES.filter(k => k !== 'setor').some(k => pessoa[k] === true);
+}
+
+export function validarSituacao(pessoa) {
+  if (pessoa.ativo && !possuiFinalidade(pessoa)) {
+    throw Error('Uma pessoa ativa precisa ter pelo menos uma finalidade. Habilite uma atuação ou inative o cadastro.');
+  }
+  return pessoa;
+}
+
+function dadosCadastrais(pessoas, dados, lojas, id) {
+  const chapa = normalizarChapa(dados.chapa);
+  const outra = localizarPessoa(pessoas, chapa);
+  if (outra && outra.id !== id) throw Error('Pessoa já cadastrada.');
+  const nome = String(dados.nome ?? '').trim();
   const funcao = String(dados.funcao ?? '').trim();
-  if (!funcao) throw Error('Informe a função.');
+  const cpf = String(dados.cpf ?? '').replace(/\D/g, '');
+  const telefone = String(dados.telefone ?? '').replace(/\D/g, '');
+  if (!nome || nome.length > 160 || !funcao || funcao.length > 120) throw Error('Confira nome e cargo profissional.');
+  if (!/^\d{11}$/.test(cpf)) throw Error('Informe um CPF fictício de 11 dígitos para o teste.');
+  if (pessoas.some(p => p.id !== id && p.cpf && p.cpf === cpf)) throw Error('CPF já cadastrado. Confira a identidade existente.');
+  if (telefone && !/^\d{10,11}$/.test(telefone)) throw Error('Confira o telefone.');
+  const loja = String(dados.loja ?? '');
+  const ids = new Set(lojas.map(l => l.id));
+  if (!ids.has(loja)) throw Error('Selecione uma loja cadastrada.');
+  const lojasAdicionais = [...new Set(dados.lojasAdicionais || [])].filter(l => l !== loja);
+  if (lojasAdicionais.some(l => !ids.has(l))) throw Error('Loja adicional inválida.');
+  const finalidades = Object.fromEntries(FINALIDADES.map(k => [k, dados[k] === true]));
+  const nomeExibicao = String(dados.nomeExibicao ?? '').trim();
+  const login = String(dados.login ?? '').trim();
+  if (finalidades.usuario && (!nomeExibicao || !login)) throw Error('Informe nome de exibição e usuário de acesso fictícios.');
+  const tarifa = (k, habilitado) => {
+    if (!habilitado) return '';
+    const v = String(dados[k] ?? '').trim().replace(',', '.');
+    if (!/^\d{1,5}(\.\d{1,2})?$/.test(v) || Number(v) <= 0 || Number(v) > 10000) throw Error('Informe uma tarifa válida para a atuação habilitada.');
+    return Number(v).toFixed(2);
+  };
+  return validarSituacao({
+    chapa, nome, funcao, cpf, telefone, loja, lojasAdicionais, ...finalidades,
+    ativo: dados.ativo === true, nomeExibicao, login,
+    tarifaMotorista: tarifa('tarifaMotorista', finalidades.motorista),
+    tarifaAjudante: tarifa('tarifaAjudante', finalidades.ajudante),
+  });
+}
+
+export function criarColaborador(pessoas, dados, lojas) {
+  const cadastro = dadosCadastrais(pessoas, dados, lojas);
+  return { id: Math.max(0, ...pessoas.map(p => p.id)) + 1, ...cadastro, ...validarJornada(dados) };
+}
+
+export function salvarCadastro(pessoas, pessoa, dados, lojas) {
+  const cadastro = dadosCadastrais(pessoas, dados, lojas, pessoa.id);
+  return { ...pessoa, ...cadastro, ...validarJornada(dados) };
+}
+
+export function alterarSituacao(pessoa, ativo) {
+  return validarSituacao({ ...pessoa, ativo: ativo === true });
+}
+
+function validarJornada(dados) {
   const horarios = ['entrada', 'almoco', 'retorno', 'saida'];
   const jornada = Object.fromEntries(horarios.map(c => [c, String(dados[c] ?? '')]));
   const { entrada, almoco, retorno, saida } = jornada;
@@ -39,7 +90,13 @@ export function atualizarFicha(pessoa, dados) {
        (almoco && !(entrada <= almoco && almoco < retorno && retorno <= saida)))) {
     throw Error('Confira a sequência dos horários da jornada diurna.');
   }
-  return { ...pessoa, funcao, ...jornada, setor: dados.setor === true };
+  return jornada;
+}
+
+export function atualizarFicha(pessoa, dados) {
+  const funcao = String(dados.funcao ?? '').trim();
+  if (!funcao) throw Error('Informe a função.');
+  return validarSituacao({ ...pessoa, funcao, ...validarJornada(dados), setor: dados.setor === true });
 }
 
 export function validarRegistro(pessoas, dados) {

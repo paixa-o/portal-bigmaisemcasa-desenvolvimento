@@ -7328,7 +7328,19 @@ function renderHome54() {
     titulo.textContent = 'Colaboradores';
     descricao.textContent = 'Equipe do setor, jornada, ocorrências e férias';
     colaboradores.append(titulo, descricao);
-    colaboradores.addEventListener('click', () => location.assign('./colaboradores/index.html'));
+    colaboradores.addEventListener('click', () => {
+      // Transfere somente o catálogo de lojas da sessão autorizada, sem dados pessoais.
+      if (!token || busy || !(acAdmin() || cadAdmin())) return;
+      try {
+        sessionStorage.setItem('bigmais.colaboradores.catalogo.dev', JSON.stringify({
+          emitidoEm: Date.now(),
+          lojas: permissions.lojas.map(({ id, rotulo }) => ({ id, rotulo })),
+        }));
+      } catch {
+        // A prévia direta continua disponível, com catálogo fictício identificado.
+      }
+      location.assign('./colaboradores/index.html');
+    });
     root.append(colaboradores);
   }
 }

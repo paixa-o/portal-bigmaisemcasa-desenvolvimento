@@ -1,16 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { localizarPessoa, criarColaborador, atualizarFicha, validarRegistro } from '../colaboradores/validacoes.mjs';
+import { localizarPessoa, criarColaborador, atualizarFicha, validarRegistro, salvarCadastro, alterarSituacao, possuiFinalidade } from '../colaboradores/validacoes.mjs';
 
+const lojas = [{id:'09',rotulo:'Loja 09'}, {id:'05',rotulo:'Loja 05'}];
 const motorista = { id: 1, chapa: 'ABC1', nome: 'Pessoa fictícia', loja: '09',
   funcao: 'Motorista', setor: false, motorista: true, usuario: false, separacao: false, ativo: true };
 test('chapa normalizada reutiliza cadastro e conflitos bloqueiam criação', () => {
   assert.equal(localizarPessoa([motorista], ' abc1 '), motorista);
   assert.throws(() => localizarPessoa([motorista, {...motorista, id:2}], 'ABC1'), /duplicada/);
-  assert.throws(() => criarColaborador([motorista], motorista), /já cadastrada/);
+  assert.throws(() => criarColaborador([motorista], motorista, lojas), /já cadastrada/);
 });
 test('colaborador novo não recebe acessos', () => {
-  const p = criarColaborador([motorista], {chapa:'ABC2', nome:'Teste', loja:'09', funcao:'Auxiliar'});
+  const p = criarColaborador([motorista], {chapa:'ABC2', nome:'Teste', loja:'09', funcao:'Auxiliar',cpf:'00000000002',setor:true,ativo:true}, lojas);
   assert.equal(p.setor, true);
   for (const k of ['motorista','usuario','separacao']) assert.equal(p[k], false);
 });
@@ -33,4 +34,35 @@ test('registro exige colaborador ativo e datas válidas', () => {
   assert.throws(() => validarRegistro(equipe,{...dados,fim:'2026-12-08'}), /datas/);
   assert.throws(() => validarRegistro(equipe,{...dados,data:'2026-02-30'}), /datas/);
   assert.equal(validarRegistro(equipe,dados).id,1);
+});
+
+const base = {chapa:'ABC2',nome:'Teste',loja:'09',funcao:'Auxiliar',cpf:'00000000002',setor:true,ativo:true};
+test('loja principal e adicionais devem existir no catálogo', () => {
+  assert.throws(() => criarColaborador([], {...base,loja:'99'}, lojas), /loja cadastrada/);
+  assert.throws(() => criarColaborador([], {...base,lojasAdicionais:['99']}, lojas), /adicional/);
+  assert.deepEqual(criarColaborador([], {...base,lojasAdicionais:['05','09']}, lojas).lojasAdicionais,['05']);
+});
+test('cadastro ativo exige finalidade; inativo pode não ter', () => {
+  assert.throws(() => criarColaborador([], {...base,setor:false}, lojas), /finalidade/);
+  const p=criarColaborador([], {...base,setor:false,ativo:false}, lojas);
+  assert.equal(possuiFinalidade(p),false);
+  assert.throws(() => alterarSituacao(p,true), /finalidade/);
+});
+test('ajudante ou consulta podem atuar sem vínculo com setor', () => {
+  assert.equal(criarColaborador([], {...base,setor:false,ajudante:true,tarifaAjudante:'3,50'}, lojas).ajudante,true);
+  assert.equal(criarColaborador([], {...base,setor:false,consulta:true}, lojas).consulta,true);
+});
+test('inativação preserva identidade e configurações sem apagar registros', () => {
+  const p=criarColaborador([], base, lojas);
+  const inativo=alterarSituacao(p,false);
+  assert.equal(inativo.id,p.id);
+  assert.equal(inativo.setor,true);
+  assert.equal(inativo.ativo,false);
+  assert.equal(alterarSituacao(inativo,true).ativo,true);
+  assert.throws(() => salvarCadastro([p],p,{...base,setor:false},lojas),/finalidade/);
+});
+test('chapa e CPF duplicados são bloqueados e acessos exigem dados próprios', () => {
+  const p=criarColaborador([],base,lojas);
+  assert.throws(() => criarColaborador([p],{...base,chapa:'ABC3'},lojas),/CPF já cadastrado/);
+  assert.throws(() => criarColaborador([], {...base,usuario:true},lojas),/nome de exibição/);
 });

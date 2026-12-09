@@ -25,3 +25,10 @@ Dados funcionais e ocorrências devem ficar fora do pacote público. Autorizaç�
 7. Acesso não autorizado aos registros funcionais é negado pelo servidor.
 
 Status: proposta funcional; sem migração, integração ou publicação de interface nesta etapa.
+
+## Complemento — finalidade obrigatória e cadastro unificado
+
+- Uma pessoa ativa deve possuir pelo menos uma finalidade: integrar a equipe, acesso operacional, consulta individual, motorista, ajudante ou separação. A retirada da última finalidade exige inativação conjunta. Não inferir vínculo pelo cargo profissional.
+- Diferenciar inativação geral (suspender todas as atuações, preservar dados e histórico) de desvinculação do setor (preservar demais atuações). A reativação exige finalidade válida.
+- Reaproveitar catálogo autorizado de lojas e campos da administração de usuários. No protótipo, somente catálogo de lojas é transferido temporariamente pela sessão, consumido uma vez, sem dados pessoais. Acesso direto/recarregamento usa catálogo fictício explicitamente identificado. Nenhum perfil, tarifa, conta ou cadastro real é alterado. CPF e telefone de teste não devem ser reais.
+- Na integração definitiva, usar o serviço de cadastro unificado existente, reforçar restrições e transações no servidor e validar autorização/escopo. Não criar uma segunda API de identidade. Ainda não implementado.
