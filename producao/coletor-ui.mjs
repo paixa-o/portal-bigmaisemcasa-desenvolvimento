@@ -10,6 +10,7 @@ export function interpretarEtiquetaBalanca(codigo) {
   return {
     valida: true,
     identificacao: codigo.slice(1, 7),
+    identificacao5: codigo.slice(1, 6),
     campoVariavel: codigo.slice(7, 12),
     codigo,
   };
@@ -21,6 +22,17 @@ const vinculosEtiquetaDEV = Object.freeze({
   '000090': '990032',
   '000680': '990033',
 });
+// Alguns equipamentos imprimem 2 + PLU de 5 dígitos + campo variável de 6 + DV.
+// O último dígito do EAN curto cadastrado não compõe o PLU.
+export function eanCurtoCorrespondeEtiqueta(ean, etiqueta) {
+  if (!etiqueta?.valida || typeof ean !== 'string' || !/^\d+$/.test(ean)) return false;
+  if (ean === etiqueta.identificacao) return true;
+  const normalizar = v => v.replace(/^0+/, '');
+  const significativo = normalizar(ean);
+  const plu = normalizar(etiqueta.identificacao5);
+  return significativo.length >= 2 && significativo.length <= 6 &&
+    plu !== '' && normalizar(ean.slice(0,-1)) === plu;
+}
 export function localizarBipe(grupos, codigo) {
   const exatos = grupos.filter((g) => g.some((i) => i.sku === codigo || i.ean === codigo));
   if (exatos.length) return { grupos: exatos, etiqueta: null };
@@ -33,8 +45,9 @@ export function localizarBipe(grupos, codigo) {
     };
   const sku = vinculosEtiquetaDEV[etiqueta.identificacao];
   const encontrados = grupos.filter((g) => g.length && g.every((i) =>
-    i.ean === etiqueta.identificacao && i.unidade_designada === 'KG' &&
-    (i.piloto_real === true || (sku && i.sku === sku && i.loja_id === 'loja-9-5181'))
+    i.unidade_designada === 'KG' &&
+    (i.piloto_real === true ? eanCurtoCorrespondeEtiqueta(i.ean, etiqueta) :
+      (i.ean === etiqueta.identificacao && sku && i.sku === sku && i.loja_id === 'loja-9-5181'))
   ));
   return {
     grupos: encontrados,

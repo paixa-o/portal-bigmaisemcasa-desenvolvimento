@@ -136,3 +136,20 @@ test('etiqueta do piloto real usa EAN cadastrado e DV, sem fixar SKU fictício o
  assert.equal(localizarBipe([[i]],base+((dv+1)%10)).grupos.length,0);
  assert.equal(localizarBipe([[i],[{...i,sku:'654321'}]],codigo).grupos.length,2);
 });
+
+test('etiqueta real da sobrecoxa usa PLU de cinco dígitos sem o último dígito do EAN',()=>{
+ const codigo='2035730003142';
+ const i={sku:'34468',ean:'35736',unidade_designada:'KG',loja_id:'loja-a',piloto_real:true};
+ const r=localizarBipe([[i]],codigo);
+ assert.equal(r.grupos.length,1);
+ assert.equal(r.etiqueta.identificacao5,'03573');
+ assert.equal(r.etiqueta.campoVariavel,'00314');
+ assert.equal(localizarBipe([[{...i,ean:'00035736'}]],codigo).grupos.length,1);
+ assert.equal(localizarBipe([[{...i,ean:'35746'}]],codigo).grupos.length,0);
+ assert.equal(localizarBipe([[{...i,ean:'123456735736'}]],codigo).grupos.length,0);
+ assert.equal(localizarBipe([[{...i,unidade_designada:'UN'}]],codigo).grupos.length,0);
+ assert.equal(localizarBipe([[{...i,piloto_real:false}]],codigo).grupos.length,0);
+ assert.equal(localizarBipe([[i]],'2035730003143').grupos.length,0);
+ assert.equal(localizarBipe([[i],[{...i,sku:'999',ean:'35737'}]],codigo).grupos.length,2);
+ assert.equal(localizarBipe([[i],[{...i,sku:'998',ean:'035730'}]],codigo).grupos.length,2);
+});
