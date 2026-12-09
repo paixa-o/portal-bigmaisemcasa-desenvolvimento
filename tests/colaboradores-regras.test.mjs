@@ -126,3 +126,28 @@ test('agenda interna projeta somente compromissos permitidos sem observações',
   assert.deepEqual(intervaloInicial(new Date('2026-12-10T01:00:00Z')),{inicio:'2026-12-09',fim:'2027-01-07'});
   assert.equal(validarRegistro(pessoas,{id:1,tipo:'Feedback',titulo:'Privado',data:'2026-12-10',compartilharAgenda:true}).compartilharAgenda,false);
 });
+
+test('grupos de registro preservam os tipos, sem duplicação, e respeitam a aba', async () => {
+  const { TIPOS_EVENTO, TIPOS_OCORRENCIA, gruposRegistro } = await import('../colaboradores/validacoes.mjs');
+  const tipos = [...TIPOS_EVENTO,...TIPOS_OCORRENCIA,'Férias','Folga'];
+  assert.deepEqual(gruposRegistro(tipos).flatMap(g=>g.tipos).sort(),tipos.slice().sort());
+  assert.deepEqual(gruposRegistro(['Folga']).flatMap(g=>g.tipos),['Folga']);
+});
+test('jornada calcula carga líquida, intervalo e período total', async () => {
+  const { calcularJornada, formatarDuracaoJornada } = await import('../colaboradores/validacoes.mjs');
+  assert.deepEqual(calcularJornada({entrada:'09:00',almoco:'12:00',retorno:'13:00',saida:'18:00'}),{total:540,intervalo:60,liquida:480});
+  assert.deepEqual(calcularJornada({entrada:'07:00',saida:'14:20'}),{total:440,intervalo:0,liquida:440});
+  assert.equal(calcularJornada({}),null);
+  assert.throws(()=>calcularJornada({entrada:'09:00',almoco:'12:00',saida:'18:00'}),/horários/);
+  assert.equal(formatarDuracaoJornada(440),'07h20');
+});
+test('adaptador de moeda converte BRL para formato de gravação', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { runInThisContext } = await import('node:vm');
+  runInThisContext(readFileSync(new URL('../global/js/mascaras.js',import.meta.url),'utf8'));
+  const { moedaParaCadastro } = await import('../colaboradores/mascaras-cadastro.mjs');
+  assert.equal(moedaParaCadastro('R$ 0,30'),'0.30');
+  assert.equal(moedaParaCadastro('R$ 1.234,56'),'1234.56');
+  assert.equal(moedaParaCadastro(null),'');
+  assert.throws(()=>moedaParaCadastro('abc'),/tarifa/);
+});

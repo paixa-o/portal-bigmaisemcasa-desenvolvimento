@@ -95,6 +95,24 @@ function validarJornada(dados) {
   return jornada;
 }
 
+// A mesma validação usada na gravação protege os indicadores da jornada.
+export function calcularJornada(dados) {
+  const j = validarJornada(dados);
+  if (!j.entrada || !j.saida) return null;
+  const minutos = hora => {
+    const [h, m] = hora.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const total = minutos(j.saida) - minutos(j.entrada);
+  const intervalo = j.almoco ? minutos(j.retorno) - minutos(j.almoco) : 0;
+  return { total, intervalo, liquida: total - intervalo };
+}
+
+export function formatarDuracaoJornada(minutos) {
+  return String(Math.floor(minutos / 60)).padStart(2, '0') + 'h' +
+    String(minutos % 60).padStart(2, '0');
+}
+
 export function atualizarFicha(pessoa, dados) {
   const funcao = String(dados.funcao ?? '').trim();
   if (!funcao) throw Error('Informe a função.');
@@ -104,6 +122,20 @@ export function atualizarFicha(pessoa, dados) {
 export const TIPOS_EVENTO = ['Reunião', 'Alinhamento', 'Treinamento', 'Feedback', 'Reconhecimento', 'Compromisso', 'Demanda', 'Acompanhamento'];
 export const TIPOS_OCORRENCIA = ['Falta justificada', 'Falta injustificada', 'Atraso',
   'Advertência verbal', 'Advertência escrita', 'Atestado', 'Suspensão', 'Outro'];
+
+export const GRUPOS_REGISTRO = [
+  { id: 'eventos', nome: 'Eventos e compromissos', tipos: ['Reunião', 'Alinhamento', 'Compromisso', 'Demanda'] },
+  { id: 'desenvolvimento', nome: 'Desenvolvimento e acompanhamento', tipos: ['Treinamento', 'Feedback', 'Reconhecimento', 'Acompanhamento'] },
+  { id: 'frequencia', nome: 'Frequência e afastamento', tipos: ['Falta justificada', 'Falta injustificada', 'Atraso', 'Atestado'] },
+  { id: 'disciplinar', nome: 'Medidas disciplinares', tipos: ['Advertência verbal', 'Advertência escrita', 'Suspensão'] },
+  { id: 'descanso', nome: 'Férias e folgas', tipos: ['Férias', 'Folga'] },
+  { id: 'outros', nome: 'Outros registros', tipos: ['Outro'] },
+];
+
+export function gruposRegistro(tipos) {
+  return GRUPOS_REGISTRO.map(g => ({ ...g, tipos: g.tipos.filter(t => tipos.includes(t)) }))
+    .filter(g => g.tipos.length);
+}
 
 export function validarRegistro(pessoas, dados) {
   const pessoa = pessoas.find(p => p.id === Number(dados.id));

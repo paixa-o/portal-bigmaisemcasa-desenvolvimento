@@ -310,3 +310,61 @@
   background: #f0f4f9;
   border-radius: 10px;
 }
+
+/* Respiro entre identificação, vínculos e formulário; indicadores da jornada. */
+.colaboradores-dev .colaboradores-identificacao {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 20px;
+}
+
+.colaboradores-dev .colaboradores-identificacao > p {
+  margin: 0;
+}
+
+.colaboradores-dev .colaboradores-identificacao-vinculos {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.colaboradores-dev .colaboradores-vinculos {
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.colaboradores-dev .colaboradores-jornada-resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+  margin: 12px 0 6px;
+}
+
+.colaboradores-dev .colaboradores-jornada-resumo > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--acab-azul, #bfd9fa);
+  border-left: 3px solid #2866b6;
+  border-radius: 12px;
+}
+
+.colaboradores-dev .colaboradores-jornada-resumo > div:first-child {
+  background: var(--acab-verde, #b9e7ce);
+  border-left-color: #208653;
+}
+
+.colaboradores-dev .colaboradores-jornada-resumo > div:nth-child(2) {
+  background: var(--acab-ambar, #f9dda0);
+  border-left-color: #a46b08;
+}
+
+.colaboradores-dev .colaboradores-jornada-resumo span {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.colaboradores-dev .colaboradores-jornada-resumo strong {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}

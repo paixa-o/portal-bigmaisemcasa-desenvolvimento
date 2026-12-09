@@ -3,7 +3,7 @@
 // Interface da demonstração; nenhum dado real é consultado.
 
 import { people, records } from './dados-demonstracao.mjs';
-import { normalizarChapa, localizarPessoa, criarColaborador, salvarCadastro, alterarSituacao, possuiAtuacaoPortal, validarRegistro, formatarDataFuncional, categoriaRegistro, ordenarHistorico, TIPOS_EVENTO, TIPOS_OCORRENCIA } from './validacoes.mjs';
+import { normalizarChapa, localizarPessoa, criarColaborador, salvarCadastro, alterarSituacao, possuiAtuacaoPortal, validarRegistro, formatarDataFuncional, categoriaRegistro, ordenarHistorico, TIPOS_EVENTO, TIPOS_OCORRENCIA, gruposRegistro } from './validacoes.mjs';
 import { lerCatalogoLojas } from './catalogo-lojas.mjs';
 import { intervaloInicial, montarAgenda } from './agenda-interna.mjs';
 import { formularioCadastro, ligarFormulario, lerFormulario } from './formulario-cadastro.mjs';
@@ -140,8 +140,8 @@ function editarCadastro(pessoa, chapa) {
   const historico = existente ? '<section class="painel" id="historicoFicha" data-pessoa="' + p.id + '">' +
     historicoRegistros(p.id) + '</section>' : '';
   show('<h2>' + (existente ? esc(p.nome) : 'Novo cadastro (demonstração)') + '</h2>' +
-    '<p class="nota">Chapa ' + esc(p.chapa) + (existente ? ' • ' + esc(rotuloLoja(p.loja)) : ' • Não encontrada na base fictícia') + '</p>' +
-    (existente ? tags(p) : '') +
+    '<div class="colaboradores-identificacao"><p class="nota">Chapa ' + esc(p.chapa) + (existente ? ' • ' + esc(rotuloLoja(p.loja)) : ' • Não encontrada na base fictícia') + '</p>' +
+    (existente ? '<div class="colaboradores-identificacao-vinculos"><span class="nota">Vínculos e atuações</span>' + tags(p) + '</div>' : '') + '</div>' +
     formularioCadastro(p, lojas, esc, perfis, catalogo.perfisDisponiveis) +
     (existente ? '<div class="actions colaboradores-acoes-ficha"><button class="sec" type="button" id="alterarSituacao">' +
       (p.ativo ? 'Inativar cadastro' : 'Reativar cadastro') + '</button>' +
@@ -152,8 +152,9 @@ function editarCadastro(pessoa, chapa) {
   $('cancelarCadastro').onclick = () => $('editor').close();
   form.onsubmit = e => {
     e.preventDefault();
-    const dados = lerFormulario(form);
+    let dados;
     try {
+      dados = lerFormulario(form);
       if (existente) Object.assign(p, salvarCadastro(people, p, dados, lojas, perfis));
       else people.push(criarColaborador(people, dados, lojas, perfis));
     } catch (err) {
@@ -186,7 +187,7 @@ function fiche(p) {
 
 function newPerson() {
   show('<h2>Novo colaborador</h2><p class="nota">Primeiro, confira se a pessoa já existe na base fictícia.</p>' +
-    '<form id="lookup"><div class="fields"><label>Chapa<input name="chapa" required maxlength="40"></label></div>' +
+    '<form id="lookup"><div class="fields"><label>Chapa<input name="chapa" required maxlength="40" pattern="[A-Za-z0-9]+" autocomplete="off" autocapitalize="characters" placeholder="Informe a chapa"></label></div>' +
     '<div class="dialogAcoes"><button type="submit">Consultar chapa</button></div></form>');
   $('lookup').onsubmit = e => {
     e.preventDefault();
@@ -205,6 +206,7 @@ function recordForm(id) {
   }
   const tipos = tab === 'Férias' ? ['Férias'] : tab === 'Folgas' ? ['Folga'] :
     [...TIPOS_EVENTO, ...TIPOS_OCORRENCIA, ...(id == null ? [] : ['Férias', 'Folga'])];
+  const grupos = gruposRegistro(tipos);
   const titulo = tab === 'Férias' ? 'Registrar férias' : tab === 'Folgas' ? 'Registrar folga' : 'Novo registro';
   const pessoasDisponiveis = id == null ? team : team.filter(p => p.id === id);
   if (!pessoasDisponiveis.length) {
@@ -217,8 +219,10 @@ function recordForm(id) {
   $('registroDetail').innerHTML = '<h2>' + titulo + '</h2><form id="recordForm">' +
     '<div class="fields colaboradores-registro-campos"><label>Colaborador *<select name="id" required>' +
     (id ? '' : '<option value="">Selecione</option>') + opcoes + '</select></label>' +
-    '<label>Tipo *<select name="tipo" required><option value="">Selecione</option>' + tipos.map(t => '<option>' + esc(t) + '</option>').join('') +
-    '</select></label><label>Data inicial *<input type="date" name="data" required></label>' +
+    '<label>Categoria *<select name="categoria" required><option value="">Selecione a categoria</option>' +
+    grupos.map(g => '<option value="' + esc(g.id) + '">' + esc(g.nome) + '</option>').join('') + '</select></label>' +
+    '<label>Tipo *<select name="tipo" required disabled><option value="">Selecione a categoria primeiro</option></select></label>' +
+    '<label>Data inicial *<input type="date" name="data" required></label>' +
     '<label>Data final (se aplicável)<input type="date" name="fim"></label></div>' +
     '<fieldset class="escopo51" id="dadosEvento" hidden><legend>Detalhes do evento</legend>' +
     '<label>Título *<input name="titulo" maxlength="120"></label>' +
@@ -246,9 +250,19 @@ function recordForm(id) {
     form.elements.compartilharAgenda.closest('label').hidden = !compartilhavel;
     if (!compartilhavel) form.elements.compartilharAgenda.checked = false;
   };
+  function sincronizarCategoria() {
+    const grupo = grupos.find(g => g.id === form.elements.categoria.value);
+    const select = form.elements.tipo;
+    select.replaceChildren(new Option(grupo ? 'Selecione o tipo' : 'Selecione a categoria primeiro', ''));
+    for (const tipo of grupo?.tipos || []) select.add(new Option(tipo, tipo));
+    select.disabled = !grupo;
+    if (grupo?.tipos.length === 1) select.value = grupo.tipos[0];
+    sincronizarTipo();
+  }
+  form.elements.categoria.onchange = sincronizarCategoria;
   form.elements.tipo.onchange = sincronizarTipo;
-  if (tipos.length === 1) form.elements.tipo.value = tipos[0];
-  sincronizarTipo();
+  if (grupos.length === 1) form.elements.categoria.value = grupos[0].id;
+  sincronizarCategoria();
   $('recordForm').onsubmit = e => {
     e.preventDefault();
     let registro;
