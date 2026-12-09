@@ -16,9 +16,9 @@ Cada cenário deve registrar commit, data, ambiente, responsável, resultado obs
 | H06 | Solicitações | Devolução, troca, recolhimento, conversão e cancelamento; filtros e concorrência | Pedidos sintéticos | aprovado pelo responsável |
 | H07 | Financeiro | Estorno pendente editável, vínculo financeiro preservado, comprovante privado; finalizados bloqueados conforme regras | Solicitações sintéticas | aprovado pelo responsável |
 | H08 | Documentos | Canhoto duas vias, paginação e impressão sem cortes; comprovante com aviso documental | Navegador e impressão/PDF | parcialmente aprovado |
-| H09 | Entregas | Lançamento e edição, tarifa histórica, totais, competência fechada, relatórios RH | Entregas sintéticas | pendente |
-| H10 | Motoristas | URL antiga e atual; chapa válida, inválida, sessão expirada e limitação de tentativas | Entregador de teste | pendente |
-| H11 | Horas | Comparar cálculo integrado e independente, virada de dia e pausas | Casos de referência aprovados | pendente |
+| H09 | Entregas | Lançamento e edição, tarifa histórica, totais, competência fechada, relatórios RH | Entregas sintéticas | aprovado pelo responsável |
+| H10 | Motoristas | URL antiga e atual; chapa válida, inválida, sessão expirada e limitação de tentativas | Entregador de teste | parcialmente aprovado |
+| H11 | Horas | Comparar cálculo integrado e independente, virada de dia e pausas | Casos de referência aprovados | aprovado pelo responsável |
 | H12 | Produção | Importação, separação por departamento, designação, mapas e relatório do separado/designado | Pedidos de homologação | pendente |
 | H13 | Coletor | Operação offline, fila, sincronização, conflito, pesáveis e etiquetas | Dispositivo e dados de teste | pendente |
 | H14 | Realtime | Duas sessões, canal próprio, reconexão e edição protegida | Dois navegadores/contas de teste | parcialmente aprovado |
@@ -122,3 +122,21 @@ H06 e H07: aprovados nos cenários funcionais relatados, incluindo concorrência
 ### Rodada 4 — entregas e horas
 
 Executar H09, H10 e H11 em DEV, com motoristas e lançamentos fictícios. Conferir criação/edição, tarifas e histórico, totais, filtros, fechamento de competência e relatório RH; comparar URL histórica e atual da consulta individual, autenticação por chapa e isolamento; verificar calculadoras de horas com casos de referência para jornada, pausas, virada de dia e consistência entre interfaces. Não alterar competência ou folha real. Registrar resultados por cenário e deixar testes não executados pendentes.
+
+### Resultado da rodada 4 — entregas e horas
+
+Data: 08/12/2026. Ambiente informado: DEV. Referência documental anterior: 78eb5d3d73d1f945a87ea2aa6cd3e855297e77c6 (workflow DEV aprovado). O commit efetivamente executado no navegador não foi informado. Evidência: confirmação agregada do responsável técnico de aprovação de todos os 28 itens do checklist da quarta rodada, sem observações; não houve execução independente pelo assistente.
+
+| Área | Itens aprovados | Total |
+|---|---:|---:|
+| Administração de entregas | 8 | 8 |
+| Competências e relatórios | 5 | 5 |
+| Consulta individual do motorista | 8 | 8 |
+| Cálculo de horas | 7 | 7 |
+| Total | 28 | 28 |
+
+Escopo relatado: cadastro, edição e exclusão de entrega de teste; tarifas atuais e históricas; valores, filtros e escopo de loja; fechamento e bloqueio de competência, relatório RH; endereços antigo e atual de DEV, chapa correta/incorreta, alteração de período, isolamento individual e visual móvel; cálculos de referência 08:00–17:00 sem pausa (9h), com pausa de 1h (8h), 22:00–06:00 (8h), 08:15–17:40 com pausa de 1h (8h25), equivalência entre calculadoras e interface. H09 e H11 aprovados nos cenários relatados. H10 parcialmente aprovado: expiração de sessão e limitação de tentativas não constavam expressamente no checklist. H15 recebe evidências adicionais de interface móvel, sem encerrar aceite visual integral. Acumulado das quatro rodadas: 79/79 itens relatados como aprovados; reteste visual de estornos registrado separadamente.
+
+### Rodada 5 — produção e coletor
+
+Executar H12 e H13 em DEV com massa sintética e contas de homologação. Conferir importação CSV válida, rejeição de arquivo inválido, reimportação sem duplicação indevida, lojas, departamentos, quantidades e unidades; separar vários pedidos por departamento, designar diferentes separadores ao mesmo pedido, acompanhar progresso e relatório do separado/designado; gerar e conferir os três modelos de mapas de produção, impressão e totais; validar coletor por conta autorizada, itens unitários e pesáveis, etiquetas, fila offline, reconexão, sincronização sem duplicação, tratamento de conflitos e isolamento por loja/perfil. Não operar pedidos reais ou publicar em produção. Registrar divergências por cenário; deixar pendente o que não foi executado.
