@@ -46,4 +46,12 @@ Consultar [preparação e autorização](preparacao-homologacao-pratica.md). Mas
 
 ### Rodada 1 — administração
 
-Dez verificações aprovadas pelo responsável. H05 parcialmente validado (abertura, não gravação) e H15 parcialmente validado (interface administrativa). Problema visual de estornos relatado posteriormente e correção aplicada; reteste pendente. Consultar [rodada 1](homologacao-rodada1.md).
+Dez verificações aprovadas pelo responsável. H05 parcialmente validado (abertura, não gravação) e H15 parcialmente validado (interface administrativa). Problema visual de estornos relatado posteriormente; correção publicada e reteste visual parcial registrado abaixo. Consultar [rodada 1](homologacao-rodada1.md).
+
+### Reteste visual — seletor de devolução do estorno
+
+Data: 08/12/2026. Ambiente DEV. Referência da correção: 68acdc5946c35b2095361d5342cfabe92dee002e, workflow de validação/publicação concluído com sucesso. Evidência: captura de tela enviada pelo responsável na conversa de homologação. Na janela “Novo Estorno — selecionar devolução”, campos, tabela, paginação e rodapé apresentam alinhamento e separação adequados; nenhuma sobreposição visível. Resultado: aprovado visualmente no cenário exibido (H15 parcial). A captura não comprova rolagem, interação, gravação, outras janelas ou responsividade móvel; H07 e H15 continuam pendentes de aceite integral. A imagem não foi anexada ao repositório por conter informações operacionais.
+
+### Rodada 2 — cadastros e acessos
+
+Iniciar com um funcionário de homologação na loja 8, usando exclusivamente identificadores fictícios autorizados e disponíveis no DEV. Conferir cadastro sem acesso administrativo, vínculo de loja, situação ativa, criação de acesso, perfil restrito e primeiro acesso. Após validar o fluxo, repetir para loja 9, motorista e separador. Conferir posteriormente edição, inativação, reativação, revogação e isolamento entre lojas (H01, H03, H04, H05). Não utilizar CPF de terceiros, credenciais reais nem enviar senhas ou links de ativação à conversa. Nenhuma conta criada nesta intervenção.
