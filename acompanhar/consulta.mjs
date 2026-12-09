@@ -1,0 +1,40 @@
+const $=id=>document.getElementById(id);
+const form=$('consulta'), input=$('codigo'), aviso=$('aviso'), resultado=$('resultado'), buscar=$('buscar');
+const make=(tag,text,cls)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node;};
+const normalizar=v=>v.toLowerCase().replace(/[\s-]/g,'');
+const tipos={DEV:'Devolução',TRC:'Troca',EST:'Estorno'};
+function render(d){
+  const fragment=document.createDocumentFragment();
+  const status=d.status==='Aguardando Financeiro'?'Aguardando o financeiro':d.status;
+  fragment.append(make('h2',tipos[d.tipo]||'Solicitação'),make('span',status,'estado '+(d.status==='Cancelada'?'cancelada':d.status==='Concluída'?'':'pendente')));
+  const dl=make('dl');
+  for(const [k,v] of [['Data',d.data],['Unidade',d.loja],['Pedido',d.pedido],['Cliente',d.cliente],['CPF / CNPJ',d.documento],['Telefone',d.telefone],['Valor do estorno',d.valor]]){
+    if(!v)continue;const item=make('div');item.append(make('dt',k),make('dd',v));dl.append(item);
+  }
+  fragment.append(dl,make('h2','Andamento'));
+  const etapas=make('ol',null,'etapas');
+  etapas.append(make('li','Solicitação registrada','feita'));
+  if(d.status==='Cancelada')etapas.append(make('li','Solicitação cancelada','atual'));
+  else if(d.status==='Concluída')etapas.append(make('li','Solicitação concluída','feita'));
+  else {
+    etapas.append(make('li',d.status==='Aguardando Financeiro'?'Aguardando o setor financeiro':'Em andamento','atual'),make('li','Solicitação concluída'));
+  }
+  fragment.append(etapas);
+  if(d.compraInteira)fragment.append(make('h2','Itens da solicitação'),make('p','Compra inteira.'));
+  else if(Array.isArray(d.produtos)&&d.produtos.length){const lista=make('ul',null,'produtos');for(const p of d.produtos)lista.append(make('li',[p.quantidade,p.unidade,p.descricao].filter(Boolean).join(' ')));fragment.append(make('h2','Itens da solicitação'),lista);}
+  const outro=make('button','Consultar outro protocolo','secundario');outro.type='button';outro.onclick=()=>{resultado.replaceChildren();resultado.hidden=true;aviso.textContent='';input.value='';input.focus();};fragment.append(outro);
+  resultado.replaceChildren(fragment);resultado.hidden=false;
+}
+form.addEventListener('submit',async e=>{
+  e.preventDefault();if(buscar.disabled)return;resultado.replaceChildren();resultado.hidden=true;
+  const codigo=normalizar(input.value.trim());
+  if(!/^[0-9a-f]{32}$/.test(codigo)){aviso.textContent='Confira o protocolo de consulta recebido. O número interno do atendimento não serve nesta página.';input.focus();return;}
+  buscar.disabled=true;aviso.textContent='Consultando…';
+  try{
+    const r=await fetch('https://lnvasplogizmwksncqhs.supabase.co/functions/v1/bigmais-consulta-cliente-dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({codigo}),cache:'no-store',referrerPolicy:'no-referrer'});
+    if(r.status===404){aviso.textContent='Protocolo não encontrado ou expirado. Confira o código ou solicite um novo ao atendimento.';return;}
+    if(r.status===429){aviso.textContent='Muitas consultas. Tente novamente em um minuto.';return;}
+    if(!r.ok)throw Error();const data=await r.json();if(!tipos[data.tipo])throw Error();render(data);aviso.textContent='';
+  }catch{aviso.textContent='Não foi possível consultar agora. Confira sua conexão e tente novamente.';}finally{buscar.disabled=false;}
+});
+const hash=location.hash.slice(1);if(hash){history.replaceState(null,'',location.pathname);if(/^[0-9a-fA-F]{32}$/.test(normalizar(hash))){input.value=hash;form.requestSubmit();}}

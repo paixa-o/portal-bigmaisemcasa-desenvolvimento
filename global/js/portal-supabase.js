@@ -8751,6 +8751,33 @@ function clearComDev4() {
   $('comDev4Msg').textContent = '';
   $('comDev4Copiar').hidden = true;
 }
+// Emissão explícita de link, usando a mesma autorização de consulta da solicitação.
+function portalAcaoConsultaCliente(root,r,active,d,mode) {
+  const wrap=document.createElement('div');
+  const gerar=document.createElement('button');
+  gerar.type='button';gerar.textContent='Gerar link de acompanhamento';
+  wrap.append(gerar);root.append(wrap);
+  gerar.onclick=async()=>{
+    if(token!==active||!d.open||busy)return;
+    gerar.disabled=true;
+    try {
+      const {data:codigo}=await post('/rest/v1/rpc/bigmais_exp_emitir_consulta_cliente',{p_protocolo:r.protocolo},true);
+      if(token!==active||!d.open||!wrap.isConnected)return;
+      if(typeof codigo!=='string'||!/^[0-9a-f]{32}$/.test(codigo))throw Error('Código indisponível.');
+      const link=new URL('acompanhar/',location.href);link.hash=codigo;
+      const campo=document.createElement('input');campo.readOnly=true;campo.value=link.href;campo.setAttribute('aria-label','Link de acompanhamento');
+      const codigoEl=document.createElement('p');codigoEl.textContent='Protocolo de consulta: '+codigo;
+      const copiar=document.createElement('button');copiar.type='button';copiar.textContent='Copiar link';
+      copiar.onclick=async()=>{try{await navigator.clipboard.writeText(link.href);$('comDev4Msg').textContent='Link copiado.';}catch{campo.select();}};
+      const copiarCodigo=document.createElement('button');copiarCodigo.type='button';copiarCodigo.textContent='Copiar protocolo';
+      copiarCodigo.onclick=async()=>{try{await navigator.clipboard.writeText(codigo);$('comDev4Msg').textContent='Protocolo copiado.';}catch{$('comDev4Msg').textContent='Selecione o código exibido para copiar.';}};
+      const ver=document.createElement('a');ver.href=link.href;ver.target='_blank';ver.rel='noopener noreferrer';ver.textContent='Visualizar como cliente';
+      wrap.replaceChildren(codigoEl,campo,copiar,copiarCodigo,ver);
+      if(mode==='whatsapp')$('comDev4Texto').value+='\n\nAcompanhe sua solicitação: '+link.href+'\nProtocolo de consulta: '+codigo;
+    }catch(e){if(token===active&&d.open)$('comDev4Msg').textContent='Não foi possível gerar o link.';}
+    finally{gerar.disabled=false;}
+  };
+}
 async function openComDev4(r, mode) {
   if (busy || !token || !podeLoja('consultar', r.loja)) return;
   const active = token;
@@ -8783,6 +8810,7 @@ async function openComDev4(r, mode) {
         doc53Text('dd', v, dl);
       }
       organizarDetalhesDev7(root, dl, o);
+      portalAcaoConsultaCliente(root,r,active,d,mode);
     } else {
       const m = devComMontar({ ...o, bloqueadaPorEstorno: r.dev_vinculada === true }, mode);
       if (!m) throw Error('Dados insuficientes para gerar a prévia. Confira os detalhes.');
@@ -8799,7 +8827,10 @@ async function openComDev4(r, mode) {
       $('comDev4Copiar').hidden = false;
       $('comDev4Copiar').textContent =
         mode === 'email' ? 'Copiar assunto e e-mail' : 'Copiar mensagem';
-      if (mode === 'whatsapp') prepararWhatsDev8('com', o, active);
+      if (mode === 'whatsapp') {
+        prepararWhatsDev8('com', o, active);
+        portalAcaoConsultaCliente($('comDev4Dados'),r,active,d,mode);
+      }
     }
     $('comDev4Msg').textContent = '';
   } catch (e) {

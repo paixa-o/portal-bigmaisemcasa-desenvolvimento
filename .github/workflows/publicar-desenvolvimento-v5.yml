@@ -102,6 +102,9 @@ jobs:
           global/css/estrutura-modais.css
           horas/index.html
           login/estilo.css
+          acompanhar/index.html
+          acompanhar/estilo.css
+          acompanhar/consulta.mjs
           solicitacoes/comunicacoes.js
           solicitacoes/regras-operacionais.js
           solicitacoes/formularios.js
