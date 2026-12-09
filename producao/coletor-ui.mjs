@@ -104,6 +104,26 @@ export function gruposColetor(itens) {
     .map((g) => g.sort((a, b) => cmp(a.pedido_id, b.pedido_id) || cmp(a.item_id, b.item_id)))
     .sort((a, b) => cmp(a[0].descricao, b[0].descricao) || cmp(a[0].sku, b[0].sku));
 }
+// Digitação de pesáveis: os algarismos representam gramas e a vírgula
+// permanece a três casas do fim. Não converte valores inválidos em outro peso.
+export function mascaraPesoDigitado(valor) {
+  if (typeof valor !== 'string' || !/^[0-9,]*$/.test(valor) ||
+      (valor.match(/,/g) || []).length > 1) return null;
+  const digitos = valor.replace(',', '').replace(/^0+(?=\d)/, '');
+  if (!digitos) return '';
+  if (digitos.length > 14) return null;
+  const d = digitos.padStart(4, '0');
+  return d.slice(0, -3) + ',' + d.slice(-3);
+}
+// Valores já expressos em KG (correção, integral ou colagem decimal)
+// não podem sofrer novamente o deslocamento da vírgula.
+export function formatarPesoExistente(valor) {
+  if (valor === null || valor === undefined || valor === '') return '';
+  const s = String(valor).trim();
+  if (!/^\d{1,11}(?:[.,]\d{1,3})?$/.test(s)) return null;
+  const [inteiro, fracao = ''] = s.split(/[.,]/);
+  return inteiro.replace(/^0+(?=\d)/, '') + ',' + fracao.padEnd(3, '0');
+}
 export function situacaoQuantidade(valor, max, un) {
   const v = String(valor).trim().replace(',', '.');
   if (
@@ -817,7 +837,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     );
     q.type = 'text';
     q.maxLength = 15;
-    q.placeholder = etiqueta ? 'Informe o peso real em kg' : 'Informe a quantidade separada';
+    q.placeholder = g[0].unidade_designada === 'KG' ? '0,000' : 'Informe a quantidade separada';
     q.autocomplete = 'off';
     q.spellcheck = false;
     q.autocapitalize = 'off';
@@ -831,17 +851,28 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     let escolha = null,
       confirmada = null,
       buscando = false;
+    let ultimoPeso = '';
+    const pesavel = g[0].unidade_designada === 'KG';
+    function definirQuantidade(valor) {
+      q.value = pesavel ? (formatarPesoExistente(valor) ?? '') : String(valor ?? '');
+      ultimoPeso = q.value;
+    }
+    function aplicarMascaraPeso(valor) {
+      if (valor !== null) {
+        q.value = ultimoPeso = valor;
+      } else {
+        q.value = ultimoPeso;
+      }
+      q.setSelectionRange(q.value.length, q.value.length);
+      sync();
+    }
     const tecladoModal = el('input');
     tecladoModal.type = 'checkbox';
     tecladoModal.checked = usarTeclado;
     const tecladoModalLabel = label('Teclado virtual', tecladoModal);
     tecladoModalLabel.classList.add('coletor-teclado');
     function aplicarTecladoModal() {
-      q.inputMode = usarTeclado
-        ? item()?.unidade_designada === 'UN'
-          ? 'numeric'
-          : 'decimal'
-        : 'none';
+      q.inputMode = usarTeclado ? 'numeric' : 'none';
       sug.inputMode = usarTeclado ? 'text' : 'none';
       obs.inputMode = usarTeclado ? 'text' : 'none';
     }
@@ -920,7 +951,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
           ' · peso previsto: ' +
           fmt(i.quantidade_designada, 'KG') +
           '. Registre o peso em KG.';
-      q.value = i ? (editando ? String(i.quantidade_separada) : zerar ? '0' : '') : '';
+      definirQuantidade(i ? (editando ? i.quantidade_separada : zerar ? '0' : '') : '');
       aplicarTecladoModal();
       obs.value = editando ? i?.motivo_divergencia || '' : '';
       limparSug();
@@ -1032,7 +1063,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     const integral = bot('Quantidade integral', () => {
       const i = item();
       if (i) {
-        q.value = String(i.quantidade_designada);
+        definirQuantidade(i.quantidade_designada);
         sync();
         q.focus();
       }
@@ -1042,7 +1073,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       'Marcar falta',
       () => {
         if (item()) {
-          q.value = '0';
+          definirQuantidade('0');
           sync();
           sug.focus();
         }
@@ -1097,7 +1128,8 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
         : []),
       precoInfo,
       pesoInfo,
-      label('Quantidade separada (' + g[0].unidade_designada + ')', q),
+      label(pesavel ? 'Peso separado (KG)' : 'Quantidade separada (' + g[0].unidade_designada + ')', q),
+      ...(pesavel ? [el('p', 'Vírgula automática: digite 314 para 0,314 kg.', 'coletor-unidades')] : []),
       tecladoModalLabel,
       integral,
       sit,
@@ -1123,7 +1155,19 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       trocar();
       if (item() && !zerar) q.focus();
     });
-    q.addEventListener('input', sync);
+    q.addEventListener('input', (e) => {
+      if (!pesavel) { sync(); return; }
+      const valor = e.inputType === 'deleteContentBackward' && ultimoPeso === '0,000'
+        ? '' : mascaraPesoDigitado(q.value);
+      aplicarMascaraPeso(valor);
+    });
+    q.addEventListener('paste', (e) => {
+      if (!pesavel || !e.clipboardData) return;
+      e.preventDefault();
+      const texto = e.clipboardData.getData('text').trim();
+      // Colagem com separador decimal expressa KG; somente dígitos expressam gramas.
+      aplicarMascaraPeso(/[.,]/.test(texto) ? formatarPesoExistente(texto) : mascaraPesoDigitado(texto));
+    });
     q.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();

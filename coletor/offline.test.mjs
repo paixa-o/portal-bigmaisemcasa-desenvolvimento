@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preparar, aplicar, reconciliar, projetarFila } from './offline.mjs';
-import { referenciaPrecoPedido, gruposColetor, localizarBipe } from '../producao/coletor-ui.mjs';
+import { referenciaPrecoPedido, gruposColetor, localizarBipe, mascaraPesoDigitado, formatarPesoExistente, situacaoQuantidade } from '../producao/coletor-ui.mjs';
 const criarItem = (id, extra = {}) => ({
   designacao_id: '10',
   item_id: id,
@@ -152,4 +152,29 @@ test('etiqueta real da sobrecoxa usa PLU de cinco dígitos sem o último dígito
  assert.equal(localizarBipe([[i]],'2035730003143').grupos.length,0);
  assert.equal(localizarBipe([[i],[{...i,sku:'999',ean:'35737'}]],codigo).grupos.length,2);
  assert.equal(localizarBipe([[i],[{...i,sku:'998',ean:'035730'}]],codigo).grupos.length,2);
+});
+
+test('peso digitado desloca a vírgula a cada número e mantém três casas',()=>{
+ let v='';
+ const estados=[];
+ for(const d of '1314'){v=mascaraPesoDigitado(v+d);estados.push(v);}
+ assert.deepEqual(estados,['0,001','0,013','0,131','1,314']);
+ assert.equal(mascaraPesoDigitado('314'),'0,314');
+ assert.equal(mascaraPesoDigitado('1000'),'1,000');
+ assert.equal(mascaraPesoDigitado('12500'),'12,500');
+ assert.equal(mascaraPesoDigitado(v.slice(0,-1)),'0,131');
+ assert.equal(mascaraPesoDigitado(''),'');
+ assert.equal(mascaraPesoDigitado('0'),'0,000');
+ assert.equal(mascaraPesoDigitado('000314'),'0,314');
+ assert.equal(mascaraPesoDigitado('99999999999999'),'99999999999,999');
+ for(const invalido of ['-314','2.5','1,2,3','12a','100000000000000'])assert.equal(mascaraPesoDigitado(invalido),null);
+});
+test('peso existente, integral e colagem decimal mantêm KG sem deslocamento indevido',()=>{
+ for(const [valor,esperado] of [[0,'0,000'],['0.314','0,314'],['1.2','1,200'],['12','12,000'],['1,25','1,250'],['0002.005','2,005'],['',''],[null,'']])assert.equal(formatarPesoExistente(valor),esperado);
+ for(const invalido of ['-1','1,2345','12a','1.000,25'])assert.equal(formatarPesoExistente(invalido),null);
+ assert.deepEqual(situacaoQuantidade(mascaraPesoDigitado('314'),0.5,'KG'),{valor:'0.314',tipo:'PARCIAL'});
+ assert.deepEqual(situacaoQuantidade(mascaraPesoDigitado('1314'),1,'KG'),{valor:'1.314',tipo:'SUPERIOR'});
+ assert.deepEqual(situacaoQuantidade(formatarPesoExistente('1.2'),1.2,'KG'),{valor:'1.200',tipo:'INTEGRAL'});
+ assert.deepEqual(situacaoQuantidade('5',5,'UN'),{valor:'5',tipo:'INTEGRAL'});
+ assert.equal(situacaoQuantidade('0,314',5,'UN'),null);
 });
