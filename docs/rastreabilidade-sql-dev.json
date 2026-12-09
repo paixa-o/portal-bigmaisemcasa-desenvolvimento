@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 57,
-    "migracoes": 82,
-    "arquivosComCorrespondencia": 42,
-    "arquivosExatos": 38,
+    "arquivos": 58,
+    "migracoes": 83,
+    "arquivosComCorrespondencia": 43,
+    "arquivosExatos": 39,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -298,6 +298,24 @@
       ],
       "candidatosPorNome": [
         "cargos_funcionais_catalogo_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/catalogo-unificado-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "0882b52bf8bef35e081ba6ab95c0a629ad22e26a",
+      "bytes": 9764,
+      "correspondencias": [
+        {
+          "versao": "20261209223306",
+          "nome": "colaboradores_catalogo_unificado_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "colaboradores_catalogo_unificado_v1"
       ],
       "situacao": "correspondencia-exata"
     },
@@ -1604,6 +1622,15 @@
       "sha256": "5d8539ca5ab6842ad86ae8dee75150c13436e42a4daa75462d1357b8447615ed",
       "git_blob": "b942b7c0a53d25453e6f210e338934b2bd64acdc",
       "git_blob_lf": "b942b7c0a53d25453e6f210e338934b2bd64acdc"
+    },
+    {
+      "version": "20261209223306",
+      "name": "colaboradores_catalogo_unificado_v1",
+      "comandos": 1,
+      "bytes": 9764,
+      "sha256": "e71b718080e1f4cd850b39ff94220ad6be50f3a5ec57145151aaf74b803a47e3",
+      "git_blob": "0882b52bf8bef35e081ba6ab95c0a629ad22e26a",
+      "git_blob_lf": "0882b52bf8bef35e081ba6ab95c0a629ad22e26a"
     }
   ]
 }
