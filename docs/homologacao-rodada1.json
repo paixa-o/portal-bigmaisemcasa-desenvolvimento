@@ -1,0 +1,52 @@
+{
+  "data": "2026-12-08",
+  "ambiente": "desenvolvimento",
+  "referencia": "0d0434d3ec25791dbf3a1c70ca066bb8be950e7b",
+  "origem": "Relato do responsável em navegador autenticado; sem execução independente pelo assistente.",
+  "rodada": 1,
+  "perfil": "Administrador",
+  "resultados": [
+    {
+      "cenario": "Login",
+      "resultado": "aprovado-pelo-responsavel"
+    },
+    {
+      "cenario": "Módulos administrativos",
+      "resultado": "aprovado-pelo-responsavel"
+    },
+    {
+      "cenario": "Usuários e permissões",
+      "resultado": "aprovado-pelo-responsavel"
+    },
+    {
+      "cenario": "Funcionários e tarifas",
+      "resultado": "aprovado-pelo-responsavel"
+    },
+    {
+      "cenario": "Filtros de loja e situação",
+      "resultado": "aprovado-pelo-responsavel"
+    },
+    {
+      "cenario": "Perfis personalizados",
+      "resultado": "aprovado-pelo-responsavel"
+    },
+    {
+      "cenario": "Edição de perfil sem salvar",
+      "resultado": "aprovado-pelo-responsavel"
+    },
+    {
+      "cenario": "Novo funcionário",
+      "resultado": "aprovado-pelo-responsavel"
+    },
+    {
+      "cenario": "Abas de cadastro",
+      "resultado": "aprovado-pelo-responsavel"
+    },
+    {
+      "cenario": "Botões, rodapés e janelas administrativas",
+      "resultado": "aprovado-pelo-responsavel"
+    }
+  ],
+  "observacoes": "Sem observações na rodada administrativa; relato posterior de problema visual na tela de estornos.",
+  "limites": "Não comprova gravação, criação de contas, autorização de ponta a ponta ou homologação visual integral."
+}

@@ -43,3 +43,7 @@ A inspeção das sete Edge Functions está registrada; o endpoint legado permane
 ### Preparação da rodada prática
 
 Consultar [preparação e autorização](preparacao-homologacao-pratica.md). Massa original confirmada, quatro testes negativos de RPC aprovados; nenhuma conta ou sessão real usada. Os cenários de aceite permanecem pendentes até execução autenticada.
+
+### Rodada 1 — administração
+
+Dez verificações aprovadas pelo responsável. H05 parcialmente validado (abertura, não gravação) e H15 parcialmente validado (interface administrativa). Problema visual de estornos relatado posteriormente e correção aplicada; reteste pendente. Consultar [rodada 1](homologacao-rodada1.md).
