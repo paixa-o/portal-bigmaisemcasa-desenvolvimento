@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preparar, aplicar, reconciliar, projetarFila } from './offline.mjs';
+import { referenciaPrecoPedido, gruposColetor } from '../producao/coletor-ui.mjs';
 const criarItem = (id, extra = {}) => ({
   designacao_id: '10',
   item_id: id,
@@ -95,4 +96,31 @@ test('correção conflitante não avança revisão ou sobrepõe baixa', () => {
   const p = projetarFila({ base: [diferente, b], fila: [e] });
   assert.equal(p.conflito, e);
   assert.equal(p.itens[0], diferente);
+});
+
+const textoPreco = item => referenciaPrecoPedido(item).replace(/\s+/g, ' ');
+test('referência monetária individual por pedido, inclusive SKU igual e desconto na origem', () => {
+  const i = {sku:'123',item_id:'1',pedido_id:'1',unidade:'UN',unidade_designada:'UN',qtd_origem:5,valor_origem:'30.00',preco_venda:'7.00'};
+  const j = {...i,item_id:'2',pedido_id:'2',valor_origem:'25.00'};
+  assert.equal(gruposColetor([i,j]).length,1);
+  assert.equal(textoPreco(i),'R$ 6,00/un · Total do item (5 un): R$ 30,00');
+  assert.equal(textoPreco(j),'R$ 5,00/un · Total do item (5 un): R$ 25,00');
+});
+test('referência de KG usa porção comprada, não peso separado ou complemento', () => {
+  const i = {unidade:'KG',qtd_origem:'0.600',valor_origem:'23.94',preco_venda:'39.90',quantidade_designada:0.2,quantidade_separada:0.7};
+  assert.equal(textoPreco(i),'R$ 39,90/kg · Total do item (0,6 kg): R$ 23,94');
+  assert.match(textoPreco({...i,qtd_origem:'0.333',valor_origem:'10.00'}),/^≈ R\$ 30,03\/kg/);
+});
+test('ausência de preço não vira zero e preço informado não inventa total', () => {
+  assert.equal(textoPreco({unidade:'UN',qtd_origem:5,valor_origem:null,preco_venda:null}),'Preço por un indisponível · Total do item (5 un): indisponível');
+  assert.equal(textoPreco({unidade:'KG',qtd_origem:1,preco_venda:'39.90'}),'Preço informado: R$ 39,90/kg · Total do item (1 kg): indisponível');
+  assert.match(textoPreco({unidade:'UN',qtd_origem:5,valor_origem:'0.00'}),/^R\$ 0,00\/un/);
+  assert.match(textoPreco({unidade:'UN',qtd_origem:0,valor_origem:'30.00'}),/^Preço por un indisponível/);
+});
+test('projeção offline mantém valores por pedido sem alterar assinatura física', () => {
+  const x = criarItem('81',{unidade:'UN',qtd_origem:2,valor_origem:'12.00',preco_venda:'6.00'});
+  const e = baixa([x],'81');
+  const p = projetarFila({base:[x],fila:[e]});
+  assert.equal(p.conflito,null);
+  assert.equal(textoPreco(p.itens[0]),textoPreco(x));
 });

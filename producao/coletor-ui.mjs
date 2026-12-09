@@ -53,6 +53,39 @@ export function localizarBipe(grupos, codigo) {
 }
 
 // Coletor DEV. Cada baixa é confirmada pelo servidor para um único pedido.
+// Referência monetária da linha do pedido, nunca do agrupamento por SKU.
+// VALOR já é o total informado na origem; não aplicar o desconto novamente.
+export function referenciaPrecoPedido(item) {
+  const decimal = (v) => {
+    if (typeof v !== 'number' && (typeof v !== 'string' || !/^\d+(?:\.\d+)?$/.test(v))) return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 && n <= 999999999999.99 ? n : null;
+  };
+  const moeda = (n) =>
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(n);
+  const qtd = decimal(item?.qtd_origem);
+  const total = decimal(item?.valor_origem);
+  const informado = decimal(item?.preco_venda);
+  const unidade = item?.unidade;
+  if (!['UN', 'KG'].includes(unidade)) return 'Preço do pedido indisponível';
+  const un = unidade === 'KG' ? 'kg' : 'un';
+  const partes = [];
+  if (total !== null && qtd !== null && qtd > 0) {
+    const efetivo = total / qtd;
+    const arredondado = Math.round(efetivo * 100) / 100;
+    partes.push((Math.abs(efetivo - arredondado) > 1e-8 ? '≈ ' : '') + moeda(efetivo) + '/' + un);
+  } else if (informado !== null) {
+    partes.push('Preço informado: ' + moeda(informado) + '/' + un);
+  } else {
+    partes.push('Preço por ' + un + ' indisponível');
+  }
+  const quantidade = qtd !== null
+    ? ' (' + new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(qtd) + ' ' + un + ')'
+    : '';
+  partes.push('Total do item' + quantidade + ': ' + (total === null ? 'indisponível' : moeda(total)));
+  return partes.join(' · ');
+}
+
 export function gruposColetor(itens) {
   const m = new Map();
   for (const i of itens) {
@@ -551,6 +584,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
             'nota'
           )
         );
+        row.append(el('p', referenciaPrecoPedido(x), 'coletor-unidades'));
         if (pecas(x) !== null)
           row.append(
             el(
@@ -762,6 +796,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       sug = el('input'),
       sugInfo = el('div', 'Nenhuma sugestão informada.', 'coletor-substituto'),
       pesoInfo = el('p', '', 'coletor-unidades'),
+      precoInfo = el('p', '', 'coletor-unidades'),
       area = el('div', null, 'coletor-sugestao'),
       erro = el('p', null, 'coletor-msg erro');
     erro.setAttribute('role', 'alert');
@@ -869,6 +904,8 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     }
     function trocar() {
       const i = item();
+      precoInfo.hidden = !i;
+      precoInfo.textContent = i ? referenciaPrecoPedido(i) : '';
       pesoInfo.hidden = !i || pecas(i) === null;
       pesoInfo.textContent = pesoInfo.hidden
         ? ''
@@ -982,6 +1019,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       label('Código do substituto (opcional)', sug),
       aSug,
       sugInfo,
+      el('p', 'Preço atual do substituto não disponível. Confira o preço na loja antes de sugerir.', 'nota'),
       guardarCodigo,
       label('Motivo da falta / diferença (opcional)', obs)
     );
@@ -1051,6 +1089,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       ...(etiqueta
         ? [el('p', 'Etiqueta identificada. Informe o peso líquido real em KG.', 'coletor-unidades')]
         : []),
+      precoInfo,
       pesoInfo,
       label('Quantidade separada (' + g[0].unidade_designada + ')', q),
       tecladoModalLabel,
