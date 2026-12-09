@@ -6757,6 +6757,8 @@ $('recuperar819Copiar').addEventListener('click', async () => {
 function fecharCodigo51() {
   if ($('codigo51').open) $('codigo51').close();
   $('codigo51Valor').value = '';
+  $('codigo51Barras').replaceChildren();
+  $('codigo51Barras').setAttribute('hidden','');
   $('codigo51Login').textContent = '';
   $('codigo51StatusDev7').textContent = '';
 }
@@ -6764,6 +6766,7 @@ function mostrarCodigo51(login, codigo) {
   if (!/^[a-f0-9]{32}$/.test(codigo || '')) return;
   $('codigo51Login').textContent = 'Usuário ou chapa: ' + (login || 'Consulte o cadastro');
   $('codigo51Valor').value = codigo;
+  portalDesenharCodigoAtivacao($('codigo51Barras'), codigo);
   $('codigo51StatusDev7').textContent = '';
   $('codigo51Copiar').textContent = 'Copiar código';
   $('codigo51').showModal();
@@ -8067,6 +8070,7 @@ $('codigo51InstrucoesDev811').addEventListener('click', async () => {
     'Válido por 48 horas.',
     'Acesse ' + new URL('./index.html?primeiro=1', location.href).href,
     'Informe seu usuário e o código, escolha sua nova senha e confirme.',
+    'Se utilizar o coletor, acesse ' + new URL('./coletor/', location.href).href + ' e escolha Primeiro acesso.',
     'Não compartilhe este código.',
   ].join('\n');
   try {

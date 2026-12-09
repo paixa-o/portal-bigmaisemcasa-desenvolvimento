@@ -227,3 +227,39 @@ function portalValidarGravacaoPerfil(data, params, validarUuid) {
   )
     throw Error('Gravação não confirmada. Atualize os perfis antes de repetir.');
 }
+
+// Code 128, conjunto B: codifica a autorização existente, sem reduzir sua entropia.
+// Padrões de módulos da simbologia; start B=104, stop=106, checksum módulo 103.
+const portalCode128Padroes = Object.freeze('212222,222122,222221,121223,121322,131222,122213,122312,132212,221213,221312,231212,112232,122132,122231,113222,123122,123221,223211,221132,221231,213212,223112,312131,311222,321122,321221,312212,322112,322211,212123,212321,232121,111323,131123,131321,112313,132113,132311,211313,231113,231311,112133,112331,132131,113123,113321,133121,313121,211331,231131,213113,213311,213131,311123,311321,331121,312113,312311,332111,314111,221411,431111,111224,111422,121124,121421,141122,141221,112214,112412,122114,122411,142112,142211,241211,221114,413111,241112,134111,111242,121142,121241,114212,124112,124211,411212,421112,421211,212141,214121,412121,111143,111341,131141,114113,114311,411113,411311,113141,114131,311141,411131,211412,211214,211232,2331112'.split(','));
+function portalCodigo128Ativacao(codigo) {
+  if (typeof codigo !== 'string' || !/^[a-f0-9]{32}$/.test(codigo)) return null;
+  const dados = Array.from(codigo, x => x.charCodeAt(0)-32);
+  const soma = dados.reduce((total,x,i)=>total+x*(i+1),104);
+  const simbolos = [104,...dados,soma%103,106];
+  let x=10;
+  const barras=[];
+  for (const simbolo of simbolos) {
+    for (const [i,w] of Array.from(portalCode128Padroes[simbolo],Number).entries()) {
+      if (i%2===0) barras.push([x,w]);
+      x+=w;
+    }
+  }
+  return {simbolos,barras,largura:x+10};
+}
+function portalDesenharCodigoAtivacao(svg,codigo,doc=document) {
+  svg.replaceChildren();
+  svg.setAttribute('hidden','');
+  const d=portalCodigo128Ativacao(codigo);
+  if (!d) return false;
+  const rect=(x,w,fill,y=0,h=100)=>{
+    const r=doc.createElementNS('http://www.w3.org/2000/svg','rect');
+    for(const [k,v] of Object.entries({x,y,width:w,height:h,fill}))r.setAttribute(k,String(v));
+    return r;
+  };
+  svg.setAttribute('viewBox','0 0 '+d.largura+' 100');
+  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  svg.setAttribute('shape-rendering','crispEdges');
+  svg.append(rect(0,d.largura,'white'),...d.barras.map(([x,w])=>rect(x,w,'black',8,84)));
+  svg.removeAttribute('hidden');
+  return true;
+}

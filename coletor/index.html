@@ -36,16 +36,24 @@
               required /></label
           ><button id="entrar" type="submit">Entrar</button>
         </form>
-        <p><a href="../recuperar-senha.html">Esqueci minha senha</a></p>
+        <p><button id="primeiroAcesso" type="button" class="sec">Primeiro acesso / Criar senha</button></p>
+        <form id="ativacao" hidden autocomplete="off">
+          <p>Informe o usuário (ou chapa cadastrada) e bipe o código fornecido pelo responsável.</p>
+          <label>Usuário ou chapa<input id="ativacaoUsuario" autocomplete="username" maxlength="120" required /></label>
+          <label>Código de ativação<input id="ativacaoCodigo" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="32" required /></label>
+          <button id="ativacaoContinuar" type="submit">Validar código e criar senha</button>
+          <button id="ativacaoVoltar" type="button" class="sec">Voltar ao login</button>
+        </form>
+        <p><a id="recuperarColetor" href="../recuperar-senha.html">Esqueci minha senha</a></p>
       </section>
       <p id="status" role="status" aria-live="polite"></p>
       <p id="conexao" role="status" aria-live="polite" hidden></p>
       <section id="tarefas" hidden></section>
       <button id="instalar" type="button" class="sec" hidden>Instalar coletor</button>
       <p class="nota">
-        Somente pedidos fictícios. Internet necessária para entrar e iniciar novas designações.
+        Piloto real no desenvolvimento. Internet necessária para entrar e iniciar novas designações.
       </p>
     </main>
-    <script type="module" src="./app.mjs?v=24-piloto"></script>
+    <script type="module" src="./app.mjs?v=25-ativacao"></script>
   </body>
 </html>

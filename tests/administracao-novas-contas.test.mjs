@@ -41,3 +41,27 @@ test('gravação do perfil exige confirmação da identidade, revisão e permiss
     eq(resultado(()=>call(b,'portalValidarGravacaoPerfil',d,params,uuid)),resultado(()=>call(a,'resultadoAnterior',d,params)));
   }
 });
+
+test('Code 128 de ativação representa exatamente a autorização de 32 caracteres',()=>{
+ const codigo='0123456789abcdef0123456789abcdef';
+ const r=call(b,'portalCodigo128Ativacao',codigo);
+ assert.equal(r.simbolos[0],104);
+ assert.equal(r.simbolos.at(-1),106);
+ assert.equal(r.simbolos.slice(1,-2).map(v=>String.fromCharCode(v+32)).join(''),codigo);
+ assert.equal(r.simbolos.at(-2),r.simbolos.slice(1,-2).reduce((s,v,i)=>s+v*(i+1),104)%103);
+ assert.equal(r.largura,407);
+ assert.equal(r.barras[0][0],10);
+ assert.ok(r.barras.at(-1)[0]+r.barras.at(-1)[1]<=r.largura-10);
+ for(const v of ['123456','A'.repeat(32),'a'.repeat(31),'g'.repeat(32),null])assert.equal(call(b,'portalCodigo128Ativacao',v),null);
+});
+test('padrões Code 128 têm módulos e alternância válidos',()=>{
+ const padroes=vm.runInContext('portalCode128Padroes',b);
+ assert.equal(padroes.length,107);
+ for(let i=0;i<107;i++){
+  assert.match(padroes[i],/^[1-4]+$/);
+  assert.equal(padroes[i].length,i===106?7:6);
+  assert.equal([...padroes[i]].reduce((a,n)=>a+Number(n),0),i===106?13:11);
+ }
+ assert.equal(padroes[104],'211214');
+ assert.equal(padroes[106],'2331112');
+});
