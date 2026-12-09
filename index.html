@@ -1557,11 +1557,6 @@
               </div>
               <div class="acGroups" id="acGrupos"></div>
               <p class="nota" id="acContagem"></p>
-              <div id="acColPermWrap" hidden>
-                <h3 class="func-cadastro-titulo">Colaboradores e agenda</h3>
-                <p class="nota">Permissões específicas por loja, independentes do perfil operacional. Salve as alterações do cadastro antes de configurá-las.</p>
-                <div class="actions"><button class="sec" id="acColPermAbrir" type="button">Configurar permissões por loja</button></div>
-              </div>
               <p class="nota">
                 Administrador exige todas as permissões e escopo global. Para outros perfis,
                 consulta de solicitações é obrigatória; gravar entregas exige consulta de entregas.
@@ -3073,31 +3068,9 @@
         </div>
       </form>
     </dialog>
-    <dialog id="colPermDialog" class="dialogAmplo modal-operacional-dev" data-modal-layout-dev24 aria-labelledby="colPermTitulo">
-      <h2 id="colPermTitulo">Permissões de colaboradores por loja</h2>
-      <p id="colPermPessoa" class="confirmRegistro"></p>
-      <form id="colPermForm">
-        <div id="colPermLojaWrap">
-          <label for="colPermLoja">Loja autorizada</label>
-          <select id="colPermLoja" disabled></select>
-          <div class="actions"><button class="sec" id="colPermSugestao" type="button" disabled>Acrescentar sugestões do perfil</button></div>
-        </div>
-        <p class="nota" id="colPermOrientacao">As permissões são independentes por loja.</p>
-        <div id="colPermGrupos" class="acGroups"></div>
-        <p id="colPermResumo" class="nota" aria-live="polite"></p>
-        <p id="colPermMsg" role="status" aria-live="polite"></p>
-        <p class="nota">Configuração real do ambiente experimental. O módulo de colaboradores ainda não consulta dados reais.</p>
-        <div class="dialogAcoes" data-rodape-fixo-dev23>
-          <button class="sec" id="colPermFechar" type="button">Fechar</button>
-          <button class="sec" id="colPermRecarregar" type="button">Atualizar</button>
-          <button id="colPermSalvar" type="submit" disabled>Salvar esta loja</button>
-        </div>
-      </form>
-    </dialog>
-    <script src="global/js/administracao/permissoes-colaboradores.js?v=2"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=1"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-colperms2"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-cargos1"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>
 </html>

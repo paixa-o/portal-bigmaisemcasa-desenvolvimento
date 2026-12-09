@@ -34,11 +34,6 @@ const gestaoCargos = portalCriarGestaoCargos({
   podeEditar: () => !!token && acRoot54() && !busy && !$('painelAcessos').hidden,
   atualizarFuncionarios: () => func48Open(true),
 });
-const gestaoPermissoesColaboradores = portalCriarGestaoPermissoesColaboradores({
-  post: (...args) => post(...args),
-  sessao: () => token,
-  podeEditar: () => !!token && acRoot54() && !busy && !$('painelAcessos').hidden,
-});
 const histPeopleDev2 = new Map();
 let rhPreviewDev2 = null;
 let funcaoEnt59 = '';
@@ -4140,8 +4135,6 @@ function acMessage(t = '', error = false, id = 'acMsg') {
   $(id).classList.toggle('erro', error);
 }
 function acClose() {
-  gestaoPermissoesColaboradores.limpar();
-  $('acColPermWrap').hidden = true;
   centralRestaurarForm('ac');
   acCtx = null;
   if ($('acDialog').open) $('acDialog').close();
@@ -4369,7 +4362,6 @@ async function carregarUsuariosImportadosDev89(refresh = false) {
   }
 }
 function acClear() {
-  gestaoPermissoesColaboradores.limpar();
   $('modeloStatusFiltro').value = 'true';
   $('modeloBuscaFiltro').value = '';
   modeloPaginaDev7 = 0;
@@ -4449,7 +4441,6 @@ function syncAc() {
   $('acProxima').disabled = busy || !ok || (acPage + 1) * 10 >= acFiltered().length;
   for (const b of $('acLinhas').querySelectorAll('button'))
     b.disabled = busy || !ok || b.dataset.propria === 'true';
-  $('acColPermAbrir').disabled = busy || !acRoot54() || !!acCtx?.uncertain;
   $('acCampos').disabled = busy || !ok || !!acCtx?.uncertain;
   $('acSalvar').disabled = busy || !ok || !acCtx || !!acCtx?.uncertain;
   $('acCancelar').disabled = busy;
@@ -4634,7 +4625,6 @@ function acRules() {
   $('acGrupos').hidden = individual;
   $('acModeloWrapDev7').hidden = individual || admin;
   $('acContagem').hidden = individual;
-  $('acColPermWrap').hidden = !acRoot54() || !portalPodeConfigurarColaborador(acCtx?.row) || individual || admin;
   $('acAtivo').parentElement.hidden = individual;
   $('acAtivo').disabled = individual || !acCan54('inativar_usuarios');
   $('acPadrao').parentElement.hidden = individual;
@@ -4706,7 +4696,6 @@ function acOpenBaseDev7(r = null, central = false) {
   if (central) centralMontarForm('ac');
   else $('acDialog').showModal();
   syncAc();
-  acCtx.assinaturaConcessoes = centralAssinatura($('acForm'));
 }
 function acPayload() {
   return portalDadosContaAcesso(acCtx, $, acSelected);
@@ -4730,17 +4719,6 @@ $('acProxima').addEventListener('click', () => {
   }
 });
 $('acNovo').addEventListener('click', () => acOpen());
-$('acColPermAbrir').addEventListener('click', () => {
-  if (busy || !acRoot54() || !portalPodeConfigurarColaborador(acCtx?.row)) return;
-  const central = $('acForm').parentElement === centralPainel('ac');
-  if ((central && centralAlterado()) || (!central && acCtx.assinaturaConcessoes !== centralAssinatura($('acForm')))) {
-    const texto = 'Salve as alterações do cadastro antes de configurar permissões por loja.';
-    if (central) $('funcCentralMsg').textContent = texto;
-    else acMessage(texto, true, 'acEditMsg');
-    return;
-  }
-  gestaoPermissoesColaboradores.abrir(acCtx.row);
-});
 $('acCancelar').addEventListener('click', () => {
   if (!busy) acClose();
 });
@@ -5075,11 +5053,6 @@ function modelRender() {
     const td = tr.insertCell();
     if (acCan54('gerenciar_perfis') && r.acoes.every(acGrant54))
       td.append(btnDev3('Editar', () => modelEdit(r)));
-    if (acRoot54() && r.ativo) {
-      const sugestao = btnDev3('Colaboradores e agenda', () => gestaoPermissoesColaboradores.abrirModelo(r));
-      sugestao.className = 'sec';
-      td.append(' ', sugestao);
-    }
     if (acRoot54()) {
       const del = btnDev3('Excluir', () => excluirModeloDev88(r));
       del.className = 'sec';

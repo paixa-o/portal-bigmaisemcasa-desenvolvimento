@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 56,
-    "migracoes": 81,
-    "arquivosComCorrespondencia": 41,
-    "arquivosExatos": 37,
+    "arquivos": 57,
+    "migracoes": 82,
+    "arquivosComCorrespondencia": 42,
+    "arquivosExatos": 38,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -316,6 +316,24 @@
       ],
       "candidatosPorNome": [
         "colaboradores_modelos_sugeridos_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/simplificar-escopo-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "b942b7c0a53d25453e6f210e338934b2bd64acdc",
+      "bytes": 4696,
+      "correspondencias": [
+        {
+          "versao": "20261209222301",
+          "nome": "colaboradores_simplificar_escopo_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "colaboradores_simplificar_escopo_v1"
       ],
       "situacao": "correspondencia-exata"
     },
@@ -1577,6 +1595,15 @@
       "sha256": "a4c18272485b731395d6e724ef9e3c2d4c635267e5e35d1358fa17fcfb23a33b",
       "git_blob": "ce35f01236a9e32f3cf3987d9a25e89c978bd4fe",
       "git_blob_lf": "ce35f01236a9e32f3cf3987d9a25e89c978bd4fe"
+    },
+    {
+      "version": "20261209222301",
+      "name": "colaboradores_simplificar_escopo_v1",
+      "comandos": 1,
+      "bytes": 4696,
+      "sha256": "5d8539ca5ab6842ad86ae8dee75150c13436e42a4daa75462d1357b8447615ed",
+      "git_blob": "b942b7c0a53d25453e6f210e338934b2bd64acdc",
+      "git_blob_lf": "b942b7c0a53d25453e6f210e338934b2bd64acdc"
     }
   ]
 }
