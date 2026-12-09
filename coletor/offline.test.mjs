@@ -235,11 +235,11 @@ test('feedback local distingue leitura aceita e recusada, inclusive sem áudio',
  const vibracoes=[];
  const f=criarFeedbackLeitura({navigator:{vibrate:p=>vibracoes.push(p)}});
  f.emitir(true); f.emitir(false);
- assert.deepEqual(vibracoes,[65,[100,65,100]]);
+ assert.deepEqual(vibracoes,[180,[220,100,220]]);
  f.habilitar(false); f.emitir(true);
- assert.deepEqual(vibracoes,[65,[100,65,100],0]);
+ assert.deepEqual(vibracoes,[180,[220,100,220],0]);
  f.habilitar(true); f.emitir(true); f.fechar(); f.emitir(false);
- assert.deepEqual(vibracoes,[65,[100,65,100],0,65,0]);
+ assert.deepEqual(vibracoes,[180,[220,100,220],0,180,0]);
 });
 test('feedback sonoro usa tom curto para sucesso e dois tons graves para recusa',async()=>{
  const hz=[], stops=[], fechamentos=[];
@@ -252,9 +252,9 @@ test('feedback sonoro usa tom curto para sucesso e dois tons graves para recusa'
  const f=criarFeedbackLeitura({AudioContext:Audio});
  f.emitir(true); await Promise.resolve();
  f.emitir(false); await Promise.resolve();
- assert.deepEqual(hz,[950,330,220]); assert.equal(stops.length,3);
+ assert.deepEqual(hz,[1800,720,440]); assert.equal(stops.length,3);
  f.fechar(); f.emitir(true); await Promise.resolve();
- assert.deepEqual(hz,[950,330,220]); assert.equal(fechamentos.length,1);
+ assert.deepEqual(hz,[1800,720,440]); assert.equal(fechamentos.length,1);
 });
 test('ausência de suporte ou bloqueio de áudio/vibração não interrompe a leitura',async()=>{
  const f=criarFeedbackLeitura({AudioContext:class {constructor(){throw Error('bloqueado');}},navigator:{vibrate(){throw Error('indisponível');}}});

@@ -3,8 +3,12 @@
   "observacao": "Inventário estático de arquivos. A classificação SQL é preliminar, baseada no caminho e nome; não comprova execução, ordem, segurança ou idempotência.",
   "css": [
     {
+      "arquivo": "acompanhar/estilo.css",
+      "bytes": 2454
+    },
+    {
       "arquivo": "coletor/estilo.css",
-      "bytes": 14773
+      "bytes": 15661
     },
     {
       "arquivo": "entregas/motorista/estilo.css",
@@ -116,6 +120,12 @@
     }
   ],
   "ordemCss": {
+    "acompanhar/index.html": [
+      {
+        "href": "estilo.css",
+        "media": "all"
+      }
+    ],
     "coletor/index.html": [
       {
         "href": "./estilo.css",
@@ -478,6 +488,11 @@
       "arquivo": "supabase/producao/testar-painel-consulta-v1.sql",
       "categoria": "teste",
       "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/solicitacoes/consulta-cliente-dev-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
     }
   ]
 }
