@@ -2,20 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-const ctx=vm.createContext({});
-vm.runInContext(readFileSync(new URL('../solicitacoes/comunicacoes.js',import.meta.url),'utf8'),ctx);
-const msg='Protocolo: EST-261209-0001\n\nQualquer dúvida, estamos à disposição para te ajudar!\n\nBigmais em Casa, é diferente!';
-const base='https://example.invalid/acompanhar/';
-test('link completo em linha própria antes da despedida',()=>{
-  const link=base+'#'+'a'.repeat(32);
-  const result=ctx.portalMensagemComAcompanhamento(msg,link,true);
-  assert.ok(result.includes('\n'+link+'\n\nQualquer dúvida'));
-  assert.ok(result.includes('consulte os detalhes'));
-  assert.equal(result.split(link).length,2);
-});
-test('fallback usa apenas endereço público e orienta o protocolo original',()=>{
-  const result=ctx.portalMensagemComAcompanhamento(msg,base,false);
-  assert.ok(result.includes('utilizando o protocolo informado:'));
-  assert.ok(result.includes('\n'+base+'\n\n'));
-  assert.ok(result.includes('EST-261209-0001'));
+const ler=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+const ctx=vm.createContext({PORTAL_ENSAIO:false});
+vm.runInContext(ler('../solicitacoes/comunicacoes.js'),ctx);
+for(const tipo of ['DEV','TRC','EST']) for(const status of ['Em andamento','Concluída','Cancelada',...(tipo==='EST'?['Aguardando Financeiro']:[])]) {
+  test('mensagem sem convite ou URL de acompanhamento: '+tipo+' '+status,()=>{
+    const o={tipo,status,documentosLiberados:true,protocolo:tipo+'-261209-0001',numeroPedido:'123',cliente:{nome:'Cliente teste'},produtos:[],compraInteira:true,valorDevolvido:'R$ 12,00'};
+    const texto=ctx.devComMontar(o,'whatsapp').texto;
+    assert.ok(texto.includes(o.protocolo));
+    assert.doesNotMatch(texto,/https?:\/\/|acompanhe|acompanhamento|pelo link/i);
+  });
+}
+test('controlador separa cópia do endereço e texto do WhatsApp e comprovante',()=>{
+  const s=ler('../global/js/portal-supabase.js');
+  assert.doesNotMatch(s,/portalMensagemComAcompanhamento/);
+  assert.match(s,/copiar\.textContent = 'Copiar link'/);
+  assert.match(s,/navigator\.clipboard\.writeText\(link\)/);
+  assert.match(s,/\$\('pdfTexto'\)\.value = m\.texto \+ '\\n\\nSegue o comprovante em PDF\.'/);
+  assert.match(s,/portalAcaoConsultaCliente\(\$\('pdfAcompanhamentoCliente'\)/);
+  assert.match(s,/portalAcaoConsultaCliente\(\$\('comDev4Dados'\)/);
+  assert.match(ler('../index.html'),/id="pdfAcompanhamentoCliente"/);
 });

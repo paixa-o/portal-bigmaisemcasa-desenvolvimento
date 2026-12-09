@@ -17,3 +17,7 @@ Prévia WhatsApp de devoluções, trocas e estornos e mensagem do comprovante PD
 ## Histórico transacional de eventos (2026-12-09)
 
 O banco registra automaticamente INSERT, UPDATE real e DELETE de solicitações, com hora do servidor (`timestamptz`), protocolo, identificador do registro, estado anterior/novo, colunas alteradas (sem valores pessoais) e ator autenticado quando disponível. Eventos de importação não são confundidos com abertura histórica. A consulta pública utiliza somente abertura e transições de estado, em horário America/Sao_Paulo, com recuperação da auditoria anterior quando vinculada ao protocolo e, para estornos concluídos, do comprovante registrado quando não houver conclusão auditada. Não inventa datas; registros sem evidência permanecem identificados como históricos incompletos. Leitura, cópia ou abertura do WhatsApp não equivalem a envio confirmado. O histórico privado não concede acesso direto aos perfis anon/authenticated.
+
+## v5 — compartilhamento opcional do link (2026-12-09)
+
+A regra v4 de inserção automática na mensagem foi revogada. Mensagens de WhatsApp e comprovante preservam o texto operacional, sem URL, convite ou referência à consulta por link, inclusive quando a emissão do endereço individual falhar. O endereço individual permanece disponível em detalhes, prévia de WhatsApp e comprovante, com botão separado Copiar link. A página pública, a consulta simplificada automática, a validade e proteção dos links e o histórico de horários permanecem inalterados.

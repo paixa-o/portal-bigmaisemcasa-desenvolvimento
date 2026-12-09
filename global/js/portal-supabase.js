@@ -1945,6 +1945,7 @@ function clearPdfSession() {
   $('pdfLink').removeAttribute('href');
   $('pdfLink').removeAttribute('download');
   $('pdfTexto').value = '';
+  $('pdfAcompanhamentoCliente').replaceChildren();
   $('pdfForm').reset();
   $('pdfResultado').hidden = true;
   if ($('pdfDialog').open) $('pdfDialog').close();
@@ -2014,17 +2015,9 @@ async function openPdf(r) {
         portalValidarMensagemComprovante(r, o);
         const m = devComMontar(o, 'whatsapp');
         if (!m) throw Error('Mensagem indisponível.');
-        let link = null;
-        try {
-          link = await portalGerarLinkConsultaCliente(r.protocolo);
-        } catch {
-          // A consulta simplificada continua disponível pelo protocolo original.
-        }
+        $('pdfTexto').value = m.texto + '\n\nSegue o comprovante em PDF.';
+        await portalAcaoConsultaCliente($('pdfAcompanhamentoCliente'), r, active, $('pdfDialog'));
         if (token !== active || pdfSelected !== r || !$('pdfDialog').open) return;
-        $('pdfTexto').value = portalMensagemComAcompanhamento(
-          m.texto, link || new URL('acompanhar/', location.href).href, Boolean(link)
-        ) + '\n\nSegue o comprovante em PDF.';
-        if (!link) pdfMsg('Comprovante disponível. Link individual indisponível; incluída consulta simplificada.');
         prepararWhatsDev8('pdf', o, active);
       } catch (e) {
         if (token === active && pdfSelected === r)
@@ -8761,7 +8754,7 @@ function clearComDev4() {
   $('comDev4Msg').textContent = '';
   $('comDev4Copiar').hidden = true;
 }
-// O endereço individual é reutilizado na mensagem e no link do administrativo.
+// O endereço individual fica separado da mensagem; somente o operador decide compartilhá-lo.
 async function portalGerarLinkConsultaCliente(protocolo) {
   const { data: codigo } = await post(
     '/rest/v1/rpc/bigmais_exp_emitir_consulta_cliente',
@@ -8785,7 +8778,28 @@ async function portalAcaoConsultaCliente(root, r, active, d) {
     ver.target = '_blank';
     ver.rel = 'noopener noreferrer';
     ver.textContent = 'Consulta completa do cliente';
-    wrap.append(ver);
+    const copiar = document.createElement('button');
+    copiar.type = 'button';
+    copiar.className = 'sec';
+    copiar.textContent = 'Copiar link';
+    const aviso = document.createElement('span');
+    aviso.setAttribute('role', 'status');
+    copiar.onclick = async () => {
+      if (token !== active || !d.open || !wrap.isConnected) return;
+      try {
+        await navigator.clipboard.writeText(link);
+        if (wrap.isConnected) aviso.textContent = 'Link copiado.';
+      } catch {
+        if (!wrap.isConnected) return;
+        const campo = document.createElement('input');
+        campo.readOnly = true;
+        campo.value = link;
+        campo.setAttribute('aria-label', 'Link de acompanhamento para cópia manual');
+        aviso.replaceChildren(campo, document.createTextNode('Selecione e copie o endereço.'));
+        campo.select();
+      }
+    };
+    wrap.append(ver, document.createTextNode(' '), copiar, document.createTextNode(' '), aviso);
     return link;
   } catch {
     if (token === active && d.open && wrap.isConnected)
@@ -8843,11 +8857,8 @@ async function openComDev4(r, mode) {
       $('comDev4Copiar').textContent =
         mode === 'email' ? 'Copiar assunto e e-mail' : 'Copiar mensagem';
       if (mode === 'whatsapp') {
-        const link = await portalAcaoConsultaCliente($('comDev4Dados'), r, active, d);
+        await portalAcaoConsultaCliente($('comDev4Dados'), r, active, d);
         if (token !== active || !d.open) return;
-        $('comDev4Texto').value = portalMensagemComAcompanhamento(
-          m.texto, link || new URL('acompanhar/', location.href).href, Boolean(link)
-        );
         prepararWhatsDev8('com', o, active);
       }
     }
