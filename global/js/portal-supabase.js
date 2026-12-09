@@ -8751,32 +8751,23 @@ function clearComDev4() {
   $('comDev4Msg').textContent = '';
   $('comDev4Copiar').hidden = true;
 }
-// Emissão explícita de link, usando a mesma autorização de consulta da solicitação.
-function portalAcaoConsultaCliente(root,r,active,d,mode) {
-  const wrap=document.createElement('div');
-  const gerar=document.createElement('button');
-  gerar.type='button';gerar.textContent='Liberar consulta e gerar link';
-  wrap.append(gerar);root.append(wrap);
-  gerar.onclick=async()=>{
-    if(token!==active||!d.open||busy)return;
-    gerar.disabled=true;
-    try {
-      const {data:codigo}=await post('/rest/v1/rpc/bigmais_exp_emitir_consulta_cliente',{p_protocolo:r.protocolo},true);
-      if(token!==active||!d.open||!wrap.isConnected)return;
-      if(typeof codigo!=='string'||!/^[0-9a-f]{32}$/.test(codigo))throw Error('Código indisponível.');
-      const link=new URL('acompanhar/',location.href);link.hash=codigo;
-      const campo=document.createElement('input');campo.readOnly=true;campo.value=link.href;campo.setAttribute('aria-label','Link de acompanhamento');
-      const codigoEl=document.createElement('p');codigoEl.textContent='Protocolo: '+r.protocolo;
-      const copiar=document.createElement('button');copiar.type='button';copiar.textContent='Copiar link';
-      copiar.onclick=async()=>{try{await navigator.clipboard.writeText(link.href);$('comDev4Msg').textContent='Link copiado.';}catch{campo.select();}};
-      const copiarCodigo=document.createElement('button');copiarCodigo.type='button';copiarCodigo.textContent='Copiar protocolo';
-      copiarCodigo.onclick=async()=>{try{await navigator.clipboard.writeText(r.protocolo);$('comDev4Msg').textContent='Protocolo copiado.';}catch{$('comDev4Msg').textContent='Selecione o código exibido para copiar.';}};
-      const ver=document.createElement('a');ver.href=link.href;ver.target='_blank';ver.rel='noopener noreferrer';ver.textContent='Visualizar como cliente';
-      wrap.replaceChildren(codigoEl,campo,copiar,copiarCodigo,ver);
-      if(mode==='whatsapp')$('comDev4Texto').value+='\n\nAcompanhe sua solicitação: '+link.href;
-    }catch(e){if(token===active&&d.open)$('comDev4Msg').textContent='Não foi possível gerar o link.';}
-    finally{gerar.disabled=false;}
-  };
+// A consulta básica é automática; o link individual é gerado com autorização da loja.
+async function portalAcaoConsultaCliente(root,r,active,d,mode) {
+  const wrap=document.createElement('p');
+  root.append(wrap);
+  try {
+    const {data:codigo}=await post('/rest/v1/rpc/bigmais_exp_emitir_consulta_cliente',{p_protocolo:r.protocolo},true);
+    if(token!==active||!d.open||!wrap.isConnected)return;
+    if(typeof codigo!=='string'||!/^[0-9a-f]{32}$/.test(codigo))throw Error('Código indisponível.');
+    const link=new URL('acompanhar/',location.href);link.hash=codigo;
+    const ver=document.createElement('a');
+    ver.href=link.href;ver.target='_blank';ver.rel='noopener noreferrer';
+    ver.textContent='Consulta completa do cliente';
+    wrap.append(ver);
+    if(mode==='whatsapp')$('comDev4Texto').value+='\n\nAcompanhe sua solicitação: '+link.href;
+  } catch {
+    if(token===active&&d.open&&wrap.isConnected)wrap.textContent='Link completo indisponível. Reabra a solicitação para tentar novamente.';
+  }
 }
 async function openComDev4(r, mode) {
   if (busy || !token || !podeLoja('consultar', r.loja)) return;
@@ -8810,13 +8801,13 @@ async function openComDev4(r, mode) {
         doc53Text('dd', v, dl);
       }
       organizarDetalhesDev7(root, dl, o);
-      portalAcaoConsultaCliente(root,r,active,d,mode);
+      await portalAcaoConsultaCliente(root,r,active,d,mode);
     } else {
       const m = devComMontar({ ...o, bloqueadaPorEstorno: r.dev_vinculada === true }, mode);
       if (!m) throw Error('Dados insuficientes para gerar a prévia. Confira os detalhes.');
       $('comDev4Campos').hidden = false;
       $('comDev4Campos').querySelector('.notice').textContent = portalComunicacaoEmEnsaio()
-        ? 'Ambiente de teste — utilize somente um número próprio ou autorizado. Não envie a clientes nem solicite pagamentos.'
+        ? 'Ambiente de teste — confira os dados. Use somente solicitações de teste ou autorizadas. Não solicite pagamentos.'
         : 'Confira os dados e o destinatário antes do envio manual. Nenhuma mensagem ou pagamento é executado automaticamente.';
       $('comDev4AssuntoWrap').hidden = !m.assunto;
       $('comDev4Assunto').value = m.assunto || '';
@@ -8828,11 +8819,12 @@ async function openComDev4(r, mode) {
       $('comDev4Copiar').textContent =
         mode === 'email' ? 'Copiar assunto e e-mail' : 'Copiar mensagem';
       if (mode === 'whatsapp') {
+        await portalAcaoConsultaCliente($('comDev4Dados'),r,active,d,mode);
+        if (token !== active || !d.open) return;
         prepararWhatsDev8('com', o, active);
-        portalAcaoConsultaCliente($('comDev4Dados'),r,active,d,mode);
       }
     }
-    $('comDev4Msg').textContent = '';
+    if (mode !== 'whatsapp' || whatsNumeroDev8(o.cliente?.telefone)) $('comDev4Msg').textContent = '';
   } catch (e) {
     if (token === active && d.open) $('comDev4Msg').textContent = e.message;
   } finally {

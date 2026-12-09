@@ -18,12 +18,17 @@ function render(d){
   if(d.consultaBasica)fragment.append(make('p','Para consultar os detalhes da solicitação, abra o link individual recebido no atendimento.'));
   fragment.append(make('h2','Andamento'));
   const etapas=make('ol',null,'etapas');
-  etapas.append(make('li','Solicitação registrada','feita'));
-  if(d.status==='Cancelada')etapas.append(make('li','Solicitação cancelada','atual'));
-  else if(d.status==='Concluída')etapas.append(make('li','Solicitação concluída','feita'));
-  else {
-    etapas.append(make('li',d.status==='Aguardando Financeiro'?'Aguardando o setor financeiro':'Em andamento','atual'),make('li','Solicitação concluída'));
+  const rotulos={'Aguardando Financeiro':'Encaminhada ao financeiro','Concluída':'Solicitação concluída','Cancelada':'Solicitação cancelada','Em andamento':'Solicitação em andamento'};
+  function etapa(titulo,quando,classe){
+    const li=make('li',titulo,classe);
+    li.append(make('div',quando?(quando.includes(' às ')?quando:quando+' · horário não registrado'):'Data e horário não registrados','momento'));
+    etapas.append(li);
   }
+  etapa('Solicitação registrada',d.registro,'feita');
+  const eventos=Array.isArray(d.eventos)?d.eventos.filter(e=>rotulos[e.estado]):[];
+  for(const [i,e] of eventos.entries())etapa(rotulos[e.estado],e.quando,i===eventos.length-1&&e.estado===d.status&&d.status!=='Concluída'?'atual':'feita');
+  if(eventos.at(-1)?.estado!==d.status)etapa(rotulos[d.status]||d.status,null,d.status==='Concluída'?'feita':'atual');
+  if(!['Concluída','Cancelada'].includes(d.status))etapas.append(make('li','Solicitação concluída'));
   fragment.append(etapas);
   if(d.compraInteira)fragment.append(make('h2','Itens da solicitação'),make('p','Compra inteira.'));
   else if(Array.isArray(d.produtos)&&d.produtos.length){const lista=make('ul',null,'produtos');for(const p of d.produtos)lista.append(make('li',[p.quantidade,p.unidade,p.descricao].filter(Boolean).join(' ')));fragment.append(make('h2','Itens da solicitação'),lista);}

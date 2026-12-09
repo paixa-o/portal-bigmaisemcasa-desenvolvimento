@@ -5,11 +5,11 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 49,
-    "migracoes": 73,
-    "arquivosComCorrespondencia": 33,
+    "arquivos": 50,
+    "migracoes": 75,
+    "arquivosComCorrespondencia": 35,
     "arquivosExatos": 32,
-    "arquivosSemCorrespondencia": 16,
+    "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
   "arquivos": [
@@ -709,11 +709,35 @@
       "aplicacao": "aplicada-dev",
       "gitBlob": "04a736106fad02f82f699fdf51c2bb9adbc73875",
       "bytes": 4044,
-      "correspondencias": [],
+      "correspondencias": [
+        {
+          "versao": "20261209185435",
+          "nome": "consulta_cliente_dev_v2",
+          "comparacao": "exata"
+        }
+      ],
       "candidatosPorNome": [
         "consulta_cliente_dev_v2"
       ],
-      "situacao": "correspondencia-pendente-verificacao"
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/solicitacoes/consulta-cliente-dev-v3.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "4fb04388788d9b30a1d20fffa1cc554bfa1db0a5",
+      "bytes": 5052,
+      "correspondencias": [
+        {
+          "versao": "20261209190324",
+          "nome": "consulta_cliente_dev_v3",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "consulta_cliente_dev_v3"
+      ],
+      "situacao": "correspondencia-exata"
     }
   ],
   "migracoes": [
@@ -1373,6 +1397,24 @@
       "sha256": "2ba63466fa72f5ed7f1e990a252ba1900f3928f6a0d8694a57cbc0fc797b6916",
       "git_blob": "9272d75355ec6f6867112764bb4fc8922d8b6dd0",
       "git_blob_lf": "9272d75355ec6f6867112764bb4fc8922d8b6dd0"
+    },
+    {
+      "version": "20261209185435",
+      "name": "consulta_cliente_dev_v2",
+      "comandos": 1,
+      "bytes": 4044,
+      "sha256": "01dc6575e999e0dea9a9e56a147d96867f72279d5d2ead07cc7c2961d6def4c0",
+      "git_blob": "04a736106fad02f82f699fdf51c2bb9adbc73875",
+      "git_blob_lf": "04a736106fad02f82f699fdf51c2bb9adbc73875"
+    },
+    {
+      "version": "20261209190324",
+      "name": "consulta_cliente_dev_v3",
+      "comandos": 1,
+      "bytes": 5052,
+      "sha256": "2f4715db629b0a6756f631a88b0b538b5beb4bb0208821c03421d0021746d714",
+      "git_blob": "4fb04388788d9b30a1d20fffa1cc554bfa1db0a5",
+      "git_blob_lf": "4fb04388788d9b30a1d20fffa1cc554bfa1db0a5"
     }
   ]
 }

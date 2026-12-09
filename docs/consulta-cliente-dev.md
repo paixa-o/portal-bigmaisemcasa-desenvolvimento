@@ -5,3 +5,7 @@ Emissão explícita por funcionário autorizado na janela de detalhes ou WhatsAp
 ## Consulta manual (v2)
 
 O cliente informa exclusivamente o protocolo original DEV/TRC/EST, sem CPF. Após liberação por funcionário, o protocolo sequencial retorna apenas tipo e situação; detalhes mascarados continuam exclusivos do link individual aleatório. Não é necessário comunicar um segundo código. A validade e a invalidação por alteração de identidade permanecem. Registros não liberados não são consultáveis. O limite global e por origem é compartilhado pelos dois caminhos.
+
+## v3 — acompanhamento automático
+
+Todos os protocolos existentes e novos têm consulta simplificada automática (tipo, status e horários, sem dados pessoais). O link completo é gerado automaticamente ao abrir detalhes ou prévia WhatsApp, sem controles duplicados. Na prévia normal, o telefone cadastrado é utilizado e o envio permanece manual; em DEV há confirmação de destinatário autorizado ao abrir WhatsApp. Comprovantes PDF conservam o fluxo de teste próprio. Datas e horários são obtidos do registro e dos eventos autorizados de auditoria; não há estimativa para eventos sem histórico. O link individual mantém a validade de 180 dias.

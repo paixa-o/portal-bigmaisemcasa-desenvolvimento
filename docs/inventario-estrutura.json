@@ -498,6 +498,11 @@
       "arquivo": "supabase/solicitacoes/consulta-cliente-dev-v2.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"
+    },
+    {
+      "arquivo": "supabase/solicitacoes/consulta-cliente-dev-v3.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
     }
   ]
 }

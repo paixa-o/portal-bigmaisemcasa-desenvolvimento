@@ -83,7 +83,15 @@ function prepararWhatsDev8(kind, o, t) {
   sec.hidden = false;
   abrir.hidden = false;
   abrir.disabled = false;
-  const tel = producao ? whatsNumeroDev8(o.cliente?.telefone) : null;
+  const tel = (producao || kind === 'com') ? whatsNumeroDev8(o.cliente?.telefone) : null;
+  if (kind === 'com') {
+    sec.hidden = true;
+    input.readOnly = true;
+    input.value = tel ? portalFormatarTelefone(tel) : '';
+    abrir.disabled = !tel;
+    if (!tel) el8('comDev4Msg').textContent = 'Telefone cadastrado ausente ou inválido.';
+    return;
+  }
   input.readOnly = producao;
   input.value = tel ? portalFormatarTelefone(tel) : '';
   sec.querySelector('p.nota').textContent = producao
@@ -122,6 +130,12 @@ function whatsDadosDev8(kind) {
     !podeLoja('consultar', c.o.loja)
   )
     return null;
+  if (kind === 'com') {
+    const telefone = whatsNumeroDev8(c.o.cliente?.telefone);
+    if (!telefone) { el8('comDev4Msg').textContent = 'Telefone cadastrado ausente ou inválido.'; return null; }
+    const texto = el8('comDev4Texto').value;
+    return texto ? {telefone,texto} : null;
+  }
   const producao = !portalComunicacaoEmEnsaio(),
     telefone = whatsNumeroDev8(producao ? c.o.cliente?.telefone : n.value);
   if (!telefone) {
@@ -147,6 +161,7 @@ function whatsDadosDev8(kind) {
 function abrirWhatsDev8(kind) {
   const d = whatsDadosDev8(kind);
   if (!d) return;
+  if (kind === 'com' && portalComunicacaoEmEnsaio() && !confirm('Ambiente de teste. Abrir WhatsApp para ' + portalFormatarTelefone(d.telefone) + '? Use somente destinatário autorizado.')) return;
   const a = document.createElement('a');
   a.href = 'https://wa.me/55' + d.telefone + '?text=' + encodeURIComponent(d.texto);
   a.target = '_blank';
@@ -154,7 +169,7 @@ function abrirWhatsDev8(kind) {
   document.body.append(a);
   a.click();
   a.remove();
-  el8(kind + 'WhatsStatusDev8').textContent =
+  el8(kind === 'com' ? 'comDev4Msg' : kind + 'WhatsStatusDev8').textContent =
     kind === 'pdf'
       ? 'Conversa solicitada. Baixe e anexe o PDF manualmente se não usar o compartilhamento. Nenhuma mensagem foi enviada pelo portal.'
       : 'Conversa solicitada. Confira a mensagem no WhatsApp antes de enviar.';
