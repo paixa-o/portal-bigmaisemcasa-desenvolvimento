@@ -103,6 +103,9 @@ jobs:
           horas/index.html
           login/estilo.css
           colaboradores/index.html
+          colaboradores/estilo.css
+          colaboradores/dados-demonstracao.js
+          colaboradores/interface.js
           acompanhar/index.html
           acompanhar/estilo.css
           acompanhar/consulta.mjs

@@ -7,6 +7,10 @@
       "bytes": 2454
     },
     {
+      "arquivo": "colaboradores/estilo.css",
+      "bytes": 2000
+    },
+    {
       "arquivo": "coletor/estilo.css",
       "bytes": 15661
     },
@@ -126,7 +130,12 @@
         "media": "all"
       }
     ],
-    "colaboradores/index.html": [],
+    "colaboradores/index.html": [
+      {
+        "href": "estilo.css",
+        "media": "all"
+      }
+    ],
     "coletor/index.html": [
       {
         "href": "./estilo.css",
@@ -329,6 +338,11 @@
       "arquivo": "docs/sql/v6.0.8-identidade.sql",
       "categoria": "alteracao-documentada",
       "aplicacao": "nao-verificada"
+    },
+    {
+      "arquivo": "supabase/colaboradores/base-protegida-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
     },
     {
       "arquivo": "supabase/producao/autorizar-previa-v1.sql",
