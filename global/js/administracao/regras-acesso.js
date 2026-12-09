@@ -142,22 +142,26 @@ const portalAbasProducaoLeitura = Object.freeze({
   painel: 'consultar_pedidos_producao',
 });
 function portalGruposProducao(base, contexto) {
-  if (!['leitura-v2','gestao-v2'].includes(contexto?.producao_catalogo)) return base;
+  if (!['leitura-v2','gestao-v2','completo-v2'].includes(contexto?.producao_catalogo)) return base;
   const chaves = Object.values(portalAbasProducaoLeitura);
-  if (contexto.producao_catalogo === 'gestao-v2') chaves.push('gerenciar_designacoes_producao','conferir_retiradas_producao');
+  if (['gestao-v2','completo-v2'].includes(contexto.producao_catalogo)) chaves.push('gerenciar_designacoes_producao','conferir_retiradas_producao');
+  if (contexto.producao_catalogo === 'completo-v2') chaves.push('importar_pedidos_producao');
   return [...base, ['Produção', portalAcoesProducaoCandidatas.filter(([k]) => chaves.includes(k))]];
 }
 function portalAbasProducaoAutorizadas(contexto, raiz) {
   if (raiz) return [...Object.keys(portalAbasProducaoLeitura), 'importacao'];
-  if (!['leitura-v2','gestao-v2'].includes(contexto?.producao_catalogo) || !Array.isArray(contexto.acoes)) return [];
-  return Object.entries(portalAbasProducaoLeitura).filter(([,k]) => contexto.acoes.includes(k)).map(([a]) => a);
+  if (!['leitura-v2','gestao-v2','completo-v2'].includes(contexto?.producao_catalogo) || !Array.isArray(contexto.acoes)) return [];
+  const abas = Object.entries(portalAbasProducaoLeitura).filter(([,k]) => contexto.acoes.includes(k)).map(([a]) => a);
+  if (contexto.producao_catalogo === 'completo-v2' && contexto.acoes.includes('importar_pedidos_producao')) abas.push('importacao');
+  return abas;
 }
 
 function portalProducaoOperacoesDelegadas(contexto, aba) {
-  if (contexto?.producao_catalogo !== 'gestao-v2' || !Array.isArray(contexto.acoes)) return [];
+  if (!['gestao-v2','completo-v2'].includes(contexto?.producao_catalogo) || !Array.isArray(contexto.acoes)) return [];
   const acoes = new Set(contexto.acoes);
   const gerir = ['consultar_separacao_producao','consultar_designacoes_producao','gerenciar_designacoes_producao'].every(k => acoes.has(k));
   const conferir = ['consultar_designacoes_producao','conferir_retiradas_producao'].every(k => acoes.has(k));
+  if (aba === 'importacao' && contexto.producao_catalogo === 'completo-v2' && acoes.has('importar_pedidos_producao')) return ['previa','confirmar','historico'];
   if (aba === 'departamentos') return gerir ? ['designar'] : [];
   if (aba === 'designacoes') return [...(gerir ? ['cancelar_designacao','complementar_designacao'] : []), ...(conferir ? ['conferir_retirada'] : [])];
   return [];

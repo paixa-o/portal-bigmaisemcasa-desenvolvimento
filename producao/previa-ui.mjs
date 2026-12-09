@@ -1,7 +1,7 @@
 import { prepararImportacao, validarLimitesImportacao } from './importador-csv.mjs?v=v6.0.17-previa-local1';
 
 // Prévia local sem envio de CSV; prévia dupla e gravação limitadas ao ensaio.
-export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose, host }) {
+export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose, host, delegado = false }) {
   const el = (tag, txt, cls) => {
     const e = document.createElement(tag);
     if (txt !== undefined) e.textContent = txt;
@@ -19,6 +19,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
     'Desenvolvimento — use somente arquivos de teste sem dados pessoais. A conferência local não envia os CSVs ao servidor. A validação no servidor continua destinada exclusivamente à homologação fictícia.',
     'notice'
   );
+  if (delegado) aviso.textContent += ' A confirmação exige autorização para todas as lojas do lote. O histórico exibe apenas lotes integralmente autorizados.';
   const form = el('form');
   const campos = el('div', undefined, 'campos2');
   const labelFile = (rotulo) => {
@@ -340,7 +341,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
       if (!vivo(g)) return;
       if (a.hash === b.hash) throw Error('Selecione dois relatórios diferentes.');
       const dados = validarLimitesImportacao(
-        prepararImportacao(a.texto, b.texto, modoServidor ? undefined : ctx.lojas)
+        prepararImportacao(a.texto, b.texto, modoServidor && !delegado ? undefined : ctx.lojas)
       );
       const permitido = new Set(ctx.lojas.map((l) => l.id));
       if (dados.pedidos.some((p) => !permitido.has(p.pedido.loja_id)))

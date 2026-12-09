@@ -1,0 +1,3 @@
+# Última permissão da Produção — DEV
+
+O marcador completo-v2 reconhece 39 ações. Importar pedidos é independente das consultas e gestão. A aba é exibida apenas ao administrador ou usuário com a ação explícita no novo catálogo. Validação local, prévia dupla, histórico e confirmação v2 preservam autorização e prova de sessão. Para a delegação, ambos os normalizadores usam o catálogo de lojas autorizado. A flag de importação v2 permanece condicionada à implantação da Edge e do catálogo. Somente os dois pares de hashes previamente homologados podem ser gravados; pedidos reais continuam bloqueados. Nenhuma concessão automática aos operadores. Homologação HTTP com login e arquivos originais permanece necessária.

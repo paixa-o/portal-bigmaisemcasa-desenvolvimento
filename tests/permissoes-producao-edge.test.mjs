@@ -8,7 +8,7 @@ const t='e30.'+Buffer.from(JSON.stringify({sub:uid,role:'authenticated',session_
 const base='https://lnvasplogizmwksncqhs.supabase.co';
 const lojas=[{id:'loja-a',numero:'9',rotulo:'Loja 9 - Teste'}];
 const env=k=>({SUPABASE_URL:base,SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:'sb_publishable_'+ 'teste'}),SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_'+ 'teste'})}[k]);
-function ambiente({habilitado=true,omitirFlag=false,escrita=true,importacao=escrita,negar=false,areaResposta,uidResposta=uid}={}){
+function ambiente({habilitado=true,omitirFlag=false,escrita=true,importacao=escrita,negar=false,areaResposta,uidResposta=uid,lojasContexto=lojas,normalizarTeste,cryptoTeste=crypto}={}){
  const log=[];
  const fetcher=async(url,o)=>{
   const path=url.slice(base.length),body=o.body?JSON.parse(o.body):null;
@@ -16,16 +16,17 @@ function ambiente({habilitado=true,omitirFlag=false,escrita=true,importacao=escr
   if(path==='/auth/v1/user')return Response.json({id:uidResposta,email:'teste@example.com'});
   if(path.endsWith('contexto_v2')){
    if(negar)return Response.json({}, {status:403});
-   return Response.json({modo:'PREVIA',gravacao_liberada:false,revisao:'0',lojas,area:areaResposta??body.p_area,administrador:false,acoes:['consultar_pedidos_producao']});
+   return Response.json({modo:'PREVIA',gravacao_liberada:false,revisao:'0',lojas:lojasContexto,area:areaResposta??body.p_area,administrador:false,acoes:['consultar_pedidos_producao']});
   }
   if(path.endsWith('contexto_v1'))return Response.json({modo:'PREVIA',gravacao_liberada:false,revisao:'0',lojas});
   if(path.endsWith('consulta_v2'))return Response.json({modo:'DEPARTAMENTOS',homologacao:true,area:body.p_area,itens:[],designacoes:[],colaboradores:[],habilitacoes:[]});
   if(/painel_v[12]$/.test(path))return Response.json({modo:body.p_pedido_pk?'DETALHE':'PAINEL',homologacao:true});
   if(path.endsWith('historico_v2'))return Response.json([]);
+  if(path.endsWith('homologar_v2'))return Response.json({importacao_id:'1',reenvio:false,homologacao:true});
   if(path.endsWith('mutacao_v2'))return Response.json({modo:({designar:'DESIGNACAO',cancelar:'CANCELAMENTO',complementar:'COMPLEMENTO',conferir_retirada:'RETIRADA'})[body.p_operacao],homologacao:true});
   throw Error('RPC inesperada: '+path);
  };
- const handler=criarHandler({env,fetcher,cryptoImpl:crypto,normalizar:()=>{throw Error('normalização inesperada')},...(omitirFlag?{}:{permissoesV2:habilitado}),permissoesV2Escrita:escrita,permissoesV2Importacao:importacao});
+ const handler=criarHandler({env,fetcher,cryptoImpl:cryptoTeste,gravacao:true,normalizar:normalizarTeste??(()=>{throw Error('normalização inesperada')}),...(omitirFlag?{}:{permissoesV2:habilitado}),permissoesV2Escrita:escrita,permissoesV2Importacao:importacao});
  const chamar=async d=>handler(new Request(base+'/functions/v1/test',{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify(d)}));
  return {log,chamar};
 }
@@ -91,4 +92,17 @@ test('gestão delegada não habilita a importação v2',async()=>{
   assert.equal((await b.chamar(d)).status,403);
   assert.ok(b.log.every(x=>x.path==='/auth/v1/user'));
  }
+});
+
+test('importação delegada confere escopo, prova de prévia e rejeita arquivos não homologados',async()=>{
+ const completo=Buffer.from('completo de teste').toString('base64'),rotas=Buffer.from('rotas de teste').toString('base64');
+ const norm={resumo:{itens:1},pedidos:[{pedido:{loja_id:'loja-a'},itens:[{}]}]};
+ const a=ambiente({normalizarTeste:()=>norm});
+ const p=await a.chamar({op:'previa_v2',completo,rotas});
+ assert.equal(p.status,200);
+ const v=await p.json();assert.equal(v.homologacao,false);assert.equal(v.gravacao_liberada,false);
+ assert.equal((await a.chamar({op:'confirmar_v2',completo,rotas,revisao:v.revisao,prova:v.prova,confirmacao:'EXP'})).status,423);
+ const b=ambiente({normalizarTeste:()=>({...norm,pedidos:[{pedido:{loja_id:'loja-externa'},itens:[{}]}]})});
+ assert.equal((await b.chamar({op:'previa_v2',completo,rotas})).status,403);
+ assert.ok(![...a.log,...b.log].some(x=>x.path.endsWith('homologar_v2')));
 });

@@ -59,3 +59,7 @@ END $fn$;
 REVOKE ALL ON FUNCTION public.bigmais_exp_producao_historico_v2(uuid,uuid) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_historico_v2(uuid,uuid) TO service_role;
 ```
+
+## Ensaio de 09/12/2026
+
+Nove cenários aprovados em transação revertida: ausência de ação, histórico parcial vazio, confirmação parcial recusada, histórico integral, hash não autorizado, loja duplicada, gravação, reenvio e revogação. A autorização de ambas as lojas foi simulada pela alteração transitória de lojas_funcionais, respeitando o trigger de sincronização. Para exercitar a gravação, o identificador do primeiro lote foi deslocado temporariamente e o JSON normalizado reconstruído a partir dos dois pedidos fictícios existentes; tudo revertido. Não equivale à verificação criptográfica dos CSVs originais, que não estavam disponíveis. Sequências podem avançar. A primeira tentativa de alterar diretamente o escopo da conta foi corretamente sobrescrita pela sincronização funcional.

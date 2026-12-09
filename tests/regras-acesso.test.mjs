@@ -96,3 +96,17 @@ test('gestão distingue consulta, gerenciamento e conferência sem liberar impor
  for(const aba of ['mapas','relatorio','painel','importacao'])assert.equal(ops([...gestor,...conferente,'importar_pedidos_producao'],aba),'[]');
  assert.equal(JSON.stringify(call(novo,'portalProducaoOperacoesDelegadas',{producao_catalogo:'leitura-v2',acoes:gestor},'departamentos')),'[]');
 });
+
+test('catálogo completo acrescenta somente importação com permissão explícita',()=>{
+ const base=[['Base',[['consultar','Consultar']]]];
+ const d={producao_catalogo:'completo-v2',acoes:['importar_pedidos_producao']};
+ assert.equal(call(novo,'portalGruposProducao',base,d)[1][1].length,8);
+ assert.equal(JSON.stringify(call(novo,'portalAbasProducaoAutorizadas',d,false)),'["importacao"]');
+ assert.equal(JSON.stringify(call(novo,'portalProducaoOperacoesDelegadas',d,'importacao')),'["previa","confirmar","historico"]');
+ for(const aba of ['departamentos','designacoes','mapas','relatorio','painel'])assert.equal(JSON.stringify(call(novo,'portalProducaoOperacoesDelegadas',d,aba)),'[]');
+ for(const x of [{...d,acoes:[]},{...d,producao_catalogo:'gestao-v2'},{...d,producao_catalogo:'leitura-v2'}]){
+  assert.equal(JSON.stringify(call(novo,'portalProducaoOperacoesDelegadas',x,'importacao')),'[]');
+  assert.ok(!call(novo,'portalAbasProducaoAutorizadas',x,false).includes('importacao'));
+ }
+ assert.equal(JSON.stringify(call(novo,'portalProducaoOperacoesDelegadas',{...d,acoes:['consultar_designacoes_producao','conferir_retiradas_producao']},'designacoes')),'["conferir_retirada"]');
+});
