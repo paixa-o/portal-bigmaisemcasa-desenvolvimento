@@ -8,11 +8,11 @@ Cada cenário deve registrar commit, data, ambiente, responsável, resultado obs
 
 | ID | Área | Resultado esperado | Pré-requisito | Situação |
 |---|---|---|---|---|
-| H01 | Autenticação | Primeiro acesso e recuperação com conta de teste; link usado ou expirado é rejeitado | Conta de teste e acesso ao navegador | pendente |
+| H01 | Autenticação | Primeiro acesso e recuperação com conta de teste; link usado ou expirado é rejeitado | Conta de teste e acesso ao navegador | parcialmente aprovado |
 | H02 | Sessão | Renovação, expiração, saída e revogação sem perda indevida de edição | Sessões de teste | pendente |
-| H03 | Permissões | Usuários de duas lojas consultam somente o escopo permitido; administrador conforme perfil | Duas contas e registros sintéticos | pendente |
-| H04 | Permissões | Usuário inativo e perfil sem ação não executam RPC protegida | Contas de teste | pendente |
-| H05 | Administração | Cadastrar, editar, inativar e reativar funcionário sem reativar acesso indevidamente; extras preservados | Cadastro sintético | pendente |
+| H03 | Permissões | Usuários de duas lojas consultam somente o escopo permitido; administrador conforme perfil | Duas contas e registros sintéticos | parcialmente aprovado |
+| H04 | Permissões | Usuário inativo e perfil sem ação não executam RPC protegida | Contas de teste | parcialmente aprovado |
+| H05 | Administração | Cadastrar, editar, inativar e reativar funcionário sem reativar acesso indevidamente; extras preservados | Cadastro sintético | parcialmente aprovado |
 | H06 | Solicitações | Devolução, troca, recolhimento, conversão e cancelamento; filtros e concorrência | Pedidos sintéticos | pendente |
 | H07 | Financeiro | Estorno pendente editável, vínculo financeiro preservado, comprovante privado; finalizados bloqueados conforme regras | Solicitações sintéticas | pendente |
 | H08 | Documentos | Canhoto duas vias, paginação e impressão sem cortes; comprovante com aviso documental | Navegador e impressão/PDF | pendente |
@@ -55,3 +55,30 @@ Data: 08/12/2026. Ambiente DEV. Referência da correção: 68acdc5946c35b2095361
 ### Rodada 2 — cadastros e acessos
 
 Iniciar com um funcionário de homologação na loja 8, usando exclusivamente identificadores fictícios autorizados e disponíveis no DEV. Conferir cadastro sem acesso administrativo, vínculo de loja, situação ativa, criação de acesso, perfil restrito e primeiro acesso. Após validar o fluxo, repetir para loja 9, motorista e separador. Conferir posteriormente edição, inativação, reativação, revogação e isolamento entre lojas (H01, H03, H04, H05). Não utilizar CPF de terceiros, credenciais reais nem enviar senhas ou links de ativação à conversa. Nenhuma conta criada nesta intervenção.
+
+### Resultado da rodada 2 — cadastros e acessos
+
+Data: 08/12/2026. Ambiente informado: DEV. Referência documental anterior: f06fe99c76bc7f68a9f31ce401fc093275358ed6. Commit efetivamente executado no navegador não informado. Evidência: checklist preenchido pelo responsável técnico, 14/14 aprovados, sem observações; não houve execução independente pelo assistente.
+
+| Verificação | Resultado relatado |
+|---|---|
+| Cadastrar funcionário | Aprovado |
+| Configurar perfil e loja | Aprovado |
+| Salvar o cadastro | Aprovado |
+| Concluir primeiro acesso | Aprovado |
+| Entrar com a nova conta | Aprovado |
+| Verificar módulos autorizados | Aprovado |
+| Verificar bloqueio dos módulos não autorizados | Aprovado |
+| Verificar restrição por loja | Aprovado |
+| Alterar permissões e conferir sua aplicação | Aprovado |
+| Inativar funcionário | Aprovado |
+| Verificar bloqueio de acesso | Aprovado |
+| Reativar funcionário | Aprovado |
+| Testar recuperação de senha | Aprovado |
+| Conferir preservação das permissões | Aprovado |
+
+H01: primeiro acesso e recuperação aprovados; rejeição de links usados/expirados não explicitada. H03: restrição por loja e módulos aprovada; matriz de duas lojas e contas efetivamente utilizadas não discriminadas. H04: bloqueio por inativação e por permissões aprovado na interface; chamadas RPC autenticadas não explicitadas. H05: cadastro, gravação, alteração de permissões, inativação e reativação aprovados; edição de dados funcionais, preservação de extras e distinção entre reativação funcional e acesso ainda não explicitadas. Registrar esses quatro cenários como parcialmente aprovados, sem encerramento integral. H02, H14 e demais cenários mantêm suas pendências.
+
+### Rodada 3 — solicitações, estornos e documentos
+
+Executar H06, H07, H08 e verificações pertinentes de H14/H16 exclusivamente com registros sintéticos no DEV. Testar devolução, troca, recolhimento, conversão, cancelamento, filtros, edição de estorno pendente, bloqueios após finalização, vínculo financeiro, privacidade de comprovantes e impressão de canhoto em duas vias. Usar duas sessões para verificar concorrência e escopo; não efetuar pagamentos nem utilizar dados reais. Registrar resultados e limitações por cenário.
