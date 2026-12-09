@@ -18,3 +18,7 @@ As 6 referências novas do handler v2 estão registradas como candidatas, sem fu
 ### Instalação parcial de leitura
 
 Contexto, consulta por área e painel v2 instalados no Supabase DEV em migração aditiva `producao_permissoes_leitura_v2_dev`. Grants exclusivos de service_role entre os papéis API confirmados. As três RPCs de histórico, homologação e mutação continuam ausentes. O handler diferencia leitura e escrita v2 e bloqueia as rotas de escrita quando a flag correspondente não está ativa. Não confundir instalação de RPC com liberação ao usuário.
+
+### Gestão delegada
+
+Em 09/12/2026, a RPC de mutação v2 foi instalada no DEV, com grant exclusivo de service_role entre os papéis API. As sete funções internas v2 não têm grants a anon, authenticated ou service_role. A Edge v15 foi implantada com gestão habilitada e importação v2 bloqueada. Catálogo de 38 ações aplicado após aprovação da publicação e ensaios. Permanecem pendentes as duas RPCs de importação e histórico e a homologação prática com login real.
