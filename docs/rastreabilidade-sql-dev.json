@@ -5,9 +5,9 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 47,
-    "migracoes": 72,
-    "arquivosComCorrespondencia": 32,
+    "arquivos": 48,
+    "migracoes": 73,
+    "arquivosComCorrespondencia": 33,
     "arquivosExatos": 32,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
@@ -684,6 +684,24 @@
       "correspondencias": [],
       "candidatosPorNome": [],
       "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/solicitacoes/consulta-cliente-dev-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "9272d75355ec6f6867112764bb4fc8922d8b6dd0",
+      "bytes": 6393,
+      "correspondencias": [
+        {
+          "versao": "20261209184738",
+          "nome": "consulta_cliente_dev_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "consulta_cliente_dev_v1"
+      ],
+      "situacao": "correspondencia-exata"
     }
   ],
   "migracoes": [
@@ -1334,6 +1352,15 @@
       "sha256": "59cc48323c496438637d0c75814902fb7b81b8167a2a227d96377a494ca201a9",
       "git_blob": "fed35b0d249a9d356221264afadf3a3eaedb7b78",
       "git_blob_lf": "fed35b0d249a9d356221264afadf3a3eaedb7b78"
+    },
+    {
+      "version": "20261209184738",
+      "name": "consulta_cliente_dev_v1",
+      "comandos": 1,
+      "bytes": 6393,
+      "sha256": "2ba63466fa72f5ed7f1e990a252ba1900f3928f6a0d8694a57cbc0fc797b6916",
+      "git_blob": "9272d75355ec6f6867112764bb4fc8922d8b6dd0",
+      "git_blob_lf": "9272d75355ec6f6867112764bb4fc8922d8b6dd0"
     }
   ]
 }
