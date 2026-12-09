@@ -1,0 +1,27 @@
+# Gestão de colaboradores — proposta de desenvolvimento
+
+## Identidade e vínculos
+
+Uma pessoa possui uma identidade funcional estável. O cadastro existente deve ser reutilizado; não criar uma segunda pessoa para cada atuação. A referência canônica deverá ser confirmada no esquema atual antes de qualquer migração, inclusive para contas sem entregador_id. Nome sozinho nunca identifica uma pessoa. Conferir chapa e, quando disponível e autorizado, CPF; conflitos exigem revisão humana. Preservar IDs e históricos existentes.
+
+Vínculo com o setor Bigmais em Casa é explícito e independente de motorista, ajudante, conta operacional e separação. Não inferir vínculo por acesso, tarifa, loja ou função. Pessoas existentes começam com vínculo não classificado até confirmação administrativa. Cadastro novo de colaborador não concede acessos, não cria senha e não exige tarifa de entrega. Desativar vínculo setorial não revoga automaticamente acessos ou registros históricos; alterações de acesso seguem suas regras próprias.
+
+## Interface
+
+Página completa Gestão de colaboradores: indicadores, filtros por loja, função e situação; abas Colaboradores, Ocorrências, Férias e Folgas. Ao cadastrar, procurar pessoa existente por chapa antes de oferecer novo cadastro. Mostrar vínculos atuais e permitir vincular ao setor sem modificar permissões. Ficha: dados funcionais, jornada (entrada, início e fim de almoço, saída, dias de trabalho), ocorrências, férias, folgas, acessos e histórico.
+
+## Segurança e implementação
+
+Dados funcionais e ocorrências devem ficar fora do pacote público. Autorização no servidor, escopo por loja, permissões específicas para consulta, edição, ocorrências disciplinares e atestados; auditoria de autor, data/hora e alterações. Não armazenar diagnóstico como padrão. Sem anexos públicos. Não utilizar localStorage para dados reais. Preservar os contratos atuais de entregas, autenticação e coletor. Nenhuma alteração na produção.
+
+## Homologação
+
+1. Pessoa exclusivamente colaboradora não recebe acesso.
+2. Motorista de outro setor não aparece na gestão de colaboradores.
+3. Usuário externo ao setor não aparece na gestão de colaboradores.
+4. Motorista ou usuário existente pode ser vinculado sem novo cadastro, mantendo IDs, acessos e histórico.
+5. Desvinculação setorial preserva histórico e não altera permissões automaticamente.
+6. Conflito de identidade bloqueia novo cadastro e exige revisão.
+7. Acesso não autorizado aos registros funcionais é negado pelo servidor.
+
+Status: proposta funcional; sem migração, integração ou publicação de interface nesta etapa.
