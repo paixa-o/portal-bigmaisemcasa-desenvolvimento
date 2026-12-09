@@ -135,19 +135,19 @@
   color: #503981;
 }
 
-.colaboradores-dev #editor:modal {
+.colaboradores-dev :is(#editor, #registroEditor):modal {
   padding: 0;
   max-height: calc(100dvh - 32px);
   overflow: hidden;
   background: #fff;
 }
 
-.colaboradores-dev #editor[open] {
+.colaboradores-dev :is(#editor, #registroEditor)[open] {
   display: flex;
   flex-direction: column;
 }
 
-.colaboradores-dev #editor .colaboradores-fechar {
+.colaboradores-dev :is(#editor, #registroEditor) .colaboradores-fechar {
   display: flex;
   justify-content: flex-end;
   flex: 0 0 auto;
@@ -156,7 +156,7 @@
   background: #fff;
 }
 
-.colaboradores-dev #editor #detail {
+.colaboradores-dev :is(#editor #detail, #registroEditor #registroDetail) {
   min-height: 0;
   overflow: auto;
   padding: 8px 24px 20px;
@@ -212,7 +212,7 @@
     grid-template-columns: 1fr;
   }
 
-  .colaboradores-dev #editor #detail {
+  .colaboradores-dev :is(#editor #detail, #registroEditor #registroDetail) {
     padding: 8px 14px 16px;
   }
 

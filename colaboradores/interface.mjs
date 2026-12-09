@@ -50,11 +50,25 @@ function show(html) {
   $('detail').scrollTop = 0;
   if (!$('editor').open) $('editor').showModal();
 }
+function historicoOcorrencias(id) {
+  const itens = records.filter(r => r.id === id);
+  return '<h3>Histórico de ocorrências</h3>' +
+    (itens.length ? itens.map(r => '<p>' + esc(r.data) + ' • ' + esc(r.tipo) + '</p>').join('') :
+      '<p class="nota">Nenhuma ocorrência registrada.</p>');
+}
+
+function atualizarHistoricoFicha(id) {
+  const historico = $('historicoFicha');
+  if (historico && Number(historico.dataset.pessoa) === id) {
+    historico.innerHTML = historicoOcorrencias(id);
+  }
+}
+
 function editarCadastro(pessoa, chapa) {
   const existente = Boolean(pessoa);
   const p = pessoa || { chapa, setor: true, ativo: true };
-  const historico = existente ? '<h3>Histórico de ocorrências</h3>' +
-    records.filter(r => r.id === p.id).map(r => '<p>' + esc(r.data) + ' • ' + esc(r.tipo) + '</p>').join('') : '';
+  const historico = existente ? '<section id="historicoFicha" data-pessoa="' + p.id + '">' +
+    historicoOcorrencias(p.id) + '</section>' : '';
   show('<h2>' + (existente ? esc(p.nome) : 'Novo cadastro (demonstração)') + '</h2>' +
     '<p class="nota">Chapa ' + esc(p.chapa) + (existente ? ' • ' + esc(rotuloLoja(p.loja)) : ' • Não encontrada na base fictícia') + '</p>' +
     (existente ? tags(p) : '') +
@@ -123,9 +137,15 @@ function recordForm(id) {
     ['Falta justificada', 'Falta injustificada', 'Atraso', 'Advertência verbal',
       'Advertência escrita', 'Atestado', 'Suspensão', 'Outro'];
   const titulo = tab === 'Férias' ? 'Registrar férias' : tab === 'Folgas' ? 'Registrar folga' : 'Registrar ocorrência';
-  const opcoes = team.map(p => '<option value="' + p.id + '"' +
+  const pessoasDisponiveis = id == null ? team : team.filter(p => p.id === id);
+  if (!pessoasDisponiveis.length) {
+    alert('Colaborador não habilitado para registro.');
+    return;
+  }
+  const opcoes = pessoasDisponiveis.map(p => '<option value="' + p.id + '"' +
     (p.id === id ? ' selected' : '') + '>' + esc(p.nome) + '</option>').join('');
-  show('<h2>' + titulo + '</h2><form id="recordForm">' +
+  const janela = $('registroEditor');
+  $('registroDetail').innerHTML = '<h2>' + titulo + '</h2><form id="recordForm">' +
     '<div class="fields colaboradores-registro-campos"><label>Colaborador *<select name="id" required>' +
     (id ? '' : '<option value="">Selecione</option>') + opcoes + '</select></label>' +
     '<label>Tipo *<select name="tipo">' + tipos.map(t => '<option>' + esc(t) + '</option>').join('') +
@@ -134,19 +154,32 @@ function recordForm(id) {
     '<label class="colaboradores-observacao">Observação<textarea name="obs" rows="3" maxlength="500" placeholder="Descreva a ocorrência, sem dados sensíveis reais."></textarea></label>' +
     '<p id="registroMsg" role="status"></p><div class="dialogAcoes colaboradores-rodape-form">' +
     '<button class="sec" id="cancelarRegistro" type="button">Cancelar</button>' +
-    '<button type="submit">Salvar registro</button></div></form>');
-  $('cancelarRegistro').onclick = () => $('editor').close();
+    '<button type="submit">Salvar registro</button></div></form>';
+  $('registroDetail').scrollTop = 0;
+  janela.showModal();
+  $('cancelarRegistro').onclick = () => janela.close();
   $('recordForm').onsubmit = e => {
     e.preventDefault();
-    try { records.push(validarRegistro(people, Object.fromEntries(new FormData(e.target)))); }
-    catch (err) { $('registroMsg').textContent = err.message; return; }
-    $('editor').close();
+    let registro;
+    try {
+      registro = validarRegistro(people, Object.fromEntries(new FormData(e.target)));
+      if (id != null && registro.id !== id) throw Error('Colaborador diferente da ficha aberta.');
+      records.push(registro);
+    } catch (err) { $('registroMsg').textContent = err.message; return; }
+    atualizarHistoricoFicha(registro.id);
     render();
+    janela.close();
   };
 }
 $('tabs').onclick=e=>{const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;query='';vinculo='';render()}};
 $('content').onclick=e=>{const b=e.target.closest('[data-person]');if(b)fiche(people.find(p=>p.id===Number(b.dataset.person)))};
 $('close').onclick=()=>$('editor').close();
+$('fecharRegistro').onclick = () => $('registroEditor').close();
+$('registroEditor').addEventListener('close', () => {
+  $('registroDetail').replaceChildren();
+  // O diálogo da ficha permanece aberto, com seus campos e alterações em andamento.
+  if ($('editor').open && $('addRecord')) $('addRecord').focus({ preventScroll: true });
+});
 $('origem-lojas').textContent = catalogo.origem === 'portal'
   ? 'Lojas selecionáveis: catálogo autorizado recebido do portal.'
   : 'Lojas selecionáveis: catálogo fictício. Abra pelo menu do portal para receber as lojas cadastradas e autorizadas.';
