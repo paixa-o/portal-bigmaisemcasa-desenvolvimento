@@ -52,7 +52,7 @@ function escopo(c,pedidos){
  const ids=new Set(c.lojas.map(l=>l.id));
  if(pedidos.some(p=>!ids.has(p.pedido.loja_id)))falhar(403,'Há pedidos de lojas não autorizadas.');
 }
-export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now(),gravacao=false,permissoesV2=false}){
+export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now(),gravacao=false,permissoesV2=false,permissoesV2Escrita=false}){
  const enc=new TextEncoder();
  const sha=async b=>hex(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',b)));
  const material=(uid,sid,rev,a,b,exp,v2=false)=>enc.encode([v2?versao+'-permissoes':versao,BASE,uid,sid,rev,a,b,String(exp)].join('\n'));
@@ -93,6 +93,7 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
      if(Object.keys(d).some(k=>!['op','area'].includes(k))||!areas.includes(d.area)||op==='consulta_area'&&!areas.slice(0,4).includes(d.area))falhar(400,'Área inválida.');
      area=d.area;
     }else area=({designar:'departamentos',cancelar_designacao:'designacoes',complementar_designacao:'designacoes',conferir_retirada:'designacoes',painel:'painel',detalhe:'painel',historico:'importacao',previa:'importacao',confirmar:'importacao'})[op];
+    if(permissoesV2Escrita!==true&&(!['contexto','consulta_area','painel','detalhe'].includes(op)||area==='importacao'))falhar(403,'Esta operação ainda não está liberada para delegação.');
     d={...d,op};
    }
    const ctx=async()=>{

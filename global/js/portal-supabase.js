@@ -140,6 +140,8 @@ function clearSession() {
   resetFiscal();
   if ($('fiscal').open) $('fiscal').close();
   permissions = null;
+  acGroups = acGroupsBase;
+  acKeys = acGroupsBase.flatMap(g => g[1].map(x => x[0]));
   selected = null;
   if ($('confirmacao').open) $('confirmacao').close();
   key = '';
@@ -183,7 +185,14 @@ async function logout() {
   return failed;
 }
 function contextoValido(d) {
-  return portalValidarContextoAcesso(d, acKeys);
+  const grupos = portalGruposProducao(acGroupsBase, d);
+  const chaves = grupos.flatMap(g => g[1].map(x => x[0]));
+  const validado = portalValidarContextoAcesso(d, chaves);
+  if (permissions && permissions.producao_catalogo !== validado.producao_catalogo)
+    throw Error('Catálogo de permissões atualizado. Entre novamente.');
+  acGroups = grupos;
+  acKeys = chaves;
+  return validado;
 }
 function temAcao(acao) {
   return politicaAdministrativaPortal.temAcao(acao);
@@ -833,7 +842,7 @@ async function restaurarSessaoDev83() {
   else if (v.modulo === 'ent' && temAcao('consultar_entregas')) $('tabEntregas').click();
   else if (v.modulo === 'ac' && (acAdmin() || cadAdmin())) $('tabAcessos').click();
   else if (v.modulo === 'min' && minDisponivel48) $('tabMinhas48').click();
-  else if (v.modulo === 'producao' && acRoot54())
+  else if (v.modulo === 'producao' && producaoAbasPermitidas().length)
     await abrirPreviaProducaoV1(portalNormalizarAbaProducao(v.producaoAba));
   else if (v.modulo === 'horas') abrirHorasPortalDev83();
   else if (v.modulo === 'coletor') await abrirColetorDev();
@@ -2136,7 +2145,7 @@ function setModule(deliveries) {
   $('painelColetorDev').hidden = deliveries !== 'coletor';
   $('painelHorasIntegrado').hidden = deliveries !== 'horas';
   if (deliveries !== 'producao' && !$('painelProducao').hidden) fecharPreviaProducaoV1();
-  $('painelProducao').hidden = deliveries !== 'producao' || !acRoot54();
+  $('painelProducao').hidden = deliveries !== 'producao' || !producaoAbasPermitidas().length;
   guardarModuloDev83(deliveries);
   if (deliveries !== true) limpaRelDev2();
   if (deliveries !== 'min') clearMinSession();
@@ -4009,7 +4018,7 @@ $('cadForm').addEventListener('submit', async (e) => {
 });
 
 // 041: administracao de contas. Nenhuma senha ou chave elevada na interface.
-const acGroups = [
+const acGroupsBase = [
   [
     'Solicitações',
     [
@@ -4067,8 +4076,9 @@ const acGroups = [
     ],
   ],
 ];
-const acKeys = acGroups.flatMap((g) => g[1].map((x) => x[0])),
-  acNames = { admin: 'Administrador', atendimento: 'Operacional', financeiro: 'Financeiro' },
+let acGroups = acGroupsBase,
+  acKeys = acGroups.flatMap((g) => g[1].map((x) => x[0]));
+const acNames = { admin: 'Administrador', atendimento: 'Operacional', financeiro: 'Financeiro' },
   acDep = [
     'criar_entregas',
     'editar_entregas',
@@ -4660,7 +4670,7 @@ function acOpenBaseDev7(r = null, central = false) {
     }
     $('acGrupos').append(f);
   }
-  portalMontarProducaoPendente($('acGrupos'));
+  portalMontarProducaoPendente($('acGrupos'), document, acKeys);
   montarEscolhaPerfilDev7(r);
   if (r) acApply(r.acoes);
   else acDefault();
@@ -4980,7 +4990,7 @@ function syncModels() {
   for (const el of $('modelosLista').querySelectorAll('button')) el.disabled = busy || !ok;
 }
 function modelValidate(d) {
-  return portalValidarModelosAcesso(d, acKeys, acPriv, modelUuid);
+  return portalValidarModelosAcesso(d, acKeys, acPriv, modelUuid, acKeys.length);
 }
 function modelFiltered() {
   return portalFiltrarPerfis(
@@ -5127,7 +5137,7 @@ function modelEdit(r = null) {
     const f = document.createElement('fieldset'),
       legend = document.createElement('legend');
     legend.textContent =
-      { Solicitacoes: 'Solicitações', Administracao: 'Administração' }[modulo] || modulo;
+      { Solicitacoes: 'Solicitações', Administracao: 'Administração', Producao: 'Produção' }[modulo] || modulo;
     f.append(legend);
     for (const p of modelData.catalogo.filter(
       (x) => x.modulo === modulo && x.estado === 'existente'
@@ -5162,7 +5172,7 @@ function modelEdit(r = null) {
       if (el) el.checked = false;
     }
   }
-  portalMontarProducaoPendente(groups);
+  portalMontarProducaoPendente(groups, document, acKeys);
   modelRules();
   $('modeloTitulo').textContent = r ? 'Editar perfil personalizado' : 'Novo perfil personalizado';
   acMessage('', false, 'modeloMsg');
@@ -7064,9 +7074,14 @@ const producaoAbas615 = [
   ['painel', 'producaoPedidos615'],
   ['importacao', 'producaoImportacao615'],
 ];
+function producaoAbasPermitidas() {
+  if (!token || minMode) return [];
+  return portalAbasProducaoAutorizadas(permissions, acRoot54());
+}
 function producaoAba615(modo) {
   for (const [m, id] of producaoAbas615) {
     const b = $(id);
+    b.hidden = !producaoAbasPermitidas().includes(m);
     b.classList.toggle('sec', m !== modo);
     b.setAttribute('aria-pressed', String(m === modo));
   }
@@ -7081,16 +7096,18 @@ function fecharPreviaProducaoV1() {
   $('producaoConteudo615').replaceChildren();
   $('producaoStatus615').textContent = '';
 }
-async function abrirPreviaProducaoV1(modo = 'departamentos') {
-  if (!producaoAbas615.some(([m]) => m === modo)) modo = 'departamentos';
-  if (busy || !acRoot54() || previaProducaoAbrindoV1) return;
+async function abrirPreviaProducaoV1(modo = null) {
+  const abas = producaoAbasPermitidas();
+  if (busy || !abas.length || previaProducaoAbrindoV1) return;
+  if (!abas.includes(modo)) modo = abas[0];
+  const delegado = !acRoot54();
   const status = $('producaoStatus615');
   if (previaProducaoFecharV1?.podeNavegar && !previaProducaoFecharV1.podeNavegar()) {
     status.textContent = 'Conclua a operação em andamento antes de trocar de área.';
     return;
   }
   if (
-    !$('painelProducao').hidden &&
+    !delegado && !$('painelProducao').hidden &&
     previaProducaoFecharV1?.mostrarAba &&
     ['departamentos', 'designacoes', 'mapas', 'relatorio'].includes(modo)
   ) {
@@ -7112,18 +7129,26 @@ async function abrirPreviaProducaoV1(modo = 'departamentos') {
     !!token &&
     sessaoDev83 === sessao &&
     g === previaProducaoGeracaoV1 &&
-    acRoot54() &&
+    producaoAbasPermitidas().includes(modo) &&
     !$('painelProducao').hidden &&
     !$('portal').hidden;
   const autorizar = async () => {
     if (!atual()) throw Error('Sessão indisponível.');
-    const { data } = await post('/rest/v1/rpc/bigmais_exp_producao_contexto_v1', {}, true);
-    if (!atual() || data?.modo !== 'PREVIA' || data.gravacao_liberada !== false)
+    const data = delegado
+      ? await portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, {op:'contexto_v2',area:modo})
+      : (await post('/rest/v1/rpc/bigmais_exp_producao_contexto_v1', {}, true)).data;
+    if (!atual() || data?.modo !== 'PREVIA' || data.gravacao_liberada !== false || (delegado && data.area !== modo))
       throw Error('Acesso à prévia indisponível.');
     return data;
   };
-  const validarServidor = (body, signal) =>
-    portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, body, signal);
+  const validarServidor = (body, signal) => {
+    if (delegado) {
+      if (modo === 'painel' && ['painel','detalhe'].includes(body.op)) body = {...body,op:body.op+'_v2'};
+      else if (modo !== 'painel' && body.op === 'departamentos') body = {op:'consulta_area_v2',area:modo};
+      else throw Error('Este acesso é somente para consulta.');
+    }
+    return portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, body, signal);
+  };
 
   try {
     await autorizar();
@@ -7146,9 +7171,9 @@ async function abrirPreviaProducaoV1(modo = 'departamentos') {
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPainelProducao(opcoes);
     } else {
-      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.16-separador1');
+      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-leitura1');
       if (!atual()) return;
-      previaProducaoFecharV1 = m.abrirDepartamentosProducao({ ...opcoes, abaInicial: modo });
+      previaProducaoFecharV1 = m.abrirDepartamentosProducao({ ...opcoes, abaInicial: modo, somenteLeitura: delegado });
     }
     status.textContent = '';
   } catch (e) {
@@ -7245,7 +7270,7 @@ function renderHome54() {
     b.addEventListener('click', () => $(id).click());
     root.append(b);
   }
-  if (acRoot54()) {
+  if (producaoAbasPermitidas().length) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'card-modulo';
@@ -9370,7 +9395,7 @@ function renderContaAcoesDev7() {
     }
     root.append(fs);
   }
-  portalMontarProducaoPendente(root);
+  portalMontarProducaoPendente(root, document, acKeys);
   regrasContaDev7();
 }
 $('conta46Perfil').addEventListener('change', renderContaAcoesDev7);

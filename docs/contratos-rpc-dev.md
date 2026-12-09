@@ -14,3 +14,7 @@ Papéis esperados: controlador e serviço autenticado; página individual anon; 
 ## Atualização de 09/12/2026
 
 As 6 referências novas do handler v2 estão registradas como candidatas, sem função/grant ativo no banco, e permanecem desativadas. Total atualizado: 67 referências, 65 nomes, 6 pendências explícitas. A tabela anterior registra a conferência histórica da versão v1. Não instalar nem conceder grants apenas para zerar pendências.
+
+### Instalação parcial de leitura
+
+Contexto, consulta por área e painel v2 instalados no Supabase DEV em migração aditiva `producao_permissoes_leitura_v2_dev`. Grants exclusivos de service_role entre os papéis API confirmados. As três RPCs de histórico, homologação e mutação continuam ausentes. O handler diferencia leitura e escrita v2 e bloqueia as rotas de escrita quando a flag correspondente não está ativa. Não confundir instalação de RPC com liberação ao usuário.

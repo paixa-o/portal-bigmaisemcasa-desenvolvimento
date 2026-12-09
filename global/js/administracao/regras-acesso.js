@@ -36,10 +36,11 @@ function portalValidarContasAcesso(d, acKeys, acNames) {
   return d;
 }
 
-function portalValidarModelosAcesso(d, acKeys, acPriv, modelUuid) {
+function portalValidarModelosAcesso(d, acKeys, acPriv, modelUuid, quantidade = 31) {
   if (
-    !d || !Array.isArray(d.modelos) || !Array.isArray(d.catalogo) || d.catalogo.length !== 31 ||
-    new Set(d.catalogo.map((x) => x.codigo)).size !== 31 ||
+    !d || !Array.isArray(d.modelos) || !Array.isArray(d.catalogo) || d.catalogo.length !== quantidade ||
+    new Set(d.catalogo.map((x) => x.codigo)).size !== quantidade ||
+    (quantidade === acKeys.length && d.catalogo.some(x => !x || !acKeys.includes(x.codigo))) ||
     d.catalogo.some((x) => !x || typeof x.codigo !== 'string' || typeof x.modulo !== 'string' || typeof x.descricao !== 'string' || !['existente', 'reservada'].includes(x.estado)) ||
     d.modelos.some((x) =>
       !modelUuid(x.id) || !modelUuid(x.revisao) || typeof x.nome !== 'string' ||
@@ -92,16 +93,18 @@ const portalAcoesProducaoCandidatas = Object.freeze([
 ].map(Object.freeze));
 
 // Prévia explicitamente indisponível: sem id, name ou vínculo com o payload.
-function portalMontarProducaoPendente(root, doc = document) {
+function portalMontarProducaoPendente(root, doc = document, ativas = []) {
+  const pendentes = portalAcoesProducaoCandidatas.filter(([k]) => !ativas.includes(k));
+  if (!pendentes.length) return null;
   const fs = doc.createElement('fieldset');
   const legend = doc.createElement('legend');
   const nota = doc.createElement('p');
-  legend.textContent = 'Produção';
+  legend.textContent = ativas.some(k => portalAcoesProducaoCandidatas.some(([a]) => a === k)) ? 'Produção — em integração' : 'Produção';
   nota.className = 'nota';
   nota.textContent = 'Permissões em integração no ambiente de desenvolvimento. Ainda não disponíveis para concessão.';
   fs.disabled = true;
   fs.append(legend, nota);
-  for (const [, nome] of portalAcoesProducaoCandidatas) {
+  for (const [, nome] of pendentes) {
     const label = doc.createElement('label');
     const cb = doc.createElement('input');
     const span = doc.createElement('span');
@@ -129,4 +132,22 @@ function portalDependenciasProducao(prefix, admin, obter, conceder) {
     if (admin || dep) root.checked = true;
     root.disabled = admin || dep || !conceder(main);
   }
+}
+
+const portalAbasProducaoLeitura = Object.freeze({
+  departamentos: 'consultar_separacao_producao',
+  designacoes: 'consultar_designacoes_producao',
+  mapas: 'emitir_mapas_producao',
+  relatorio: 'consultar_relatorios_producao',
+  painel: 'consultar_pedidos_producao',
+});
+function portalGruposProducao(base, contexto) {
+  if (contexto?.producao_catalogo !== 'leitura-v2') return base;
+  const chaves = Object.values(portalAbasProducaoLeitura);
+  return [...base, ['Produção', portalAcoesProducaoCandidatas.filter(([k]) => chaves.includes(k))]];
+}
+function portalAbasProducaoAutorizadas(contexto, raiz) {
+  if (raiz) return [...Object.keys(portalAbasProducaoLeitura), 'importacao'];
+  if (contexto?.producao_catalogo !== 'leitura-v2' || !Array.isArray(contexto.acoes)) return [];
+  return Object.entries(portalAbasProducaoLeitura).filter(([,k]) => contexto.acoes.includes(k)).map(([a]) => a);
 }

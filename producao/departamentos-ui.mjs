@@ -43,6 +43,7 @@ export function abrirDepartamentosProducao({
   onClose,
   host,
   abaInicial = 'departamentos',
+  somenteLeitura = false,
 }) {
   const el = (tag, text, cls) => {
     const e = document.createElement(tag);
@@ -410,11 +411,11 @@ export function abrirDepartamentosProducao({
           : 'Designações de separação';
     filtroCard.hidden = false;
     indicadores.hidden = !separacao && !mapas;
-    design.hidden = !separacao;
+    design.hidden = somenteLeitura || !separacao;
     lista.hidden = !separacao;
     alteracoes.hidden = !separacao && aba !== 'designacoes';
     hist.hidden = aba !== 'designacoes';
-    habilitacoes.hidden = aba !== 'designacoes';
+    habilitacoes.hidden = somenteLeitura || aba !== 'designacoes';
     mapa.hidden = !mapas;
     relatorio.hidden = !rel;
     fs.situacao.closest('label').hidden = rel || aba === 'designacoes';
@@ -952,7 +953,7 @@ export function abrirDepartamentosProducao({
         b.disabled = ocupado || b.dataset.indisponivel === 'true';
         a.append(b);
         if (
-          d.situacao === 'RASCUNHO' &&
+          !somenteLeitura && d.situacao === 'RASCUNHO' &&
           !aberta &&
           !final &&
           !concluidos &&
@@ -1152,6 +1153,7 @@ export function abrirDepartamentosProducao({
     }
   }
   function acaoAlteracao(i) {
+    if (somenteLeitura) return 'Somente consulta';
     if (i.situacao_separacao === 'REVISAR' && i.acao_retirada) {
       const b = bot(
         i.acao_retirada === 'LIBERAR'
@@ -1416,7 +1418,7 @@ export function abrirDepartamentosProducao({
         estadoBotoes();
       });
       return [
-        cb,
+        ...(somenteLeitura ? [] : [cb]),
         i.pedido_id,
         i.status_origem,
         i.loja,
@@ -1434,7 +1436,7 @@ export function abrirDepartamentosProducao({
       linhas.length
         ? table(
             [
-              '',
+              ...(somenteLeitura ? [] : ['']),
               'Pedido',
               'Status do pedido',
               'Loja',
@@ -1455,6 +1457,7 @@ export function abrirDepartamentosProducao({
     if (abaAtual === 'relatorio') renderRelatorio();
   }
   async function request(op, d, g) {
+    if (somenteLeitura && op !== 'departamentos') throw Error('Este acesso é somente para consulta.');
     const c = new AbortController();
     controller = c;
     const timer = setTimeout(() => c.abort(), 30000);
@@ -1499,7 +1502,7 @@ export function abrirDepartamentosProducao({
       options(fs.depto, unique('departamento'));
       options(
         fs.separador,
-        r.colaboradores.map((x) => [x.id, x.nome])
+        somenteLeitura ? [...new Map(r.itens.filter(i => i.separador_id && i.separador).map(i => [i.separador_id, i.separador])).entries()] : r.colaboradores.map((x) => [x.id, x.nome])
       );
       renderPedidos();
       render();

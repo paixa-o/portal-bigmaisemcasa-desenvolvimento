@@ -63,3 +63,20 @@ for (const [anterior, atual, campos] of grupos) {
     }
   });
 }
+
+test('catálogo de leitura depende de marcador explícito e não amplia acessos por padrão',()=>{
+ const base=[['Base',[['consultar','Consultar']]]];
+ const d={producao_catalogo:'leitura-v2',acoes:['emitir_mapas_producao','consultar_pedidos_producao']};
+ const grupos=call(novo,'portalGruposProducao',base,d);
+ assert.equal(grupos.length,2);
+ assert.equal(grupos[1][1].length,5);
+ assert.equal(JSON.stringify(call(novo,'portalAbasProducaoAutorizadas',d,false)),JSON.stringify(['mapas','painel']));
+ assert.equal(JSON.stringify(call(novo,'portalAbasProducaoAutorizadas',{acoes:d.acoes},false)),'[]');
+ assert.equal(call(novo,'portalAbasProducaoAutorizadas',null,true).length,6);
+ assert.equal(call(novo,'portalGruposProducao',base,{producao_catalogo:'desconhecido'}),base);
+ const catalogo=Array.from({length:36},(_,i)=>({codigo:'a'+i,modulo:'Teste',descricao:'Teste',estado:'existente'}));
+ const ks=catalogo.map(x=>x.codigo);
+ assert.doesNotThrow(()=>call(novo,'portalValidarModelosAcesso',{modelos:[],catalogo},ks,[],uuid,36));
+ assert.throws(()=>call(novo,'portalValidarModelosAcesso',{modelos:[],catalogo:catalogo.slice(1)},ks,[],uuid,36));
+ assert.throws(()=>call(novo,'portalValidarModelosAcesso',{modelos:[],catalogo:[...catalogo.slice(1),{...catalogo[0],codigo:'intrusa'}]},ks,[],uuid,36));
+});

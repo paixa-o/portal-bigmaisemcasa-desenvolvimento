@@ -3,7 +3,7 @@
   "ambiente": "desenvolvimento",
   "referencia": "c912aef81c143b4b332af29e817a1dc0fa1931a8",
   "metodo": "Extração conservadora de referências literais a RPCs nos quatro arquivos indicados, incluindo seleção dinâmica por literais. Comparação de nomes e grants no catálogo; sem executar funções.",
-  "catalogoPublico": 102,
+  "catalogoPublico": 105,
   "referencias": [
     {
       "arquivo": "global/js/portal-supabase.js",
@@ -619,19 +619,23 @@
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
       "nome": "bigmais_exp_producao_consulta_v2",
       "papel": "service",
-      "assinaturas": [],
-      "existe": false,
-      "grant": false,
-      "situacao": "candidata; contrato desativado, não implantado"
+      "assinaturas": [
+        "p_auth_id uuid, p_session_id uuid, p_area text"
+      ],
+      "existe": true,
+      "grant": true,
+      "situacao": "instalada DEV; acesso service_role; delegação depende da ativação do catálogo"
     },
     {
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
       "nome": "bigmais_exp_producao_contexto_v2",
       "papel": "service",
-      "assinaturas": [],
-      "existe": false,
-      "grant": false,
-      "situacao": "candidata; contrato desativado, não implantado"
+      "assinaturas": [
+        "p_auth_id uuid, p_session_id uuid, p_area text"
+      ],
+      "existe": true,
+      "grant": true,
+      "situacao": "instalada DEV; acesso service_role; delegação depende da ativação do catálogo"
     },
     {
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
@@ -664,34 +668,18 @@
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
       "nome": "bigmais_exp_producao_painel_v2",
       "papel": "service",
-      "assinaturas": [],
-      "existe": false,
-      "grant": false,
-      "situacao": "candidata; contrato desativado, não implantado"
+      "assinaturas": [
+        "p_auth_id uuid, p_session_id uuid, p_filtros jsonb, p_pedido_pk text"
+      ],
+      "existe": true,
+      "grant": true,
+      "situacao": "instalada DEV; acesso service_role; delegação depende da ativação do catálogo"
     }
   ],
   "nomesDistintos": 65,
   "pendencias": [
     {
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
-      "nome": "bigmais_exp_producao_consulta_v2",
-      "papel": "service",
-      "assinaturas": [],
-      "existe": false,
-      "grant": false,
-      "situacao": "candidata; contrato desativado, não implantado"
-    },
-    {
-      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
-      "nome": "bigmais_exp_producao_contexto_v2",
-      "papel": "service",
-      "assinaturas": [],
-      "existe": false,
-      "grant": false,
-      "situacao": "candidata; contrato desativado, não implantado"
-    },
-    {
-      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
       "nome": "bigmais_exp_producao_historico_v2",
       "papel": "service",
       "assinaturas": [],
@@ -716,16 +704,7 @@
       "existe": false,
       "grant": false,
       "situacao": "candidata; contrato desativado, não implantado"
-    },
-    {
-      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
-      "nome": "bigmais_exp_producao_painel_v2",
-      "papel": "service",
-      "assinaturas": [],
-      "existe": false,
-      "grant": false,
-      "situacao": "candidata; contrato desativado, não implantado"
     }
   ],
-  "limites": "Não verifica parâmetros enviados, tipos de retorno, funções montadas por concatenação não literal, Edge Functions não versionadas nestes arquivos, autenticação efetiva ou autorização por loja. Grants por assinatura registrados como lista; não comprova seleção correta de overload. As referências v2 foram verificadas em 09/12; não estão implantadas. As evidências v1 permanecem da verificação anterior."
+  "limites": "Não verifica parâmetros enviados, tipos de retorno, funções montadas por concatenação não literal, Edge Functions não versionadas nestes arquivos, autenticação efetiva ou autorização por loja. Grants por assinatura registrados como lista; não comprova seleção correta de overload. As referências v2 foram verificadas em 09/12; não estão implantadas. As evidências v1 permanecem da verificação anterior. Três RPCs de leitura v2 instaladas e grants verificados em 09/12. Outras três ainda candidatas."
 }
