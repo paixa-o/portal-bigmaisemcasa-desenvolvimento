@@ -1,5 +1,3 @@
--- Estrutura aplicada exclusivamente no Supabase experimental.
--- Sem concessão de acesso direto; autorização será implementada separadamente.
 create table bigmais_exp.colaboradores_vinculos (
     pessoa_id text primary key references bigmais_exp.entregadores(id),
     loja_id text not null references bigmais_exp.lojas(id),

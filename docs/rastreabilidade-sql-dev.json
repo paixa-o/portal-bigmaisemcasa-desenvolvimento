@@ -1,14 +1,14 @@
 {
-  "data": "2026-12-08",
+  "data": "2026-12-09",
   "ambiente": "desenvolvimento",
   "referencia": "36e4d8c02b3f547594a68cc95d8ea6e95b5e0a7d",
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 51,
-    "migracoes": 76,
-    "arquivosComCorrespondencia": 36,
-    "arquivosExatos": 32,
+    "arquivos": 52,
+    "migracoes": 77,
+    "arquivosComCorrespondencia": 37,
+    "arquivosExatos": 33,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -228,6 +228,24 @@
       ],
       "candidatosPorNome": [],
       "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/colaboradores/base-protegida-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "83dcd77388aa40c69f40b68939069e4888a5d497",
+      "bytes": 2890,
+      "correspondencias": [
+        {
+          "versao": "20261209204041",
+          "nome": "colaboradores_base_protegida",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "colaboradores_base_protegida"
+      ],
+      "situacao": "correspondencia-exata"
     },
     {
       "arquivo": "supabase/producao/autorizar-previa-v1.sql",
@@ -1442,6 +1460,15 @@
       "sha256": "a3ab008d0a37cf22e667880666ed72be46d31ec6291e69977cf4fae09bbf7269",
       "git_blob": "3ff87052e699470d3cfe10a0c501b3eace40f0e3",
       "git_blob_lf": "3ff87052e699470d3cfe10a0c501b3eace40f0e3"
+    },
+    {
+      "version": "20261209204041",
+      "name": "colaboradores_base_protegida",
+      "comandos": 1,
+      "bytes": 2890,
+      "sha256": "a2beea440412f83c21fefadef05a020d23b26294f60a2383a425a4bceaece7bb",
+      "git_blob": "83dcd77388aa40c69f40b68939069e4888a5d497",
+      "git_blob_lf": "83dcd77388aa40c69f40b68939069e4888a5d497"
     }
   ]
 }

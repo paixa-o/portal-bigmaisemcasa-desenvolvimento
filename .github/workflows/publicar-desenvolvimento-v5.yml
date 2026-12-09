@@ -104,8 +104,9 @@ jobs:
           login/estilo.css
           colaboradores/index.html
           colaboradores/estilo.css
-          colaboradores/dados-demonstracao.js
-          colaboradores/interface.js
+          colaboradores/dados-demonstracao.mjs
+          colaboradores/interface.mjs
+          colaboradores/validacoes.mjs
           acompanhar/index.html
           acompanhar/estilo.css
           acompanhar/consulta.mjs
