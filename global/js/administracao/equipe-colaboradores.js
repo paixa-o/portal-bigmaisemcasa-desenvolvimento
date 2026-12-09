@@ -26,13 +26,28 @@ function portalValidarEquipeColaboradores(d, contexto) {
       !/^[a-f0-9]{32}$/.test(p.revisao||'') || !Array.isArray(p.lojas) || !p.lojas.length ||
       p.lojas.some(id=>!d.lojas.some(l=>l.id===id)) || d.equipe.some(e=>e.id===p.id) ||
       Object.hasOwn(p,'cpf') || Object.hasOwn(p,'telefone')) || !ids(d.candidatos)) falhar();
+  if (!Array.isArray(d.cargos) || (!d.pode_vincular && d.cargos.length) || !ids(d.cargos) ||
+      d.cargos.some(c=>!c || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(c.id||'') ||
+        !texto(c.nome) || !c.nome.trim() || !texto(c.descricao))) falhar();
   return d;
+}
+
+function portalPrepararColaboradorSetorial(campos,dados) {
+  const nome=String(campos.nome||'').trim(), chapa=String(campos.chapa||'').trim().toUpperCase();
+  const cpf=String(campos.cpf||'').replace(/\D/g,''), telefone=String(campos.telefone||'').replace(/\D/g,'');
+  if(!nome || nome.length>160 || /^[=+@-]/.test(nome) || /[<>\x00-\x1f\x7f]/.test(nome) ||
+     !/^[A-Z0-9]{1,40}$/.test(chapa) || !/^[0-9]{11}$/.test(cpf) || !/^([0-9]{10,11})?$/.test(telefone))
+    throw Error('Confira nome, chapa, CPF e telefone.');
+  if(!dados?.pode_vincular || !dados.cargos.some(c=>c.id===campos.cargo) ||
+     !dados.lojas.some(l=>l.id===campos.loja))throw Error('Selecione cargo e loja autorizada.');
+  return {p_nome:nome,p_chapa:chapa,p_cpf:cpf,p_telefone:telefone,p_cargo:campos.cargo,p_loja:campos.loja};
 }
 
 function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupado,definirOcupado}) {
   const $=id=>document.getElementById(id);
   const painel=$('painelColaboradoresReal'), lista=$('colRealLista'), filtro=$('colRealFiltro');
   const pessoa=$('colRealPessoa'), loja=$('colRealLoja'), mensagem=$('colRealMsg');
+  const novoDialog=$('colRealNovoDialog'), novoForm=$('colRealNovoForm');
   let dados=null, geracao=0, emCurso=false, pagina=0, assinatura='';
   const escopo=()=>JSON.stringify([contexto()?.perfil,contexto()?.acoes,contexto()?.lojas]);
   const vigente=(t,g)=>sessao()===t && geracao===g && podeAcessar() && !painel.hidden && assinatura===escopo();
@@ -50,6 +65,8 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     filtro.replaceChildren();
     $('colRealSituacao').value='ativos';
     $('colRealVincular').hidden=true;
+    $('colRealNovo').hidden=true;
+    limparNovo();
     $('colRealDemo').hidden=true;
     $('colRealPagina').textContent='';
     $('colRealResumo').textContent='';
@@ -66,6 +83,9 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     for (const id of ['colRealAtualizar','colRealFiltro','colRealSituacao','colRealPessoa','colRealLoja','colRealSalvar','colRealAnterior','colRealProxima'])
       $(id).disabled=bloqueado;
     $('colRealDemo').hidden=contexto()?.perfil!=='admin';
+    $('colRealNovo').hidden=!dados?.pode_vincular;
+    $('colRealNovo').disabled=bloqueado || !dados?.cargos.length || !dados?.lojas.length;
+    for(const el of novoForm.querySelectorAll('input,select,button'))el.disabled=bloqueado;
     for(const b of lista.querySelectorAll('button')) b.disabled=bloqueado;
     $('colRealSalvar').disabled=bloqueado || !dados?.pode_vincular || !pessoa.value || !loja.value;
     $('colRealAnterior').disabled=bloqueado || pagina===0;
@@ -221,5 +241,58 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     }finally{emCurso=false;definirOcupado(false);sync();}
     if(atualizar && vigente(t,g))await carregar(encerrar?'todos':'ativos');
   }
+  function limparNovo(){
+    if(novoDialog.open)novoDialog.close();
+    novoForm.reset();
+    $('colNovoCargo').replaceChildren();
+    $('colNovoLoja').replaceChildren();
+    $('colNovoDescricao').textContent='';
+    $('colNovoMsg').textContent='';
+  }
+  function descreverCargo(){
+    $('colNovoDescricao').textContent=dados?.cargos.find(c=>c.id===$('colNovoCargo').value)?.descricao||'';
+  }
+  $('colRealNovo').onclick=()=>{
+    if(!podeAcessar() || ocupado() || emCurso || !dados?.pode_vincular)return;
+    limparNovo();
+    $('colNovoCargo').add(new Option('Selecione um cargo',''));
+    for(const c of dados.cargos)$('colNovoCargo').add(new Option(c.nome,c.id));
+    $('colNovoLoja').add(new Option('Selecione a loja',''));
+    for(const l of dados.lojas)$('colNovoLoja').add(new Option(l.rotulo,l.id));
+    if(dados.lojas.length===1)$('colNovoLoja').value=dados.lojas[0].id;
+    novoDialog.showModal();
+    sync();
+  };
+  $('colNovoCargo').onchange=descreverCargo;
+  $('colNovoCpf').addEventListener('input',()=>portalMascaraCPF($('colNovoCpf')));
+  $('colNovoTelefone').addEventListener('input',()=>portalMascaraTelefone($('colNovoTelefone')));
+  $('colNovoCancelar').onclick=()=>{if(!emCurso)limparNovo();};
+  novoDialog.addEventListener('cancel',e=>{e.preventDefault();if(!emCurso)limparNovo();});
+  novoForm.onsubmit=async e=>{
+    e.preventDefault();
+    if(!podeAcessar() || ocupado() || emCurso || !dados?.pode_vincular || !novoDialog.open)return;
+    let payload;
+    try{
+      payload=portalPrepararColaboradorSetorial({
+        nome:$('colNovoNome').value,chapa:$('colNovoChapa').value,cpf:$('colNovoCpf').value,
+        telefone:$('colNovoTelefone').value,cargo:$('colNovoCargo').value,loja:$('colNovoLoja').value
+      },dados);
+    }catch(err){$('colNovoMsg').textContent=err.message;return;}
+    const t=sessao(),g=geracao;
+    let atualizar=false;
+    emCurso=true;definirOcupado(true);$('colNovoMsg').textContent='Cadastrando colaborador...';
+    try{
+      const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_criar_setorial_v1',payload,true);
+      if(!vigente(t,g))return;
+      if(typeof data?.id!=='string' || data.loja!==payload.p_loja)throw Error('Cadastro não confirmado.');
+      limparNovo();atualizar=true;
+    }catch(err){
+      if(vigente(t,g)){
+        limpar();
+        mensagem.textContent=(err.message||'Não foi possível confirmar o cadastro.')+' Atualize a equipe antes de tentar novamente.';
+      }
+    }finally{emCurso=false;definirOcupado(false);sync();}
+    if(atualizar && vigente(t,g))await carregar();
+  };
   return {carregar,limpar,sync};
 }

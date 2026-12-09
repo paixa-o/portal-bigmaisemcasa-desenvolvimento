@@ -120,7 +120,7 @@ test('equipe real rejeita lojas externas, candidatos delegados e dados sensívei
   const validar=vm.runInContext('portalValidarEquipeColaboradores',ctx);
   const contexto={perfil:'atendimento',lojas:[{id:'9',rotulo:'Loja 9'}]};
   const pessoa={id:'p',nome:'Exemplo',cargo:'Teste',loja:'9',situacao:'Ativo',inicio:'2026-12-09',fim:null,revisao:null,historico:[]};
-  const resposta={limite:250,hoje:'2026-12-09',lojas:contexto.lojas,pode_vincular:false,equipe:[pessoa],candidatos:[]};
+  const resposta={limite:250,hoje:'2026-12-09',lojas:contexto.lojas,pode_vincular:false,equipe:[pessoa],candidatos:[],cargos:[]};
   assert.equal(validar(resposta,contexto),resposta);
   assert.throws(()=>validar({...resposta,equipe:[{...pessoa,loja:'5'}]},contexto),/inválida/);
   assert.throws(()=>validar({...resposta,equipe:[{...pessoa,cpf:'teste'}]},contexto),/inválida/);
@@ -133,4 +133,18 @@ test('equipe real rejeita lojas externas, candidatos delegados e dados sensívei
   assert.throws(()=>validar({...resposta,equipe:equipeAdmin},contexto),/inválida/);
   assert.throws(()=>validar({...resposta,equipe:[{...pessoa,historico:[{inicio:'2026-12-09',fim:'2026-12-09',encerrado_em:'2026-12-09T12:00:00Z'}]}]},contexto),/inválida/);
   assert.throws(()=>validar({...resposta,equipe:equipeAdmin,pode_vincular:true,candidatos:[{...candidato,id:'p'}]},admin),/inválida/);
+});
+
+
+test('cadastro setorial usa apenas dados funcionais normalizados e catálogo autorizado',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8'),ctx);
+  const preparar=vm.runInContext('portalPrepararColaboradorSetorial',ctx);
+  const dados={pode_vincular:true,cargos:[{id:'cargo'}],lojas:[{id:'9'}]};
+  const campos={nome:' Exemplo ',chapa:' ab123 ',cpf:'900.000.000-00',telefone:'(33) 99999-9999',cargo:'cargo',loja:'9'};
+  assert.deepEqual(JSON.parse(JSON.stringify(preparar(campos,dados))),{p_nome:'Exemplo',p_chapa:'AB123',p_cpf:'90000000000',p_telefone:'33999999999',p_cargo:'cargo',p_loja:'9'});
+  assert.throws(()=>preparar({...campos,loja:'5'},dados),/autorizada/);
+  assert.throws(()=>preparar({...campos,cargo:'outro'},dados),/autorizada/);
+  assert.throws(()=>preparar({...campos,cpf:'123'},dados),/Confira/);
+  assert.throws(()=>preparar(campos,{...dados,pode_vincular:false}),/autorizada/);
 });

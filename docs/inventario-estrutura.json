@@ -367,6 +367,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/colaboradores/cadastro-setorial-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/colaboradores/cargos-funcionais-catalogo-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"
