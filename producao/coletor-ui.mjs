@@ -251,6 +251,71 @@ export function focarCampoBipe(campo, { ativo, ocupado, trabalhoVisivel, modalAb
   if (selecionar) campo.select();
   return true;
 }
+// Feedback local, sem arquivos de áudio, rede ou interferência na baixa.
+export function criarFeedbackLeitura(ambiente = globalThis) {
+  let audio = null, ativo = true, fechado = false, geracao = 0;
+  const vibrar = (padrao) => {
+    try { ambiente.navigator?.vibrate?.(padrao); } catch {}
+  };
+  function preparar() {
+    if (fechado || !ativo) return null;
+    try {
+      const Audio = ambiente.AudioContext || ambiente.webkitAudioContext;
+      if (!Audio) return null;
+      if (!audio) audio = new Audio();
+      if (audio.state === 'suspended') {
+        return Promise.resolve(audio.resume()).then(() => audio.state === 'running').catch(() => false);
+      }
+      return audio.state === 'running' ? Promise.resolve(true) : null;
+    } catch { return null; }
+  }
+  function emitir(ok) {
+    if (fechado || !ativo) return;
+    const seq = ++geracao;
+    vibrar(ok ? 65 : [100, 65, 100]);
+    const pronto = preparar();
+    if (!pronto) return;
+    pronto.then(permitido => {
+      if (!permitido || fechado || !ativo || seq !== geracao || !audio || audio.state !== 'running') return;
+      try {
+        const agora = audio.currentTime + 0.005;
+        const tons = ok ? [[950, 0, 0.09]] : [[330, 0, 0.10], [220, 0.16, 0.13]];
+        for (const [hz, atraso, duracao] of tons) {
+          const oscilador = audio.createOscillator();
+          const ganho = audio.createGain();
+          const inicio = agora + atraso, fim = inicio + duracao;
+          oscilador.type = 'sine';
+          oscilador.frequency.setValueAtTime(hz, inicio);
+          ganho.gain.setValueAtTime(0, inicio);
+          ganho.gain.linearRampToValueAtTime(0.16, inicio + 0.012);
+          ganho.gain.linearRampToValueAtTime(0, fim);
+          oscilador.connect(ganho);
+          ganho.connect(audio.destination);
+          oscilador.onended = () => { oscilador.disconnect(); ganho.disconnect(); };
+          oscilador.start(inicio);
+          oscilador.stop(fim + 0.005);
+        }
+      } catch {}
+    }).catch(() => {});
+  }
+  return {
+    preparar,
+    emitir,
+    habilitar(valor) {
+      ativo = Boolean(valor);
+      ++geracao;
+      if (!ativo) vibrar(0);
+    },
+    fechar() {
+      if (fechado) return;
+      fechado = true;
+      ++geracao;
+      vibrar(0);
+      try { Promise.resolve(audio?.close()).catch(() => {}); } catch {}
+      audio = null;
+    },
+  };
+}
 export function abrirColetor({ host, atual, request, receberAtualizacao, modoOffline = false }) {
   const el = (tag, t, cls) => {
     const e = document.createElement(tag);
@@ -324,6 +389,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     modal = null,
     modalFechar = null,
     listaValida = false;
+  const feedback = criarFeedbackLeitura();
   const vivo = () => !encerrado && atual(),
     daDesignacao = () => itens.filter((i) => i.designacao_id === designacao);
   info.setAttribute('role', 'status');
@@ -413,7 +479,17 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
   bipeLinha.append(busca, localizar);
   const tecladoLabel = label('Teclado virtual', teclado);
   tecladoLabel.classList.add('coletor-teclado');
-  bipeMeta.append(tecladoLabel, progresso);
+  const retornoLeitura = el('input');
+  retornoLeitura.type = 'checkbox';
+  retornoLeitura.checked = true;
+  retornoLeitura.addEventListener('change', () => {
+    feedback.habilitar(retornoLeitura.checked);
+    if (retornoLeitura.checked) feedback.preparar();
+    foco();
+  });
+  const retornoLabel = label('Som/vibração', retornoLeitura);
+  retornoLabel.classList.add('coletor-teclado');
+  bipeMeta.append(tecladoLabel, retornoLabel, progresso);
   barra.append(bipeLinha, bipeMeta);
   function voltarDesignacoes(aposFinalizar = false) {
     designacao = '';
@@ -832,9 +908,11 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       foco();
       return;
     }
+    feedback.preparar();
     const leitura = localizarBipe(gruposColetor(daDesignacao()), codigo),
       gs = leitura.grupos;
     if (gs.length !== 1) {
+      feedback.emitir(false);
       mensagem(
         gs.length
           ? 'Código ambíguo. Escolha o produto na lista.'
@@ -845,12 +923,14 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       foco();
       return;
     }
-    if (!gs[0].some(aberto) || gs[0][0].finalizado_em) {
+    if (!gs[0].some(aberto) || gs[0][0].finalizado_em || gs[0][0].finalizacao_pendente) {
+      feedback.emitir(false);
       mensagem('Produto sem pedidos pendentes. Nenhuma nova baixa realizada.', true);
       foco();
       return;
     }
     abrirModal(gs[0], false, false, leitura.etiqueta);
+    feedback.emitir(!!modal);
     foco();
   }
   busca.addEventListener('keydown', (e) => {
@@ -1019,6 +1099,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       const i = item(),
         codigo = sug.value.trim();
       if (!i || !codigo || buscando || ocupado) return;
+      feedback.preparar();
       confirmada = null;
       guardarCodigo.hidden = true;
       const etiquetaSug = interpretarEtiquetaBalanca(codigo);
@@ -1034,6 +1115,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
         if (modal !== d || !vivo()) return;
         if (r.modo !== 'SUGESTAO') throw Error('Consulta inválida.');
         if (!r.produto?.sku) {
+          feedback.emitir(false);
           guardarCodigo.hidden = r.motivo !== 'OFFLINE_CATALOGO';
           mostrarSug(
             null,
@@ -1052,9 +1134,11 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
         confirmada = r.produto;
         sug.value = r.produto.sku;
         mostrarSug(r.produto);
+        feedback.emitir(true);
         erro.textContent = '';
       } catch (e) {
-        if (modal === d) {
+        if (modal === d && vivo()) {
+          feedback.emitir(false);
           confirmada = null;
           mostrarSug(
             null,
@@ -1351,6 +1435,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
   carregar();
   return () => {
     encerrado = true;
+    feedback.fechar();
     document.removeEventListener('visibilitychange', retomarLeitura);
     ctrl?.abort();
     modalFechar?.();

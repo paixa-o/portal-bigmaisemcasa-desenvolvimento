@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preparar, aplicar, reconciliar, projetarFila } from './offline.mjs';
-import { referenciaPrecoPedido, gruposColetor, localizarBipe, mascaraPesoDigitado, formatarPesoExistente, situacaoQuantidade, focarCampoBipe, referenciaUnidadesPeso, totalUnidadesPeso, textoReferenciaUnidadesPeso } from '../producao/coletor-ui.mjs';
+import { referenciaPrecoPedido, gruposColetor, localizarBipe, mascaraPesoDigitado, formatarPesoExistente, situacaoQuantidade, focarCampoBipe, referenciaUnidadesPeso, totalUnidadesPeso, textoReferenciaUnidadesPeso, criarFeedbackLeitura } from '../producao/coletor-ui.mjs';
 const criarItem = (id, extra = {}) => ({
   designacao_id: '10',
   item_id: id,
@@ -229,4 +229,37 @@ test('fila offline preserva a referência de peças e peso sem mudar classifica�
  assert.equal(p.conflito,null);
  assert.deepEqual(referenciaUnidadesPeso(p.itens[0]),referenciaUnidadesPeso(i));
  assert.equal(situacaoQuantidade('1,700',1.8,'KG').tipo,'PARCIAL');
+});
+
+test('feedback local distingue leitura aceita e recusada, inclusive sem áudio',()=>{
+ const vibracoes=[];
+ const f=criarFeedbackLeitura({navigator:{vibrate:p=>vibracoes.push(p)}});
+ f.emitir(true); f.emitir(false);
+ assert.deepEqual(vibracoes,[65,[100,65,100]]);
+ f.habilitar(false); f.emitir(true);
+ assert.deepEqual(vibracoes,[65,[100,65,100],0]);
+ f.habilitar(true); f.emitir(true); f.fechar(); f.emitir(false);
+ assert.deepEqual(vibracoes,[65,[100,65,100],0,65,0]);
+});
+test('feedback sonoro usa tom curto para sucesso e dois tons graves para recusa',async()=>{
+ const hz=[], stops=[], fechamentos=[];
+ class Audio {
+  state='running'; currentTime=1; destination={};
+  createOscillator(){return {frequency:{setValueAtTime:n=>hz.push(n)},connect(){},disconnect(){},start(){},stop:t=>stops.push(t)};}
+  createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){},disconnect(){}};}
+  close(){fechamentos.push(true);return Promise.resolve();}
+ }
+ const f=criarFeedbackLeitura({AudioContext:Audio});
+ f.emitir(true); await Promise.resolve();
+ f.emitir(false); await Promise.resolve();
+ assert.deepEqual(hz,[950,330,220]); assert.equal(stops.length,3);
+ f.fechar(); f.emitir(true); await Promise.resolve();
+ assert.deepEqual(hz,[950,330,220]); assert.equal(fechamentos.length,1);
+});
+test('ausência de suporte ou bloqueio de áudio/vibração não interrompe a leitura',async()=>{
+ const f=criarFeedbackLeitura({AudioContext:class {constructor(){throw Error('bloqueado');}},navigator:{vibrate(){throw Error('indisponível');}}});
+ assert.doesNotThrow(()=>{f.preparar();f.emitir(true);f.emitir(false);f.fechar();});
+ const g=criarFeedbackLeitura({AudioContext:class {state='suspended';resume(){return Promise.reject(Error('sem gesto'));}close(){return Promise.reject(Error('fechado'));}}});
+ assert.equal(await g.preparar(),false);
+ g.emitir(true);g.fechar();await Promise.resolve();
 });
