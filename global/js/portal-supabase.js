@@ -7169,11 +7169,11 @@ async function abrirPreviaProducaoV1(modo = null) {
       },
     };
     if (modo === 'importacao') {
-      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-importacao1');
+      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-piloto1');
       if (!atual()) return;
-      previaProducaoFecharV1 = m.abrirPreviaProducao({...opcoes, delegado});
+      previaProducaoFecharV1 = m.abrirPreviaProducao({...opcoes, delegado, pilotoReal: contexto.piloto_real === true});
     } else if (modo === 'painel') {
-      const m = await import('../../producao/painel-ui.mjs?v=v6.0.16-mapas2');
+      const m = await import('../../producao/painel-ui.mjs?v=v6.0.17-piloto1');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPainelProducao(opcoes);
     } else {
@@ -7228,7 +7228,7 @@ async function abrirColetorDev() {
     !$('portal').hidden;
   host.textContent = 'Abrindo coletor de teste…';
   try {
-    const m = await import('../../producao/coletor-ui.mjs?v=18-precos');
+    const m = await import('../../producao/coletor-ui.mjs?v=19-piloto');
     if (!atual()) return;
     fecharColetorUI = m.abrirColetor({
       host,

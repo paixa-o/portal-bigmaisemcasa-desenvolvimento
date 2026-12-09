@@ -38,7 +38,7 @@ export function abrirPainelProducao({ autorizar, validarServidor, atual, onClose
   titulo.id = 'painelProducaoTituloV1';
   const aviso = el(
     'p',
-    'Homologação · consulta auxiliar de pedidos. A separação é administrada por departamento.',
+    'DEV · consulta auxiliar de pedidos. A separação é administrada por departamento.',
     'nota'
   );
   const acoes = el('div', undefined, 'producao-acoes-v615');

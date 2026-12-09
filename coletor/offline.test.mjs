@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preparar, aplicar, reconciliar, projetarFila } from './offline.mjs';
-import { referenciaPrecoPedido, gruposColetor } from '../producao/coletor-ui.mjs';
+import { referenciaPrecoPedido, gruposColetor, localizarBipe } from '../producao/coletor-ui.mjs';
 const criarItem = (id, extra = {}) => ({
   designacao_id: '10',
   item_id: id,
@@ -123,4 +123,16 @@ test('projeção offline mantém valores por pedido sem alterar assinatura físi
   const p = projetarFila({base:[x],fila:[e]});
   assert.equal(p.conflito,null);
   assert.equal(textoPreco(p.itens[0]),textoPreco(x));
+});
+
+test('etiqueta do piloto real usa EAN cadastrado e DV, sem fixar SKU fictício ou preencher peso',()=>{
+ const base='208477000312';
+ const dv=(10-([...base].reduce((s,c,i)=>s+Number(c)*(i%2?3:1),0)%10))%10;
+ const codigo=base+dv;
+ const i={sku:'123456',ean:'084770',unidade_designada:'KG',loja_id:'loja-a',piloto_real:true};
+ const r=localizarBipe([[i]],codigo);
+ assert.equal(r.grupos.length,1);assert.equal(r.etiqueta.campoVariavel,'00312');
+ assert.equal(localizarBipe([[{...i,piloto_real:false}]],codigo).grupos.length,0);
+ assert.equal(localizarBipe([[i]],base+((dv+1)%10)).grupos.length,0);
+ assert.equal(localizarBipe([[i],[{...i,sku:'654321'}]],codigo).grupos.length,2);
 });

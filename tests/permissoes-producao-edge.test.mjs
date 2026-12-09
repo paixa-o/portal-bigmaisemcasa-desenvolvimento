@@ -8,7 +8,7 @@ const t='e30.'+Buffer.from(JSON.stringify({sub:uid,role:'authenticated',session_
 const base='https://lnvasplogizmwksncqhs.supabase.co';
 const lojas=[{id:'loja-a',numero:'9',rotulo:'Loja 9 - Teste'}];
 const env=k=>({SUPABASE_URL:base,SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:'sb_publishable_'+ 'teste'}),SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_'+ 'teste'})}[k]);
-function ambiente({habilitado=true,omitirFlag=false,escrita=true,importacao=escrita,negar=false,areaResposta,uidResposta=uid,lojasContexto=lojas,normalizarTeste,cryptoTeste=crypto}={}){
+function ambiente({habilitado=true,omitirFlag=false,escrita=true,importacao=escrita,negar=false,areaResposta,uidResposta=uid,lojasContexto=lojas,normalizarTeste,cryptoTeste=crypto,pilotoReal=false,pilotoBanco=pilotoReal}={}){
  const log=[];
  const fetcher=async(url,o)=>{
   const path=url.slice(base.length),body=o.body?JSON.parse(o.body):null;
@@ -16,17 +16,17 @@ function ambiente({habilitado=true,omitirFlag=false,escrita=true,importacao=escr
   if(path==='/auth/v1/user')return Response.json({id:uidResposta,email:'teste@example.com'});
   if(path.endsWith('contexto_v2')){
    if(negar)return Response.json({}, {status:403});
-   return Response.json({modo:'PREVIA',gravacao_liberada:false,revisao:'0',lojas:lojasContexto,area:areaResposta??body.p_area,administrador:false,acoes:['consultar_pedidos_producao']});
+   return Response.json({modo:'PREVIA',gravacao_liberada:false,revisao:'0',lojas:lojasContexto,piloto_real:pilotoBanco,area:areaResposta??body.p_area,administrador:false,acoes:['consultar_pedidos_producao']});
   }
-  if(path.endsWith('contexto_v1'))return Response.json({modo:'PREVIA',gravacao_liberada:false,revisao:'0',lojas});
+  if(path.endsWith('contexto_v1'))return Response.json({modo:'PREVIA',gravacao_liberada:false,revisao:'0',lojas,piloto_real:pilotoBanco});
   if(path.endsWith('consulta_v2'))return Response.json({modo:'DEPARTAMENTOS',homologacao:true,area:body.p_area,itens:[],designacoes:[],colaboradores:[],habilitacoes:[]});
   if(/painel_v[12]$/.test(path))return Response.json({modo:body.p_pedido_pk?'DETALHE':'PAINEL',homologacao:true});
   if(path.endsWith('historico_v2'))return Response.json([]);
-  if(path.endsWith('homologar_v2'))return Response.json({importacao_id:'1',reenvio:false,homologacao:true});
+  if(path.endsWith('homologar_v2'))return Response.json({importacao_id:'1',reenvio:false,homologacao:true,piloto_real:pilotoBanco});
   if(path.endsWith('mutacao_v2'))return Response.json({modo:({designar:'DESIGNACAO',cancelar:'CANCELAMENTO',complementar:'COMPLEMENTO',conferir_retirada:'RETIRADA'})[body.p_operacao],homologacao:true});
   throw Error('RPC inesperada: '+path);
  };
- const handler=criarHandler({env,fetcher,cryptoImpl:cryptoTeste,gravacao:true,normalizar:normalizarTeste??(()=>{throw Error('normalização inesperada')}),...(omitirFlag?{}:{permissoesV2:habilitado}),permissoesV2Escrita:escrita,permissoesV2Importacao:importacao});
+ const handler=criarHandler({env,fetcher,cryptoImpl:cryptoTeste,gravacao:true,normalizar:normalizarTeste??(()=>{throw Error('normalização inesperada')}),...(omitirFlag?{}:{permissoesV2:habilitado}),permissoesV2Escrita:escrita,permissoesV2Importacao:importacao,pilotoReal});
  const chamar=async d=>handler(new Request(base+'/functions/v1/test',{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify(d)}));
  return {log,chamar};
 }
@@ -105,4 +105,27 @@ test('importação delegada confere escopo, prova de prévia e rejeita arquivos 
  const b=ambiente({normalizarTeste:()=>({...norm,pedidos:[{pedido:{loja_id:'loja-externa'},itens:[{}]}]})});
  assert.equal((await b.chamar({op:'previa_v2',completo,rotas})).status,403);
  assert.ok(![...a.log,...b.log].some(x=>x.path.endsWith('homologar_v2')));
+});
+
+test('piloto real exige sinal do banco e da Edge, prova e escopo; administrador usa contrato v2',async()=>{
+ const completo=Buffer.from('completo piloto').toString('base64'),rotas=Buffer.from('rotas piloto').toString('base64');
+ const norm={resumo:{itens:1},pedidos:[{pedido:{loja_id:'loja-a',pedido_id:'123456'},itens:[{}]}]};
+ for(const [pilotoReal,pilotoBanco] of [[false,true],[true,false]]){
+  const a=ambiente({pilotoReal,pilotoBanco,normalizarTeste:()=>norm});
+  assert.equal((await a.chamar({op:'previa_v2',completo,rotas})).status,423);
+ }
+ for(const suffix of ['', '_v2']){
+  const a=ambiente({pilotoReal:true,normalizarTeste:()=>norm});
+  const p=await a.chamar({op:'previa'+suffix,completo,rotas});
+  assert.equal(p.status,200);const v=await p.json();
+  assert.equal(v.piloto_real,true);assert.equal(v.gravacao_liberada,true);
+  const d={op:'confirmar'+suffix,completo,rotas,revisao:v.revisao,prova:v.prova,confirmacao:'EXP'};
+  assert.equal((await a.chamar({...d,rotas:Buffer.from('outro').toString('base64')})).status,409);
+  assert.equal((await a.chamar(d)).status,200);
+  assert.ok(a.log.at(-1).path.endsWith('homologar_v2'));
+ }
+ const b=ambiente({pilotoReal:true,normalizarTeste:()=>({...norm,pedidos:[{pedido:{loja_id:'loja-externa',pedido_id:'123'},itens:[{}]}]})});
+ assert.equal((await b.chamar({op:'previa_v2',completo,rotas})).status,403);
+ const c=ambiente({pilotoReal:true,normalizarTeste:()=>({...norm,pedidos:[{pedido:{loja_id:'loja-a',pedido_id:'999999990001'},itens:[{}]}]})});
+ assert.equal((await c.chamar({op:'previa_v2',completo,rotas})).status,423);
 });

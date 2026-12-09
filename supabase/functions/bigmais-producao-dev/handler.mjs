@@ -52,10 +52,10 @@ function escopo(c,pedidos){
  const ids=new Set(c.lojas.map(l=>l.id));
  if(pedidos.some(p=>!ids.has(p.pedido.loja_id)))falhar(403,'Há pedidos de lojas não autorizadas.');
 }
-export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now(),gravacao=false,permissoesV2=false,permissoesV2Escrita=false,permissoesV2Importacao=false}){
+export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now(),gravacao=false,permissoesV2=false,permissoesV2Escrita=false,permissoesV2Importacao=false,pilotoReal=false}){
  const enc=new TextEncoder();
  const sha=async b=>hex(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',b)));
- const material=(uid,sid,rev,a,b,exp,v2=false)=>enc.encode([v2?versao+'-permissoes':versao,BASE,uid,sid,rev,a,b,String(exp)].join('\n'));
+ const material=(uid,sid,rev,a,b,exp,v2=false,real=false)=>enc.encode([real?versao+'-piloto-real':v2?versao+'-permissoes':versao,BASE,uid,sid,rev,a,b,String(exp)].join('\n'));
  async function hmac(secret){return cryptoImpl.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);}
  return async req=>{
   const origin=req.headers.get('origin')||'';
@@ -139,6 +139,8 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
     if(!Array.isArray(lotes))falhar(409,'Histórico não confirmado.');
     return reply({ok:true,modo:'HISTORICO',lotes});
    }
+   const real=inicial.piloto_real===true;
+   if(real!==(pilotoReal===true))falhar(423,'Modo de importação indisponível. Atualize a página.');
    const permitidos=d.op==='previa'?['op','completo','rotas']:['op','completo','rotas','revisao','prova','confirmacao'];
    if(Object.keys(d).some(k=>!permitidos.includes(k)))falhar(400,'Campos inesperados.');
    if(d.op==='confirmar'&&!gravacao)falhar(423,'Gravação experimental ainda bloqueada.');
@@ -146,28 +148,31 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    if(a.byteLength+b.byteLength>MAX_RAW)falhar(413,'Os dois arquivos juntos devem ter até 10 MiB.');
    const [ha,hb]=await Promise.all([sha(a),sha(b)]);
    if(ha===hb)falhar(400,'Selecione dois relatórios diferentes.');
-   const homologacao=paresHomologacao.has(ha+':'+hb);
-   if(d.op==='confirmar'&&!homologacao)falhar(423,'Somente os arquivos fictícios de homologação podem ser gravados.');
+   const ficticio=paresHomologacao.has(ha+':'+hb);
+   const homologacao=real?!ficticio:ficticio;
+   if(d.op==='confirmar'&&!homologacao)falhar(423,real?'Lote fictício não permitido no piloto real.':'Somente os arquivos fictícios de homologação podem ser gravados.');
    let norm;
-   try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),v2?inicial.lojas:undefined);}
+   try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),v2||real?inicial.lojas:undefined);}
    catch(e){const m=e instanceof Error?e.message:'';falhar(400,/^(Completo|Rotas) — linha [0-9]+:/.test(m)||/^(Completo|Rotas):/.test(m)?m:'Arquivos inválidos. Confira o formato UTF-8 e os relatórios.');}
    if(!norm?.resumo||!Array.isArray(norm.pedidos)||norm.pedidos.length<1||norm.pedidos.length>2000||norm.resumo.itens>50000||norm.pedidos.some(p=>!Array.isArray(p.itens)||p.itens.length<1||p.itens.length>1000))falhar(400,'Limites da importação excedidos.');
    escopo(inicial,norm.pedidos);
+   if(real&&norm.pedidos.some(x=>{const id=x.pedido.pedido_id;return id==='999999999001'||id==='999999999002'||(typeof id==='string'&&id.length===12&&id>='999999990001'&&id<='999999990096');}))falhar(423,'O lote contém identificadores reservados à massa fictícia.');
    const final=await ctx();escopo(final,norm.pedidos);
+   if((final.piloto_real===true)!==real)falhar(409,'Modo de importação alterado. Valide novamente.');
    if(d.op==='previa'){
     if(inicial.revisao!==final.revisao||JSON.stringify(inicial.lojas)!==JSON.stringify(final.lojas))falhar(409,'O contexto mudou. Valide os arquivos novamente.');
     const exp=Math.floor(now()/1000)+TTL;
-    const sig=hex(new Uint8Array(await cryptoImpl.subtle.sign('HMAC',await hmac(secret),material(u.id,cl.session_id,final.revisao,ha,hb,exp,v2))));
-    return reply({ok:true,modo:'PREVIA_SERVIDOR',gravacao_liberada:gravacao&&homologacao,homologacao,revisao:final.revisao,hash_completo:ha,hash_rotas:hb,prova:exp+'.'+sig,expira_em:exp,resumo:norm.resumo});
+    const sig=hex(new Uint8Array(await cryptoImpl.subtle.sign('HMAC',await hmac(secret),material(u.id,cl.session_id,final.revisao,ha,hb,exp,v2,real))));
+    return reply({ok:true,modo:'PREVIA_SERVIDOR',gravacao_liberada:gravacao&&homologacao,homologacao,piloto_real:real,revisao:final.revisao,hash_completo:ha,hash_rotas:hb,prova:exp+'.'+sig,expira_em:exp,resumo:norm.resumo});
    }
    if(d.confirmacao!=='EXP'||typeof d.revisao!=='string'||!REV.test(d.revisao)||typeof d.prova!=='string'||!/^[0-9]{1,12}\.[0-9a-f]{64}$/.test(d.prova))falhar(400,'Confirmação ou prévia inválida.');
    const [expStr,sig]=d.prova.split('.'),exp=Number(expStr),agora=Math.floor(now()/1000);
-   if(exp<=agora||exp>agora+TTL||!HASH.test(sig)||!await cryptoImpl.subtle.verify('HMAC',await hmac(secret),unhex(sig),material(u.id,cl.session_id,d.revisao,ha,hb,exp,v2)))falhar(409,'Prévia inválida ou vencida. Valide os mesmos arquivos novamente.');
+   if(exp<=agora||exp>agora+TTL||!HASH.test(sig)||!await cryptoImpl.subtle.verify('HMAC',await hmac(secret),unhex(sig),material(u.id,cl.session_id,d.revisao,ha,hb,exp,v2,real)))falhar(409,'Prévia inválida ou vencida. Valide os mesmos arquivos novamente.');
    // O banco revalida a sessão, o operador, as lojas e a revisão sob bloqueio.
    // Se houver timeout, não afirmar que o lote falhou: reenvio idêntico é idempotente.
-   let r;try{r=await api(v2?'/rest/v1/rpc/bigmais_exp_producao_homologar_v2':'/rest/v1/rpc/bigmais_exp_producao_homologar_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_confirmacao:'EXP',p_hash_completo:ha,p_hash_rotas:hb,p_revisao:d.revisao,p_lote:norm.pedidos},60000);}
+   let r;try{r=await api(v2||real?'/rest/v1/rpc/bigmais_exp_producao_homologar_v2':'/rest/v1/rpc/bigmais_exp_producao_homologar_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_confirmacao:'EXP',p_hash_completo:ha,p_hash_rotas:hb,p_revisao:d.revisao,p_lote:norm.pedidos},60000);}
    catch{falhar(409,'Gravação não confirmada. Confira a revisão e reenvie os mesmos arquivos; não crie outro lote.');}
-   if(!r||typeof r.reenvio!=='boolean'||r.importacao_id===null||r.importacao_id===undefined)falhar(409,'Gravação não confirmada. Confira a importação.');
+   if(!r||typeof r.reenvio!=='boolean'||r.importacao_id===null||r.importacao_id===undefined||(real&&r.piloto_real!==true))falhar(409,'Gravação não confirmada. Confira a importação.');
    return reply({ok:true,modo:'CONCLUIDA',resultado:r});
   }catch(e){return e instanceof Falha?reply({ok:false,mensagem:e.message},e.status):reply({ok:false,mensagem:'Não foi possível concluir a operação.'},500);}
  };

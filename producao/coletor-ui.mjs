@@ -32,17 +32,10 @@ export function localizarBipe(grupos, codigo) {
       erro: etiqueta ? 'Etiqueta inválida: confira o código de barras.' : null,
     };
   const sku = vinculosEtiquetaDEV[etiqueta.identificacao];
-  const encontrados = sku
-    ? grupos.filter((g) =>
-        g.every(
-          (i) =>
-            i.sku === sku &&
-            i.ean === etiqueta.identificacao &&
-            i.unidade_designada === 'KG' &&
-            i.loja_id === 'loja-9-5181'
-        )
-      )
-    : [];
+  const encontrados = grupos.filter((g) => g.length && g.every((i) =>
+    i.ean === etiqueta.identificacao && i.unidade_designada === 'KG' &&
+    (i.piloto_real === true || (sku && i.sku === sku && i.loja_id === 'loja-9-5181'))
+  ));
   return {
     grupos: encontrados,
     etiqueta,
@@ -1019,7 +1012,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       label('Código do substituto (opcional)', sug),
       aSug,
       sugInfo,
-      el('p', 'Preço atual do substituto não disponível. Confira o preço na loja antes de sugerir.', 'nota'),
+      el('p', 'O cadastro não confirma estoque nem preço atual do substituto. Confira a disponibilidade e o preço na loja antes de sugerir.', 'nota'),
       guardarCodigo,
       label('Motivo da falta / diferença (opcional)', obs)
     );

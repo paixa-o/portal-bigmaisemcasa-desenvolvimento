@@ -1,7 +1,7 @@
 import { prepararImportacao, validarLimitesImportacao } from './importador-csv.mjs?v=v6.0.17-previa-local1';
 
 // Prévia local sem envio de CSV; prévia dupla e gravação limitadas ao ensaio.
-export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose, host, delegado = false }) {
+export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose, host, delegado = false, pilotoReal = false }) {
   const el = (tag, txt, cls) => {
     const e = document.createElement(tag);
     if (txt !== undefined) e.textContent = txt;
@@ -16,7 +16,9 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   const intro = el('p', 'Selecione os relatórios Completo e Rotas da mesma extração.', 'nota');
   const aviso = el(
     'p',
-    'Desenvolvimento — use somente arquivos de teste sem dados pessoais. A conferência local não envia os CSVs ao servidor. A validação no servidor continua destinada exclusivamente à homologação fictícia.',
+    pilotoReal
+      ? 'DEV — rodada real autorizada. Use somente os dois relatórios necessários da mesma extração. A conferência local não envia arquivos; a validação no servidor usa a sessão autenticada. O portal oficial não é alterado. Não compartilhe CSVs ou dados de clientes fora do ambiente autorizado.'
+      : 'Desenvolvimento — use somente arquivos fictícios sem dados pessoais. A conferência local não envia os CSVs ao servidor.',
     'notice'
   );
   if (delegado) aviso.textContent += ' A confirmação exige autorização para todas as lojas do lote. O histórico exibe apenas lotes integralmente autorizados.';
@@ -37,7 +39,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   const footer = el('div', undefined, 'campos2');
   const analisar = el('button', 'Conferir arquivos localmente');
   analisar.type = 'submit';
-  const analisarServidor = el('button', 'Validar no servidor (teste)', 'sec');
+  const analisarServidor = el('button', pilotoReal ? 'Validar no servidor' : 'Validar no servidor (teste)', 'sec');
   analisarServidor.type = 'submit';
   const fechar = el('button', 'Limpar arquivos', 'sec');
   fechar.type = 'button';
@@ -53,7 +55,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   const atualizar = el('button', 'Consultar histórico', 'sec');
   atualizar.type = 'button';
   const lotes = el('div');
-  historico.append(el('h3', 'Histórico de importações de teste'), atualizar, lotes);
+  historico.append(el('h3', pilotoReal ? 'Histórico do piloto real' : 'Histórico de importações de teste'), atualizar, lotes);
   form.className = 'painel secao-original-dev';
   form.append(campos, footer);
   dlg.append(titulo, intro, aviso, form, estado, resultado, historico);
@@ -86,6 +88,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   const contextoValido = (c) =>
     c?.modo === 'PREVIA' &&
     c.gravacao_liberada === false &&
+    (c.piloto_real === true) === pilotoReal &&
     typeof c.revisao === 'string' &&
     /^\d+$/.test(c.revisao) &&
     Array.isArray(c.lojas) &&
@@ -146,7 +149,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
       lotes.replaceChildren(
         ...(r.lotes.length
           ? r.lotes.map(linhaLote)
-          : [el('p', 'Nenhum lote fictício gravado.', 'nota')])
+          : [el('p', pilotoReal ? 'Nenhum lote do piloto gravado.' : 'Nenhum lote fictício gravado.', 'nota')])
       );
     } catch (e) {
       if (vivo(g)) lotes.textContent = 'Não foi possível consultar o histórico.';
@@ -223,8 +226,8 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
       !remoto
         ? 'Conferência de estrutura e escopo local. Nenhum arquivo enviado, nenhum pedido gravado. Não é uma autorização de importação.'
         : remoto.gravacao_liberada === true
-          ? 'Prévia aprovada. Confirme a gravação dos pedidos fictícios.'
-          : 'Prévia aprovada. Somente os dois pares fictícios autorizados podem ser gravados.',
+          ? pilotoReal ? 'Prévia aprovada. Confirme a gravação dos pedidos no piloto real DEV.' : 'Prévia aprovada. Confirme a gravação dos pedidos fictícios.'
+          : pilotoReal ? 'Prévia aprovada, mas este lote não está autorizado para gravação.' : 'Prévia aprovada. Somente os dois pares fictícios autorizados podem ser gravados.',
       'notice'
     );
     resultado.replaceChildren(
@@ -239,7 +242,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
     );
     resultado.hidden = false;
     if (remoto?.gravacao_liberada === true) {
-      const confirmar = el('button', 'Confirmar importação de teste');
+      const confirmar = el('button', pilotoReal ? 'Confirmar importação no DEV' : 'Confirmar importação de teste');
       confirmar.type = 'button';
       confirmar.addEventListener('click', confirmarLote);
       resultado.append(confirmar);
@@ -254,7 +257,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
       estado.textContent = 'Prévia vencida. Valide novamente.';
       return;
     }
-    if (!window.confirm('Gravar exclusivamente este lote fictício no desenvolvimento?')) return;
+    if (!window.confirm(pilotoReal ? 'Gravar este lote de pedidos reais somente no ambiente de desenvolvimento? Não altera o portal oficial.' : 'Gravar exclusivamente este lote fictício no desenvolvimento?')) return;
     confirmando = true;
     travar(true);
     const botoes = resultado.querySelectorAll('button');
@@ -281,6 +284,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
       if (
         r.modo !== 'CONCLUIDA' ||
         d?.homologacao !== true ||
+        (d.piloto_real === true) !== pilotoReal ||
         typeof d.importacao_id !== 'string' ||
         typeof d.reenvio !== 'boolean' ||
         ![d.novos, d.alterados, d.inalterados, d.pedidos, d.itens].every(
@@ -292,7 +296,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
       pendente = null;
       estado.textContent = d.reenvio
         ? 'Reenvio reconhecido. Nenhum pedido duplicado.'
-        : 'Importação fictícia concluída.';
+        : pilotoReal ? 'Importação do piloto real concluída.' : 'Importação fictícia concluída.';
       resultado.append(
         el('h3', d.reenvio ? 'Resultado do lote original' : 'Resultado da importação'),
         linhaLote({ ...d, id: d.importacao_id })
@@ -341,7 +345,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
       if (!vivo(g)) return;
       if (a.hash === b.hash) throw Error('Selecione dois relatórios diferentes.');
       const dados = validarLimitesImportacao(
-        prepararImportacao(a.texto, b.texto, modoServidor && !delegado ? undefined : ctx.lojas)
+        prepararImportacao(a.texto, b.texto, modoServidor && !delegado && !pilotoReal ? undefined : ctx.lojas)
       );
       const permitido = new Set(ctx.lojas.map((l) => l.id));
       if (dados.pedidos.some((p) => !permitido.has(p.pedido.loja_id)))
@@ -377,6 +381,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
         remoto?.ok !== true ||
         remoto.modo !== 'PREVIA_SERVIDOR' ||
         typeof remoto.gravacao_liberada !== 'boolean' ||
+        (remoto.piloto_real === true) !== pilotoReal ||
         remoto.revisao !== final.revisao ||
         remoto.hash_completo !== a.hash ||
         remoto.hash_rotas !== b.hash ||
