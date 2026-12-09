@@ -59,3 +59,7 @@ END $function$;
 REVOKE ALL ON FUNCTION public.bigmais_exp_producao_painel_v2(uuid,uuid,jsonb,text) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_painel_v2(uuid,uuid,jsonb,text) TO service_role;
 ```
+
+## Evidência de ensaio
+
+Em 09/12/2026, a preparação temporária do catálogo (39 ações) e a definição acima foram executadas dentro de uma transação com rollback. Sete grupos aprovados: igualdade da resposta administrativa v1/v2; grants de execução restritos a service_role entre os papéis API; recusa de conta operacional sem a ação; listagem somente da loja vinculada; recusa de filtro de outra loja; recusa de detalhe por identificador de pedido de outra loja; recusa de sessão expirada. Para testar a conta operacional sem sessão vigente, foi inserida uma sessão sintética transacional sem JWT e concedida temporariamente a ação. Foram usados pedidos fictícios já existentes. Não houve envio de dados de pedidos ou identidades ao relatório. O conector devolveu `grupos_aprovados=7`. Não equivale a teste autenticado HTTP e não cobre as demais RPCs. A transação foi revertida, sem disponibilizar a função v2 ao portal.
