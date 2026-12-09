@@ -9,3 +9,7 @@ O cliente informa exclusivamente o protocolo original DEV/TRC/EST, sem CPF. Apó
 ## v3 — acompanhamento automático
 
 Todos os protocolos existentes e novos têm consulta simplificada automática (tipo, status e horários, sem dados pessoais). O link completo é gerado automaticamente ao abrir detalhes ou prévia WhatsApp, sem controles duplicados. Na prévia normal, o telefone cadastrado é utilizado e o envio permanece manual; em DEV há confirmação de destinatário autorizado ao abrir WhatsApp. Comprovantes PDF conservam o fluxo de teste próprio. Datas e horários são obtidos do registro e dos eventos autorizados de auditoria; não há estimativa para eventos sem histórico. O link individual mantém a validade de 180 dias.
+
+## v4 — link na mensagem
+
+Prévia WhatsApp de devoluções, trocas e estornos e mensagem do comprovante PDF incluem o endereço individual em linha própria, antes da despedida. Se a emissão falhar, a mensagem inclui o endereço de consulta simplificada e orienta a usar o protocolo original; a indisponibilidade do link completo é informada ao operador. Nenhum envio automático.

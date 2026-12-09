@@ -182,3 +182,18 @@ function portalWhatsAppLink(o, texto) {
   if (!/^[1-9][0-9](?:[2-5][0-9]{7}|9[0-9]{8})$/.test(n)) return null;
   return 'https://wa.me/55' + n + '?text=' + encodeURIComponent(texto);
 }
+
+/** Insere o endereço em linha própria, antes da despedida, para facilitar o toque no celular. */
+function portalMensagemComAcompanhamento(texto, link, completo) {
+  const bloco = [
+    completo
+      ? 'Acompanhe o andamento e consulte os detalhes da sua solicitação pelo link abaixo:'
+      : 'Acompanhe o andamento da sua solicitação pelo link abaixo, utilizando o protocolo informado:',
+    link,
+  ].join('\n');
+  const despedida = '\n\nQualquer dúvida, estamos à disposição para te ajudar!';
+  const pos = texto.lastIndexOf(despedida);
+  return pos < 0
+    ? texto + '\n\n' + bloco
+    : texto.slice(0, pos) + '\n\n' + bloco + texto.slice(pos);
+}

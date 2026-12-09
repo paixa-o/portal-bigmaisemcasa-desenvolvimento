@@ -2014,7 +2014,17 @@ async function openPdf(r) {
         portalValidarMensagemComprovante(r, o);
         const m = devComMontar(o, 'whatsapp');
         if (!m) throw Error('Mensagem indisponível.');
-        $('pdfTexto').value = m.texto + '\n\nSegue o comprovante em PDF.';
+        let link = null;
+        try {
+          link = await portalGerarLinkConsultaCliente(r.protocolo);
+        } catch {
+          // A consulta simplificada continua disponível pelo protocolo original.
+        }
+        if (token !== active || pdfSelected !== r || !$('pdfDialog').open) return;
+        $('pdfTexto').value = portalMensagemComAcompanhamento(
+          m.texto, link || new URL('acompanhar/', location.href).href, Boolean(link)
+        ) + '\n\nSegue o comprovante em PDF.';
+        if (!link) pdfMsg('Comprovante disponível. Link individual indisponível; incluída consulta simplificada.');
         prepararWhatsDev8('pdf', o, active);
       } catch (e) {
         if (token === active && pdfSelected === r)
@@ -8751,22 +8761,36 @@ function clearComDev4() {
   $('comDev4Msg').textContent = '';
   $('comDev4Copiar').hidden = true;
 }
-// A consulta básica é automática; o link individual é gerado com autorização da loja.
-async function portalAcaoConsultaCliente(root,r,active,d,mode) {
-  const wrap=document.createElement('p');
+// O endereço individual é reutilizado na mensagem e no link do administrativo.
+async function portalGerarLinkConsultaCliente(protocolo) {
+  const { data: codigo } = await post(
+    '/rest/v1/rpc/bigmais_exp_emitir_consulta_cliente',
+    { p_protocolo: protocolo },
+    true
+  );
+  if (typeof codigo !== 'string' || !/^[0-9a-f]{32}$/.test(codigo))
+    throw Error('Link de acompanhamento indisponível.');
+  const link = new URL('acompanhar/', location.href);
+  link.hash = codigo;
+  return link.href;
+}
+async function portalAcaoConsultaCliente(root, r, active, d) {
+  const wrap = document.createElement('p');
   root.append(wrap);
   try {
-    const {data:codigo}=await post('/rest/v1/rpc/bigmais_exp_emitir_consulta_cliente',{p_protocolo:r.protocolo},true);
-    if(token!==active||!d.open||!wrap.isConnected)return;
-    if(typeof codigo!=='string'||!/^[0-9a-f]{32}$/.test(codigo))throw Error('Código indisponível.');
-    const link=new URL('acompanhar/',location.href);link.hash=codigo;
-    const ver=document.createElement('a');
-    ver.href=link.href;ver.target='_blank';ver.rel='noopener noreferrer';
-    ver.textContent='Consulta completa do cliente';
+    const link = await portalGerarLinkConsultaCliente(r.protocolo);
+    if (token !== active || !d.open || !wrap.isConnected) return null;
+    const ver = document.createElement('a');
+    ver.href = link;
+    ver.target = '_blank';
+    ver.rel = 'noopener noreferrer';
+    ver.textContent = 'Consulta completa do cliente';
     wrap.append(ver);
-    if(mode==='whatsapp')$('comDev4Texto').value+='\n\nAcompanhe sua solicitação: '+link.href;
+    return link;
   } catch {
-    if(token===active&&d.open&&wrap.isConnected)wrap.textContent='Link completo indisponível. Reabra a solicitação para tentar novamente.';
+    if (token === active && d.open && wrap.isConnected)
+      wrap.textContent = 'Link completo indisponível. Reabra a solicitação para tentar novamente.';
+    return null;
   }
 }
 async function openComDev4(r, mode) {
@@ -8801,7 +8825,7 @@ async function openComDev4(r, mode) {
         doc53Text('dd', v, dl);
       }
       organizarDetalhesDev7(root, dl, o);
-      await portalAcaoConsultaCliente(root,r,active,d,mode);
+      await portalAcaoConsultaCliente(root, r, active, d);
     } else {
       const m = devComMontar({ ...o, bloqueadaPorEstorno: r.dev_vinculada === true }, mode);
       if (!m) throw Error('Dados insuficientes para gerar a prévia. Confira os detalhes.');
@@ -8819,8 +8843,11 @@ async function openComDev4(r, mode) {
       $('comDev4Copiar').textContent =
         mode === 'email' ? 'Copiar assunto e e-mail' : 'Copiar mensagem';
       if (mode === 'whatsapp') {
-        await portalAcaoConsultaCliente($('comDev4Dados'),r,active,d,mode);
+        const link = await portalAcaoConsultaCliente($('comDev4Dados'), r, active, d);
         if (token !== active || !d.open) return;
+        $('comDev4Texto').value = portalMensagemComAcompanhamento(
+          m.texto, link || new URL('acompanhar/', location.href).href, Boolean(link)
+        );
         prepararWhatsDev8('com', o, active);
       }
     }
