@@ -9,8 +9,9 @@ Deno.serve(async (req:Request)=>{
     let size=0, raw=''; const decoder=new TextDecoder();
     while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>512){await reader.cancel();return reply({erro:'entrada'},400);}raw+=decoder.decode(value,{stream:true});}
     raw+=decoder.decode();
-    const body=JSON.parse(raw), codigo=typeof body.codigo==='string'?body.codigo.toLowerCase().replace(/[\s-]/g,''):'';
-    if(!/^[0-9a-f]{32}$/.test(codigo)) return reply({erro:'nao_encontrado'},404);
+    const body=JSON.parse(raw), entrada=typeof body.codigo==='string'?body.codigo.trim():'';
+    const codigo=/^[0-9a-fA-F]{32}$/.test(entrada)?entrada.toLowerCase():entrada.toUpperCase();
+    if(!/^[0-9a-f]{32}$/.test(codigo)&&!/^(DEV|TRC|EST)-[0-9]{6}-[0-9]{4,9}$/.test(codigo)) return reply({erro:'nao_encontrado'},404);
     const origem=(req.headers.get('cf-connecting-ip')||req.headers.get('x-forwarded-for')?.split(',')[0]||'desconhecida').slice(0,128);
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(origem))),b=>b.toString(16).padStart(2,'0')).join('');
     const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), url=Deno.env.get('SUPABASE_URL');
