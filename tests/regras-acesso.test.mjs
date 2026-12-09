@@ -80,3 +80,19 @@ test('catálogo de leitura depende de marcador explícito e não amplia acessos 
  assert.throws(()=>call(novo,'portalValidarModelosAcesso',{modelos:[],catalogo:catalogo.slice(1)},ks,[],uuid,36));
  assert.throws(()=>call(novo,'portalValidarModelosAcesso',{modelos:[],catalogo:[...catalogo.slice(1),{...catalogo[0],codigo:'intrusa'}]},ks,[],uuid,36));
 });
+
+test('gestão distingue consulta, gerenciamento e conferência sem liberar importação',()=>{
+ const base=[['Base',[['consultar','Consultar']]]],marca='gestao-v2';
+ const gestor=['consultar_separacao_producao','consultar_designacoes_producao','gerenciar_designacoes_producao'];
+ const conferente=['consultar_designacoes_producao','conferir_retiradas_producao'];
+ const d=acoes=>({producao_catalogo:marca,acoes});
+ const ops=(acoes,aba)=>JSON.stringify(call(novo,'portalProducaoOperacoesDelegadas',d(acoes),aba));
+ assert.equal(call(novo,'portalGruposProducao',base,d(gestor))[1][1].length,7);
+ assert.equal(ops(gestor,'departamentos'),'["designar"]');
+ assert.equal(ops(gestor,'designacoes'),'["cancelar_designacao","complementar_designacao"]');
+ assert.equal(ops(conferente,'designacoes'),'["conferir_retirada"]');
+ assert.equal(ops(['gerenciar_designacoes_producao'],'departamentos'),'[]');
+ assert.equal(ops(['conferir_retiradas_producao'],'designacoes'),'[]');
+ for(const aba of ['mapas','relatorio','painel','importacao'])assert.equal(ops([...gestor,...conferente,'importar_pedidos_producao'],aba),'[]');
+ assert.equal(JSON.stringify(call(novo,'portalProducaoOperacoesDelegadas',{producao_catalogo:'leitura-v2',acoes:gestor},'departamentos')),'[]');
+});

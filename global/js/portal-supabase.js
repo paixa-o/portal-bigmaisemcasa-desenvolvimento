@@ -7101,6 +7101,7 @@ async function abrirPreviaProducaoV1(modo = null) {
   if (busy || !abas.length || previaProducaoAbrindoV1) return;
   if (!abas.includes(modo)) modo = abas[0];
   const delegado = !acRoot54();
+  let operacoesDelegadas = [];
   const status = $('producaoStatus615');
   if (previaProducaoFecharV1?.podeNavegar && !previaProducaoFecharV1.podeNavegar()) {
     status.textContent = 'Conclua a operação em andamento antes de trocar de área.';
@@ -7145,14 +7146,19 @@ async function abrirPreviaProducaoV1(modo = null) {
     if (delegado) {
       if (modo === 'painel' && ['painel','detalhe'].includes(body.op)) body = {...body,op:body.op+'_v2'};
       else if (modo !== 'painel' && body.op === 'departamentos') body = {op:'consulta_area_v2',area:modo};
-      else throw Error('Este acesso é somente para consulta.');
+      else if (operacoesDelegadas.includes(body.op) && portalProducaoOperacoesDelegadas(permissions, modo).includes(body.op)) body = {...body,op:body.op+'_v2'};
+      else throw Error('Operação não autorizada para esta área.');
     }
     return portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, body, signal);
   };
 
   try {
-    await autorizar();
+    const contexto = await autorizar();
     if (!atual()) return;
+    if (delegado) {
+      const confirmadas = portalProducaoOperacoesDelegadas({...permissions,acoes:contexto.acoes},modo);
+      operacoesDelegadas = portalProducaoOperacoesDelegadas(permissions,modo).filter(op=>confirmadas.includes(op));
+    }
     const opcoes = {
       autorizar,
       validarServidor,
@@ -7171,9 +7177,9 @@ async function abrirPreviaProducaoV1(modo = null) {
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPainelProducao(opcoes);
     } else {
-      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-leitura1');
+      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-gestao1');
       if (!atual()) return;
-      previaProducaoFecharV1 = m.abrirDepartamentosProducao({ ...opcoes, abaInicial: modo, somenteLeitura: delegado });
+      previaProducaoFecharV1 = m.abrirDepartamentosProducao({ ...opcoes, abaInicial: modo, somenteLeitura: delegado, operacoesDelegadas });
     }
     status.textContent = '';
   } catch (e) {

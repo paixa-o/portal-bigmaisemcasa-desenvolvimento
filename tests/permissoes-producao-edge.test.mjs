@@ -8,7 +8,7 @@ const t='e30.'+Buffer.from(JSON.stringify({sub:uid,role:'authenticated',session_
 const base='https://lnvasplogizmwksncqhs.supabase.co';
 const lojas=[{id:'loja-a',numero:'9',rotulo:'Loja 9 - Teste'}];
 const env=k=>({SUPABASE_URL:base,SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:'sb_publishable_'+ 'teste'}),SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_'+ 'teste'})}[k]);
-function ambiente({habilitado=true,omitirFlag=false,escrita=true,negar=false,areaResposta,uidResposta=uid}={}){
+function ambiente({habilitado=true,omitirFlag=false,escrita=true,importacao=escrita,negar=false,areaResposta,uidResposta=uid}={}){
  const log=[];
  const fetcher=async(url,o)=>{
   const path=url.slice(base.length),body=o.body?JSON.parse(o.body):null;
@@ -25,7 +25,7 @@ function ambiente({habilitado=true,omitirFlag=false,escrita=true,negar=false,are
   if(path.endsWith('mutacao_v2'))return Response.json({modo:({designar:'DESIGNACAO',cancelar:'CANCELAMENTO',complementar:'COMPLEMENTO',conferir_retirada:'RETIRADA'})[body.p_operacao],homologacao:true});
   throw Error('RPC inesperada: '+path);
  };
- const handler=criarHandler({env,fetcher,cryptoImpl:crypto,normalizar:()=>{throw Error('normalização inesperada')},...(omitirFlag?{}:{permissoesV2:habilitado}),permissoesV2Escrita:escrita});
+ const handler=criarHandler({env,fetcher,cryptoImpl:crypto,normalizar:()=>{throw Error('normalização inesperada')},...(omitirFlag?{}:{permissoesV2:habilitado}),permissoesV2Escrita:escrita,permissoesV2Importacao:importacao});
  const chamar=async d=>handler(new Request(base+'/functions/v1/test',{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify(d)}));
  return {log,chamar};
 }
@@ -79,6 +79,16 @@ test('modo de leitura permite consultas e bloqueia qualquer operação v2 de imp
  for(const d of [{op:'contexto_v2',area:'importacao'},{op:'historico_v2'},{op:'previa_v2'},{op:'confirmar_v2'},...['designar','cancelar_designacao','complementar_designacao','conferir_retirada'].map(op=>({op:op+'_v2',dados:{}}))]){
   const b=ambiente({escrita:false});
   assert.equal((await b.chamar(d)).status,403,JSON.stringify(d));
+  assert.ok(b.log.every(x=>x.path==='/auth/v1/user'));
+ }
+});
+
+test('gestão delegada não habilita a importação v2',async()=>{
+ const a=ambiente({escrita:true,importacao:false});
+ for(const op of ['designar','cancelar_designacao','complementar_designacao','conferir_retirada'])assert.equal((await a.chamar({op:op+'_v2',dados:{}})).status,200);
+ for(const d of [{op:'contexto_v2',area:'importacao'},{op:'historico_v2'},{op:'previa_v2'},{op:'confirmar_v2'}]){
+  const b=ambiente({escrita:true,importacao:false});
+  assert.equal((await b.chamar(d)).status,403);
   assert.ok(b.log.every(x=>x.path==='/auth/v1/user'));
  }
 });

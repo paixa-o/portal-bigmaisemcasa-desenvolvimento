@@ -44,7 +44,9 @@ export function abrirDepartamentosProducao({
   host,
   abaInicial = 'departamentos',
   somenteLeitura = false,
+  operacoesDelegadas = [],
 }) {
+  const podeOperar = op => !somenteLeitura || operacoesDelegadas.includes(op);
   const el = (tag, text, cls) => {
     const e = document.createElement(tag);
     if (text !== undefined) e.textContent = text;
@@ -411,7 +413,7 @@ export function abrirDepartamentosProducao({
           : 'Designações de separação';
     filtroCard.hidden = false;
     indicadores.hidden = !separacao && !mapas;
-    design.hidden = somenteLeitura || !separacao;
+    design.hidden = !podeOperar('designar') || !separacao;
     lista.hidden = !separacao;
     alteracoes.hidden = !separacao && aba !== 'designacoes';
     hist.hidden = aba !== 'designacoes';
@@ -953,7 +955,7 @@ export function abrirDepartamentosProducao({
         b.disabled = ocupado || b.dataset.indisponivel === 'true';
         a.append(b);
         if (
-          !somenteLeitura && d.situacao === 'RASCUNHO' &&
+          podeOperar('cancelar_designacao') && d.situacao === 'RASCUNHO' &&
           !aberta &&
           !final &&
           !concluidos &&
@@ -1052,7 +1054,7 @@ export function abrirDepartamentosProducao({
       new Set(alvo.map((i) => i.loja_id + ':' + i.pedido_id)).size +
       ' pedido(s).';
     salvar.disabled =
-      ocupado ||
+      !podeOperar('designar') || ocupado ||
       !ctx ||
       !pessoas.some((c) => c.id === sep.value) ||
       !alvo.length ||
@@ -1073,7 +1075,7 @@ export function abrirDepartamentosProducao({
   }
   let chaveRetirada = null;
   async function conferirRetirada(i) {
-    if (ocupado || !dados || !atual() || i.situacao_separacao !== 'REVISAR' || !i.acao_retirada)
+    if (!podeOperar('conferir_retirada') || ocupado || !dados || !atual() || i.situacao_separacao !== 'REVISAR' || !i.acao_retirada)
       return;
     const un = i.unidade_designada,
       prev = Number(i.quantidade_retirar),
@@ -1153,8 +1155,7 @@ export function abrirDepartamentosProducao({
     }
   }
   function acaoAlteracao(i) {
-    if (somenteLeitura) return 'Somente consulta';
-    if (i.situacao_separacao === 'REVISAR' && i.acao_retirada) {
+    if (podeOperar('conferir_retirada') && i.situacao_separacao === 'REVISAR' && i.acao_retirada) {
       const b = bot(
         i.acao_retirada === 'LIBERAR'
           ? 'Liberar item'
@@ -1166,7 +1167,7 @@ export function abrirDepartamentosProducao({
       b.disabled = ocupado;
       return b;
     }
-    if (i.situacao_separacao === 'REVISAR' && Number(i.quantidade_complementar) > 0) {
+    if (podeOperar('complementar_designacao') && i.situacao_separacao === 'REVISAR' && Number(i.quantidade_complementar) > 0) {
       const b = bot('Designar saldo: ' + qtd(i.quantidade_complementar, i.unidade), () =>
         complementar(i)
       );
@@ -1188,7 +1189,7 @@ export function abrirDepartamentosProducao({
   let chaveComplemento = null;
   async function complementar(i) {
     if (
-      ocupado ||
+      !podeOperar('complementar_designacao') || ocupado ||
       !dados ||
       !atual() ||
       i.situacao_separacao !== 'REVISAR' ||
@@ -1418,7 +1419,7 @@ export function abrirDepartamentosProducao({
         estadoBotoes();
       });
       return [
-        ...(somenteLeitura ? [] : [cb]),
+        ...(podeOperar('designar') ? [cb] : []),
         i.pedido_id,
         i.status_origem,
         i.loja,
@@ -1436,7 +1437,7 @@ export function abrirDepartamentosProducao({
       linhas.length
         ? table(
             [
-              ...(somenteLeitura ? [] : ['']),
+              ...(podeOperar('designar') ? [''] : []),
               'Pedido',
               'Status do pedido',
               'Loja',
@@ -1457,7 +1458,7 @@ export function abrirDepartamentosProducao({
     if (abaAtual === 'relatorio') renderRelatorio();
   }
   async function request(op, d, g) {
-    if (somenteLeitura && op !== 'departamentos') throw Error('Este acesso é somente para consulta.');
+    if (op !== 'departamentos' && !podeOperar(op)) throw Error('Operação não autorizada para esta área.');
     const c = new AbortController();
     controller = c;
     const timer = setTimeout(() => c.abort(), 30000);
@@ -1530,7 +1531,7 @@ export function abrirDepartamentosProducao({
     }
   }
   async function designar() {
-    if (ocupado || !dados || !atual() || salvar.disabled) return;
+    if (!podeOperar('designar') || ocupado || !dados || !atual() || salvar.disabled) return;
     const alvo = alvoDesignacao(),
       ctx = contextoDesignacao(alvo),
       itens = alvo.map((i) => i.item_id).sort();
@@ -1590,7 +1591,7 @@ export function abrirDepartamentosProducao({
     }
   }
   async function cancelar(id) {
-    if (ocupado || !atual() || !window.confirm('Cancelar este rascunho e liberar seus itens?'))
+    if (!podeOperar('cancelar_designacao') || ocupado || !atual() || !window.confirm('Cancelar este rascunho e liberar seus itens?'))
       return;
     const g = ++geracao;
     travar(true);
