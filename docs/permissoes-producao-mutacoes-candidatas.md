@@ -203,3 +203,7 @@ END $function$;
 REVOKE ALL ON FUNCTION public.bigmais_exp_producao_homologar_v2(uuid,uuid,text,text,text,bigint,jsonb) FROM PUBLIC,anon,authenticated,service_role;
 GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_homologar_v2(uuid,uuid,text,text,text,bigint,jsonb) TO service_role;
 ```
+
+## Evidências do ensaio de 09/12/2026
+
+Auxiliares privados: 32 combinações (4 conjuntos de permissões x 8 operações), 12 verificações adicionais de escopo, vínculo de item/designação, lote, retirada de ação e expiração de sessão. Integração de mutações: 7 cenários aprovados, com criação de designação fictícia na loja autorizada, reenvio idempotente, recusa de seleção mista, recusa de cancelamento por perfil somente consulta, cancelamento com a ação exigida, rejeição de lote de importação com loja fora de escopo e rejeição de hashes não autorizados. Sessão sintética sem JWT e permissões transitórias; rollback após cada ensaio. Nenhuma importação confirmada, nenhum movimento físico de retirada ou complemento executado. Sequências PostgreSQL podem avançar mesmo em transações revertidas. Permanecem pendentes os testes positivos de conferência, complemento e importação, autorização de prévia/histórico por loja, integração de Edge e cliente, e testes HTTP. A versão v1 continua em uso.
