@@ -856,3 +856,13 @@ button.coletor-designacao-card.sincronizacao {
     font-size:13px
   }
 }
+
+/* Referência operacional de peças de produtos pesáveis. */
+.coletor-pecas {
+  background: #e7f4e9;
+  color: #20582b;
+  border-left: 4px solid #328344;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}

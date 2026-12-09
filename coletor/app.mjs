@@ -1,4 +1,4 @@
-import { abrirColetor } from '../producao/coletor-ui.mjs?v=22-foco';
+import { abrirColetor } from '../producao/coletor-ui.mjs?v=23-unidades';
 import { criarOffline } from './offline.mjs?v=8';
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co',
   KEY = 'sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk',

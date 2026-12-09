@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preparar, aplicar, reconciliar, projetarFila } from './offline.mjs';
-import { referenciaPrecoPedido, gruposColetor, localizarBipe, mascaraPesoDigitado, formatarPesoExistente, situacaoQuantidade, focarCampoBipe } from '../producao/coletor-ui.mjs';
+import { referenciaPrecoPedido, gruposColetor, localizarBipe, mascaraPesoDigitado, formatarPesoExistente, situacaoQuantidade, focarCampoBipe, referenciaUnidadesPeso, totalUnidadesPeso, textoReferenciaUnidadesPeso } from '../producao/coletor-ui.mjs';
 const criarItem = (id, extra = {}) => ({
   designacao_id: '10',
   item_id: id,
@@ -197,4 +197,36 @@ test('retorno ao bipe respeita janela de edição, operações em curso e saída
  }
  assert.equal(focarCampoBipe({...campo,disabled:true},estado),false);
  assert.equal(focarCampoBipe({...campo,isConnected:false},estado),false);
+});
+
+test('pesável comprado em unidades mantém a referência específica do pedido',()=>{
+ const i=criarItem('81',{unidade_designada:'KG',quantidade_designada:'1.800',qtd_origem:'1.800',observacao:'10 unidade(s).'});
+ assert.deepEqual(referenciaUnidadesPeso(i),{unidades:10,peso:1.8,mediaGramas:180,inteira:true});
+ assert.match(textoReferenciaUnidadesPeso(i),/^Separar: 10 unidades · Peso previsto do pedido: 1,8 kg · Peso médio estimado: 180 g\/un$/);
+ const j={...i,item_id:'82',quantidade_designada:'0.700',qtd_origem:'0.700',observacao:'2 unidades'};
+ assert.equal(referenciaUnidadesPeso(j).mediaGramas,350);
+ assert.equal(totalUnidadesPeso([i,j]),12);
+ assert.equal(totalUnidadesPeso([i,{...j,observacao:null}]),null);
+ assert.equal(referenciaUnidadesPeso({...i,unidade_designada:'UN'}),null);
+ for(const observacao of [null,'','Cortar em 10 pedaços','1 kg','10','10 unidades, maduras']) {
+  assert.equal(referenciaUnidadesPeso({...i,observacao}),null);
+  assert.match(textoReferenciaUnidadesPeso({...i,observacao}),/Unidades não informadas/);
+ }
+});
+test('complementos e revisões não transformam unidades do pedido em unidades restantes',()=>{
+ const i=criarItem('83',{unidade_designada:'KG',quantidade_designada:'0.400',qtd_origem:'1.800',observacao:'10 unidade(s).',complemento_de:'5'});
+ assert.equal(referenciaUnidadesPeso(i).inteira,false);
+ assert.equal(referenciaUnidadesPeso(i).mediaGramas,180);
+ assert.match(textoReferenciaUnidadesPeso(i),/^Solicitado no pedido: 10 unidades/);
+ assert.equal(totalUnidadesPeso([i]),null);
+ assert.equal(totalUnidadesPeso([{...i,complemento_de:null,quantidade_designada:'1.800',situacao_separacao:'REVISAR'}]),null);
+ assert.equal(referenciaUnidadesPeso({...i,qtd_origem:null}).mediaGramas,null);
+ assert.match(textoReferenciaUnidadesPeso({...i,qtd_origem:null}),/Peso previsto indisponível/);
+});
+test('fila offline preserva a referência de peças e peso sem mudar classificação existente',()=>{
+ const i=criarItem('84',{unidade_designada:'KG',quantidade_designada:1.8,qtd_origem:1.8,observacao:'10 unidade(s).'});
+ const p=projetarFila({base:[i],fila:[baixa([i],'84','1.7')]});
+ assert.equal(p.conflito,null);
+ assert.deepEqual(referenciaUnidadesPeso(p.itens[0]),referenciaUnidadesPeso(i));
+ assert.equal(situacaoQuantidade('1,700',1.8,'KG').tipo,'PARCIAL');
 });

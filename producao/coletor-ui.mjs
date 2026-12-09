@@ -92,6 +92,36 @@ export function referenciaPrecoPedido(item) {
   return partes.join(' · ');
 }
 
+// A observação explícita informa a quantidade comprada; o peso médio é apenas
+// uma referência calculada da mesma linha do pedido, nunca do catálogo/SKU.
+export function referenciaUnidadesPeso(i) {
+  if (i?.unidade_designada !== 'KG') return null;
+  const unidades = unidadesNaObservacao(i.observacao);
+  if (unidades === null) return null;
+  const valido = v => (typeof v === 'number' || (typeof v === 'string' && /^\d+(?:\.\d{1,3})?$/.test(v))) &&
+    Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= 99999999999.999;
+  const peso = valido(i.qtd_origem) ? Number(i.qtd_origem) : null;
+  const inteira = peso !== null && valido(i.quantidade_designada) &&
+    Math.round(Number(i.quantidade_designada) * 1000) === Math.round(peso * 1000) &&
+    !i.complemento_de && !i.item_cortado && i.situacao_separacao !== 'REVISAR';
+  return { unidades, peso, mediaGramas: peso === null ? null : peso * 1000 / unidades, inteira };
+}
+export function totalUnidadesPeso(grupo) {
+  if (!grupo.length) return null;
+  const refs = grupo.map(referenciaUnidadesPeso);
+  if (!refs.every(r => r?.inteira)) return null;
+  return refs.reduce((n, r) => n + r.unidades, 0);
+}
+export function textoReferenciaUnidadesPeso(i) {
+  const r = referenciaUnidadesPeso(i);
+  if (!r) return i?.unidade_designada === 'KG' ? 'Unidades não informadas no pedido. Use o peso designado.' : '';
+  const nf = (v, casas = 0) => Number(v).toLocaleString('pt-BR', {maximumFractionDigits: casas});
+  return (r.inteira ? 'Separar: ' : 'Solicitado no pedido: ') + nf(r.unidades) +
+    (r.unidades === 1 ? ' unidade' : ' unidades') +
+    (r.peso === null ? ' · Peso previsto indisponível' : ' · Peso previsto do pedido: ' + nf(r.peso, 3) + ' kg') +
+    (r.mediaGramas === null ? '' : ' · Peso médio estimado: ' + nf(r.mediaGramas, 1) + ' g/un') +
+    (r.inteira ? '' : ' · Confira o peso designado; não presume unidades restantes.');
+}
 export function gruposColetor(itens) {
   const m = new Map();
   for (const i of itens) {
@@ -253,7 +283,6 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     return o;
   };
   const fmt = (n, u) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 3 }) + ' ' + u;
-  const pecas = (i) => (i.unidade_designada === 'KG' ? unidadesNaObservacao(i.observacao) : null);
   const total = (g) =>
     fmt(
       g.reduce((s, i) => s + Math.round(Number(i.quantidade_designada) * 1000), 0) / 1000,
@@ -606,6 +635,11 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
         el('strong', 'Total: ' + total(g), 'coletor-total')
       );
       card.append(top, el('p', 'EAN: ' + (i.ean || '—'), 'nota'), el('h3', i.descricao));
+      const unidadesGrupo = totalUnidadesPeso(g);
+      if (unidadesGrupo !== null)
+        card.append(el('p', 'Total solicitado nos pedidos: ' + unidadesGrupo + ' un · ' + total(g) + ' previstos', 'coletor-unidades coletor-pecas'));
+      else if (g.some(x => referenciaUnidadesPeso(x)))
+        card.append(el('p', 'Confira as unidades de cada pedido abaixo.', 'coletor-unidades coletor-pecas'));
       for (const x of g) {
         const row = el('div', null, 'coletor-pedido');
         row.append(
@@ -631,18 +665,9 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
             'nota'
           )
         );
+        if (x.unidade_designada === 'KG')
+          row.append(el('p', textoReferenciaUnidadesPeso(x), 'coletor-unidades coletor-pecas'));
         row.append(el('p', referenciaPrecoPedido(x), 'coletor-unidades'));
-        if (pecas(x) !== null)
-          row.append(
-            el(
-              'p',
-              'Unidades solicitadas: ' +
-                pecas(x) +
-                ' · peso previsto: ' +
-                fmt(x.quantidade_designada, 'KG'),
-              'coletor-unidades'
-            )
-          );
         if (x.complemento_de)
           row.append(
             el(
@@ -654,7 +679,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
               'coletor-unidades'
             )
           );
-        if (x.observacao) row.append(el('p', x.observacao, 'nota'));
+        if (x.observacao && !referenciaUnidadesPeso(x)) row.append(el('p', x.observacao, 'nota'));
         if (x.situacao_separacao === 'REVISAR') {
           const dif =
             x.status_origem === 'CANCELADO'
@@ -847,7 +872,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       obs = el('input'),
       sug = el('input'),
       sugInfo = el('div', 'Nenhuma sugestão informada.', 'coletor-substituto'),
-      pesoInfo = el('p', '', 'coletor-unidades'),
+      pesoInfo = el('p', '', 'coletor-unidades coletor-pecas'),
       precoInfo = el('p', '', 'coletor-unidades'),
       area = el('div', null, 'coletor-sugestao'),
       erro = el('p', null, 'coletor-msg erro');
@@ -857,7 +882,9 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       ...pend.map((i) =>
         opt(
           i.item_id,
-          'Pedido ' + i.pedido_id + ' — ' + fmt(i.quantidade_designada, i.unidade_designada)
+          'Pedido ' + i.pedido_id + ' — ' +
+            (referenciaUnidadesPeso(i)?.inteira ? referenciaUnidadesPeso(i).unidades + ' un · ' : '') +
+            fmt(i.quantidade_designada, i.unidade_designada)
         )
       )
     );
@@ -969,14 +996,12 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       const i = item();
       precoInfo.hidden = !i;
       precoInfo.textContent = i ? referenciaPrecoPedido(i) : '';
-      pesoInfo.hidden = !i || pecas(i) === null;
+      pesoInfo.hidden = !i || i.unidade_designada !== 'KG';
       pesoInfo.textContent = pesoInfo.hidden
         ? ''
-        : 'Unidades solicitadas: ' +
-          pecas(i) +
-          ' · peso previsto: ' +
-          fmt(i.quantidade_designada, 'KG') +
-          '. Registre o peso em KG.';
+        : textoReferenciaUnidadesPeso(i) + (referenciaUnidadesPeso(i)?.inteira
+          ? '. Conte as unidades, pese e registre o peso real em KG.'
+          : '. Registre o peso real em KG.');
       definirQuantidade(i ? (editando ? i.quantidade_separada : zerar ? '0' : '') : '');
       aplicarTecladoModal();
       obs.value = editando ? i?.motivo_divergencia || '' : '';
@@ -1152,8 +1177,8 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       ...(etiqueta
         ? [el('p', 'Etiqueta identificada. Informe o peso líquido real em KG.', 'coletor-unidades')]
         : []),
-      precoInfo,
       pesoInfo,
+      precoInfo,
       label(pesavel ? 'Peso separado (KG)' : 'Quantidade separada (' + g[0].unidade_designada + ')', q),
       ...(pesavel ? [el('p', 'Vírgula automática: digite 314 para 0,314 kg.', 'coletor-unidades')] : []),
       tecladoModalLabel,
