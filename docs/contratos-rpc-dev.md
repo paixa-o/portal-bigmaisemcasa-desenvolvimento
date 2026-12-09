@@ -10,3 +10,7 @@ Referência 5d0d4a7b2040b787435a4cbc59c2e2f188f9dceb. Consulta somente leitura a
 | supabase/functions/bigmais-producao-dev/handler.mjs | 6 | 0 |
 
 Papéis esperados: controlador e serviço autenticado; página individual anon; Edge de produção service_role, exceto contexto autenticado. A existência de função e grant é uma condição necessária, não suficiente. Nenhum RPC foi invocado. Evidência individual em [contratos-rpc-dev.json](contratos-rpc-dev.json). Revisar autorização efetiva, escopo, parâmetros e retorno em homologação; não conceder grants automaticamente para corrigir divergências.
+
+## Atualização de 09/12/2026
+
+As 6 referências novas do handler v2 estão registradas como candidatas, sem função/grant ativo no banco, e permanecem desativadas. Total atualizado: 67 referências, 65 nomes, 6 pendências explícitas. A tabela anterior registra a conferência histórica da versão v1. Não instalar nem conceder grants apenas para zerar pendências.

@@ -8,7 +8,7 @@ const t='e30.'+Buffer.from(JSON.stringify({sub:uid,role:'authenticated',session_
 const base='https://lnvasplogizmwksncqhs.supabase.co';
 const lojas=[{id:'loja-a',numero:'9',rotulo:'Loja 9 - Teste'}];
 const env=k=>({SUPABASE_URL:base,SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:'sb_publishable_'+ 'teste'}),SUPABASE_SECRET_KEYS:JSON.stringify({default:'sb_secret_'+ 'teste'})}[k]);
-function ambiente({habilitado=true,negar=false,areaResposta,uidResposta=uid}={}){
+function ambiente({habilitado=true,omitirFlag=false,negar=false,areaResposta,uidResposta=uid}={}){
  const log=[];
  const fetcher=async(url,o)=>{
   const path=url.slice(base.length),body=o.body?JSON.parse(o.body):null;
@@ -25,17 +25,18 @@ function ambiente({habilitado=true,negar=false,areaResposta,uidResposta=uid}={})
   if(path.endsWith('mutacao_v2'))return Response.json({modo:({designar:'DESIGNACAO',cancelar:'CANCELAMENTO',complementar:'COMPLEMENTO',conferir_retirada:'RETIRADA'})[body.p_operacao],homologacao:true});
   throw Error('RPC inesperada: '+path);
  };
- const handler=criarHandler({env,fetcher,cryptoImpl:crypto,normalizar:()=>{throw Error('normalização inesperada')},permissoesV2:habilitado});
+ const handler=criarHandler({env,fetcher,cryptoImpl:crypto,normalizar:()=>{throw Error('normalização inesperada')},...(omitirFlag?{}:{permissoesV2:habilitado})});
  const chamar=async d=>handler(new Request(base+'/functions/v1/test',{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify(d)}));
  return {log,chamar};
 }
 test('contrato v2 fica fechado por padrão e não alcança RPC operacional',async()=>{
- const a=ambiente({habilitado:undefined});
+ const a=ambiente({omitirFlag:true});
  // Verifica explicitamente o modo desativado, inclusive tentativas de escolha de área.
  const b=ambiente({habilitado:false});
  for(const d of [{op:'contexto_v2',area:'painel'},{op:'painel_v2',filtros:{}},{op:'consulta_area_v2',area:'mapas'}])assert.equal((await b.chamar(d)).status,403);
  assert.ok(b.log.every(x=>x.path==='/auth/v1/user'));
- assert.ok(a);
+ assert.equal((await a.chamar({op:'contexto_v2',area:'painel'})).status,403);
+ assert.ok(a.log.every(x=>x.path==='/auth/v1/user'));
 });
 test('encaminhamento v2 por área e operação, sem identidade fornecida pelo navegador',async()=>{
  const casos=[

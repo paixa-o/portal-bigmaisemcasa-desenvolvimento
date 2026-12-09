@@ -1,7 +1,7 @@
 {
-  "data": "2026-12-08",
+  "data": "2026-12-09",
   "ambiente": "desenvolvimento",
-  "referencia": "5d0d4a7b2040b787435a4cbc59c2e2f188f9dceb",
+  "referencia": "c912aef81c143b4b332af29e817a1dc0fa1931a8",
   "metodo": "Extração conservadora de referências literais a RPCs nos quatro arquivos indicados, incluindo seleção dinâmica por literais. Comparação de nomes e grants no catálogo; sem executar funções.",
   "catalogoPublico": 102,
   "referencias": [
@@ -614,9 +614,118 @@
       ],
       "existe": true,
       "grant": true
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_consulta_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_contexto_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_historico_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_homologar_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_mutacao_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_painel_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
     }
   ],
-  "nomesDistintos": 59,
-  "pendencias": [],
-  "limites": "Não verifica parâmetros enviados, tipos de retorno, funções montadas por concatenação não literal, Edge Functions não versionadas nestes arquivos, autenticação efetiva ou autorização por loja. Grants por assinatura registrados como lista; não comprova seleção correta de overload."
+  "nomesDistintos": 65,
+  "pendencias": [
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_consulta_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_contexto_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_historico_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_homologar_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_mutacao_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_painel_v2",
+      "papel": "service",
+      "assinaturas": [],
+      "existe": false,
+      "grant": false,
+      "situacao": "candidata; contrato desativado, não implantado"
+    }
+  ],
+  "limites": "Não verifica parâmetros enviados, tipos de retorno, funções montadas por concatenação não literal, Edge Functions não versionadas nestes arquivos, autenticação efetiva ou autorização por loja. Grants por assinatura registrados como lista; não comprova seleção correta de overload. As referências v2 foram verificadas em 09/12; não estão implantadas. As evidências v1 permanecem da verificação anterior."
 }
