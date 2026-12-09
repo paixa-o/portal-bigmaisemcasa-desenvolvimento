@@ -74,3 +74,149 @@
     width: 100%;
   }
 }
+
+/* Ajustes de composição; não alteram os componentes globais. */
+.colaboradores-dev .colaboradores-abas,
+.colaboradores-dev #personForm .func-central-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+.colaboradores-dev .colaboradores-abas button,
+.colaboradores-dev #personForm .func-central-nav button {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+}
+
+.colaboradores-dev .colaboradores-acao-registro {
+  display: flex;
+  justify-content: flex-end;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.colaboradores-dev .colaboradores-acao-registro button {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 150px;
+}
+
+.colaboradores-dev .colaboradores-vinculos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.colaboradores-dev .colaboradores-vinculos .badge {
+  margin: 0;
+  background: var(--acab-azul, #bfd9fa);
+  color: #174678;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.colaboradores-dev .colaboradores-vinculos [data-vinculo="setor"] {
+  background: var(--acab-verde, #b9e7ce);
+  color: #14532d;
+}
+
+.colaboradores-dev .colaboradores-vinculos :is([data-vinculo="motorista"], [data-vinculo="ajudante"]) {
+  background: var(--acab-ambar, #f9dda0);
+  color: #704500;
+}
+
+.colaboradores-dev .colaboradores-vinculos :is([data-vinculo="separacao"], [data-vinculo="perfil"]) {
+  background: var(--acab-lilas, #d8c9f4);
+  color: #503981;
+}
+
+.colaboradores-dev #editor:modal {
+  padding: 0;
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  background: #fff;
+}
+
+.colaboradores-dev #editor[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.colaboradores-dev #editor .colaboradores-fechar {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  padding: 14px 22px 0;
+  margin: 0;
+  background: #fff;
+}
+
+.colaboradores-dev #editor #detail {
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 24px 20px;
+}
+
+.colaboradores-dev #editor .colaboradores-finalidades {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 8px 12px;
+  margin: 10px 0;
+}
+
+.colaboradores-dev .colaboradores-finalidades .acCheck {
+  margin: 0;
+}
+
+.colaboradores-dev .colaboradores-resumo-perfil {
+  padding: 10px 12px;
+  background: #f0f4f9;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.colaboradores-dev .colaboradores-resumo-perfil ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.colaboradores-dev .colaboradores-registro-campos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.colaboradores-dev .colaboradores-observacao {
+  display: grid;
+  gap: 5px;
+}
+
+.colaboradores-dev .colaboradores-rodape-form {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #fff;
+}
+
+.colaboradores-dev :is(#cadastroMsg, #registroMsg):not(:empty) {
+  color: #a30030;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .colaboradores-dev .colaboradores-registro-campos {
+    grid-template-columns: 1fr;
+  }
+
+  .colaboradores-dev #editor #detail {
+    padding: 8px 14px 16px;
+  }
+
+  .colaboradores-dev .colaboradores-abas button {
+    flex: 1 1 auto;
+  }
+}

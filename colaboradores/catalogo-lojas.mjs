@@ -15,10 +15,18 @@ export function lerCatalogoLojas() {
         Array.isArray(dados.lojas) && dados.lojas.length &&
         dados.lojas.every(l => typeof l.id === 'string' && l.id && typeof l.rotulo === 'string' && l.rotulo) &&
         new Set(dados.lojas.map(l => l.id)).size === dados.lojas.length) {
-      return { lojas: dados.lojas, origem: 'portal' };
+      const perfis = Array.isArray(dados.perfis) ? dados.perfis.filter(p =>
+        typeof p.id === 'string' && p.id && typeof p.nome === 'string' && p.nome &&
+        Array.isArray(p.acoes) && p.acoes.every(a => typeof a === 'string')) : [];
+      return { lojas: dados.lojas, origem: 'portal', perfis,
+        perfisDisponiveis: dados.perfisDisponiveis === true };
     }
   } catch {
     // Nenhum dado pessoal ou credencial é lido; acesso direto permanece demonstrativo.
   }
-  return { lojas: demonstracao, origem: 'demonstracao' };
+  return {
+    lojas: demonstracao, origem: 'demonstracao', perfisDisponiveis: true,
+    perfis: [{ id: 'demo-assistente', nome: 'Assistente (exemplo fictício)',
+      acoes: ['Consultar solicitações (exemplo)', 'Registrar solicitações (exemplo)'] }],
+  };
 }

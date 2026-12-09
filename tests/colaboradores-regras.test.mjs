@@ -66,3 +66,12 @@ test('chapa e CPF duplicados são bloqueados e acessos exigem dados próprios', 
   assert.throws(() => criarColaborador([p],{...base,chapa:'ABC3'},lojas),/CPF já cadastrado/);
   assert.throws(() => criarColaborador([], {...base,usuario:true},lojas),/nome de exibição/);
 });
+
+test('perfil operacional é explícito, validado no catálogo e independente do cargo', () => {
+  const perfis = [{id:'assistente',nome:'Assistente',acoes:['consultar']}];
+  const dados = {...base,funcao:'Assistente',usuario:true,nomeExibicao:'Demo',login:'demo',perfilId:'assistente'};
+  assert.equal(criarColaborador([],dados,lojas,perfis).perfilId,'assistente');
+  assert.throws(() => criarColaborador([], {...dados,perfilId:'admin'},lojas,perfis),/Perfil indisponível/);
+  assert.equal(criarColaborador([], {...dados,usuario:false},lojas,perfis).perfilId,'');
+  assert.equal(criarColaborador([], {...dados,perfilId:''},lojas,perfis).perfilId,'');
+});

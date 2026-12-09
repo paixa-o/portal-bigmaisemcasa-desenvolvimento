@@ -7328,14 +7328,45 @@ function renderHome54() {
     titulo.textContent = 'Colaboradores';
     descricao.textContent = 'Equipe do setor, jornada, ocorrências e férias';
     colaboradores.append(titulo, descricao);
-    colaboradores.addEventListener('click', () => {
-      // Transfere somente o catálogo de lojas da sessão autorizada, sem dados pessoais.
+    colaboradores.addEventListener('click', async () => {
       if (!token || busy || !(acAdmin() || cadAdmin())) return;
+      const sessao = token;
+      colaboradores.disabled = true;
+      let perfis = [];
+      let perfisDisponiveis = false;
+      if (acAdmin()) {
+        try {
+          const data = await modelFetch();
+          const nomes = new Map(acGroups.flatMap(([, acoes]) => acoes));
+          perfis = data.modelos
+            .filter((m) => m.ativo && m.acoes.every(acGrant54))
+            .map((m) => ({
+              id: m.id,
+              nome: m.nome,
+              acoes: m.acoes.map((acao) => nomes.get(acao) || acao),
+            }));
+          perfisDisponiveis = true;
+        } catch (err) {
+          if (sessao === token && err.status === 401) {
+            clearSession();
+            msg('Sessão encerrada. Entre novamente.', true);
+          }
+        }
+      }
+      if (sessao !== token || busy || !(acAdmin() || cadAdmin()) || $('painelHome54').hidden) {
+        colaboradores.disabled = busy;
+        return;
+      }
       try {
-        sessionStorage.setItem('bigmais.colaboradores.catalogo.dev', JSON.stringify({
-          emitidoEm: Date.now(),
-          lojas: permissions.lojas.map(({ id, rotulo }) => ({ id, rotulo })),
-        }));
+        sessionStorage.setItem(
+          'bigmais.colaboradores.catalogo.dev',
+          JSON.stringify({
+            emitidoEm: Date.now(),
+            lojas: permissions.lojas.map(({ id, rotulo }) => ({ id, rotulo })),
+            perfis,
+            perfisDisponiveis,
+          })
+        );
       } catch {
         // A prévia direta continua disponível, com catálogo fictício identificado.
       }

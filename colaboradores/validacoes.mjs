@@ -29,7 +29,7 @@ export function validarSituacao(pessoa) {
   return pessoa;
 }
 
-function dadosCadastrais(pessoas, dados, lojas, id) {
+function dadosCadastrais(pessoas, dados, lojas, id, perfis = []) {
   const chapa = normalizarChapa(dados.chapa);
   const outra = localizarPessoa(pessoas, chapa);
   if (outra && outra.id !== id) throw Error('Pessoa já cadastrada.');
@@ -50,6 +50,8 @@ function dadosCadastrais(pessoas, dados, lojas, id) {
   const nomeExibicao = String(dados.nomeExibicao ?? '').trim();
   const login = String(dados.login ?? '').trim();
   if (finalidades.usuario && (!nomeExibicao || !login)) throw Error('Informe nome de exibição e usuário de acesso fictícios.');
+  const perfilId = finalidades.usuario ? String(dados.perfilId ?? '') : '';
+  if (perfilId && !perfis.some(p => p.id === perfilId)) throw Error('Perfil indisponível no catálogo.');
   const tarifa = (k, habilitado) => {
     if (!habilitado) return '';
     const v = String(dados[k] ?? '').trim().replace(',', '.');
@@ -58,19 +60,19 @@ function dadosCadastrais(pessoas, dados, lojas, id) {
   };
   return validarSituacao({
     chapa, nome, funcao, cpf, telefone, loja, lojasAdicionais, ...finalidades,
-    ativo: dados.ativo === true, nomeExibicao, login,
+    ativo: dados.ativo === true, nomeExibicao, login, perfilId,
     tarifaMotorista: tarifa('tarifaMotorista', finalidades.motorista),
     tarifaAjudante: tarifa('tarifaAjudante', finalidades.ajudante),
   });
 }
 
-export function criarColaborador(pessoas, dados, lojas) {
-  const cadastro = dadosCadastrais(pessoas, dados, lojas);
+export function criarColaborador(pessoas, dados, lojas, perfis = []) {
+  const cadastro = dadosCadastrais(pessoas, dados, lojas, undefined, perfis);
   return { id: Math.max(0, ...pessoas.map(p => p.id)) + 1, ...cadastro, ...validarJornada(dados) };
 }
 
-export function salvarCadastro(pessoas, pessoa, dados, lojas) {
-  const cadastro = dadosCadastrais(pessoas, dados, lojas, pessoa.id);
+export function salvarCadastro(pessoas, pessoa, dados, lojas, perfis = []) {
+  const cadastro = dadosCadastrais(pessoas, dados, lojas, pessoa.id, perfis);
   return { ...pessoa, ...cadastro, ...validarJornada(dados) };
 }
 

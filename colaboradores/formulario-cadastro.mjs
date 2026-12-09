@@ -11,7 +11,7 @@ const camposFinalidade = [
 
 // Mesmo conjunto de campos pessoais e funcionais da administração de usuários.
 // Perfis reais e criação de contas continuam sob responsabilidade do módulo de usuários.
-export function formularioCadastro(pessoa, lojas, esc) {
+export function formularioCadastro(pessoa, lojas, esc, perfis = [], perfisDisponiveis = false) {
   const p = pessoa;
   const input = (nome, rotulo, atributos = '') =>
     '<label>' + rotulo + '<input name="' + nome + '" value="' + esc(p[nome]) + '" ' + atributos + '></label>';
@@ -21,6 +21,8 @@ export function formularioCadastro(pessoa, lojas, esc) {
     esc(l.id) + '"' + ((p.lojasAdicionais || []).includes(l.id) ? ' checked' : '') + '> ' + esc(l.rotulo) + '</label>').join('');
   const finalidades = camposFinalidade.map(([k, rotulo]) =>
     '<label class="acCheck"><input type="checkbox" name="' + k + '"' + (p[k] ? ' checked' : '') + '> ' + rotulo + '</label>').join('');
+  const opcoesPerfil = perfis.map(perfil => '<option value="' + esc(perfil.id) + '"' +
+    (p.perfilId === perfil.id ? ' selected' : '') + '>' + esc(perfil.nome) + '</option>').join('');
   return '<form id="personForm"><nav class="func-central-nav actions" aria-label="Seções do cadastro">' +
     '<button type="button" data-cadastro-aba="dados" aria-pressed="true">Dados pessoais e funcionais</button>' +
     '<button type="button" class="sec" data-cadastro-aba="finalidades" aria-pressed="false">Finalidades e acessos</button></nav>' +
@@ -37,20 +39,26 @@ export function formularioCadastro(pessoa, lojas, esc) {
     input('retorno', 'Retorno do almoço', 'type="time"') + input('saida', 'Saída', 'type="time"') + '</div></div>' +
     '<div data-cadastro-painel="finalidades" hidden><fieldset class="escopo51"><legend>Finalidades do cadastro</legend>' +
     '<p class="nota">Uma pessoa ativa precisa ter pelo menos uma finalidade. Nenhum acesso é concedido no sistema real.</p>' +
-    finalidades + '</fieldset><div class="fields" id="dadosAcessoDemo">' +
+    '<div class="colaboradores-finalidades">' + finalidades + '</div></fieldset><div id="dadosAcessoDemo"><div class="fields">' +
     input('nomeExibicao', 'Nome de exibição', 'maxlength="160" autocomplete="off"') +
     input('login', 'Usuário de acesso fictício', 'maxlength="120" autocomplete="off"') + '</div>' +
-    '<p class="nota">Perfis, permissões e senhas reais serão administrados no módulo Usuários.</p>' +
-    '<div class="fields">' + input('tarifaMotorista', 'Tarifa motorista (R$)', 'inputmode="decimal"') +
-    input('tarifaAjudante', 'Tarifa ajudante (R$)', 'inputmode="decimal"') + '</div>' +
+    '<fieldset class="escopo51"><legend>Perfil de permissões</legend>' +
+    '<label>Perfil operacional<select name="perfilId"><option value="">Sem perfil selecionado</option>' +
+    opcoesPerfil + '</select></label><p class="nota">' +
+    (perfisDisponiveis ? 'Selecione um perfil para visualizar as permissões previstas.' :
+      'Catálogo de perfis indisponível. Abra pelo portal com acesso administrativo.') +
+    ' A seleção não concede acesso real.</p><div id="resumoPerfilDemo" class="colaboradores-resumo-perfil" aria-live="polite"></div></fieldset></div>' +
+    '<div class="fields" id="tarifasDemo"><div id="tarifaMotoristaDemo">' +
+    input('tarifaMotorista', 'Tarifa motorista (R$)', 'inputmode="decimal"') + '</div><div id="tarifaAjudanteDemo">' +
+    input('tarifaAjudante', 'Tarifa ajudante (R$)', 'inputmode="decimal"') + '</div></div>' +
     '<label>Situação geral<select name="situacao"><option value="ativo"' + (p.ativo ? ' selected' : '') +
     '>Ativo</option><option value="inativo"' + (!p.ativo ? ' selected' : '') + '>Inativo</option></select></label>' +
     '<p class="nota">Para retirar apenas o vínculo com a equipe, desmarque Integra o quadro do setor. Inativar o cadastro geral suspende todas as finalidades na demonstração, sem apagar o histórico.</p></div>' +
-    '<p id="cadastroMsg" role="status" aria-live="polite"></p><div class="dialogAcoes">' +
+    '<p id="cadastroMsg" role="status" aria-live="polite"></p><div class="dialogAcoes colaboradores-rodape-form">' +
     '<button class="sec" type="button" id="cancelarCadastro">Cancelar</button><button type="submit">Salvar demonstração</button></div></form>';
 }
 
-export function ligarFormulario(form) {
+export function ligarFormulario(form, perfis = []) {
   const mostrar = aba => {
     form.querySelectorAll('[data-cadastro-painel]').forEach(el => { el.hidden = el.dataset.cadastroPainel !== aba; });
     form.querySelectorAll('[data-cadastro-aba]').forEach(el => {
@@ -68,7 +76,25 @@ export function ligarFormulario(form) {
     }
     form.elements.tarifaMotorista.disabled = !form.elements.motorista.checked;
     form.elements.tarifaAjudante.disabled = !form.elements.ajudante.checked;
-    document.getElementById('dadosAcessoDemo').hidden = !form.elements.usuario.checked;
+    form.querySelector('#dadosAcessoDemo').hidden = !form.elements.usuario.checked;
+    form.elements.perfilId.disabled = !form.elements.usuario.checked;
+    form.querySelector('#tarifaMotoristaDemo').hidden = !form.elements.motorista.checked;
+    form.querySelector('#tarifaAjudanteDemo').hidden = !form.elements.ajudante.checked;
+    form.querySelector('#tarifasDemo').hidden = !form.elements.motorista.checked && !form.elements.ajudante.checked;
+    const perfil = perfis.find(p => p.id === form.elements.perfilId.value);
+    const resumo = form.querySelector('#resumoPerfilDemo');
+    resumo.replaceChildren();
+    if (!perfil || !perfil.acoes.length) {
+      resumo.textContent = 'Nenhuma permissão operacional prevista.';
+    } else {
+      const lista = document.createElement('ul');
+      for (const acao of perfil.acoes) {
+        const item = document.createElement('li');
+        item.textContent = acao;
+        lista.append(item);
+      }
+      resumo.append(lista);
+    }
   };
   form.onchange = sincronizar;
   sincronizar();
