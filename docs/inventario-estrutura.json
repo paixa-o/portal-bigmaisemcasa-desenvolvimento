@@ -8,7 +8,7 @@
     },
     {
       "arquivo": "colaboradores/estilo.css",
-      "bytes": 2000
+      "bytes": 1621
     },
     {
       "arquivo": "coletor/estilo.css",
@@ -131,6 +131,18 @@
       }
     ],
     "colaboradores/index.html": [
+      {
+        "href": "../global/css/portal.css",
+        "media": "all"
+      },
+      {
+        "href": "../global/css/tabelas-e-protocolos.css",
+        "media": "all"
+      },
+      {
+        "href": "../global/css/estrutura-modais.css",
+        "media": "all"
+      },
       {
         "href": "estilo.css",
         "media": "all"

@@ -7263,7 +7263,7 @@ function renderHome54() {
     [
       'tabAcessos',
       'Usuários (Admin)',
-      'Funcionários, acessos, lojas e perfis',
+      'Acessos, consultas, separação e perfis',
       acAdmin() || cadAdmin(),
     ],
   ];
@@ -7317,6 +7317,20 @@ function renderHome54() {
   p.textContent = 'Simulação de saída, jornada 07h20 e hora extra';
   a.append(s, p);
   root.append(a);
+  // Prévia sem dados reais, visível no menu de administração.
+  if (acAdmin() || cadAdmin()) {
+    const colaboradores = document.createElement('button');
+    colaboradores.type = 'button';
+    colaboradores.className = 'card-modulo';
+    colaboradores.disabled = busy;
+    const titulo = document.createElement('strong');
+    const descricao = document.createElement('small');
+    titulo.textContent = 'Colaboradores';
+    descricao.textContent = 'Equipe do setor, jornada, ocorrências e férias';
+    colaboradores.append(titulo, descricao);
+    colaboradores.addEventListener('click', () => location.assign('./colaboradores/index.html'));
+    root.append(colaboradores);
+  }
 }
 $('tabHome54').addEventListener('click', () => {
   if (token && !busy) {

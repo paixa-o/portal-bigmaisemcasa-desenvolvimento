@@ -1,26 +1,58 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>Gestão de colaboradores • Bigmais em Casa</title>
-<link rel="icon" href="../global/assets/icon.svg">
-<link rel="stylesheet" href="estilo.css">
-</head>
-<body>
-<header><img src="../global/assets/logo-bigmais.png" alt="Bigmais em Casa"><div><h1>Gestão de colaboradores</h1><p>Administração da equipe</p></div><a href="../index.html">Voltar ao portal</a></header>
-<main>
-<p class="notice"><strong>Protótipo de desenvolvimento.</strong> Somente dados fictícios; alterações ficam na memória desta página e são descartadas ao recarregar. Não há conexão com cadastros reais.</p>
-<div class="grid" id="metrics"></div>
-<nav aria-label="Áreas do módulo" id="tabs"></nav>
-<section class="panel">
-<div class="toolbar" id="filters"></div>
-<div id="content" aria-live="polite"></div>
-</section>
-</main>
-<dialog id="editor"><button class="close" id="close" type="button" aria-label="Fechar">×</button><div id="detail"></div></dialog>
-<footer>Portal Bigmais em Casa • Ambiente de desenvolvimento</footer>
-<script type="module" src="interface.mjs"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#ce003b" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';" />
+    <title>Gestão de colaboradores • Portal Bigmais em Casa</title>
+    <link rel="icon" href="../global/assets/icon.svg" />
+    <link rel="stylesheet" href="../global/css/portal.css?v=v6.0.17-css1" />
+    <link rel="stylesheet" href="../global/css/tabelas-e-protocolos.css?v=v6.0.16" />
+    <link rel="stylesheet" href="../global/css/estrutura-modais.css?v=3" />
+    <link rel="stylesheet" href="estilo.css?v=2" />
+  </head>
+  <body data-vista59="modulo" class="visual-original-dev colaboradores-dev">
+    <header class="cabecalho-dev cabecalho-portal">
+      <div class="marca-portal">
+        <div class="logo-wrapper">
+          <img alt="Bigmais" class="logo-portal" src="../global/assets/logo-bigmais.png" />
+        </div>
+        <div class="titulo-portal-dev">
+          <h1>Portal Bigmais em Casa</h1>
+          <span class="subtitulo-portal">Gestão de colaboradores</span>
+        </div>
+      </div>
+      <div class="acoes-cabecalho">
+        <span class="badge-versao-cabecalho">Prévia DEV</span>
+        <a class="btn-cabecalho-secundario" href="../index.html">← Início</a>
+      </div>
+    </header>
+    <main>
+      <section class="central-original-dev" id="portal" aria-label="Gestão de colaboradores">
+        <p class="notice">Ambiente de demonstração. Somente dados fictícios, descartados ao recarregar. Não informe dados reais.</p>
+        <div class="colaboradores-intro">
+          <h2>Gestão de colaboradores</h2>
+          <p class="nota">Equipe que trabalha no setor, independentemente dos acessos ao portal. Uma pessoa pode possuir ambos os vínculos.</p>
+        </div>
+        <div class="kpis-dev" id="metrics" aria-label="Indicadores da equipe"></div>
+        <section class="painel secao-original-dev">
+          <h2 id="titulo-lista">Colaboradores do setor</h2>
+          <nav class="actions colaboradores-abas" aria-label="Áreas do módulo" id="tabs"></nav>
+          <div class="colaboradores-filtros" id="filters"></div>
+          <p class="nota" id="contagem" role="status"></p>
+          <div id="content" aria-live="polite"></div>
+        </section>
+      </section>
+      <footer class="nota colaboradores-rodape">Portal Bigmais em Casa • Ambiente de desenvolvimento</footer>
+    </main>
+    <dialog class="dialogAmplo modal-operacional-dev" id="editor" aria-label="Ficha funcional">
+      <div class="actions colaboradores-fechar">
+        <button class="sec" id="close" type="button" aria-label="Fechar">× Fechar</button>
+      </div>
+      <div id="detail"></div>
+    </dialog>
+    <script type="module" src="interface.mjs?v=2"></script>
+  </body>
 </html>
