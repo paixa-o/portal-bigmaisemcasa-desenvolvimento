@@ -15,7 +15,8 @@
     background-color: #fff;
     scroll-padding-bottom: 0;
   }
-  dialog:modal:not(.inline57)[data-modal-layout-dev24] > :not([data-modal-body-dev24]):not([data-modal-frame-dev24]) {
+  dialog:modal:not(.inline57)[data-modal-layout-dev24]
+    > :not([data-modal-body-dev24]):not([data-modal-frame-dev24]) {
     flex: 0 0 auto;
     min-width: 0;
   }
@@ -28,7 +29,9 @@
     overflow: hidden;
   }
   dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-body-dev24],
-  dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] > [data-modal-body-dev24] {
+  dialog:modal:not(.inline57)[data-modal-layout-dev24]
+    > [data-modal-frame-dev24]
+    > [data-modal-body-dev24] {
     display: block;
     flex: 1 1 auto;
     min-height: 0;
@@ -45,7 +48,9 @@
     box-shadow: none;
   }
   dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-rodape-fixo-dev23],
-  dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] > [data-rodape-fixo-dev23] {
+  dialog:modal:not(.inline57)[data-modal-layout-dev24]
+    > [data-modal-frame-dev24]
+    > [data-rodape-fixo-dev23] {
     position: static !important;
     flex: 0 0 auto;
     min-width: 0;
@@ -95,7 +100,9 @@
       overflow: visible;
     }
     dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-body-dev24],
-    dialog:modal:not(.inline57)[data-modal-layout-dev24] > [data-modal-frame-dev24] > [data-modal-body-dev24] {
+    dialog:modal:not(.inline57)[data-modal-layout-dev24]
+      > [data-modal-frame-dev24]
+      > [data-modal-body-dev24] {
       overflow: visible;
     }
   }

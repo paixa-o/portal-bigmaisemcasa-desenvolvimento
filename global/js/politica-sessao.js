@@ -7,7 +7,11 @@ const PORTAL_INATIVIDADE_MS = 60 * 60 * 1000;
 const PORTAL_AVISO_SESSAO_MS = 5 * 60 * 1000;
 
 function portalTokenTemFormatoJwt(t) {
-  return typeof t === 'string' && t.length <= 12000 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t);
+  return (
+    typeof t === 'string' &&
+    t.length <= 12000 &&
+    /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(t)
+  );
 }
 
 function portalTokenRenovacaoValido(t) {
@@ -24,11 +28,20 @@ function portalLerClaimsSemVerificar(t) {
 }
 
 function portalCalcularDadosToken(auth, now = Date.now()) {
-  if (!portalTokenTemFormatoJwt(auth?.access_token) || !Number.isFinite(auth.expires_in) || auth.expires_in <= 0) {
+  if (
+    !portalTokenTemFormatoJwt(auth?.access_token) ||
+    !Number.isFinite(auth.expires_in) ||
+    auth.expires_in <= 0
+  ) {
     throw Error('Resposta de autenticação inválida.');
   }
   const exp = portalLerClaimsSemVerificar(auth.access_token)?.exp;
-  const ms = Math.min(auth.expires_in * 1000, Number.isFinite(exp) ? exp * 1000 - now : Infinity, 8 * 60 * 60 * 1000) - 10000;
+  const ms =
+    Math.min(
+      auth.expires_in * 1000,
+      Number.isFinite(exp) ? exp * 1000 - now : Infinity,
+      8 * 60 * 60 * 1000
+    ) - 10000;
   if (ms <= 0) throw Error('Token indisponível.');
   return {
     token: auth.access_token,
@@ -39,7 +52,11 @@ function portalCalcularDadosToken(auth, now = Date.now()) {
 }
 
 function portalPrazoSessao(v) {
-  return Math.min(v.inicio + PORTAL_JORNADA_MS, v.atividade + PORTAL_INATIVIDADE_MS, v.refresh ? Infinity : v.expira);
+  return Math.min(
+    v.inicio + PORTAL_JORNADA_MS,
+    v.atividade + PORTAL_INATIVIDADE_MS,
+    v.refresh ? Infinity : v.expira
+  );
 }
 
 function portalAssinaturaPermissoes(p) {
@@ -61,7 +78,6 @@ function portalLerUidEventos(jwt) {
   }
 }
 
-
 // Restauração local: dados do navegador não são prova de autenticação.
 function portalRestaurarDadosSessao(raw, now, normalizarAba) {
   const v = JSON.parse(raw);
@@ -74,7 +90,8 @@ function portalRestaurarDadosSessao(raw, now, normalizarAba) {
     !Number.isSafeInteger(v.expira) ||
     v.expira > now + 8 * 60 * 60 * 1000 ||
     !['home', 'sol', 'ent', 'ac', 'min', 'producao', 'horas', 'coletor'].includes(v.modulo)
-  ) return null;
+  )
+    return null;
 
   const nova =
     portalTokenRenovacaoValido(v.refresh) &&
@@ -129,7 +146,8 @@ function portalValidarRespostaRenovacao(s, d) {
     d.login !== s.login ||
     d.tipo !== s.tipo ||
     !portalTokenRenovacaoValido(d.refresh_token)
-  ) throw Error('Resposta de renovação inválida.');
+  )
+    throw Error('Resposta de renovação inválida.');
   const anterior = portalLerClaimsSemVerificar(s.token),
     novo = portalLerClaimsSemVerificar(d.access_token);
   if (
@@ -181,8 +199,8 @@ function portalMonitorarSessao(s, token, now, estado, efeitos) {
     if (modo === 'jornada' && s.expira > now) {
       efeitos.faixa(
         'Sua sessão termina em ' +
-        Math.ceil(restante / 60000) +
-        ' min. Salve os dados antes de entrar novamente.'
+          Math.ceil(restante / 60000) +
+          ' min. Salve os dados antes de entrar novamente.'
       );
     } else {
       efeitos.aviso(modo, fim);

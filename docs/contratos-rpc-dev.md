@@ -26,3 +26,7 @@ Em 09/12/2026, a RPC de mutação v2 foi instalada no DEV, com grant exclusivo d
 ### Catálogo completo
 
 Em 09/12/2026, as RPCs de homologação e histórico v2 foram instaladas com grant exclusivo de service_role entre os papéis da API. O importador interno v2 não possui grant de execução para anon, authenticated ou service_role. A Edge v16 foi implantada com JWT obrigatório e importação delegada limitada aos pares fictícios. O catálogo foi ampliado a 39 ações após ensaio e publicação. Permanecem necessárias a homologação autenticada real, com os CSVs originais, e a associação persistente de escopo a lotes para uma eventual importação operacional. Nenhuma permissão operacional foi concedida automaticamente.
+
+## Complemento de 10/12/2026
+
+[Conferência das 17 novas referências](contratos-rpc-complemento-2026-12-10.md). Verificação de existência e grants de catálogo; testes de autorização efetiva continuam pendentes.

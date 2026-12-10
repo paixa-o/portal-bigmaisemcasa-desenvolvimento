@@ -83,7 +83,7 @@ function prepararWhatsDev8(kind, o, t) {
   sec.hidden = false;
   abrir.hidden = false;
   abrir.disabled = false;
-  const tel = (producao || kind === 'com') ? whatsNumeroDev8(o.cliente?.telefone) : null;
+  const tel = producao || kind === 'com' ? whatsNumeroDev8(o.cliente?.telefone) : null;
   if (kind === 'com') {
     sec.hidden = true;
     input.readOnly = true;
@@ -132,9 +132,12 @@ function whatsDadosDev8(kind) {
     return null;
   if (kind === 'com') {
     const telefone = whatsNumeroDev8(c.o.cliente?.telefone);
-    if (!telefone) { el8('comDev4Msg').textContent = 'Telefone cadastrado ausente ou inválido.'; return null; }
+    if (!telefone) {
+      el8('comDev4Msg').textContent = 'Telefone cadastrado ausente ou inválido.';
+      return null;
+    }
     const texto = el8('comDev4Texto').value;
-    return texto ? {telefone,texto} : null;
+    return texto ? { telefone, texto } : null;
   }
   const producao = !portalComunicacaoEmEnsaio(),
     telefone = whatsNumeroDev8(producao ? c.o.cliente?.telefone : n.value);
@@ -161,7 +164,16 @@ function whatsDadosDev8(kind) {
 function abrirWhatsDev8(kind) {
   const d = whatsDadosDev8(kind);
   if (!d) return;
-  if (kind === 'com' && portalComunicacaoEmEnsaio() && !confirm('Ambiente de teste. Abrir WhatsApp para ' + portalFormatarTelefone(d.telefone) + '? Use somente destinatário autorizado.')) return;
+  if (
+    kind === 'com' &&
+    portalComunicacaoEmEnsaio() &&
+    !confirm(
+      'Ambiente de teste. Abrir WhatsApp para ' +
+        portalFormatarTelefone(d.telefone) +
+        '? Use somente destinatário autorizado.'
+    )
+  )
+    return;
   const a = document.createElement('a');
   a.href = 'https://wa.me/55' + d.telefone + '?text=' + encodeURIComponent(d.texto);
   a.target = '_blank';

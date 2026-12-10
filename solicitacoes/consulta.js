@@ -33,27 +33,34 @@ function portalFiltrosSolicitacoesPendentes(f, filtros) {
 }
 
 function portalSincronizarBuscaSolicitacoes(obter, pendente, busy, cursors, next) {
-  obter('estado-edicao').textContent = pendente && !busy
-    ? 'Pesquisa alterada. Pressione Enter ou clique em Buscar para aplicar.'
-    : '';
+  obter('estado-edicao').textContent =
+    pendente && !busy ? 'Pesquisa alterada. Pressione Enter ou clique em Buscar para aplicar.' : '';
   obter('anterior').disabled = busy || pendente || cursors.length < 2;
   obter('proxima').disabled = busy || pendente || !next;
 }
 
 function portalValidarHistoricoSolicitacoes(data) {
   if (
-    !data || !Array.isArray(data.registros) || data.registros.length > 10 ||
+    !data ||
+    !Array.isArray(data.registros) ||
+    data.registros.length > 10 ||
     !(data.proximo_cursor === null || typeof data.proximo_cursor === 'string') ||
-    !Number.isSafeInteger(data.total_filtrado) || data.total_filtrado < 0 ||
+    !Number.isSafeInteger(data.total_filtrado) ||
+    data.total_filtrado < 0 ||
     !data.indicadores ||
-    !['total', 'andamento', 'concluidas', 'canceladas'].every((k) =>
-      Number.isSafeInteger(data.indicadores[k]) && data.indicadores[k] >= 0)
-  ) throw Error('Formato inesperado da consulta. Confira a função de histórico 59.');
+    !['total', 'andamento', 'concluidas', 'canceladas'].every(
+      (k) => Number.isSafeInteger(data.indicadores[k]) && data.indicadores[k] >= 0
+    )
+  )
+    throw Error('Formato inesperado da consulta. Confira a função de histórico 59.');
 }
 
 function portalValidarDevolucoesElegiveis(data, podeSolicitar) {
-  if (!Array.isArray(data?.registros) || !Number.isSafeInteger(data.total_filtrado) ||
-      data.registros.some((r) => !podeSolicitar(r))) {
+  if (
+    !Array.isArray(data?.registros) ||
+    !Number.isSafeInteger(data.total_filtrado) ||
+    data.registros.some((r) => !podeSolicitar(r))
+  ) {
     throw Error('Resposta de elegibilidade inválida.');
   }
 }
@@ -61,9 +68,12 @@ function portalValidarDevolucoesElegiveis(data, podeSolicitar) {
 function portalValorCelulaSolicitacao(r, field) {
   let val = r[field] == null ? '—' : String(r[field]);
   if (field === 'itens') {
-    val = r.tipo === 'EST' ? (r.valor_estorno || '—')
-      : r.compra_inteira && !r.itens ? 'Compra inteira'
-      : `${r.itens ?? 0} ${r.itens === 1 ? 'item' : 'itens'}`;
+    val =
+      r.tipo === 'EST'
+        ? r.valor_estorno || '—'
+        : r.compra_inteira && !r.itens
+          ? 'Compra inteira'
+          : `${r.itens ?? 0} ${r.itens === 1 ? 'item' : 'itens'}`;
   }
   return val;
 }
@@ -71,10 +81,17 @@ function portalValorCelulaSolicitacao(r, field) {
 function portalRenderizarIndicadoresSolicitacoes(obter, data, ms, cursors) {
   obter('vazio').textContent = 'Nenhuma solicitação encontrada.';
   obter('vazio').hidden = data.registros.length !== 0;
-  obter('pagina').textContent = `Página ${cursors.length} de ${Math.max(1, Math.ceil(data.total_filtrado / 10))}`;
-  obter('solTotalFiltro59').textContent = `${data.total_filtrado.toLocaleString('pt-BR')} registro(s) no filtro`;
+  obter('pagina').textContent =
+    `Página ${cursors.length} de ${Math.max(1, Math.ceil(data.total_filtrado / 10))}`;
+  obter('solTotalFiltro59').textContent =
+    `${data.total_filtrado.toLocaleString('pt-BR')} registro(s) no filtro`;
   obter('tempoConsulta').textContent = `Consulta: ${ms} ms`;
-  for (const [id, k] of [['total', 'total'], ['solAndamento59', 'andamento'], ['solConcluidas59', 'concluidas'], ['solCanceladas59', 'canceladas']]) {
+  for (const [id, k] of [
+    ['total', 'total'],
+    ['solAndamento59', 'andamento'],
+    ['solConcluidas59', 'concluidas'],
+    ['solCanceladas59', 'canceladas'],
+  ]) {
     obter(id).textContent = data.indicadores[k].toLocaleString('pt-BR');
   }
 }

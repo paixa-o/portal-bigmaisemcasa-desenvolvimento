@@ -59,12 +59,12 @@
   display: inline-block;
 }
 
-.colaboradores-dev .colaboradores-situacao[data-situacao="Ativo"] {
+.colaboradores-dev .colaboradores-situacao[data-situacao='Ativo'] {
   background: var(--acab-verde);
   color: #14532d;
 }
 
-.colaboradores-dev .colaboradores-situacao[data-situacao="Inativo"] {
+.colaboradores-dev .colaboradores-situacao[data-situacao='Inativo'] {
   background: var(--acab-rosa);
   color: #991b1b;
 }
@@ -120,17 +120,21 @@
   white-space: nowrap;
 }
 
-.colaboradores-dev .colaboradores-vinculos [data-vinculo="setor"] {
+.colaboradores-dev .colaboradores-vinculos [data-vinculo='setor'] {
   background: var(--acab-verde, #b9e7ce);
   color: #14532d;
 }
 
-.colaboradores-dev .colaboradores-vinculos :is([data-vinculo="motorista"], [data-vinculo="ajudante"]) {
+.colaboradores-dev
+  .colaboradores-vinculos
+  :is([data-vinculo='motorista'], [data-vinculo='ajudante']) {
   background: var(--acab-ambar, #f9dda0);
   color: #704500;
 }
 
-.colaboradores-dev .colaboradores-vinculos :is([data-vinculo="separacao"], [data-vinculo="perfil"]) {
+.colaboradores-dev
+  .colaboradores-vinculos
+  :is([data-vinculo='separacao'], [data-vinculo='perfil']) {
   background: var(--acab-lilas, #d8c9f4);
   color: #503981;
 }
@@ -268,19 +272,19 @@
   overflow-wrap: anywhere;
 }
 
-.colaboradores-dev .colaboradores-historico-item[data-categoria="disciplinar"] {
+.colaboradores-dev .colaboradores-historico-item[data-categoria='disciplinar'] {
   border-left-color: #b31532;
 }
 
-.colaboradores-dev .colaboradores-historico-item[data-categoria="frequencia"] {
+.colaboradores-dev .colaboradores-historico-item[data-categoria='frequencia'] {
   border-left-color: #a46b08;
 }
 
-.colaboradores-dev .colaboradores-historico-item[data-categoria="descanso"] {
+.colaboradores-dev .colaboradores-historico-item[data-categoria='descanso'] {
   border-left-color: #208653;
 }
 
-.colaboradores-dev .colaboradores-historico-item[data-categoria="afastamento"] {
+.colaboradores-dev .colaboradores-historico-item[data-categoria='afastamento'] {
   border-left-color: #7652a9;
 }
 

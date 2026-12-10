@@ -38,26 +38,46 @@ export function diagnosticarDesignacao(itens) {
 
 // Filtros locais sobre os itens já autorizados pelo servidor.
 export function normalizarBuscaProducao(valor) {
-  return String(valor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+  return String(valor ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR')
+    .trim();
 }
 export function catalogoProdutosProducao(itens) {
   const produtos = new Map();
   for (const i of itens) {
     const chave = String(i.sku ?? '');
     if (!chave) continue;
-    if (!produtos.has(chave)) produtos.set(chave, { chave, descricao: i.descricao || chave, termos: new Set([chave]) });
+    if (!produtos.has(chave))
+      produtos.set(chave, { chave, descricao: i.descricao || chave, termos: new Set([chave]) });
     const p = produtos.get(chave);
     for (const v of [i.descricao, i.ean, i.departamento]) if (v) p.termos.add(String(v));
   }
-  return [...produtos.values()].sort((a,b) => a.descricao.localeCompare(b.descricao,'pt-BR',{sensitivity:'base',numeric:true}) || a.chave.localeCompare(b.chave,'pt-BR',{numeric:true}));
+  return [...produtos.values()].sort(
+    (a, b) =>
+      a.descricao.localeCompare(b.descricao, 'pt-BR', { sensitivity: 'base', numeric: true }) ||
+      a.chave.localeCompare(b.chave, 'pt-BR', { numeric: true })
+  );
 }
-export function correspondeSelecaoProducao(i, pedidos, produtos, ignorarPedidos=false, ignorarProdutos=false) {
-  return (ignorarPedidos || !pedidos.size || pedidos.has(JSON.stringify([i.loja_id,i.pedido_id]))) &&
-    (ignorarProdutos || !produtos.size || produtos.has(String(i.sku ?? '')));
+export function correspondeSelecaoProducao(
+  i,
+  pedidos,
+  produtos,
+  ignorarPedidos = false,
+  ignorarProdutos = false
+) {
+  return (
+    (ignorarPedidos || !pedidos.size || pedidos.has(JSON.stringify([i.loja_id, i.pedido_id]))) &&
+    (ignorarProdutos || !produtos.size || produtos.has(String(i.sku ?? '')))
+  );
 }
 function elegivelMapaProducao(i) {
-  return ['PENDENTE','DESIGNADO','EM_SEPARACAO'].includes(i.situacao_separacao) && !i.item_cortado &&
-    Number(i.complemento_de ? i.quantidade_designada : i.qtd_origem)>0;
+  return (
+    ['PENDENTE', 'DESIGNADO', 'EM_SEPARACAO'].includes(i.situacao_separacao) &&
+    !i.item_cortado &&
+    Number(i.complemento_de ? i.quantidade_designada : i.qtd_origem) > 0
+  );
 }
 
 // Interface provisória de homologação: nenhuma tarefa é enviada ao coletor.
@@ -70,7 +90,7 @@ export function abrirDepartamentosProducao({
   somenteLeitura = false,
   operacoesDelegadas = [],
 }) {
-  const podeOperar = op => !somenteLeitura || operacoesDelegadas.includes(op);
+  const podeOperar = (op) => !somenteLeitura || operacoesDelegadas.includes(op);
   const el = (tag, text, cls) => {
     const e = document.createElement(tag);
     if (text !== undefined) e.textContent = text;
@@ -189,7 +209,9 @@ export function abrirDepartamentosProducao({
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
-      }).formatToParts(agora).map((p) => [p.type, p.value])
+      })
+        .formatToParts(agora)
+        .map((p) => [p.type, p.value])
     );
     return partes.year + '-' + partes.month + '-' + partes.day;
   }
@@ -199,80 +221,142 @@ export function abrirDepartamentosProducao({
   fs.fim.value = hoje;
   campo('busca', 'Pedido, SKU ou produto', 'search');
   // Um componente compacto para as duas seleções múltiplas.
-  function criarSeletorMultiplo({titulo,placeholder,selecionados,opcoes,catalogo,formatarOpcao}) {
-    const box=el('details',undefined,'producao-multi-filtro');
-    const resumo=el('summary',titulo+': todos');
-    const corpo=el('div',undefined,'producao-multi-corpo');
-    const label=el('label','Buscar '+titulo.toLocaleLowerCase('pt-BR'));
-    const busca=el('input');busca.type='search';busca.placeholder=placeholder;busca.maxLength=120;
+  function criarSeletorMultiplo({
+    titulo,
+    placeholder,
+    selecionados,
+    opcoes,
+    catalogo,
+    formatarOpcao,
+  }) {
+    const box = el('details', undefined, 'producao-multi-filtro');
+    const resumo = el('summary', titulo + ': todos');
+    const corpo = el('div', undefined, 'producao-multi-corpo');
+    const label = el('label', 'Buscar ' + titulo.toLocaleLowerCase('pt-BR'));
+    const busca = el('input');
+    busca.type = 'search';
+    busca.placeholder = placeholder;
+    busca.maxLength = 120;
     label.append(busca);
-    const acoes=el('div',undefined,'producao-multi-acoes');
-    const marcar=bot('Marcar todos da busca',()=>{
-      for(const p of visiveisBusca())selecionados.add(p.chave);
+    const acoes = el('div', undefined, 'producao-multi-acoes');
+    const marcar = bot('Marcar todos da busca', () => {
+      for (const p of visiveisBusca()) selecionados.add(p.chave);
       alterarSelecaoMultipla();
     });
-    const limpar=bot('Voltar a todos',()=>{selecionados.clear();alterarSelecaoMultipla();});
-    const status=el('p','','nota');status.setAttribute('role','status');
-    const lista=el('div',undefined,'producao-multi-lista');
-    lista.setAttribute('role','group');lista.setAttribute('aria-label','Selecionar '+titulo.toLocaleLowerCase('pt-BR'));
-    const fechar=bot('Concluir seleção',()=>{box.open=false;resumo.focus();});
-    acoes.append(marcar,limpar);
-    corpo.append(label,acoes,status,lista,fechar);
-    box.append(resumo,corpo);
-    function visiveisBusca(){
-      const termo=normalizarBuscaProducao(busca.value);
-      return opcoes().filter(p=>!termo||formatarOpcao(p).termos.some(v=>normalizarBuscaProducao(v).includes(termo)));
+    const limpar = bot('Voltar a todos', () => {
+      selecionados.clear();
+      alterarSelecaoMultipla();
+    });
+    const status = el('p', '', 'nota');
+    status.setAttribute('role', 'status');
+    const lista = el('div', undefined, 'producao-multi-lista');
+    lista.setAttribute('role', 'group');
+    lista.setAttribute('aria-label', 'Selecionar ' + titulo.toLocaleLowerCase('pt-BR'));
+    const fechar = bot('Concluir seleção', () => {
+      box.open = false;
+      resumo.focus();
+    });
+    acoes.append(marcar, limpar);
+    corpo.append(label, acoes, status, lista, fechar);
+    box.append(resumo, corpo);
+    function visiveisBusca() {
+      const termo = normalizarBuscaProducao(busca.value);
+      return opcoes().filter(
+        (p) =>
+          !termo || formatarOpcao(p).termos.some((v) => normalizarBuscaProducao(v).includes(termo))
+      );
     }
-    function estado(op=visiveisBusca()){
-      const disponiveis=new Set(catalogo().map(p=>p.chave));
-      const ausentes=[...selecionados].filter(k=>!disponiveis.has(k)).length;
-      const n=selecionados.size;
-      resumo.textContent=titulo+': '+(n?n+' selecionado(s)':'todos');
-      status.textContent=n?n+' selecionado(s).'+(ausentes?' '+ausentes+' fora dos filtros atuais.':''):'Sem marcações: todos incluídos.';
-      busca.disabled=ocupado||!dados;
-      marcar.disabled=ocupado||!dados||!op.some(p=>!selecionados.has(p.chave));
-      limpar.disabled=ocupado||!n;
-      resumo.setAttribute('aria-disabled',String(ocupado||!dados));
-      for(const cb of lista.querySelectorAll('input[type=checkbox]'))cb.disabled=ocupado||!dados;
+    function estado(op = visiveisBusca()) {
+      const disponiveis = new Set(catalogo().map((p) => p.chave));
+      const ausentes = [...selecionados].filter((k) => !disponiveis.has(k)).length;
+      const n = selecionados.size;
+      resumo.textContent = titulo + ': ' + (n ? n + ' selecionado(s)' : 'todos');
+      status.textContent = n
+        ? n + ' selecionado(s).' + (ausentes ? ' ' + ausentes + ' fora dos filtros atuais.' : '')
+        : 'Sem marcações: todos incluídos.';
+      busca.disabled = ocupado || !dados;
+      marcar.disabled = ocupado || !dados || !op.some((p) => !selecionados.has(p.chave));
+      limpar.disabled = ocupado || !n;
+      resumo.setAttribute('aria-disabled', String(ocupado || !dados));
+      for (const cb of lista.querySelectorAll('input[type=checkbox]'))
+        cb.disabled = ocupado || !dados;
     }
-    function render(){
-      const op=visiveisBusca();
+    function render() {
+      const op = visiveisBusca();
       lista.replaceChildren();
-      if(!op.length)lista.append(el('p',dados?'Nenhuma opção encontrada.':'Aguardando consulta.','nota'));
-      for(const p of op){
-        const l=el('label',undefined,'producao-multi-opcao'),cb=el('input');
-        cb.type='checkbox';cb.checked=selecionados.has(p.chave);cb.disabled=ocupado;
-        const f=formatarOpcao(p),txt=el('span');
-        txt.append(el('strong',f.titulo));if(f.detalhe)txt.append(el('small',f.detalhe));
-        cb.addEventListener('change',()=>{
-          if(ocupado||!dados||!atual())return;
-          if(cb.checked)selecionados.add(p.chave);else selecionados.delete(p.chave);
-          alterarSelecaoMultipla(false,titulo==='Pedidos');
+      if (!op.length)
+        lista.append(el('p', dados ? 'Nenhuma opção encontrada.' : 'Aguardando consulta.', 'nota'));
+      for (const p of op) {
+        const l = el('label', undefined, 'producao-multi-opcao'),
+          cb = el('input');
+        cb.type = 'checkbox';
+        cb.checked = selecionados.has(p.chave);
+        cb.disabled = ocupado;
+        const f = formatarOpcao(p),
+          txt = el('span');
+        txt.append(el('strong', f.titulo));
+        if (f.detalhe) txt.append(el('small', f.detalhe));
+        cb.addEventListener('change', () => {
+          if (ocupado || !dados || !atual()) return;
+          if (cb.checked) selecionados.add(p.chave);
+          else selecionados.delete(p.chave);
+          alterarSelecaoMultipla(false, titulo === 'Pedidos');
         });
-        l.append(cb,txt);lista.append(l);
+        l.append(cb, txt);
+        lista.append(l);
       }
       estado(op);
     }
-    busca.addEventListener('input',render);
-    resumo.addEventListener('click',ev=>{if(ocupado||!dados)ev.preventDefault();});
-    box.addEventListener('toggle',()=>{if(box.open){for(const outro of dlg.querySelectorAll('.producao-multi-filtro[open]'))if(outro!==box)outro.open=false;busca.focus();}});
-    box.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&box.open){ev.preventDefault();ev.stopPropagation();box.open=false;resumo.focus();}});
-    return {box,busca,render,estado};
+    busca.addEventListener('input', render);
+    resumo.addEventListener('click', (ev) => {
+      if (ocupado || !dados) ev.preventDefault();
+    });
+    box.addEventListener('toggle', () => {
+      if (box.open) {
+        for (const outro of dlg.querySelectorAll('.producao-multi-filtro[open]'))
+          if (outro !== box) outro.open = false;
+        busca.focus();
+      }
+    });
+    box.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && box.open) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        box.open = false;
+        resumo.focus();
+      }
+    });
+    return { box, busca, render, estado };
   }
-  const seletorPedidos=criarSeletorMultiplo({
-    titulo:'Pedidos',placeholder:'Número do pedido, loja ou rota',selecionados:pedidosSelecionados,
-    opcoes:opcoesPedidos,catalogo:opcoesPedidos,
-    formatarOpcao:p=>({titulo:String(p.pedido),detalhe:[p.loja,p.rota,p.status].filter(Boolean).join(' · '),termos:[p.pedido,p.loja,p.rota,p.status]})
+  const seletorPedidos = criarSeletorMultiplo({
+    titulo: 'Pedidos',
+    placeholder: 'Número do pedido, loja ou rota',
+    selecionados: pedidosSelecionados,
+    opcoes: opcoesPedidos,
+    catalogo: opcoesPedidos,
+    formatarOpcao: (p) => ({
+      titulo: String(p.pedido),
+      detalhe: [p.loja, p.rota, p.status].filter(Boolean).join(' · '),
+      termos: [p.pedido, p.loja, p.rota, p.status],
+    }),
   });
-  const seletorProdutos=criarSeletorMultiplo({
-    titulo:'Produtos',placeholder:'Código, descrição ou EAN',selecionados:produtosSelecionados,
-    opcoes:opcoesProdutos,catalogo:opcoesProdutos,
-    formatarOpcao:p=>({titulo:p.descricao,detalhe:'SKU '+p.chave,termos:[...p.termos]})
+  const seletorProdutos = criarSeletorMultiplo({
+    titulo: 'Produtos',
+    placeholder: 'Código, descrição ou EAN',
+    selecionados: produtosSelecionados,
+    opcoes: opcoesProdutos,
+    catalogo: opcoesProdutos,
+    formatarOpcao: (p) => ({
+      titulo: p.descricao,
+      detalhe: 'SKU ' + p.chave,
+      termos: [...p.termos],
+    }),
   });
-  const fecharSeletoresFora=ev=>{
-    for(const s of [seletorPedidos,seletorProdutos])if(s.box.open&&!s.box.contains(ev.target))s.box.open=false;
+  const fecharSeletoresFora = (ev) => {
+    for (const s of [seletorPedidos, seletorProdutos])
+      if (s.box.open && !s.box.contains(ev.target)) s.box.open = false;
   };
-  document.addEventListener('pointerdown',fecharSeletoresFora);
+  document.addEventListener('pointerdown', fecharSeletoresFora);
   const limpar = bot('Limpar filtros', () => {
     for (const f of Object.values(fs)) f.value = '';
     statusPedido.value = 'ELEGIVEIS';
@@ -445,7 +529,7 @@ export function abrirDepartamentosProducao({
     habilitacoesCorpo
   );
   const filtroCard = el('div', undefined, 'painel secao-original-dev producao-filtros-card-v615');
-  filtros.append(seletorPedidos.box,seletorProdutos.box);
+  filtros.append(seletorPedidos.box, seletorProdutos.box);
   filtroCard.append(filtros, limpar);
   dlg.append(
     title,
@@ -465,12 +549,18 @@ export function abrirDepartamentosProducao({
   host.replaceChildren(dlg);
   function mostrarAba(aba) {
     if (ocupado || encerrado) return false;
-    const mudou=abaAtual!==aba;
+    const mudou = abaAtual !== aba;
     // Preserva a escolha manual ao navegar entre abas.
     abaAtual = aba;
-    if(mudou){limparMapa();selecionados.clear();pendente=null;seletorPedidos.box.open=false;seletorProdutos.box.open=false;}
-    seletorProdutos.box.hidden=aba!=='mapas';
-    fs.busca.closest('label').hidden=aba==='mapas';
+    if (mudou) {
+      limparMapa();
+      selecionados.clear();
+      pendente = null;
+      seletorPedidos.box.open = false;
+      seletorProdutos.box.open = false;
+    }
+    seletorProdutos.box.hidden = aba !== 'mapas';
+    fs.busca.closest('label').hidden = aba === 'mapas';
     const separacao = aba === 'departamentos',
       mapas = aba === 'mapas',
       rel = aba === 'relatorio';
@@ -491,7 +581,10 @@ export function abrirDepartamentosProducao({
     mapa.hidden = !mapas;
     relatorio.hidden = !rel;
     fs.situacao.closest('label').hidden = rel || aba === 'designacoes';
-    if (dados) {renderPedidos();render();}
+    if (dados) {
+      renderPedidos();
+      render();
+    }
     if (rel) renderRelatorio();
     return true;
   }
@@ -506,8 +599,9 @@ export function abrirDepartamentosProducao({
     selecionados.clear();
     pedidosSelecionados.clear();
     produtosSelecionados.clear();
-    document.removeEventListener('pointerdown',fecharSeletoresFora);
-    seletorPedidos.box.remove();seletorProdutos.box.remove();
+    document.removeEventListener('pointerdown', fecharSeletoresFora);
+    seletorPedidos.box.remove();
+    seletorProdutos.box.remove();
     rel.replaceChildren();
     lista.replaceChildren();
     histRows.replaceChildren();
@@ -548,26 +642,34 @@ export function abrirDepartamentosProducao({
     );
   }
   function opcoesPedidos() {
-    return catalogoPedidos(visiveis(abaAtual==='relatorio'||abaAtual==='designacoes',true,true));
+    return catalogoPedidos(
+      visiveis(abaAtual === 'relatorio' || abaAtual === 'designacoes', true, true)
+    );
   }
   function opcoesProdutos() {
-    return catalogoProdutosProducao(visiveis(false,false,true).filter(elegivelMapaProducao));
+    return catalogoProdutosProducao(visiveis(false, false, true).filter(elegivelMapaProducao));
   }
   function atualizarResumoPedidos() {
     seletorPedidos.estado();
-    if(abaAtual==='mapas')seletorProdutos.estado();
+    if (abaAtual === 'mapas') seletorProdutos.estado();
   }
   function renderPedidos() {
     seletorPedidos.render();
-    if(abaAtual==='mapas')seletorProdutos.render();
+    if (abaAtual === 'mapas') seletorProdutos.render();
   }
-  function alterarSelecaoMultipla(reconstruir=true,pedidosMudaram=false) {
+  function alterarSelecaoMultipla(reconstruir = true, pedidosMudaram = false) {
     selecionados.clear();
-    pendente=null;
+    pendente = null;
     limparMapa();
     // A lista de produtos depende dos pedidos; preservar a busca de ambos.
-    if(reconstruir)renderPedidos();
-    else {seletorPedidos.estado();if(abaAtual==='mapas'){if(pedidosMudaram)seletorProdutos.render();else seletorProdutos.estado();}}
+    if (reconstruir) renderPedidos();
+    else {
+      seletorPedidos.estado();
+      if (abaAtual === 'mapas') {
+        if (pedidosMudaram) seletorProdutos.render();
+        else seletorProdutos.estado();
+      }
+    }
     render();
   }
   function visiveis(ignorarSituacao = false, ignorarPedidos = false, ignorarProdutos = false) {
@@ -577,7 +679,13 @@ export function abrirDepartamentosProducao({
     return dados.itens.filter(
       (i) =>
         (ignorarSituacao || !i.origem_superada) &&
-        correspondeSelecaoProducao(i,pedidosSelecionados,produtosSelecionados,ignorarPedidos,ignorarProdutos||abaAtual!=='mapas') &&
+        correspondeSelecaoProducao(
+          i,
+          pedidosSelecionados,
+          produtosSelecionados,
+          ignorarPedidos,
+          ignorarProdutos || abaAtual !== 'mapas'
+        ) &&
         (!f.loja || i.loja_id === f.loja) &&
         (!f.rota || i.rota === f.rota) &&
         (!f.depto || i.departamento === f.depto) &&
@@ -978,7 +1086,8 @@ export function abrirDepartamentosProducao({
         b.disabled = ocupado || b.dataset.indisponivel === 'true';
         a.append(b);
         if (
-          podeOperar('cancelar_designacao') && d.situacao === 'RASCUNHO' &&
+          podeOperar('cancelar_designacao') &&
+          d.situacao === 'RASCUNHO' &&
           !aberta &&
           !final &&
           !concluidos &&
@@ -1077,7 +1186,8 @@ export function abrirDepartamentosProducao({
       new Set(alvo.map((i) => i.loja_id + ':' + i.pedido_id)).size +
       ' pedido(s).';
     salvar.disabled =
-      !podeOperar('designar') || ocupado ||
+      !podeOperar('designar') ||
+      ocupado ||
       !ctx ||
       !pessoas.some((c) => c.id === sep.value) ||
       !alvo.length ||
@@ -1098,7 +1208,14 @@ export function abrirDepartamentosProducao({
   }
   let chaveRetirada = null;
   async function conferirRetirada(i) {
-    if (!podeOperar('conferir_retirada') || ocupado || !dados || !atual() || i.situacao_separacao !== 'REVISAR' || !i.acao_retirada)
+    if (
+      !podeOperar('conferir_retirada') ||
+      ocupado ||
+      !dados ||
+      !atual() ||
+      i.situacao_separacao !== 'REVISAR' ||
+      !i.acao_retirada
+    )
       return;
     const un = i.unidade_designada,
       prev = Number(i.quantidade_retirar),
@@ -1190,7 +1307,11 @@ export function abrirDepartamentosProducao({
       b.disabled = ocupado;
       return b;
     }
-    if (podeOperar('complementar_designacao') && i.situacao_separacao === 'REVISAR' && Number(i.quantidade_complementar) > 0) {
+    if (
+      podeOperar('complementar_designacao') &&
+      i.situacao_separacao === 'REVISAR' &&
+      Number(i.quantidade_complementar) > 0
+    ) {
       const b = bot('Designar saldo: ' + qtd(i.quantidade_complementar, i.unidade), () =>
         complementar(i)
       );
@@ -1212,7 +1333,8 @@ export function abrirDepartamentosProducao({
   let chaveComplemento = null;
   async function complementar(i) {
     if (
-      !podeOperar('complementar_designacao') || ocupado ||
+      !podeOperar('complementar_designacao') ||
+      ocupado ||
       !dados ||
       !atual() ||
       i.situacao_separacao !== 'REVISAR' ||
@@ -1481,7 +1603,8 @@ export function abrirDepartamentosProducao({
     if (abaAtual === 'relatorio') renderRelatorio();
   }
   async function request(op, d, g) {
-    if (op !== 'departamentos' && !podeOperar(op)) throw Error('Operação não autorizada para esta área.');
+    if (op !== 'departamentos' && !podeOperar(op))
+      throw Error('Operação não autorizada para esta área.');
     const c = new AbortController();
     controller = c;
     const timer = setTimeout(() => c.abort(), 30000);
@@ -1526,7 +1649,15 @@ export function abrirDepartamentosProducao({
       options(fs.depto, unique('departamento'));
       options(
         fs.separador,
-        somenteLeitura ? [...new Map(r.itens.filter(i => i.separador_id && i.separador).map(i => [i.separador_id, i.separador])).entries()] : r.colaboradores.map((x) => [x.id, x.nome])
+        somenteLeitura
+          ? [
+              ...new Map(
+                r.itens
+                  .filter((i) => i.separador_id && i.separador)
+                  .map((i) => [i.separador_id, i.separador])
+              ).entries(),
+            ]
+          : r.colaboradores.map((x) => [x.id, x.nome])
       );
       renderPedidos();
       render();
@@ -1614,7 +1745,12 @@ export function abrirDepartamentosProducao({
     }
   }
   async function cancelar(id) {
-    if (!podeOperar('cancelar_designacao') || ocupado || !atual() || !window.confirm('Cancelar este rascunho e liberar seus itens?'))
+    if (
+      !podeOperar('cancelar_designacao') ||
+      ocupado ||
+      !atual() ||
+      !window.confirm('Cancelar este rascunho e liberar seus itens?')
+    )
       return;
     const g = ++geracao;
     travar(true);

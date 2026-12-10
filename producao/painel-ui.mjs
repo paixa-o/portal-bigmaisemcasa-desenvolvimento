@@ -86,7 +86,9 @@ export function abrirPainelProducao({ autorizar, validarServidor, atual, onClose
         year: 'numeric',
         month: '2-digit',
         day: '2-digit',
-      }).formatToParts(agora).map((p) => [p.type, p.value])
+      })
+        .formatToParts(agora)
+        .map((p) => [p.type, p.value])
     );
     return partes.year + '-' + partes.month + '-' + partes.day;
   }

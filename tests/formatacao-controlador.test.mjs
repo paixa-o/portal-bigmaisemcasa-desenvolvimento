@@ -253,6 +253,8 @@ test('prévia da agenda respeita autorização, limita ocorrências e ignora res
   await previa.sync();
   assert.equal(chamadas,0);
   autorizado=true;
+  await previa.sync({adiar:true});
+  assert.equal(chamadas,0);
   const consulta=previa.sync();
   await previa.sync();
   assert.equal(chamadas,1);
@@ -265,6 +267,13 @@ test('prévia da agenda respeita autorização, limita ocorrências e ignora res
   await consulta;
   assert.equal(els.homeAgendaLista.children.length,5);
   assert.ok(els.homeAgendaLista.children.every(el=>el.dataset.corRegistro==='evento'));
+  await previa.sync({adiar:true});
+  assert.equal(chamadas,1);
+  assert.equal(els.homeAgendaLista.children.length,5);
+  contexto.lojas=[{id:'8',rotulo:'Loja 8'}];
+  await previa.sync({adiar:true});
+  assert.equal(chamadas,1);
+  assert.equal(els.homeAgendaLista.children.length,0);
   previa.limpar();
   const atrasada=previa.sync();
   autorizado=false;token='';await previa.sync();
@@ -339,9 +348,9 @@ test('cópia de jornada exclui origem e respeita o grupo de destino',()=>{
 });
 test('ficha integrada preserva o contêiner e não abre diálogos filhos para consulta',()=>{
  const js=readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8');
- assert.match(js,/jornadas\.abrir\(fichaPessoa,\$\('colFichaJornada'\),ficha\)/);
- assert.match(js,/registros\.abrir\(fichaPessoa,categoria,false,\$\('colFichaRegistros'\),ficha\)/);
- assert.doesNotMatch(js,/fecharFicha\(\);(?:jornadas|registros)\.abrir/);
+ assert.match(js,/jornadas\.abrir\(\s*fichaPessoa,\s*\$\('colFichaJornada'\),\s*ficha\s*\)/);
+ assert.match(js,/registros\.abrir\(\s*fichaPessoa,\s*categoria,\s*false,\s*\$\('colFichaRegistros'\),\s*ficha\s*\)/);
+ assert.doesNotMatch(js,/fecharFicha\(\);\s*(?:jornadas|registros)\.abrir/);
 });
 
 test('seletor de estorno preserva contexto ao abrir formulário filho',()=>{
@@ -387,7 +396,7 @@ test('agenda da equipe permanece na aba e reaproveita editor autorizado',()=>{
  assert.doesNotMatch(bloco,/abrirAgenda\?\./);
  assert.match(bloco,/consultarAgendaLista\(\)/);
  assert.match(js,/portalTabelaAgendaReal\(/);
- assert.match(a,/origemExterna\?origemExterna\.valida\(\)/);
+ assert.match(a,/origemExterna\s*\?\s*origemExterna\.valida\(\)/);
  assert.match(a,/origem\.atualizar\(falha\)/);
 });
 
@@ -403,5 +412,37 @@ test('seletor de entregadores pesquisa nome e chapa, ordena e preserva seleção
  assert.equal(opcoes(pessoas,'inexistente','').length,0);
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.doesNotMatch(html,/list="entPessoasDev2"/);
- assert.match(html,/id="entPessoasDev2" role="listbox"/);
+ assert.match(html,/<[a-z][\w-]*\b(?=[^>]*\bid\s*=\s*["']entPessoasDev2["'])(?=[^>]*\brole\s*=\s*["']listbox["'])[^>]*>/i);
+});
+test('prévia móvel consulta somente a aba visível e desktop preserva os dois blocos',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8'),ctx);
+ const planejar=vm.runInContext('portalDemandasPreviaHome',ctx);
+ const valores=(...args)=>JSON.parse(JSON.stringify(planejar(...args)));
+ assert.deepEqual(valores(true,true,true,'agenda'),{agenda:true,solicitacoes:false});
+ assert.deepEqual(valores(true,true,true,'solicitacoes'),{agenda:false,solicitacoes:true});
+ assert.deepEqual(valores(true,true,false,'agenda'),{agenda:true,solicitacoes:true});
+ assert.deepEqual(valores(false,true,true,'solicitacoes'),{agenda:false,solicitacoes:true});
+ assert.deepEqual(valores(false,false,false,'agenda'),{agenda:false,solicitacoes:false});
+});
+
+
+test('prévia de solicitações adiada invalida resposta de escopo anterior',async()=>{
+ const el=()=>({hidden:true,children:[],dataset:{},textContent:'',replaceChildren(){this.children=[];},append(...nodes){this.children.push(...nodes);},addEventListener(){}});
+ const els=Object.fromEntries(['homeSolicitacoesBloco','homeSolicitacoesLista','homeSolicitacoesMsg','homeSolicitacoesAbrir'].map(id=>[id,el()]));
+ const ctx=vm.createContext({document:{getElementById:id=>els[id],createElement:el},portalValidarHistoricoSolicitacoes(){}});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8'),ctx);
+ const criar=vm.runInContext('portalCriarPreviaSolicitacoes',ctx);
+ const c={perfil:'atendimento',acoes:['consultar'],lojas:[{id:'9'}]};let token='sessao',autorizado=true,chamadas=0,pendentes=[];
+ const previa=criar({sessao:()=>token,contexto:()=>c,podeAcessar:()=>autorizado,abrir(){},post(){chamadas++;return new Promise(r=>pendentes.push(r));}});
+ await previa.sync({adiar:true});assert.equal(chamadas,0);
+ const consulta=previa.sync();assert.equal(chamadas,2);
+ await previa.sync();assert.equal(chamadas,2);
+ c.lojas=[{id:'8'}];await previa.sync({adiar:true});assert.equal(chamadas,2);
+ for(const r of pendentes.splice(0))r({data:{registros:[{status:'Em andamento',protocolo:'DEV-FICTICIO'}]}});
+ await consulta;assert.equal(els.homeSolicitacoesLista.children.length,0);
+ const segunda=previa.sync();assert.equal(chamadas,4);
+ autorizado=false;token='';await previa.sync({adiar:true});
+ for(const r of pendentes.splice(0))r({data:{registros:[]}});await segunda;
+ assert.equal(els.homeSolicitacoesBloco.hidden,true);assert.equal(els.homeSolicitacoesLista.children.length,0);
 });
