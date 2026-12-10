@@ -28,26 +28,33 @@ function portalValidarJornadaReal(d,p){
   }
   return d;
 }
+function portalDestinosCopiaJornada(origem,destino,marcados){
+  const dias=destino==='uteis'?[1,2,3,4,5]:destino==='todos'?[1,2,3,4,5,6,7]:destino==='marcados'?marcados:[Number(destino)];
+  return [...new Set(dias)].filter(d=>Number.isInteger(d)&&d>=1&&d<=7&&d!==origem);
+}
 function portalCriarJornadasReais({post,sessao,contexto,podeAcessar,ocupado,definirOcupado}){
   const $=id=>document.getElementById(id), dlg=$('colJornadaDialog'), form=$('colJornadaForm');
-  let pessoa=null,dados=null,geracao=0,emCurso=false,assinatura='';
+  let pessoa=null,dados=null,geracao=0,emCurso=false,assinatura='',host=null,slot=null;
+  const conteudo=$('colJornadaConteudo'),origemConteudo=conteudo.parentElement,referencia=conteudo.nextSibling;
+  const aberto=()=>host?host.open&&slot&&!slot.hidden:dlg.open;
   const escopo=()=>JSON.stringify([contexto()?.perfil,contexto()?.acoes,contexto()?.lojas]);
   const podeConsultar=()=>podeAcessar()&&contexto()?.acoes?.includes('consultar_jornadas');
-  const vigente=(t,g)=>sessao()===t&&g===geracao&&podeConsultar()&&assinatura===escopo()&&dlg.open;
+  const vigente=(t,g)=>sessao()===t&&g===geracao&&podeConsultar()&&assinatura===escopo()&&aberto();
   const duracao=n=>Math.floor(n/60)+'h'+String(n%60).padStart(2,'0');
   const data=v=>v?v.split('-').reverse().join('/'):'—';
   const diaSeguinte=v=>{const d=new Date(v+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);};
   function limpar(){
     geracao++;pessoa=null;dados=null;assinatura='';
     if(dlg.open)dlg.close();
+    if(host){origemConteudo.insertBefore(conteudo,referencia);host=null;slot=null;}
     $('colJornadaNome').textContent='';$('colJornadaMsg').textContent='';
     $('colJornadaHistorico').replaceChildren();$('colJornadaDias').replaceChildren();
     $('colJornadaTotal').textContent='';form.reset();form.hidden=true;
   }
   function sync(){
-    if(!dlg.open)return;
+    if(!aberto())return;
     if(!podeConsultar()||assinatura!==escopo()){limpar();return;}
-    for(const el of form.querySelectorAll('input,button'))el.disabled=ocupado()||emCurso||!dados?.pode_editar;
+    for(const el of form.querySelectorAll('input,select,button'))el.disabled=ocupado()||emCurso||!dados?.pode_editar;
     $('colJornadaFechar').disabled=emCurso;
   }
   function ler(){
@@ -65,7 +72,10 @@ function portalCriarJornadasReais({post,sessao,contexto,podeAcessar,ocupado,defi
       let valor='—';
       if(check.checked)try{const n=portalMinutosJornada({entrada,almoco,retorno,saida});total+=n;valor=duracao(n);}catch{invalido=true;valor='Confira';}
       tr.lastElementChild.textContent=valor;
+      tr.dataset.trabalha=String(check.checked);
     }
+    $('colJornadaQtd').textContent=String(ler().length);
+    $('colJornadaCarga').textContent=invalido?'Confira':duracao(total);
     $('colJornadaTotal').textContent=invalido?'Confira os dias marcados.':'Carga semanal líquida: '+duracao(total);
   }
   function montar(d){
@@ -98,21 +108,37 @@ function portalCriarJornadasReais({post,sessao,contexto,podeAcessar,ocupado,defi
       }
       tr.insertCell().textContent='—';
     }
+    $('colJornadaOrigem').replaceChildren(...portalDiasJornada.map((nome,i)=>new Option(nome,String(i+1))));
     calcular();
   }
-  async function abrir(p){
+  async function abrir(p,destino=null,janela=null){
     if(!podeConsultar()||ocupado()||emCurso)return;
-    limpar();pessoa=p;assinatura=escopo();
-    $('colJornadaNome').textContent=p.nome;dlg.showModal();
+    const manter=aberto()&&pessoa?.id===p.id&&host===janela;
+    if(!manter){limpar();host=janela;slot=destino;if(host)slot.append(conteudo);else dlg.showModal();}else{geracao++;dados=null;}
+    pessoa=p;assinatura=escopo();$('colJornadaNome').textContent=p.nome;
     const t=sessao(),g=geracao;
     emCurso=true;definirOcupado(true);$('colJornadaMsg').textContent='Consultando jornadas...';
     try{
       const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_jornada_listar_v1',{p_pessoa:p.id},true);
       if(vigente(t,g)){montar(data);$('colJornadaMsg').textContent='';}
     }catch(err){if(vigente(t,g))$('colJornadaMsg').textContent=err.message||'Consulta indisponível.';}
-    finally{emCurso=false;definirOcupado(false);sync();if(dlg.open&&dados)calcular();}
+    finally{emCurso=false;definirOcupado(false);sync();if(aberto()&&dados)calcular();}
   }
   $('colJornadaDias').addEventListener('input',calcular);
+  $('colJornadaCopiar').onclick=()=>{
+    if(!aberto()||!podeConsultar()||ocupado()||emCurso||!dados?.pode_editar)return;
+    const rows=[...$('colJornadaDias').querySelectorAll('tr')],origem=Number($('colJornadaOrigem').value);
+    const src=rows.find(tr=>Number(tr.dataset.dia)===origem);
+    if(!src||!src.querySelector('input[type=checkbox]').checked){$('colJornadaMsg').textContent='Marque o dia de origem e preencha seus horários.';return;}
+    const horas=[...src.querySelectorAll('input[type=time]')].map(i=>i.value);
+    try{portalMinutosJornada({entrada:horas[0],almoco:horas[1],retorno:horas[2],saida:horas[3]});}catch(err){$('colJornadaMsg').textContent=err.message;return;}
+    const alvos=portalDestinosCopiaJornada(origem,$('colJornadaDestino').value,ler().map(d=>d.dia));
+    const destinos=rows.filter(tr=>alvos.includes(Number(tr.dataset.dia)));
+    if(!destinos.length){$('colJornadaMsg').textContent='Nenhum outro dia selecionado.';return;}
+    if(destinos.some(tr=>[...tr.querySelectorAll('input[type=time]')].some((i,k)=>i.value&&i.value!==horas[k]))&&!confirm('Substituir os horários já preenchidos nos dias de destino?'))return;
+    for(const tr of destinos){tr.querySelector('input[type=checkbox]').checked=true;[...tr.querySelectorAll('input[type=time]')].forEach((i,k)=>i.value=horas[k]);}
+    calcular();$('colJornadaMsg').textContent='Horários copiados. Confira e salve a nova jornada.';
+  };
   $('colJornadaFechar').onclick=()=>{if(!emCurso)limpar();};
   dlg.addEventListener('cancel',e=>{e.preventDefault();if(!emCurso)limpar();});
   form.onsubmit=async e=>{
@@ -134,7 +160,7 @@ function portalCriarJornadasReais({post,sessao,contexto,podeAcessar,ocupado,defi
       atualizar=true;
     }catch(err){if(vigente(t,g)){dados=null;form.hidden=true;$('colJornadaMsg').textContent=(err.message||'Gravação não confirmada.')+' Feche e reabra a jornada antes de tentar novamente.';}}
     finally{emCurso=false;definirOcupado(false);sync();}
-    if(atualizar&&vigente(t,g))await abrir(p);
+    if(atualizar&&vigente(t,g)){await abrir(p,slot,host);if(aberto()&&dados)$('colJornadaMsg').textContent='Jornada salva. Histórico preservado.';}
   };
   return {abrir,limpar,sync,podeConsultar};
 }

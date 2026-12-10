@@ -75,10 +75,12 @@ function portalPodeAlterarRegistroReal(r,dados) {
 }
 function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,definirOcupado,aoSalvarEvento}){
  const $=id=>document.getElementById(id),dlg=$('colRegistroDialog'),form=$('colRegistroForm');
- let pessoa=null,dados=null,geracao=0,emCurso=false,assinatura='',edicao=null,modoEvento=false;
+ let pessoa=null,dados=null,geracao=0,emCurso=false,assinatura='',edicao=null,modoEvento=false,host=null,slot=null;
+ const conteudo=$('colRegistroConteudo'),origemConteudo=conteudo.parentElement,referencia=conteudo.nextSibling;
+ const aberto=()=>host?host.open&&slot&&!slot.hidden:dlg.open;
  const escopo=()=>JSON.stringify([contexto()?.perfil,contexto()?.acoes,contexto()?.lojas]);
  const podeConsultar=()=>podeAcessar()&&['consultar_registros_funcionais','consultar_advertencias','consultar_atestados','consultar_ferias_folgas','consultar_agenda'].some(a=>contexto()?.acoes?.includes(a));
- const vigente=(t,g)=>sessao()===t&&g===geracao&&podeConsultar()&&assinatura===escopo()&&dlg.open;
+ const vigente=(t,g)=>sessao()===t&&g===geracao&&podeConsultar()&&assinatura===escopo()&&aberto();
  const data=v=>v?v.split('-').reverse().join('/'):'—';
  const categoria=$('colRegistroCategoria'),tipo=$('colRegistroTipo'),comp=$('colRegistroCompartilhar'),freq=$('colRegistroFreq');
  function limpar(){
@@ -86,11 +88,12 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
   $('colRegistroHistorico').hidden=false;$('colRegistroHistoricoTitulo').hidden=false;
   $('colRegistroFormTitulo').textContent='Novo registro';$('colRegistroCancelarEdicao').hidden=true;$('colRegistroEdicaoAviso').hidden=true;
   if(dlg.open)dlg.close();
+  if(host){origemConteudo.insertBefore(conteudo,referencia);host=null;slot=null;}
   $('colRegistroNome').textContent='';$('colRegistroMsg').textContent='';
   $('colRegistroHistorico').replaceChildren();form.reset();categoria.replaceChildren();tipo.replaceChildren();form.hidden=true;
  }
  function sync(){
-  if(!dlg.open)return;
+  if(!aberto())return;
   if(!podeConsultar()||assinatura!==escopo()){limpar();return;}
   const ocupadoAgora=ocupado()||emCurso;
   const bloqueado=ocupadoAgora||(!dados?.vigente&&!edicao);
@@ -190,11 +193,13 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
    atualizar=true;
   }catch(err){if(vigente(t,g)){dados=null;edicao=null;form.hidden=true;$('colRegistroMsg').textContent=(err.message||'Exclusão não confirmada.')+' Feche e reabra antes de tentar novamente.';}}
   finally{emCurso=false;definirOcupado(false);sync();}
-  if(atualizar&&vigente(t,g)){await abrir(p);if(sessao()===t&&dlg.open&&dados)$('colRegistroMsg').textContent='Registro excluído. Histórico preservado.';}
+  if(atualizar&&vigente(t,g)){await abrir(p,'',false,slot,host);if(sessao()===t&&aberto()&&dados)$('colRegistroMsg').textContent='Registro excluído. Histórico preservado.';}
  }
- async function abrir(p,categoriaInicial='',rapido=false){
+ async function abrir(p,categoriaInicial='',rapido=false,destino=null,janela=null){
   if(!podeConsultar()||ocupado()||emCurso)return;
-  limpar();pessoa=p;modoEvento=rapido;assinatura=escopo();$('colRegistroNome').textContent=p.nome;dlg.showModal();
+  const manter=aberto()&&pessoa?.id===p.id&&host===janela&&modoEvento===rapido;
+  if(!manter){limpar();host=janela;slot=destino;if(host)slot.append(conteudo);else dlg.showModal();}else{geracao++;dados=null;edicao=null;}
+  pessoa=p;modoEvento=rapido;assinatura=escopo();$('colRegistroNome').textContent=p.nome;
   $('colRegistroHistorico').hidden=modoEvento;$('colRegistroHistoricoTitulo').hidden=modoEvento;
   const t=sessao(),g=geracao;emCurso=true;definirOcupado(true);$('colRegistroMsg').textContent='Consultando registros...';
   try{const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_registros_listar_v1',{p_pessoa:p.id},true);if(vigente(t,g)){montar(data);if(categoriaInicial&&Array.from(categoria.options).some(o=>o.value===categoriaInicial)){categoria.value=categoriaInicial;montarTipos();} if(modoEvento){$('colRegistroFormTitulo').textContent='Novo evento';if(!dados.acoes.includes('gerenciar_eventos')){form.hidden=true;$('colRegistroMsg').textContent='Cadastro de evento não autorizado nesta loja.';}else $('colRegistroMsg').textContent='';}else $('colRegistroMsg').textContent='';}}
@@ -222,7 +227,7 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
   }
   catch(err){if(vigente(t,g)){dados=null;edicao=null;form.hidden=true;$('colRegistroMsg').textContent=(err.message||'Gravação não confirmada.')+' Feche e reabra antes de tentar novamente.';}}
   finally{emCurso=false;definirOcupado(false);sync();}
-  if(atualizar&&vigente(t,g)){if(modoEvento){limpar();aoSalvarEvento?.();}else{await abrir(p);if(sessao()===t&&dlg.open&&dados)$('colRegistroMsg').textContent=alvo?'Alterações salvas. Histórico preservado.':'Registro salvo.';}}
+  if(atualizar&&vigente(t,g)){if(modoEvento){limpar();aoSalvarEvento?.();}else{await abrir(p,'',false,slot,host);if(sessao()===t&&aberto()&&dados)$('colRegistroMsg').textContent=alvo?'Alterações salvas. Histórico preservado.':'Registro salvo.';}}
  };
  return {abrir,limpar,sync,podeConsultar};
 }

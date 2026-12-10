@@ -371,3 +371,41 @@
   #agendaEditarDialog .col-confirmar-exclusao {background:#a32135!important;color:#fff!important;border-color:#a32135!important;}
   #agendaEditarDialog #agendaEditarEscopoWrap:not([hidden]) {display:flex;}
 }
+
+/* Ficha integrada e jornada semanal — mesma paleta, sem janelas empilhadas. */
+@media screen {
+ #colFichaDialog {width:min(96vw,1050px);max-width:96vw;}
+ #colFichaDados h3 {margin:0 0 12px;font-size:20px;}
+ .col-ficha-dados {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 12px;}
+ .col-ficha-dados>div {padding:10px 12px;background:var(--conforto-campo);border:1px solid var(--conforto-borda);border-radius:10px;min-width:0;}
+ .col-ficha-dados dt {font-size:12px;color:var(--conforto-apoio);margin-bottom:4px;}
+ .col-ficha-dados dd {margin:0;font-weight:600;color:var(--conforto-texto);overflow-wrap:anywhere;}
+ .col-ficha-abas {display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 16px;padding-bottom:12px;border-bottom:1px solid var(--conforto-borda);}
+ .col-ficha-abas button {margin:0;}
+ .col-ficha-abas button[aria-pressed="true"] {background:#bd0036;color:white;}
+ #colFichaDialog :is(#colFichaResumo,#colFichaJornada,#colFichaRegistros,#colFichaHistorico)[hidden] {display:none!important;}
+ #colFichaDialog :is(#colRegistroForm,#colJornadaForm) .fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;}
+ #colFichaDialog :is(#colRegistroForm,#colJornadaForm) label {min-width:0;}
+ #colFichaDialog .dialogAcoes {background:var(--conforto-painel)!important;box-shadow:none!important;}
+ #colJornadaConteudo .col-jornada-copiar {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:10px;margin:16px 0;}
+ #colJornadaConteudo .col-jornada-copiar label {display:flex;flex-direction:column;gap:5px;margin:0;}
+ #colJornadaConteudo .col-jornada-copiar select {width:100%;margin:0;}
+ #colJornadaConteudo .col-jornada-resumo {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;}
+ #colJornadaConteudo .col-jornada-resumo>div {display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--conforto-borda);border-radius:10px;background:var(--conforto-secundario);}
+ #colJornadaConteudo .col-jornada-resumo span {font-size:12px;color:var(--conforto-apoio);}
+ #colJornadaConteudo .col-jornada-resumo strong {font-size:20px;}
+ #colJornadaConteudo .col-jornada-tabela {overflow-x:auto;border:1px solid var(--conforto-borda);border-radius:12px;}
+ #colJornadaConteudo table {min-width:680px;}
+ #colJornadaConteudo th,#colJornadaConteudo td {padding:9px 8px;}
+ #colJornadaConteudo th {background:var(--conforto-cabecalho);color:var(--conforto-texto);}
+ #colJornadaConteudo tr[data-trabalha="false"] {background:var(--conforto-secundario);}
+ #colJornadaConteudo tr[data-trabalha="false"] td {color:var(--conforto-apoio);}
+ #colJornadaConteudo input[type="checkbox"] {appearance:auto!important;width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;margin:0!important;padding:0!important;accent-color:#166534;vertical-align:middle;box-shadow:none!important;}
+ #colJornadaConteudo input[type="time"] {width:100%;min-width:85px;max-width:130px;padding:8px;margin:0;}
+ #colJornadaHistorico details {border:1px solid var(--conforto-borda);padding:10px 12px;margin:8px 0;border-radius:9px;background:var(--conforto-campo);}
+ @media(max-width:650px){
+  .col-ficha-dados {grid-template-columns:repeat(2,minmax(0,1fr));}
+  #colFichaDialog :is(#colRegistroForm,#colJornadaForm) .fields,#colJornadaConteudo .col-jornada-copiar {grid-template-columns:1fr;}
+  #colJornadaConteudo .col-jornada-copiar button {width:100%;}
+ }
+}

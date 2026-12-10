@@ -326,3 +326,19 @@ test('atalho de novo evento não troca módulo e equipe utiliza projeção real'
  const inicio=js.indexOf('function abrirNovoEventoRapido()');const fim=js.indexOf("function ",inicio+12);const bloco=js.slice(inicio, fim<0?inicio+500:fim);
  assert.match(bloco,/gestaoEquipeColaboradores\.abrirNovoEvento\(\)/);assert.doesNotMatch(bloco,/setModule\('colaboradores'\)/);
 });
+
+test('cópia de jornada exclui origem e respeita o grupo de destino',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/jornadas-colaboradores.js',import.meta.url),'utf8'),ctx);
+ const destinos=vm.runInContext('portalDestinosCopiaJornada',ctx);
+ assert.deepEqual(Array.from(destinos(1,'uteis',[])),[2,3,4,5]);
+ assert.deepEqual(Array.from(destinos(3,'marcados',[1,3,6])),[1,6]);
+ assert.deepEqual(Array.from(destinos(7,'todos',[])),[1,2,3,4,5,6]);
+ assert.deepEqual(Array.from(destinos(2,'2',[])),[]);
+});
+test('ficha integrada preserva o contêiner e não abre diálogos filhos para consulta',()=>{
+ const js=readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8');
+ assert.match(js,/jornadas\.abrir\(fichaPessoa,\$\('colFichaJornada'\),ficha\)/);
+ assert.match(js,/registros\.abrir\(fichaPessoa,categoria,false,\$\('colFichaRegistros'\),ficha\)/);
+ assert.doesNotMatch(js,/fecharFicha\(\);(?:jornadas|registros)\.abrir/);
+});

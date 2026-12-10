@@ -43,7 +43,7 @@
     <link href="global/css/solicitacoes-responsivo.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/estrutura-modais.css?v=3" rel="stylesheet" />
     <link rel="stylesheet" href="global/css/foco-formularios.css?v=1" />
-    <link rel="stylesheet" href="global/css/conforto-visual.css?v=6" />
+    <link rel="stylesheet" href="global/css/conforto-visual.css?v=7" />
   </head>
   <body data-inicializando>
     <div id="inicializacaoDev84" role="status" aria-live="polite">
@@ -3258,8 +3258,16 @@
     <dialog id="colFichaDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="colFichaTitulo">
       <h2 id="colFichaTitulo">Ficha do colaborador</h2>
       <div id="colFichaDados"></div>
-      <div id="colFichaAcoes" class="col-ficha-acoes"></div>
-      <div id="colFichaHistorico"></div>
+      <nav id="colFichaAbas" class="col-ficha-abas" aria-label="Áreas da ficha">
+        <button type="button" data-ficha-aba="resumo" aria-pressed="true">Resumo</button>
+        <button type="button" class="sec" data-ficha-aba="jornada" aria-pressed="false">Jornada de trabalho</button>
+        <button type="button" class="sec" data-ficha-aba="registros" aria-pressed="false">Registros e eventos</button>
+        <button type="button" class="sec" data-ficha-aba="historico" aria-pressed="false">Histórico do vínculo</button>
+      </nav>
+      <section id="colFichaResumo"><div id="colFichaAcoes" class="col-ficha-acoes"></div></section>
+      <section id="colFichaJornada" hidden></section>
+      <section id="colFichaRegistros" hidden></section>
+      <section id="colFichaHistorico" hidden></section>
       <div class="dialogAcoes"><button class="sec" id="colFichaFechar" type="button">Fechar</button></div>
     </dialog>
     <dialog id="colRealNovoDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="colNovoTitulo">
@@ -3283,6 +3291,7 @@
     <dialog id="colJornadaDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="colJornadaTitulo">
       <h2 id="colJornadaTitulo">Jornada de trabalho</h2>
       <p id="colJornadaNome" class="confirmRegistro"></p>
+      <div id="colJornadaConteudo">
       <p id="colJornadaMsg" role="status" aria-live="polite"></p>
       <h3>Histórico de jornadas</h3>
       <div id="colJornadaHistorico"></div>
@@ -3290,18 +3299,26 @@
         <h3>Nova jornada semanal</h3>
         <p class="nota">Selecione os dias trabalhados. Intervalo opcional. A versão anterior é preservada. Nesta etapa, apenas jornadas diurnas e nova vigência posterior à última.</p>
         <label>Vigência a partir de *<input type="date" id="colJornadaInicio" required /></label>
-        <div class="tableWrap">
+        <div class="col-jornada-copiar">
+          <label>Copiar horários de<select id="colJornadaOrigem"></select></label>
+          <label>Aplicar a<select id="colJornadaDestino"><option value="uteis">Dias úteis</option><option value="marcados">Dias já marcados</option><option value="todos">Todos os dias</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option><option value="7">Domingo</option></select></label>
+          <button type="button" class="sec" id="colJornadaCopiar">Copiar horários</button>
+        </div>
+        <div class="col-jornada-resumo"><div><span>Dias trabalhados</span><strong id="colJornadaQtd">—</strong></div><div><span>Carga semanal líquida</span><strong id="colJornadaCarga">—</strong></div></div>
+        <div class="tableWrap col-jornada-tabela">
           <table><thead><tr><th>Trabalha</th><th>Dia</th><th>Entrada</th><th>Almoço</th><th>Retorno</th><th>Saída</th><th>Horas líquidas</th></tr></thead><tbody id="colJornadaDias"></tbody></table>
         </div>
         <p id="colJornadaTotal" class="nota" role="status"></p>
         <div class="dialogAcoes"><button type="submit">Salvar nova jornada</button></div>
       </form>
+      </div>
       <div class="dialogAcoes"><button class="sec" id="colJornadaFechar" type="button">Fechar</button></div>
     </dialog>
-    <script src="global/js/administracao/jornadas-colaboradores.js?v=1"></script>
+    <script src="global/js/administracao/jornadas-colaboradores.js?v=2"></script>
     <dialog id="colRegistroDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="colRegistroTitulo">
       <h2 id="colRegistroTitulo">Registros e eventos</h2>
       <p id="colRegistroNome" class="confirmRegistro"></p>
+      <div id="colRegistroConteudo">
       <p id="colRegistroMsg" role="status" aria-live="polite"></p>
       <form id="colRegistroForm" hidden>
         <h3 id="colRegistroFormTitulo">Novo registro</h3>
@@ -3329,10 +3346,11 @@
       </form>
       <h3 id="colRegistroHistoricoTitulo">Histórico de registros autorizados</h3>
       <div id="colRegistroHistorico"></div>
+      </div>
       <div class="dialogAcoes"><button class="sec" type="button" id="colRegistroFechar">Fechar</button></div>
     </dialog>
-    <script src="global/js/administracao/registros-colaboradores.js?v=7"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=7"></script>
+    <script src="global/js/administracao/registros-colaboradores.js?v=8"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=8"></script>
     <dialog id="agendaEditarDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="agendaEditarCabecalho">
       <h2 id="agendaEditarCabecalho">Gerenciar evento</h2>
       <p class="confirmRegistro" id="agendaEditarNome"></p>
