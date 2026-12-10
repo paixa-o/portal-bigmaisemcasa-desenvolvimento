@@ -907,12 +907,12 @@
           hidden=""
           id="painelAcessos"
         >
-          <div class="titulo" hidden="">
+          <div class="titulo">
             <div>
-              <h1 id="acHeading">Administração de usuários, perfis e lojas</h1>
-              <p>Cadastro e gerenciamento de acessos conforme o perfil.</p>
+              <h1 id="acHeading">Central administrativa</h1>
+              <p>Funcionários, acessos, cargos, perfis e cadastros autorizados.</p>
             </div>
-            <div class="acTop">
+            <div class="acTop" hidden>
               <button class="sec" id="func48Abrir" type="button">Funcionários e tarifas</button>
             </div>
           </div>
@@ -955,7 +955,7 @@
           </div>
           <div class="painel secao-original-dev" id="acUsuariosDev3">
             <div class="cabecalho-secao-dev">
-              <h2>Funcionários com acesso operacional</h2>
+              <h2>Funcionários e usuários — acesso operacional</h2>
               <div class="actions">
                 <button id="cargosFuncionaisAbrir" class="sec" type="button" hidden>Cargos funcionais</button>
                 <button id="acCriarConta46" type="button">+ Novo funcionário</button
@@ -963,6 +963,7 @@
                 ><button hidden="" id="acNovo" type="button">+ Vincular conta existente</button>
               </div>
             </div>
+            <p class="nota">O cargo define as atribuições profissionais; o perfil e as permissões individuais definem as ações autorizadas. As lojas habilitadas limitam a abrangência dessas ações.</p>
             <div class="acSearch">
               <div>
                 <label for="acStatusDev">Situação</label
@@ -1066,8 +1067,8 @@
               </button>
             </div>
             <p class="nota">
-              Motoristas e ajudantes podem consultar as próprias comissões com conta individual
-              ativada. Acesso operacional é opcional.
+              Funcionários podem existir sem acesso operacional, inclusive integrantes exclusivos do setor.
+              Motoristas e ajudantes podem consultar as próprias comissões com conta individual ativada.
             </p>
             <div class="acSearch">
               <div>
@@ -1172,7 +1173,7 @@
             id="painelCadEntregadores"
           >
             <div class="cabecalho-secao-dev">
-              <h2 id="cadEntHeading">Motoristas e ajudantes cadastrados</h2>
+              <h2 id="cadEntHeading">Entregadores e tarifas — cadastro legado</h2>
               <button id="cadEntNovo" type="button">+ Novo entregador</button>
             </div>
             <div class="cad-conteudo-dev3">
@@ -1229,7 +1230,7 @@
           </section>
           <div class="secao-original-dev" hidden="" id="modelosDialog">
             <div class="cabecalho-secao-dev">
-              <h2 id="modelosTitulo">Perfis e níveis de acesso</h2>
+              <h2 id="modelosTitulo">Perfis e permissões</h2>
               <button class="acao-auxiliar-dev" id="modelosNovo" type="button">
                 + Novo perfil
               </button>
@@ -1240,8 +1241,8 @@
               excluídos ou inativados.
             </p>
             <p class="nota">
-              Admin: perfil nativo protegido, com as 31 permissões. Os modelos importados do portal
-              anterior estão inicialmente inativos para revisão das permissões antes da atribuição.
+              Admin: perfil nativo protegido, com todas as permissões do catálogo vigente.
+              Os perfis personalizados não substituem a abrangência das lojas habilitadas.
             </p>
             <div class="campos2" id="modeloFiltros">
               <div>
