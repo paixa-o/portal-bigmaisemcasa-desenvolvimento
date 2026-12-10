@@ -68,12 +68,39 @@ for(const file of files){
   if(file==='global/js/portal-supabase.js'){
     s=exact(s,"'"+prodHost+"recuperar-senha.html',","'"+prodHost+"recuperar-senha.html',\n      '"+mirror+"recuperar-senha.html',");
     s=exact(s,"destino.searchParams.set('v', 'v6.0.16');","destino.searchParams.set('v', 'v7.0.0');");
+    // Os dois fluxos operacionais do RH usam a normalização e validação histórica.
+    // Rejeitar o caminho de demonstração, em vez de relaxar validações financeiras.
+    s=exact(s,"function consolidar(registros, mes, loja = '', historico = false) {",
+      "function consolidar(registros, mes, loja = '', historico = false) {\n    if (historico !== true) throw Error('Exportação exige histórico validado.');");
+    const inicio=s.indexOf('      if (\n        !historico &&\n        (!/^DEV');
+    const fim=s.indexOf('      ids.add(r.id);',inicio);
+    assert.ok(inicio>=0&&fim>inicio,'Validação de massa fictícia não localizada');
+    s=s.slice(0,inicio)+s.slice(fim);
+    // A conferência histórica anterior já valida IDs, datas, quantidade e centavos.
+    assert.ok(!s.includes('Registro fictício de desenvolvimento'),'Massa de relatório residual');
     // Modo ensaio permanece ativo até a validação do lançamento.
     assert.ok(s.includes('const PORTAL_ENSAIO = true;')&&s.includes('const PORTAL_COMUNICACAO_PRODUCAO = false;'));
   }
   if(file==='coletor/app.mjs'){
     s=exact(s,"callback.href !==\n    '"+prodHost+"recuperar-senha.html'","!['"+prodHost+"recuperar-senha.html','"+mirror+"recuperar-senha.html'].includes(callback.href)");
     s=exact(s,'Primeiro acesso disponível no coletor de desenvolvimento publicado.','Primeiro acesso disponível no coletor publicado no endereço autorizado.');
+  }
+  if(file==='producao/coletor-ui.mjs'){
+    // A pré-conferência oficial nunca aceita o mapa de etiquetas da massa fictícia.
+    const inicio=s.indexOf('// Vínculos exclusivos da massa fictícia');
+    const fim=s.indexOf('// Alguns equipamentos imprimem',inicio);
+    assert.ok(inicio>=0&&fim>inicio,'Bloco de etiquetas experimentais não localizado');
+    s=s.slice(0,inicio)+s.slice(fim);
+    s=exact(s,'  const sku = vinculosEtiquetaDEV[etiqueta.identificacao];\n','');
+    s=exact(s,
+      "(i.piloto_real === true\n            ? eanCurtoCorrespondeEtiqueta(i.ean, etiqueta)\n            : i.ean === etiqueta.identificacao &&\n              sku &&\n              i.sku === sku &&\n              i.loja_id === 'loja-9-5181')",
+      'i.piloto_real === true && eanCurtoCorrespondeEtiqueta(i.ean, etiqueta)');
+    assert.ok(!s.includes('vinculosEtiquetaDEV'),'Vínculo fictício residual');
+    // A flag ainda é exigida: o contrato SQL oficial precisa ser reconciliado.
+  }
+  if(file==='coletor/sw.js'){
+    // Todos os estilos carregados pela página devem estar disponíveis sem rede.
+    s=exact(s,"  './estilo.css?v=13',","  './estilo.css?v=13',\n  '../global/css/foco-formularios.css?v=1',\n  '../global/css/conforto-visual.css?v=2',");
   }
   if(file==='manifest.json'||file==='entregas/motorista/manifest.json'||file==='coletor/manifest.json'){
     const m=JSON.parse(s);

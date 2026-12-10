@@ -4,6 +4,7 @@ on:
     branches: [liberacao/preparacao-oficial-2026-12-13]
     paths:
       - 'scripts/preparar-preconferencia-oficial.mjs'
+      - 'scripts/validar-preconferencia-operacional.mjs'
       - 'docs/liberacao/arquivos-publicos-preconferencia.json'
       - 'docs/rastreabilidade-sql-dev.json'
       - '.github/workflows/preconferencia-oficial.yml'
@@ -31,6 +32,8 @@ jobs:
           persist-credentials: false
       - name: Gerar pacote bloqueado para publicação
         run: node scripts/preparar-preconferencia-oficial.mjs _referencia-oficial _preconferencia-oficial
+      - name: Conferir regras operacionais da cópia bloqueada
+        run: node scripts/validar-preconferencia-operacional.mjs _preconferencia-oficial
       - name: Guardar somente manifesto de conferência
         uses: actions/upload-artifact@v4
         with:
