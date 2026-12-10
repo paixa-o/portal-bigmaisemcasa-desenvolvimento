@@ -350,3 +350,31 @@ test('seletor de estorno preserva contexto ao abrir formulário filho',()=>{
  const p=js.slice(js.indexOf('async function consultaEstDev6()'),js.indexOf("$('escolherEstFecharDev6').onclick"));
  assert.match(p,/askEst\(r, true\)/);assert.doesNotMatch(p,/escolherEstDev6'\)\.close\(\)/);
 });
+
+test('resumo distingue jornada vigente de programada e de vínculo encerrado',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8'),ctx);
+ const vigente=vm.runInContext('portalJornadaVigenteResumo',ctx),tempo=vm.runInContext('portalTempoVinculoResumo',ctx);
+ const p={situacao:'Ativo',inicio:'2026-01-10',fim:null};
+ const d={hoje:'2026-12-10',versoes:[{ciclo_atual:true,inicio:'2027-01-01',fim:null},{ciclo_atual:true,inicio:'2026-01-10',fim:'2026-12-31'},{ciclo_atual:false,inicio:'2026-12-01',fim:null}]};
+ assert.equal(vigente(p,d).inicio,'2026-01-10');
+ assert.equal(vigente({...p,fim:'2026-12-10'},d),null);
+ assert.equal(tempo(p,d.hoje),'11 meses');
+ assert.equal(tempo({...p,inicio:'2026-12-09'},d.hoje),'1 dia');
+});
+test('resumo relaciona compromissos por ID autorizado e ciclo atual, não por nome',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8'),ctx);
+ const selecionar=vm.runInContext('portalCompromissosResumo',ctx);
+ const regs=[{id:'a',ciclo_atual:true,compartilhar_agenda:true},{id:'b',ciclo_atual:false,compartilhar_agenda:true},{id:'c',ciclo_atual:true,compartilhar_agenda:false}];
+ const base={categoria:'evento',loja:'9',inicio:'2026-12-10',hora_inicio:'09:00'};
+ const itens=[{...base,registro:'a'},{...base,registro:'b'},{...base,registro:'c'},{...base,registro:'d'},{...base,registro:'a',loja:'8'}];
+ assert.deepEqual(Array.from(selecionar({loja:'9'},regs,itens),i=>i.registro),['a']);
+});
+test('resumo de descansos ignora datas passadas e ciclos anteriores',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8'),ctx);
+ const descanso=vm.runInContext('portalDescansoResumo',ctx);
+ const regs=[{tipo:'ferias',ciclo_atual:true,data_inicio:'2026-12-01',data_fim:'2026-12-09'},{tipo:'ferias',ciclo_atual:false,data_inicio:'2026-12-10'},{tipo:'ferias',ciclo_atual:true,data_inicio:'2026-12-12'}];
+ assert.equal(descanso(regs,'ferias','2026-12-10').data_inicio,'2026-12-12');
+});

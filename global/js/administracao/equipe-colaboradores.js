@@ -44,6 +44,32 @@ function portalPrepararColaboradorSetorial(campos,dados) {
   return {p_nome:nome,p_chapa:chapa,p_cpf:cpf,p_telefone:telefone,p_cargo:campos.cargo,p_loja:campos.loja};
 }
 
+// Datas civis do servidor; a versão programada ainda não é a jornada vigente.
+function portalJornadaVigenteResumo(p,d){
+  if(p.situacao!=='Ativo'||p.inicio>d.hoje||(p.fim&&p.fim<=d.hoje))return null;
+  return d.versoes.filter(v=>v.ciclo_atual&&v.inicio<=d.hoje&&(!v.fim||v.fim>=d.hoje))
+    .sort((a,b)=>b.inicio.localeCompare(a.inicio))[0]||null;
+}
+function portalTempoVinculoResumo(p,hoje){
+  const fim=p.fim&&p.fim<hoje?p.fim:hoje;
+  if(fim<p.inicio)return 'Ainda não iniciado';
+  const [ai,mi,di]=p.inicio.split('-').map(Number),[af,mf,df]=fim.split('-').map(Number);
+  let meses=(af-ai)*12+mf-mi-(df<di?1:0);
+  meses=Math.max(0,meses);
+  if(!meses){const dias=Math.round((Date.parse(fim)-Date.parse(p.inicio))/86400000);return dias+' '+(dias===1?'dia':'dias');}
+  const anos=Math.floor(meses/12),resto=meses%12;
+  return [anos?anos+' '+(anos===1?'ano':'anos'):'',resto?resto+' '+(resto===1?'mês':'meses'):''].filter(Boolean).join(' e ');
+}
+// Vincula ocorrências somente pelo ID do registro autorizado, nunca pelo nome.
+function portalCompromissosResumo(p,registros,itens){
+  const ids=new Set(registros.filter(r=>r.ciclo_atual===true&&r.compartilhar_agenda===true).map(r=>r.id));
+  return itens.filter(i=>i.categoria==='evento'&&i.loja===p.loja&&ids.has(i.registro))
+    .sort((a,b)=>a.inicio.localeCompare(b.inicio)||(a.hora_inicio||'').localeCompare(b.hora_inicio||'')).slice(0,5);
+}
+function portalDescansoResumo(registros,tipo,hoje){
+  return registros.filter(r=>r.ciclo_atual===true&&r.tipo===tipo&&(r.data_fim||r.data_inicio)>=hoje)
+    .sort((a,b)=>a.data_inicio.localeCompare(b.data_inicio))[0]||null;
+}
 function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupado,definirOcupado,abrirAgenda,atualizarAgenda}) {
   const $=id=>document.getElementById(id);
   const painel=$('painelColaboradoresReal'), lista=$('colRealLista'), filtro=$('colRealFiltro');
@@ -54,7 +80,7 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
   let dados=null, geracao=0, emCurso=false, pagina=0, assinatura='',aba='equipe',descansos=null;
   let dadosRapidos=null,geracaoRapida=0,assinaturaRapida='',consultaRapida=false;
   const ficha=$('colFichaDialog'), rapido=$('colEventoRapido');
-  let fichaPessoa=null,fichaAba='resumo';
+  let fichaPessoa=null,fichaAba='resumo',geracaoResumo=0;
   const labelsVinculo={setor:'Equipe do setor',motorista:'Motorista',ajudante:'Ajudante',usuario:'Portal',consulta:'Consulta individual',separacao:'Separação'};
   const escopo=()=>JSON.stringify([contexto()?.perfil,contexto()?.acoes,contexto()?.lojas]);
   const vigente=(t,g)=>sessao()===t && geracao===g && podeAcessar() && !painel.hidden && assinatura===escopo();
@@ -131,7 +157,7 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
   function tabela(titulos){const t=document.createElement('table'),head=t.createTHead().insertRow();for(const nome of titulos){const th=document.createElement('th');th.textContent=nome;head.append(th);}return [t,t.createTBody()];}
   function fecharFicha(){
     if(fichaPessoa){jornadas.limpar();registros.limpar();}
-    fichaPessoa=null;fichaAba='resumo';
+    limparResumo();fichaPessoa=null;fichaAba='resumo';
     if(ficha.open)ficha.close();
     for(const id of ['colFichaDados','colFichaAcoes','colFichaHistorico'])$(id).replaceChildren();
     for(const id of ['colFichaJornada','colFichaRegistros','colFichaHistorico'])$(id).hidden=true;
@@ -144,10 +170,11 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     if(k==='jornada'&&!jornadas.podeConsultar()||k==='registros'&&!registros.podeConsultar())return;
     if(k===fichaAba&&k!=='resumo')return;
     // Descarrega dados privados ao mudar de área, mas mantém a janela e a pessoa.
-    jornadas.limpar();registros.limpar();
+    jornadas.limpar();registros.limpar();limparResumo();
     fichaAba=k;
     for(const [key,id] of [['resumo','colFichaResumo'],['jornada','colFichaJornada'],['registros','colFichaRegistros'],['historico','colFichaHistorico']])$(id).hidden=key!==k;
     for(const b of $('colFichaAbas').querySelectorAll('button')){const ativo=b.dataset.fichaAba===k;b.classList.toggle('sec',!ativo);b.setAttribute('aria-pressed',String(ativo));}
+    if(k==='resumo')carregarResumo(fichaPessoa);
     if(k==='jornada')jornadas.abrir(fichaPessoa,$('colFichaJornada'),ficha);
     if(k==='registros')registros.abrir(fichaPessoa,categoria,false,$('colFichaRegistros'),ficha);
   }
@@ -166,13 +193,88 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     $('colFichaAbas').querySelector('[data-ficha-aba="jornada"]').hidden=!jornadas.podeConsultar();
     $('colFichaAbas').querySelector('[data-ficha-aba="registros"]').hidden=!registros.podeConsultar();
     $('colFichaAbas').querySelector('[data-ficha-aba="historico"]').hidden=!dados.pode_vincular;
-    if(jornadas.podeConsultar())acoes.append(botao('Consultar jornada',()=>selecionarFicha('jornada')));
-    if(registros.podeConsultar())acoes.append(botao('Consultar registros',()=>selecionarFicha('registros')));
     const encerrado=!!p.fim&&p.fim<=dados.hoje;
     if(dados.pode_vincular&&((encerrado&&p.situacao==='Ativo')||(!p.fim&&p.inicio<=dados.hoje)))acoes.append(botao(encerrado?'Reativar vínculo':'Encerrar vínculo',()=>alterarVinculo(p,encerrado?'reativar':'encerrar'),!encerrado));
     if(p.historico.length){const h=document.createElement('h3');h.textContent='Histórico de vínculos';hist.append(h);for(const v of p.historico){const l=document.createElement('p');l.className='nota';l.textContent=formatar(v.inicio)+' a '+formatar(v.fim)+' · encerrado em '+new Date(v.encerrado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});hist.append(l);}}
     else hist.textContent='Nenhum encerramento anterior registrado.';
     ficha.showModal();selecionarFicha(abaInicial,categoria);
+  }
+  function limparResumo(){
+    geracaoResumo++;$('colFichaResumoDados').replaceChildren();
+  }
+  async function carregarResumo(p){
+    limparResumo();
+    const t=sessao(),g=geracaoResumo,esc=escopo(),hoje=dados.hoje;
+    const atual=()=>g===geracaoResumo&&sessao()===t&&ficha.open&&fichaAba==='resumo'&&fichaPessoa===p&&!painel.hidden&&podeAcessar()&&escopo()===esc;
+    const raiz=$('colFichaResumoDados');
+    const criar=(tag,classe,txt)=>{const n=document.createElement(tag);if(classe)n.className=classe;if(txt!==undefined)n.textContent=txt;return n;};
+    const cards=criar('div','col-resumo-cards');
+    const card=(label,valor)=>{const c=criar('div','col-resumo-card'),v=criar('strong','',valor);c.append(criar('span','',label),v);cards.append(c);return v;};
+    const podeJornada=jornadas.podeConsultar(),podeRegistro=registros.podeConsultar(),podeAgenda=podeRegistro&&contexto()?.acoes?.includes('consultar_agenda');
+    const carga=podeJornada?card('Carga semanal líquida','Consultando…'):null;
+    const dias=podeJornada?card('Dias trabalhados','Consultando…'):null;
+    card('Tempo no vínculo atual',portalTempoVinculoResumo(p,hoje));card('Situação',situacao(p));
+    raiz.append(cards);
+    function bloco(titulo){
+      const b=criar('div','col-resumo-bloco'),conteudo=criar('div','col-resumo-linhas');b.append(criar('h3','',titulo),conteudo);raiz.append(b);return conteudo;
+    }
+    function linha(b,k,v){const row=criar('div','col-resumo-linha');row.append(criar('span','',k),criar('strong','',v));b.append(row);}
+    const info=bloco('Informações funcionais');
+    linha(info,'Início do vínculo',formatar(p.inicio));linha(info,'Encerramento',p.fim?formatar(p.fim):'Não registrado');
+    const jornadaInfo=podeJornada?criar('div','col-resumo-linhas'):null;if(jornadaInfo)info.append(jornadaInfo);
+    const registrosInfo=podeRegistro?criar('div','col-resumo-linhas'):null;if(registrosInfo)info.append(registrosInfo);
+    if(jornadaInfo)linha(jornadaInfo,'Jornada vigente','Consultando…');
+    if(registrosInfo)linha(registrosInfo,'Registros autorizados','Consultando…');
+    const agendaInfo=podeAgenda?bloco('Próximos compromissos · 30 dias'):null;
+    if(agendaInfo)agendaInfo.append(criar('p','nota','Consultando agenda…'));
+    const tarefas=[];
+    if(podeJornada)tarefas.push((async()=>{
+      try{
+        const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_jornada_listar_v1',{p_pessoa:p.id},true);
+        if(!atual())return;
+        const d=portalValidarJornadaReal(data,p),v=portalJornadaVigenteResumo(p,d);
+        carga.textContent=v?Math.floor(v.minutos/60)+'h'+String(v.minutos%60).padStart(2,'0'):'Não cadastrada';
+        dias.textContent=v?String(v.dias.length)+' por semana':'—';
+        jornadaInfo.replaceChildren();
+        linha(jornadaInfo,'Jornada vigente',v?v.dias.slice().sort((a,b)=>a.dia-b.dia).map(x=>portalDiasJornada[x.dia-1].slice(0,3)).join(', '):'Sem jornada vigente');
+        if(v)linha(jornadaInfo,'Vigência desde',formatar(v.inicio));
+      }catch{if(atual()){carga.textContent='Indisponível';dias.textContent='—';jornadaInfo.replaceChildren();linha(jornadaInfo,'Jornada vigente','Consulta indisponível');}}
+    })());
+    if(podeRegistro)tarefas.push((async()=>{
+      let d;
+      try{
+        const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_registros_listar_v1',{p_pessoa:p.id},true);
+        if(!atual())return;
+        d=portalValidarRegistrosReais(data,p);
+        registrosInfo.replaceChildren();
+        if(d.acoes.includes('consultar_ferias_folgas')){
+          for(const [tipo,label] of [['ferias','Próximas férias'],['folga','Próxima folga']]){
+            const r=portalDescansoResumo(d.registros,tipo,d.hoje);
+            linha(registrosInfo,label,r?formatar(r.data_inicio)+(r.data_fim&&r.data_fim!==r.data_inicio?' a '+formatar(r.data_fim):''):(d.registros.length===200?'Não localizado na consulta':'Não programada'));
+          }
+        }
+        const recentes=d.registros.filter(r=>r.ciclo_atual===true&&!['evento','descanso'].includes(portalTiposRegistroReal.find(x=>x[0]===r.tipo)?.[2]))
+          .sort((a,b)=>Date.parse(b.criado_em)-Date.parse(a.criado_em));
+        if(d.acoes.some(a=>['consultar_registros_funcionais','consultar_advertencias','consultar_atestados'].includes(a))){
+          const r=recentes[0];linha(registrosInfo,'Último registro funcional lançado',r?portalTiposRegistroReal.find(x=>x[0]===r.tipo)[1]+' · '+formatar(r.data_inicio):'Nenhum na consulta');
+        }
+        if(!registrosInfo.children.length)linha(registrosInfo,'Registros funcionais','Consulta restrita às categorias autorizadas');
+      }catch{if(atual()){registrosInfo.replaceChildren();linha(registrosInfo,'Registros autorizados','Consulta indisponível');if(agendaInfo)agendaInfo.textContent='Consulta de compromissos indisponível.';}return;}
+      if(!agendaInfo||!atual()||!d.acoes.includes('consultar_agenda')){if(agendaInfo&&atual())agendaInfo.textContent='Sem acesso à agenda deste colaborador.';return;}
+      try{
+        const fim=new Date(d.hoje+'T00:00:00Z');fim.setUTCDate(fim.getUTCDate()+29);
+        const f=portalValidarFiltroAgenda({inicio:d.hoje,fim:fim.toISOString().slice(0,10),loja:p.loja,categoria:'evento'},contexto());
+        const {data}=await post('/rest/v1/rpc/bigmais_exp_agenda_operacional_listar_v1',f,true);
+        if(!atual())return;
+        const agenda=portalValidarAgendaReal(data,f,contexto()),itens=portalCompromissosResumo(p,d.registros,agenda.itens);
+        agendaInfo.replaceChildren();
+        for(const i of itens){const row=criar('div','col-resumo-compromisso');row.append(criar('strong','',i.titulo),criar('span','',formatar(i.inicio)+(i.fim!==i.inicio?' a '+formatar(i.fim):'')+' · '+(i.hora_inicio?i.hora_inicio+' às '+i.hora_fim:'Dia inteiro')));agendaInfo.append(row);}
+        if(!itens.length)agendaInfo.append(criar('p','nota','Nenhum compromisso encontrado no período consultado.'));
+        if(d.registros.length===200||agenda.itens.length===2000)agendaInfo.append(criar('p','nota','Consulta limitada; confira a agenda completa.'));
+        else if(itens.length===5)agendaInfo.append(criar('p','nota','Até cinco próximos compromissos.'));
+      }catch{if(atual())agendaInfo.textContent='Consulta de compromissos indisponível.';}
+    })());
+    await Promise.allSettled(tarefas);
   }
   function indicadores(){
     if(!dados)return;

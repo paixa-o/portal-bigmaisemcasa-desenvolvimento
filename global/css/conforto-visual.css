@@ -409,3 +409,25 @@
   #colJornadaConteudo .col-jornada-copiar button {width:100%;}
  }
 }
+
+/* Resumo da ficha: indicadores individuais e consultas compactas. */
+@media screen {
+  #colFichaDialog #colFichaResumo:not([hidden]) {background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;}
+  #colFichaResumoDados {display:grid;gap:14px;min-width:0;}
+  .col-resumo-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;}
+  .col-resumo-card {display:flex;flex-direction:column;gap:6px;padding:14px;background:var(--conforto-secundario);border:1px solid var(--conforto-borda);border-radius:12px;min-width:0;}
+  .col-resumo-card span {font-size:12px;color:var(--conforto-apoio);line-height:1.4;}
+  .col-resumo-card strong {font-size:19px;color:var(--conforto-texto);overflow-wrap:anywhere;}
+  .col-resumo-bloco {background:var(--conforto-campo);border:1px solid var(--conforto-borda);border-radius:12px;padding:14px;min-width:0;}
+  .col-resumo-bloco h3 {font-size:15px;color:var(--conforto-texto);margin:0 0 10px;}
+  .col-resumo-linhas {display:grid;gap:0;}
+  .col-resumo-linha {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px;padding:9px 0;border-top:1px solid var(--conforto-borda);align-items:start;font-size:13px;}
+  .col-resumo-linha span {color:var(--conforto-apoio);}
+  .col-resumo-linha strong {color:var(--conforto-texto);text-align:right;overflow-wrap:anywhere;}
+  .col-resumo-compromisso {display:flex;flex-direction:column;gap:4px;background:var(--conforto-secundario);border:1px solid var(--conforto-borda);border-left:3px solid #326fa5;border-radius:9px;padding:10px 12px;margin-bottom:6px;}
+  .col-resumo-compromisso strong {font-size:14px;color:var(--conforto-texto);}
+  .col-resumo-compromisso span {font-size:12px;color:var(--conforto-apoio);}
+  #colFichaResumo #colFichaAcoes:not(:empty) {border-top:1px solid var(--conforto-borda);padding-top:14px;justify-content:flex-end;}
+  #colFichaResumo #colFichaAcoes:empty {display:none;}
+  @media(max-width:600px){.col-resumo-cards {grid-template-columns:repeat(2,minmax(0,1fr));}.col-resumo-card {padding:10px;}.col-resumo-card strong {font-size:16px;}.col-resumo-linha {grid-template-columns:minmax(0,1fr);gap:4px;}.col-resumo-linha strong{text-align:left;}}
+}

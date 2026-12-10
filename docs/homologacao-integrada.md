@@ -225,3 +225,6 @@ Executar em DEV, com dados de teste autorizados. Registrar commit efetivamente p
 - Solicitações: seletor de devoluções elegíveis permanece aberto sob o formulário de estorno; cancelar/ESC mantém busca e página; criação confirmada ou resultado incerto atualiza a lista antes de nova tentativa.
 - Perfis personalizados: atualização preserva busca, situação e página da listagem.
 - Revisão estática de fluxos de diálogo no controlador central, funcionários locais, cargos, produção, coletor, cálculo de horas, consulta pública e motorista. Fechamentos de sessão, troca explícita de módulo e limpeza por revogação de autorização não foram suprimidos. Homologação manual de cada encadeamento continua necessária.
+
+### Complemento — resumo funcional da ficha
+- Conferir jornada vigente (não a programada), carga semanal líquida, dias trabalhados, tempo no vínculo e situação. Próximos compromissos de 30 dias vinculados pelo ID autorizado da ficha, incluindo exceções da agenda; máximo de cinco. Férias e folgas conforme registros autorizados do ciclo atual. Último registro funcional lançado sem exibir observação privada. Verificar acesso restrito, respostas tardias após troca de aba/fechamento/logout e atualização após alterações na jornada e nos registros. Nenhuma nova RPC ou alteração SQL.
