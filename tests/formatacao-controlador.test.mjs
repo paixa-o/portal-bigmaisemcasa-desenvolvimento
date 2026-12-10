@@ -339,9 +339,9 @@ test('cópia de jornada exclui origem e respeita o grupo de destino',()=>{
 });
 test('ficha integrada preserva o contêiner e não abre diálogos filhos para consulta',()=>{
  const js=readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8');
- assert.match(js,/jornadas\.abrir\(fichaPessoa,\$\('colFichaJornada'\),ficha\)/);
- assert.match(js,/registros\.abrir\(fichaPessoa,categoria,false,\$\('colFichaRegistros'\),ficha\)/);
- assert.doesNotMatch(js,/fecharFicha\(\);(?:jornadas|registros)\.abrir/);
+ assert.match(js,/jornadas\.abrir\(\s*fichaPessoa,\s*\$\('colFichaJornada'\),\s*ficha\s*\)/);
+ assert.match(js,/registros\.abrir\(\s*fichaPessoa,\s*categoria,\s*false,\s*\$\('colFichaRegistros'\),\s*ficha\s*\)/);
+ assert.doesNotMatch(js,/fecharFicha\(\);\s*(?:jornadas|registros)\.abrir/);
 });
 
 test('seletor de estorno preserva contexto ao abrir formulário filho',()=>{
@@ -387,7 +387,7 @@ test('agenda da equipe permanece na aba e reaproveita editor autorizado',()=>{
  assert.doesNotMatch(bloco,/abrirAgenda\?\./);
  assert.match(bloco,/consultarAgendaLista\(\)/);
  assert.match(js,/portalTabelaAgendaReal\(/);
- assert.match(a,/origemExterna\?origemExterna\.valida\(\)/);
+ assert.match(a,/origemExterna\s*\?\s*origemExterna\.valida\(\)/);
  assert.match(a,/origem\.atualizar\(falha\)/);
 });
 
@@ -403,5 +403,5 @@ test('seletor de entregadores pesquisa nome e chapa, ordena e preserva seleção
  assert.equal(opcoes(pessoas,'inexistente','').length,0);
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.doesNotMatch(html,/list="entPessoasDev2"/);
- assert.match(html,/id="entPessoasDev2" role="listbox"/);
+ assert.match(html,/<[a-z][\w-]*\b(?=[^>]*\bid\s*=\s*["']entPessoasDev2["'])(?=[^>]*\brole\s*=\s*["']listbox["'])[^>]*>/i);
 });

@@ -36,3 +36,11 @@ Somente em branch isolada: formatar JS/MJS, HTML, CSS e JSON atuais mediante deb
 ## Limites e liberação
 
 A análise lexical de HTML/links não equivale a validação por navegador, nem a descoberta de imports construídos dinamicamente. Prettier não valida regras de negócio. Os 71 SQL foram inventariados e lidos como texto, não executados ou compilados em PostgreSQL. A evidência de catálogo anterior não certifica o banco atual. Nenhum dado, segredo, senha ou registro pessoal foi coletado. A publicação oficial de domingo, 13/12, continua condicionada aos portões em [candidato-2026-12-10.md](liberacao/candidato-2026-12-10.md). Não autorizar publicação apenas por CI verde.
+
+## Ensaio de normalização e contratos estáticos
+
+Execução 48638704785: 77 fontes formatadas em árvore temporária, 23 inalteradas, uma rejeitada pelo debug-check (global/js/administracao/permissoes.js, preservada). 339/344 testes passaram; cinco falharam em asserções textuais sensíveis a espaços/atributos HTML. Nenhuma normalização foi registrada nessa execução. A revisão seguinte mantém as mesmas condições de negócio e torna essas expressões tolerantes à formatação; exige nova regressão antes de registrar o candidato.
+
+Verificação complementar das referências RPC literais em 11 fontes: 17 nomes novos não constam no inventário de 09/12, nos módulos agenda, colaboradores, jornadas, cargos, funcionários locais e consulta do cliente. Isso é lacuna de documentação e não prova ausência das funções no servidor. Reconciliar argumentos, respostas e autorização por papel/loja no catálogo atualizado.
+
+Os dois repositórios são públicos. Excluir SQL e docs do pacote Pages não os torna privados no GitHub. Fazer revisão de segredos em todo histórico e decidir arquitetura de hospedagem/repositório com a TI. Não mudar visibilidade sem validar hospedagem e autorizações. A página colaboradores/index.html ainda é demonstração isolada; não deve ser confundida com a gestão real nem promovida ao pacote oficial sem decisão explícita. As Edge Functions de produção e acompanhamento têm configuração DEV e exigem pacote oficial próprio.

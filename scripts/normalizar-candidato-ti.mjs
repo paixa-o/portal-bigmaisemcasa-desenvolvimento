@@ -1,3 +1,4 @@
+// Segunda rodada: contratos estáticos toleram espaços e quebras, sem remover asserções.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';

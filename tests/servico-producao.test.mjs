@@ -76,7 +76,7 @@ test('seleção múltipla de produtos usa SKU exato e cruza pedidos por loja',()
 
 test('mapas ocultam busca genérica e não aplicam seu valor residual',()=>{
  const src=readFileSync(new URL('../producao/departamentos-ui.mjs',import.meta.url),'utf8');
- assert.match(src,/fs\.busca\.closest\('label'\)\.hidden=aba==='mapas'/);
+ assert.match(src,/fs\.busca\.closest\('label'\)\.hidden\s*=\s*aba\s*===\s*'mapas'/);
  assert.match(src,/const busca = abaAtual === 'mapas' \? '' : f\.busca\.toLocaleLowerCase\('pt-BR'\)/);
 });
 
@@ -96,7 +96,7 @@ test('importação CSV possui ações legíveis e campos nativos padronizados',(
  const css=readFileSync(new URL('../producao/producao.css',import.meta.url),'utf8');
  assert.match(js,/producao-importar-campos/);
  assert.match(js,/producao-importar-acoes/);
- assert.match(css,/#previaProducaoV1 button:disabled\s*\{[^}]*color:#526071!important/);
+ assert.match(css,/#previaProducaoV1 button:disabled\s*\{[^}]*color\s*:\s*#526071\s*!important/);
  assert.match(css,/input\[type="file"\]::file-selector-button/);
  assert.match(js,/analisarServidor\.disabled = v;/);
 });
