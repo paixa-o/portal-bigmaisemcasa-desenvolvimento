@@ -467,6 +467,7 @@ export function abrirDepartamentosProducao({
     abaAtual = aba;
     if(mudou){limparMapa();selecionados.clear();pendente=null;seletorPedidos.box.open=false;seletorProdutos.box.open=false;}
     seletorProdutos.box.hidden=aba!=='mapas';
+    fs.busca.closest('label').hidden=aba==='mapas';
     const separacao = aba === 'departamentos',
       mapas = aba === 'mapas',
       rel = aba === 'relatorio';
@@ -569,7 +570,7 @@ export function abrirDepartamentosProducao({
   function visiveis(ignorarSituacao = false, ignorarPedidos = false, ignorarProdutos = false) {
     if (!dados) return [];
     const f = Object.fromEntries(Object.entries(fs).map(([k, v]) => [k, v.value.trim()]));
-    const busca = f.busca.toLocaleLowerCase('pt-BR');
+    const busca = abaAtual === 'mapas' ? '' : f.busca.toLocaleLowerCase('pt-BR');
     return dados.itens.filter(
       (i) =>
         (ignorarSituacao || !i.origem_superada) &&

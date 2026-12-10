@@ -73,3 +73,9 @@ test('seleção múltipla de produtos usa SKU exato e cruza pedidos por loja',()
  assert.equal(filtro(c,new Set(),new Set()),true);
  assert.match(src,/const rows = visiveis\(\)\.filter\(elegivelMapaProducao\);[\s\S]*?gerarMapasProducao\(/);
 });
+
+test('mapas ocultam busca genérica e não aplicam seu valor residual',()=>{
+ const src=readFileSync(new URL('../producao/departamentos-ui.mjs',import.meta.url),'utf8');
+ assert.match(src,/fs\.busca\.closest\('label'\)\.hidden=aba==='mapas'/);
+ assert.match(src,/const busca = abaAtual === 'mapas' \? '' : f\.busca\.toLocaleLowerCase\('pt-BR'\)/);
+});
