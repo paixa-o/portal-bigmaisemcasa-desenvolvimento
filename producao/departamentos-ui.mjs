@@ -36,6 +36,30 @@ export function diagnosticarDesignacao(itens) {
     : '';
 }
 
+// Filtros locais sobre os itens já autorizados pelo servidor.
+export function normalizarBuscaProducao(valor) {
+  return String(valor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+}
+export function catalogoProdutosProducao(itens) {
+  const produtos = new Map();
+  for (const i of itens) {
+    const chave = String(i.sku ?? '');
+    if (!chave) continue;
+    if (!produtos.has(chave)) produtos.set(chave, { chave, descricao: i.descricao || chave, termos: new Set([chave]) });
+    const p = produtos.get(chave);
+    for (const v of [i.descricao, i.ean, i.departamento]) if (v) p.termos.add(String(v));
+  }
+  return [...produtos.values()].sort((a,b) => a.descricao.localeCompare(b.descricao,'pt-BR',{sensitivity:'base',numeric:true}) || a.chave.localeCompare(b.chave,'pt-BR',{numeric:true}));
+}
+export function correspondeSelecaoProducao(i, pedidos, produtos, ignorarPedidos=false, ignorarProdutos=false) {
+  return (ignorarPedidos || !pedidos.size || pedidos.has(JSON.stringify([i.loja_id,i.pedido_id]))) &&
+    (ignorarProdutos || !produtos.size || produtos.has(String(i.sku ?? '')));
+}
+function elegivelMapaProducao(i) {
+  return ['PENDENTE','DESIGNADO','EM_SEPARACAO'].includes(i.situacao_separacao) && !i.item_cortado &&
+    Number(i.complemento_de ? i.quantidade_designada : i.qtd_origem)>0;
+}
+
 // Interface provisória de homologação: nenhuma tarefa é enviada ao coletor.
 export function abrirDepartamentosProducao({
   validarServidor,
@@ -90,6 +114,7 @@ export function abrirDepartamentosProducao({
     controller = null,
     selecionados = new Set(),
     pedidosSelecionados = new Set(),
+    produtosSelecionados = new Set(),
     mapaAtual = null,
     pendente = null,
     limparImpressaoAtiva = null;
@@ -172,50 +197,90 @@ export function abrirDepartamentosProducao({
   fs.inicio.value = hoje;
   fs.fim.value = hoje;
   campo('busca', 'Pedido, SKU ou produto', 'search');
-  const pedidosBox = el('details', undefined, 'producao-pedidos-multi');
-  const pedidosResumo = el('summary', 'Pedidos: todos');
-  const pedidosCorpo = el('div', undefined, 'producao-pedidos-corpo');
-  const pedidosBuscaLabel = el('label', 'Buscar na lista de pedidos');
-  const pedidosBusca = el('input');
-  pedidosBusca.type = 'search';
-  pedidosBusca.placeholder = 'Número do pedido, loja ou rota';
-  pedidosBusca.maxLength = 120;
-  pedidosBuscaLabel.append(pedidosBusca);
-  const pedidosAcoes = el('div', undefined, 'producao-acoes-v615');
-  const pedidosMarcar = bot('Marcar pedidos da lista', () => {
-    for (const p of opcoesPedidos()) pedidosSelecionados.add(p.chave);
-    alterarPedidos();
+  // Um componente compacto para as duas seleções múltiplas.
+  function criarSeletorMultiplo({titulo,placeholder,selecionados,opcoes,catalogo,formatarOpcao}) {
+    const box=el('details',undefined,'producao-multi-filtro');
+    const resumo=el('summary',titulo+': todos');
+    const corpo=el('div',undefined,'producao-multi-corpo');
+    const label=el('label','Buscar '+titulo.toLocaleLowerCase('pt-BR'));
+    const busca=el('input');busca.type='search';busca.placeholder=placeholder;busca.maxLength=120;
+    label.append(busca);
+    const acoes=el('div',undefined,'producao-multi-acoes');
+    const marcar=bot('Marcar todos da busca',()=>{
+      for(const p of visiveisBusca())selecionados.add(p.chave);
+      alterarSelecaoMultipla();
+    });
+    const limpar=bot('Voltar a todos',()=>{selecionados.clear();alterarSelecaoMultipla();});
+    const status=el('p','','nota');status.setAttribute('role','status');
+    const lista=el('div',undefined,'producao-multi-lista');
+    lista.setAttribute('role','group');lista.setAttribute('aria-label','Selecionar '+titulo.toLocaleLowerCase('pt-BR'));
+    const fechar=bot('Concluir seleção',()=>{box.open=false;resumo.focus();});
+    acoes.append(marcar,limpar);
+    corpo.append(label,acoes,status,lista,fechar);
+    box.append(resumo,corpo);
+    function visiveisBusca(){
+      const termo=normalizarBuscaProducao(busca.value);
+      return opcoes().filter(p=>!termo||formatarOpcao(p).termos.some(v=>normalizarBuscaProducao(v).includes(termo)));
+    }
+    function estado(op=visiveisBusca()){
+      const disponiveis=new Set(catalogo().map(p=>p.chave));
+      const ausentes=[...selecionados].filter(k=>!disponiveis.has(k)).length;
+      const n=selecionados.size;
+      resumo.textContent=titulo+': '+(n?n+' selecionado(s)':'todos');
+      status.textContent=n?n+' selecionado(s).'+(ausentes?' '+ausentes+' fora dos filtros atuais.':''):'Sem marcações: todos incluídos.';
+      busca.disabled=ocupado||!dados;
+      marcar.disabled=ocupado||!dados||!op.some(p=>!selecionados.has(p.chave));
+      limpar.disabled=ocupado||!n;
+      resumo.setAttribute('aria-disabled',String(ocupado||!dados));
+      for(const cb of lista.querySelectorAll('input[type=checkbox]'))cb.disabled=ocupado||!dados;
+    }
+    function render(){
+      const op=visiveisBusca();
+      lista.replaceChildren();
+      if(!op.length)lista.append(el('p',dados?'Nenhuma opção encontrada.':'Aguardando consulta.','nota'));
+      for(const p of op){
+        const l=el('label',undefined,'producao-multi-opcao'),cb=el('input');
+        cb.type='checkbox';cb.checked=selecionados.has(p.chave);cb.disabled=ocupado;
+        const f=formatarOpcao(p),txt=el('span');
+        txt.append(el('strong',f.titulo));if(f.detalhe)txt.append(el('small',f.detalhe));
+        cb.addEventListener('change',()=>{
+          if(ocupado||!dados||!atual())return;
+          if(cb.checked)selecionados.add(p.chave);else selecionados.delete(p.chave);
+          alterarSelecaoMultipla(false,titulo==='Pedidos');
+        });
+        l.append(cb,txt);lista.append(l);
+      }
+      estado(op);
+    }
+    busca.addEventListener('input',render);
+    resumo.addEventListener('click',ev=>{if(ocupado||!dados)ev.preventDefault();});
+    box.addEventListener('toggle',()=>{if(box.open){for(const outro of dlg.querySelectorAll('.producao-multi-filtro[open]'))if(outro!==box)outro.open=false;busca.focus();}});
+    box.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&box.open){ev.preventDefault();ev.stopPropagation();box.open=false;resumo.focus();}});
+    return {box,busca,render,estado};
+  }
+  const seletorPedidos=criarSeletorMultiplo({
+    titulo:'Pedidos',placeholder:'Número do pedido, loja ou rota',selecionados:pedidosSelecionados,
+    opcoes:opcoesPedidos,catalogo:opcoesPedidos,
+    formatarOpcao:p=>({titulo:String(p.pedido),detalhe:[p.loja,p.rota,p.status].filter(Boolean).join(' · '),termos:[p.pedido,p.loja,p.rota,p.status]})
   });
-  const pedidosLimpar = bot('Limpar seleção de pedidos', () => {
-    pedidosSelecionados.clear();
-    alterarPedidos();
+  const seletorProdutos=criarSeletorMultiplo({
+    titulo:'Produtos',placeholder:'Código, descrição ou EAN',selecionados:produtosSelecionados,
+    opcoes:opcoesProdutos,catalogo:opcoesProdutos,
+    formatarOpcao:p=>({titulo:p.descricao,detalhe:'SKU '+p.chave,termos:[...p.termos]})
   });
-  const pedidosStatus = el('p', '', 'nota');
-  pedidosStatus.setAttribute('role', 'status');
-  const pedidosLista = el('div', undefined, 'producao-pedidos-lista');
-  pedidosLista.setAttribute('role', 'group');
-  pedidosLista.setAttribute('aria-label', 'Seleção múltipla de pedidos');
-  pedidosAcoes.append(pedidosMarcar, pedidosLimpar);
-  pedidosCorpo.append(
-    el(
-      'p',
-      'Marque quantos pedidos desejar. Sem marcações, todos os pedidos serão considerados. Os demais filtros continuam valendo.',
-      'nota'
-    ),
-    pedidosBuscaLabel,
-    pedidosAcoes,
-    pedidosStatus,
-    pedidosLista
-  );
-  pedidosBox.append(pedidosResumo, pedidosCorpo);
-  pedidosBusca.addEventListener('input', renderPedidos);
+  const fecharSeletoresFora=ev=>{
+    for(const s of [seletorPedidos,seletorProdutos])if(s.box.open&&!s.box.contains(ev.target))s.box.open=false;
+  };
+  document.addEventListener('pointerdown',fecharSeletoresFora);
   const limpar = bot('Limpar filtros', () => {
     for (const f of Object.values(fs)) f.value = '';
     fs.inicio.value = '';
     fs.fim.value = '';
     sit.value = 'PENDENTE';
     pedidosSelecionados.clear();
-    pedidosBusca.value = '';
+    seletorPedidos.busca.value = '';
+    produtosSelecionados.clear();
+    seletorProdutos.busca.value = '';
     selecionados.clear();
     pendente = null;
     limparMapa();
@@ -378,7 +443,8 @@ export function abrirDepartamentosProducao({
     habilitacoesCorpo
   );
   const filtroCard = el('div', undefined, 'painel secao-original-dev producao-filtros-card-v615');
-  filtroCard.append(filtros, pedidosBox, limpar);
+  filtros.append(seletorPedidos.box,seletorProdutos.box);
+  filtroCard.append(filtros, limpar);
   dlg.append(
     title,
     aviso,
@@ -397,7 +463,10 @@ export function abrirDepartamentosProducao({
   host.replaceChildren(dlg);
   function mostrarAba(aba) {
     if (ocupado || encerrado) return false;
+    const mudou=abaAtual!==aba;
     abaAtual = aba;
+    if(mudou){limparMapa();selecionados.clear();pendente=null;seletorPedidos.box.open=false;seletorProdutos.box.open=false;}
+    seletorProdutos.box.hidden=aba!=='mapas';
     const separacao = aba === 'departamentos',
       mapas = aba === 'mapas',
       rel = aba === 'relatorio';
@@ -418,7 +487,7 @@ export function abrirDepartamentosProducao({
     mapa.hidden = !mapas;
     relatorio.hidden = !rel;
     fs.situacao.closest('label').hidden = rel || aba === 'designacoes';
-    if (dados) renderPedidos();
+    if (dados) {renderPedidos();render();}
     if (rel) renderRelatorio();
     return true;
   }
@@ -432,7 +501,9 @@ export function abrirDepartamentosProducao({
     pendente = null;
     selecionados.clear();
     pedidosSelecionados.clear();
-    pedidosLista.replaceChildren();
+    produtosSelecionados.clear();
+    document.removeEventListener('pointerdown',fecharSeletoresFora);
+    seletorPedidos.box.remove();seletorProdutos.box.remove();
     rel.replaceChildren();
     lista.replaceChildren();
     histRows.replaceChildren();
@@ -473,85 +544,36 @@ export function abrirDepartamentosProducao({
     );
   }
   function opcoesPedidos() {
-    const busca = pedidosBusca.value.trim().toLocaleLowerCase('pt-BR');
-    return catalogoPedidos(
-      visiveis(abaAtual === 'relatorio' || abaAtual === 'designacoes', true)
-    ).filter(
-      (p) =>
-        !busca ||
-        [p.pedido, p.loja, p.rota, p.status].some((v) =>
-          String(v ?? '')
-            .toLocaleLowerCase('pt-BR')
-            .includes(busca)
-        )
-    );
+    return catalogoPedidos(visiveis(abaAtual==='relatorio'||abaAtual==='designacoes',true,true));
+  }
+  function opcoesProdutos() {
+    return catalogoProdutosProducao(visiveis(false,false,true).filter(elegivelMapaProducao));
   }
   function atualizarResumoPedidos() {
-    const n = pedidosSelecionados.size,
-      disponiveis = new Set(catalogoPedidos(dados?.itens || []).map((p) => p.chave)),
-      ausentes = [...pedidosSelecionados].filter((k) => !disponiveis.has(k)).length;
-    pedidosResumo.textContent = n ? 'Pedidos: ' + n + ' selecionado(s)' : 'Pedidos: todos';
-    pedidosStatus.textContent = n
-      ? n +
-        ' pedido(s) marcado(s).' +
-        (ausentes
-          ? ' ' + ausentes + ' não consta(m) na consulta atual; limpe a seleção se necessário.'
-          : '')
-      : 'Todos os pedidos estão incluídos.';
-    pedidosBusca.disabled = ocupado || !dados;
-    pedidosMarcar.disabled =
-      ocupado || !dados || !opcoesPedidos().some((p) => !pedidosSelecionados.has(p.chave));
-    pedidosLimpar.disabled = ocupado || !n;
+    seletorPedidos.estado();
+    if(abaAtual==='mapas')seletorProdutos.estado();
   }
   function renderPedidos() {
-    const opcoes = opcoesPedidos();
-    pedidosLista.replaceChildren();
-    if (!opcoes.length)
-      pedidosLista.append(
-        el(
-          'p',
-          dados ? 'Nenhum pedido encontrado na lista.' : 'Aguardando consulta de pedidos.',
-          'nota'
-        )
-      );
-    for (const p of opcoes) {
-      const l = el('label', undefined, 'producao-pedido-opcao'),
-        cb = el('input');
-      cb.type = 'checkbox';
-      cb.value = p.chave;
-      cb.checked = pedidosSelecionados.has(p.chave);
-      cb.disabled = ocupado;
-      const texto = el('span');
-      texto.append(
-        el('strong', String(p.pedido)),
-        el('small', [p.loja, p.rota, p.status].filter(Boolean).join(' · '))
-      );
-      cb.addEventListener('change', () => {
-        if (cb.checked) pedidosSelecionados.add(p.chave);
-        else pedidosSelecionados.delete(p.chave);
-        alterarPedidos(false);
-      });
-      l.append(cb, texto);
-      pedidosLista.append(l);
-    }
-    atualizarResumoPedidos();
+    seletorPedidos.render();
+    if(abaAtual==='mapas')seletorProdutos.render();
   }
-  function alterarPedidos(reconstruir = true) {
+  function alterarSelecaoMultipla(reconstruir=true,pedidosMudaram=false) {
     selecionados.clear();
-    pendente = null;
+    pendente=null;
     limparMapa();
-    if (reconstruir) renderPedidos();
-    else atualizarResumoPedidos();
+    // A lista de produtos depende dos pedidos; preservar a busca de ambos.
+    if(reconstruir)renderPedidos();
+    else {seletorPedidos.estado();if(abaAtual==='mapas'){if(pedidosMudaram)seletorProdutos.render();else seletorProdutos.estado();}}
     render();
   }
-  function visiveis(ignorarSituacao = false, ignorarPedidos = false) {
+  function visiveis(ignorarSituacao = false, ignorarPedidos = false, ignorarProdutos = false) {
     if (!dados) return [];
     const f = Object.fromEntries(Object.entries(fs).map(([k, v]) => [k, v.value.trim()]));
     const busca = f.busca.toLocaleLowerCase('pt-BR');
     return dados.itens.filter(
       (i) =>
         (ignorarSituacao || !i.origem_superada) &&
-        (ignorarPedidos || !pedidosSelecionados.size || pedidosSelecionados.has(chavePedido(i))) &&
+        correspondeSelecaoProducao(i,pedidosSelecionados,produtosSelecionados,ignorarPedidos,ignorarProdutos||abaAtual!=='mapas') &&
         (!f.loja || i.loja_id === f.loja) &&
         (!f.rota || i.rota === f.rota) &&
         (!f.depto || i.departamento === f.depto) &&
@@ -1640,9 +1662,7 @@ export function abrirDepartamentosProducao({
     try {
       if (fs.inicio.value && fs.fim.value && fs.inicio.value > fs.fim.value)
         throw Error('Confira o período.');
-      const rows = visiveis().filter((i) =>
-        ['PENDENTE', 'DESIGNADO', 'EM_SEPARACAO'].includes(i.situacao_separacao)
-      );
+      const rows = visiveis().filter(elegivelMapaProducao);
       if (!rows.length) throw Error('Nenhum item elegível nos filtros atuais.');
       const m = gerarMapasProducao(
           rows.map((i) => (i.complemento_de ? { ...i, qtd_origem: i.quantidade_designada } : i))

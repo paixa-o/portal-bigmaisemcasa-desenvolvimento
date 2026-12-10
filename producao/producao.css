@@ -202,89 +202,47 @@
   margin:8px 0 12px;
   overflow-wrap:anywhere
 }
-/* Seleção múltipla de pedidos, sem depender de Ctrl/Cmd e sem sobrepor os filtros. */
-#painelProducao .producao-pedidos-multi {
-  margin-top:8px;
-  border:1px solid #cbd4df;
-  border-radius:12px;
-  background:#fff;
-  min-width:0
+/* Seletores múltiplos de pedidos e produtos: compactos, com pesquisa e lista rolável. */
+#painelProducao .producao-multi-filtro {
+  position:relative;min-width:0;margin:0 0 8px;align-self:end;
 }
-#painelProducao .producao-pedidos-multi summary {
-  cursor:pointer;
-  padding:12px 15px;
-  min-height:44px;
-  color:#26354c;
-  font-weight:650;
-  line-height:1.4
+#painelProducao .producao-multi-filtro[hidden] {display:none!important;}
+#painelProducao .producao-multi-filtro summary {
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  cursor:pointer;box-sizing:border-box;min-height:44px;padding:10px 14px;
+  border:1px solid var(--conforto-borda-campo,#77879a);border-radius:12px;
+  background:var(--conforto-campo,#f5f6f7);color:var(--conforto-texto,#223044);font-weight:600;
+  list-style:none;
 }
-#painelProducao .producao-pedidos-multi summary:focus-visible {
-  outline:2px solid #244d9c;
-  outline-offset:2px;
-  border-radius:12px
+#painelProducao .producao-multi-filtro summary::-webkit-details-marker {display:none;}
+#painelProducao .producao-multi-filtro summary::after {content:'⌄';font-size:17px;}
+#painelProducao .producao-multi-filtro[open] summary::after {content:'⌃';}
+#painelProducao .producao-multi-filtro summary:focus-visible {outline:2px solid #325bb7;outline-offset:-2px;}
+#painelProducao .producao-multi-filtro summary[aria-disabled="true"] {opacity:.65;cursor:default;}
+#painelProducao .producao-multi-filtro[open] {z-index:15;}
+#painelProducao .producao-filtros-card-v615:has(.producao-multi-filtro[open]) {overflow:visible;}
+#painelProducao .producao-multi-corpo {
+  position:absolute;top:calc(100% + 5px);left:0;width:max(100%,340px);max-width:calc(100vw - 44px);
+  z-index:16;box-sizing:border-box;display:grid;gap:9px;padding:12px;
+  background:var(--conforto-painel,#eef1f4);border:1px solid var(--conforto-borda,#b2becb);
+  border-radius:12px;box-shadow:0 8px 24px #22304426;
 }
-#painelProducao .producao-pedidos-corpo {
-  padding:12px 15px 15px;
-  border-top:1px solid #e2e8f0;
-  display:grid;
-  gap:10px;
-  min-width:0
+#painelProducao .producao-multi-filtro:nth-last-child(1) .producao-multi-corpo {left:auto;right:0;}
+#painelProducao .producao-multi-corpo p {margin:0;}
+#painelProducao .producao-multi-acoes {display:flex;gap:6px;flex-wrap:wrap;}
+#painelProducao .producao-multi-acoes button {min-height:34px;padding:6px 9px;font-size:12px;margin:0;}
+#painelProducao .producao-multi-lista {max-height:250px;overflow:auto;overscroll-behavior:contain;display:grid;gap:3px;padding:2px;}
+#painelProducao .producao-multi-opcao {
+  display:flex;align-items:center;gap:9px;min-width:0;cursor:pointer;
+  border-radius:7px;padding:8px;margin:0;background:var(--conforto-campo,#f5f6f7);
 }
-#painelProducao .producao-pedidos-corpo p {
-  margin:0
-}
-#painelProducao .producao-pedidos-lista {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:8px;
-  max-height:280px;
-  overflow:auto;
-  padding:3px
-}
-#painelProducao .producao-pedido-opcao {
-  display:flex;
-  align-items:center;
-  gap:10px;
-  border:1px solid #dce2ea;
-  border-radius:10px;
-  padding:10px;
-  margin:0;
-  cursor:pointer;
-  min-width:0;
-  background:#f8fafc
-}
-#painelProducao .producao-pedido-opcao:has(input:checked) {
-  border-color:#a8102b;
-  background:#fff2f5
-}
-#painelProducao .producao-pedido-opcao input[type="checkbox"] {
-  width:19px;
-  height:19px;
-  min-height:19px;
-  flex:0 0 19px;
-  margin:0;
-  accent-color:#a8102b
-}
-#painelProducao .producao-pedido-opcao span {
-  min-width:0;
-  overflow-wrap:anywhere
-}
-#painelProducao .producao-pedido-opcao small {
-  display:block;
-  font-size:11px;
-  color:#475569;
-  font-weight:400;
-  margin-top:4px
-}
+#painelProducao .producao-multi-opcao:hover,#painelProducao .producao-multi-opcao:has(input:checked) {background:var(--conforto-hover,#dce6f1);}
+#painelProducao .producao-multi-opcao input[type="checkbox"] {appearance:auto!important;width:18px!important;height:18px!important;min-height:18px!important;flex:0 0 18px;margin:0!important;padding:0!important;accent-color:#a8102b;}
+#painelProducao .producao-multi-opcao span {min-width:0;overflow-wrap:anywhere;}
+#painelProducao .producao-multi-opcao strong {font-size:13px;color:var(--conforto-texto,#223044);}
+#painelProducao .producao-multi-opcao small {display:block;font-size:11px;color:var(--conforto-apoio,#46566a);margin-top:3px;}
 @media(max-width:900px) {
-  #painelProducao .producao-pedidos-lista {
-    grid-template-columns:repeat(2,minmax(0,1fr))
-  }
-}
-@media(max-width:540px) {
-  #painelProducao .producao-pedidos-lista {
-    grid-template-columns:1fr
-  }
+  #painelProducao .producao-multi-corpo {position:static;width:100%;max-width:100%;margin-top:5px;box-shadow:none;}
 }
 /* Relatório operacional de conferência, com cabeçalho por separador/rota/dia. */
 #painelProducao .producao-conferencia-grupo {
