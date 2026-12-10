@@ -100,6 +100,23 @@ export const adicionais=Object.freeze([
 ]);
 export const alvos=Object.freeze([...origem,...adicionais]);
 
+export function limitarConsulta(source){
+ const lines=source.split('\n');const idx=lines.findIndex(l=>l.trimStart().startsWith("'colaboradores',(SELECT"));const j=lines.findIndex(l=>l.trimStart().startsWith("'habilitacoes',(SELECT"));
+ if(idx<0||j<0||!lines[idx].includes("WHERE a.ativo AND a.nome IS NOT NULL")||!lines[j].includes("WHERE a.elegivel OR a.habilitado"))throw Error('Agregações originais não localizadas');
+ const filtro="p_area='departamentos' AND (v_raiz OR ARRAY['consultar_separacao_producao','consultar_designacoes_producao','gerenciar_designacoes_producao']::text[] <@ v_acesso.acoes)";
+ const proj="(SELECT coalesce(jsonb_agg(jsonb_build_object('id',a.auth_id::text,'nome',a.nome,'lojas',(SELECT coalesce(jsonb_agg(l.id ORDER BY l.id),'[]') FROM bigmais_exp.lojas l WHERE l.id=ANY(a.lojas_adicionais) AND l.id=ANY(v_lojas))) ORDER BY a.nome,a.auth_id),'[]') FROM bigmais_exp.producao_identidades_separacao_v1 a WHERE a.ativo AND a.nome IS NOT NULL AND a.lojas_adicionais && v_lojas)";
+ lines[idx]="    'colaboradores',CASE WHEN "+filtro+" THEN "+proj+" ELSE '[]'::jsonb END,";
+ lines[j]="    'habilitacoes','[]'::jsonb,";
+ if(!lines.some(l=>l.includes("FROM jsonb_array_elements(v_result->'colaboradores')")&&l.includes("x=ANY(v_lojas)"))||!lines.some(l=>l.includes("WHERE j->>'loja_id'=ANY(v_lojas)")))throw Error('Projeção de segurança final ausente');
+ return lines.join('\n');
+}
+
+export function fecharLegado(source){
+ const marker=" IF jsonb_typeof(p_dados) IS DISTINCT FROM 'object' OR octet_length(p_dados::text)>60000 THEN RAISE EXCEPTION 'Requisição inválida';END IF;";
+ if(source.split(marker).length!==2||!source.includes("a.ativo AND a.perfil='admin' AND 'gerenciar_usuarios'=ANY(a.acoes)")||!source.includes("RETURN public.bigmais_exp_producao_mutacao_v2"))throw Error('Guarda legada não localizada');
+ return source.replace(marker,marker+"\n IF NOT bigmais_exp.producao_piloto_real_ativo() THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Operação oficial não habilitada';END IF;");
+}
+
 export function transformar(nome,source){
  const exact=(s,a,b)=>{if(s.split(a).length!==2)throw Error('Marcador não único: '+nome+' / '+a.slice(0,65));return s.replace(a,b)};
  const cut=(s,a,b,novo='')=>{const i=s.indexOf(a),j=s.indexOf(b,i+a.length);if(i<0||j<0||s.indexOf(a,i+1)>=0)throw Error('Bloco não localizado: '+nome);return s.slice(0,i)+novo+s.slice(j)};
@@ -126,6 +143,8 @@ export function transformar(nome,source){
  s=exact(s,' OR (NOT bigmais_exp.producao_piloto_real_ativo() AND c.sku=v_sku_balanca AND c.ean=v_bloco)','');
  }
  }
+ if(nome==='bigmais_exp_producao_consulta_v2')s=limitarConsulta(s);
+ if(nome==='bigmais_exp_producao_departamentos_v1')s=fecharLegado(s);
  if(/MASSA_FICTICIA_DEV_V1|PILOTO_REAL_DEV_V1|[0-9a-f]{64}|999999990001|999999999001|v_sku_balanca:=CASE/.test(s))throw Error('Ramo fictício residual: '+nome);
  return s;
 }

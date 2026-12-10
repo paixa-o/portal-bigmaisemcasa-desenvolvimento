@@ -6,6 +6,7 @@ on:
       - 'scripts/preparar-producao-oficial.mjs'
       - 'scripts/preparar-producao-oficial.test.mjs'
       - 'scripts/ensaio-predicado-oficial.mjs'
+      - 'scripts/ensaio-escopo-separadores.mjs'
       - '.github/workflows/ensaio-producao-oficial.yml'
 permissions:
   contents: read
@@ -48,3 +49,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/ensaio-predicado.sql"
           test "$(psql -X -Atc "select count(*) from pg_namespace where nspname='bigmais_exp'")" = 0
           echo 'PREDICADO_SQL_OK seis casos e rollback confirmado'
+          node scripts/ensaio-escopo-separadores.mjs "$RUNNER_TEMP/ensaio-escopo.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/ensaio-escopo.sql"
+          test "$(psql -X -Atc "select count(*) from pg_namespace where nspname='bigmais_exp'")" = 0
+          echo 'ESCOPO_SQL_OK cinco casos e rollback confirmado'
