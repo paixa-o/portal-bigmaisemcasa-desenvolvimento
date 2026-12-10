@@ -8104,6 +8104,64 @@ for (const id of [
   observer58.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
 visual58();
 // Restore original three-dot action menu; move existing buttons, not their handlers.
+// Os menus apenas reorganizam os botões já autorizados; seus handlers são preservados.
+function portalPosicionarMenuAcoes(summary, menu) {
+  const r = summary.getBoundingClientRect(), margem = 8, intervalo = 6;
+  const abaixo = Math.max(0, innerHeight - r.bottom - margem - intervalo);
+  const acima = Math.max(0, r.top - margem - intervalo);
+  menu.style.maxHeight = Math.max(1, innerHeight - margem * 2) + 'px';
+  const subir = menu.offsetHeight > abaixo && acima > abaixo;
+  const espaco = subir ? acima : abaixo;
+  menu.style.maxHeight = Math.max(1, espaco) + 'px';
+  const altura = menu.offsetHeight;
+  menu.style.left = Math.max(margem, Math.min(innerWidth - menu.offsetWidth - margem, r.right - menu.offsetWidth)) + 'px';
+  menu.style.top = Math.max(margem, subir ? r.top - intervalo - altura : r.bottom + intervalo) + 'px';
+}
+function portalGrupoAcao(b) {
+  const t = b.textContent.trim();
+  if (/cancelar|excluir|remover|inativar/i.test(t)) return 'risco';
+  if (/concluir|confirmar|finalizar|aprovar/i.test(t)) return 'concluir';
+  if (/detalhes|prévia|consultar|visualizar|comprovante|histórico/i.test(t)) return 'consulta';
+  return 'gerenciar';
+}
+function portalIconeAcao(b) {
+  if (b.querySelector('svg')) return;
+  const t = b.textContent.trim();
+  const formas = /whatsapp|mensagem/i.test(t)
+    ? ['M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a8.5 8.5 0 1 1 16.1-4Z','M8 11h8M8 14h5']
+    : /cancelar|excluir|remover|inativar/i.test(t)
+      ? ['M6 6l12 12M18 6 6 18','M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z']
+      : /concluir|confirmar|finalizar|aprovar/i.test(t)
+        ? ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z','M14 2v6h6M8 15l3 3 5-6']
+        : /editar/i.test(t)
+          ? ['M12 20h9','M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z']
+          : /estorno|comprovante|pdf/i.test(t)
+            ? ['M5 3h14v18l-3-2-4 2-4-2-3 2Z','M8 8h8M8 12h8M8 16h4']
+            : /detalhes|consultar|visualizar|histórico/i.test(t)
+              ? ['M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z','M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z']
+              : ['M4 7h16M4 12h16M4 17h10'];
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+  for (const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false',class:'icone-menu-acao'})) svg.setAttribute(k,v);
+  for(const desenho of formas){const p=document.createElementNS(ns,'path');p.setAttribute('d',desenho);svg.append(p);}
+  b.prepend(svg);
+}
+function portalOrganizarMenuAcoes(menu) {
+  const botoes = [...menu.querySelectorAll(':scope > button')];
+  const grupos = [['consulta','Consultar'],['gerenciar','Gerenciar'],['concluir','Concluir'],['risco','Atenção']];
+  for (const [grupo, titulo] of grupos) {
+    const itens = botoes.filter(b => portalGrupoAcao(b) === grupo);
+    if (!itens.length) continue;
+    const label = document.createElement('span');
+    label.className = 'menu-acao-grupo';
+    label.textContent = titulo;
+    menu.append(label);
+    for (const b of itens) {
+      b.dataset.menuGrupo = grupo;
+      portalIconeAcao(b);
+      menu.append(b);
+    }
+  }
+}
 function fecharMenus58(exc) {
   for (const d of document.querySelectorAll('.menu-acoes58[open]')) if (d !== exc) d.open = false;
 }
@@ -8140,17 +8198,14 @@ function menus58() {
         list.append(b);
       }
     }
+    portalOrganizarMenuAcoes(list);
     d.append(summary, list);
     if (list.children.length) linha.append(d);
     cell.append(linha);
     d.addEventListener('toggle', () => {
       if (!d.open) return;
       fecharMenus58(d);
-      const r = summary.getBoundingClientRect();
-      list.style.left =
-        Math.max(8, Math.min(innerWidth - list.offsetWidth - 8, r.right - list.offsetWidth)) + 'px';
-      list.style.top =
-        Math.max(8, Math.min(innerHeight - list.offsetHeight - 8, r.bottom + 4)) + 'px';
+      portalPosicionarMenuAcoes(summary, list);
     });
     list.addEventListener('click', (e) => {
       if (e.target.closest('button')) d.open = false;
@@ -9168,18 +9223,14 @@ function adminMenusDev5() {
         decorarAcaoAdminDev817(b);
         menu.append(b);
       }
+      portalOrganizarMenuAcoes(menu);
       d.append(sum, menu);
       td.append(d);
       d.addEventListener('toggle', () => {
         if (!d.open) return;
         for (const other of document.querySelectorAll('.menu-admin-dev5[open]'))
           if (other !== d) other.open = false;
-        const r = sum.getBoundingClientRect();
-        menu.style.left =
-          Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, r.right - menu.offsetWidth)) +
-          'px';
-        menu.style.top =
-          Math.max(8, Math.min(innerHeight - menu.offsetHeight - 8, r.bottom + 4)) + 'px';
+        portalPosicionarMenuAcoes(sum, menu);
       });
       menu.addEventListener('click', (e) => {
         if (e.target.closest('button')) d.open = false;

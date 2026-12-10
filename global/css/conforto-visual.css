@@ -193,3 +193,94 @@
     #agendaCalendario .agenda-dia-total { font-size: 10px; }
   }
 }
+
+/* Menus de ações existentes: superfícies neutras, ícones e grupos.
+ * Ações diretas, estados, filtros, outros details e impressão não são afetados.
+ */
+@media screen {
+  body :is(.menu-acoes58,.menu-admin-dev5,.menu-acoes-dev,.menu-cabecalho-dev5)[open]
+    > :is(.acoes58,.acoes-admin-dev5,.actions,div) {
+    background: var(--conforto-painel) !important;
+    color: var(--conforto-texto);
+    border: 1px solid var(--conforto-borda) !important;
+    border-radius: 12px !important;
+    padding: 6px !important;
+    gap: 2px !important;
+    box-shadow: 0 8px 24px #23344c26 !important;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+  }
+  #linhas .menu-acoes58[open] .acoes58,
+  #painelAcessos .menu-admin-dev5[open] .acoes-admin-dev5,
+  .visual-original-dev #lista .menu-acoes-dev[open] .actions {
+    width: 246px;
+    max-width: calc(100vw - 16px);
+  }
+  body :is(#linhas,#painelAcessos,#lista,header,main) :is(.menu-acoes58,.menu-admin-dev5,.menu-acoes-dev,.menu-cabecalho-dev5)
+    :is(.acoes58,.acoes-admin-dev5,.actions,div) > button {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    min-height: 38px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 8px 10px !important;
+    border: 0 !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+    color: var(--conforto-texto) !important;
+    box-shadow: none !important;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    text-decoration: none !important;
+  }
+  body :is(#linhas,#painelAcessos,#lista,header,main) :is(.menu-acoes58,.menu-admin-dev5,.menu-acoes-dev,.menu-cabecalho-dev5)
+    :is(.acoes58,.acoes-admin-dev5,.actions,div) > button:is([data-menu-grupo="risco"],.acao-risco-dev) {
+    color: #a32135 !important;
+  }
+  body :is(#linhas,#painelAcessos,#lista,header,main) :is(.menu-acoes58,.menu-admin-dev5,.menu-acoes-dev,.menu-cabecalho-dev5)
+    :is(.acoes58,.acoes-admin-dev5,.actions,div) > button:is([data-menu-grupo="concluir"],.acao-confirmar-dev) {
+    color: #166534 !important;
+  }
+  body :is(#linhas,#painelAcessos,#lista,header,main) :is(.menu-acoes58,.menu-admin-dev5,.menu-acoes-dev,.menu-cabecalho-dev5)
+    :is(.acoes58,.acoes-admin-dev5,.actions,div) > button:hover:not(:disabled) {
+    background: var(--conforto-hover) !important;
+    filter: none !important;
+  }
+  body :is(#linhas,#painelAcessos,#lista,header,main) :is(.menu-acoes58,.menu-admin-dev5,.menu-acoes-dev,.menu-cabecalho-dev5)
+    :is(.acoes58,.acoes-admin-dev5,.actions,div) > button:focus-visible {
+    outline: 2px solid #325bb7;
+    outline-offset: -2px;
+  }
+  .menu-acao-grupo {
+    display: block;
+    padding: 6px 10px 3px;
+    margin-top: 3px;
+    border-top: 1px solid var(--conforto-borda);
+    color: var(--conforto-apoio);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    text-align: left;
+  }
+  .menu-acao-grupo:first-child {border-top: 0; margin-top: 0;}
+  :is(.menu-acoes58,.menu-admin-dev5) :is(.icone-menu-acao,.icone-admin-dev817) {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 17px;
+    color: inherit;
+    pointer-events: none;
+  }
+  @media(max-width: 600px), (pointer: coarse) {
+    body :is(#linhas,#painelAcessos,#lista,header,main) :is(.menu-acoes58,.menu-admin-dev5,.menu-acoes-dev,.menu-cabecalho-dev5)
+      :is(.acoes58,.acoes-admin-dev5,.actions,div) > button {min-height: 44px !important;}
+  }
+}
