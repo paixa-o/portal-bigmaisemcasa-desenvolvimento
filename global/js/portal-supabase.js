@@ -2237,6 +2237,8 @@ function syncEntControls() {
   $('tabEntregas').hidden = !temAcao('consultar_entregas');
   for (const id of ['tabSolicitacoes', 'tabEntregas', 'tabMinhas48']) $(id).disabled = busy;
   for (const id of entFields) $(id).disabled = busy || entAcesso === false;
+  $('entPessoasAlternar').disabled = busy || entAcesso === false;
+  if (busy || entAcesso === false || !token || !temAcao('consultar_entregas')) fecharHistDev2();
   $('entAnterior').disabled = busy || entAcesso === false || entCursors.length < 2 || !entFilters;
   $('entProxima').disabled = busy || entAcesso === false || !entNext || !entFilters;
   for (const b of $('entLinhas').querySelectorAll('button')) b.disabled = busy;
@@ -2269,6 +2271,7 @@ function setModule(deliveries) {
   $('painelAcessos').hidden = !ac;
   cadSyncPanels();
   $('painelEntregas').hidden = deliveries !== true;
+  if (deliveries !== true) fecharHistDev2();
   $('painelSolicitacoes').hidden = deliveries !== false || !temAcao('consultar');
   for (const [id, active] of [
     ['tabSolicitacoes', deliveries === false],
@@ -2310,7 +2313,9 @@ function resetEntregas() {
   $('entId').value = '';
   $('entBuscaHistoricoDev2').value = '';
   histPeopleDev2.clear();
+  fecharHistDev2();
   $('entPessoasDev2').replaceChildren();
+  $('entPessoasAviso').textContent = '';
   for (const id of ['pdf-loja', 'rh-loja', 'pdf-entregador']) $(id).replaceChildren();
   for (const id of ['pdf-inicio', 'pdf-fim', 'rh-mes']) $(id).value = '';
   limpaRelDev2();
@@ -2468,6 +2473,7 @@ function entSubmit() {
   if (busy || !token || entAcesso === false) return;
   try {
     resolveHistDev2();
+    fecharHistDev2();
     entQuery(entReadFilters(), [null]);
   } catch (e) {
     entMsg(e.message, true);
@@ -8483,15 +8489,113 @@ function addHistDev2(rows) {
   for (const r of rows || []) {
     if (r.entregador_id) histPeopleDev2.set(r.entregador_id, histLabelDev2(r));
   }
-  const el = $('entPessoasDev2');
-  el.replaceChildren(...Array.from(histPeopleDev2.values(), (v) => new Option(v)));
+  if (!$('entPessoasMenu').hidden) renderHistDev2();
 }
+function portalOpcoesHistoricoEntregas(pessoas, busca, selecionado) {
+  const termo = portalNormalizarBusca(busca);
+  const todos = !termo || (selecionado && pessoas.get(selecionado) === busca);
+  return [...pessoas].filter(([id, label]) =>
+    todos || portalNormalizarBusca(label).includes(termo) || portalNormalizarBusca(id).includes(termo)
+  ).sort((a,b) => a[1].localeCompare(b[1], 'pt-BR', {sensitivity:'base',numeric:true}));
+}
+function podeAbrirHistDev2() {
+  return !!token && temAcao('consultar_entregas') && !busy && entAcesso !== false && !$('painelEntregas').hidden;
+}
+function fecharHistDev2() {
+  $('entPessoasMenu').hidden = true;
+  $('entBuscaHistoricoDev2').setAttribute('aria-expanded','false');
+  $('entBuscaHistoricoDev2').removeAttribute('aria-activedescendant');
+  $('entPessoasAlternar').setAttribute('aria-expanded','false');
+  $('entPessoasAlternar').setAttribute('aria-label','Abrir lista de entregadores');
+}
+function selecionarHistDev2(id) {
+  if (!podeAbrirHistDev2() || (id && !histPeopleDev2.has(id))) return;
+  $('entId').value = id;
+  $('entBuscaHistoricoDev2').value = id ? histPeopleDev2.get(id) : '';
+  $('entBuscaHistoricoDev2').focus();
+  fecharHistDev2();
+}
+function renderHistDev2() {
+  const input = $('entBuscaHistoricoDev2'), lista = $('entPessoasDev2'), id = $('entId').value;
+  const opcoes = portalOpcoesHistoricoEntregas(histPeopleDev2,input.value,id);
+  input.removeAttribute('aria-activedescendant');
+  lista.replaceChildren();
+  function opcao(chave, nome, chapa) {
+    const item = document.createElement('div');
+    item.id = 'entPessoaOpcao' + lista.children.length;
+    item.className = 'ent-seletor-opcao';
+    item.setAttribute('role','option');
+    item.setAttribute('aria-selected',String(chave===id && (chave || !input.value.trim())));
+    const dados = document.createElement('span'), titulo = document.createElement('strong');
+    titulo.textContent = nome;dados.append(titulo);
+    if (chapa) {const sub = document.createElement('small');sub.textContent=chapa;dados.append(sub);}
+    item.append(dados);
+    item.addEventListener('pointerdown',ev=>{if(ev.pointerType==='mouse')ev.preventDefault();});
+    item.addEventListener('click',()=>selecionarHistDev2(chave));
+    lista.append(item);
+  }
+  opcao('', 'Todos os entregadores', 'Limpar seleção individual');
+  for (const [chave, label] of opcoes) {
+    const pos = label.lastIndexOf(' · ');
+    opcao(chave,pos<0?label:label.slice(0,pos),pos<0?'':'Chapa '+label.slice(pos+3));
+  }
+  $('entPessoasAviso').textContent=opcoes.length
+    ? opcoes.length+' entregador(es) disponível(is)'
+    : histPeopleDev2.size?'Nenhum entregador encontrado.':'Nenhum entregador carregado. Consulte o histórico.';
+}
+function abrirHistDev2() {
+  if (!podeAbrirHistDev2()) return false;
+  renderHistDev2();
+  $('entPessoasMenu').hidden=false;
+  $('entBuscaHistoricoDev2').setAttribute('aria-expanded','true');
+  $('entPessoasAlternar').setAttribute('aria-expanded','true');
+  $('entPessoasAlternar').setAttribute('aria-label','Fechar lista de entregadores');
+  return true;
+}
+$('entBuscaHistoricoDev2').addEventListener('focus',abrirHistDev2);
+$('entBuscaHistoricoDev2').addEventListener('click',()=>{if($('entPessoasMenu').hidden)abrirHistDev2();});
+$('entBuscaHistoricoDev2').addEventListener('input',()=>{
+  $('entId').value='';
+  abrirHistDev2();
+});
+$('entPessoasAlternar').addEventListener('click',()=>{
+  if (!$('entPessoasMenu').hidden) {fecharHistDev2();return;}
+  $('entBuscaHistoricoDev2').focus();
+  abrirHistDev2();
+});
+$('entBuscaHistoricoDev2').addEventListener('keydown',ev=>{
+  const input=ev.currentTarget;
+  if(ev.key==='Escape'&&!$('entPessoasMenu').hidden){ev.preventDefault();ev.stopPropagation();fecharHistDev2();return;}
+  if(ev.key==='Tab'){fecharHistDev2();return;}
+  if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){
+    if($('entPessoasMenu').hidden&&!abrirHistDev2())return;
+    const itens=[...$('entPessoasDev2').children];
+    if(!itens.length)return;
+    ev.preventDefault();
+    const atual=itens.findIndex(i=>i.id===input.getAttribute('aria-activedescendant'));
+    const proximo=atual<0?(ev.key==='ArrowDown'?0:itens.length-1):Math.max(0,Math.min(itens.length-1,atual+(ev.key==='ArrowDown'?1:-1)));
+    for(const i of itens)i.classList.toggle('ent-opcao-foco',i===itens[proximo]);
+    input.setAttribute('aria-activedescendant',itens[proximo].id);
+    itens[proximo].scrollIntoView({block:'nearest'});
+  }else if(ev.key==='Enter'&&!$('entPessoasMenu').hidden&&input.hasAttribute('aria-activedescendant')){
+    ev.preventDefault();
+    $(input.getAttribute('aria-activedescendant'))?.click();
+  }
+});
+document.addEventListener('pointerdown',ev=>{
+  if(!$('entPessoasMenu').hidden&&!$('entSeletorPessoa').contains(ev.target))fecharHistDev2();
+});
+$('entSeletorPessoa').addEventListener('focusout',ev=>{
+  if(ev.relatedTarget&&!$('entSeletorPessoa').contains(ev.relatedTarget))fecharHistDev2();
+});
 function resolveHistDev2() {
   const q = $('entBuscaHistoricoDev2').value.trim();
   if (!q) {
     $('entId').value = '';
     return;
   }
+  const selecionado = $('entId').value;
+  if (selecionado && histPeopleDev2.get(selecionado) === q) return;
   const exact = [...histPeopleDev2].filter(
     ([id, v]) =>
       portalNormalizarBusca(v) === portalNormalizarBusca(q) ||

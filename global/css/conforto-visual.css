@@ -443,3 +443,28 @@
  #colRealLista:has(.col-agenda-acoes) table {min-width:850px;}
  @media(max-width:1000px){#colAgendaFiltros:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));}#colAgendaFiltros .col-agenda-filtro-acoes{grid-column:1/-1;}}
 }
+
+/* Seletor pesquisável de entregadores: substitui o datalist nativo. */
+@media screen {
+  #entSeletorPessoa {position:relative;min-width:0;}
+  #entSeletorPessoa .ent-seletor-campo {position:relative;display:flex;align-items:center;min-width:0;}
+  #entSeletorPessoa #entBuscaHistoricoDev2 {width:100%;min-width:0;margin:0;padding-right:48px;}
+  #entSeletorPessoa #entPessoasAlternar {position:absolute;right:5px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:35px;height:34px;min-height:0;padding:0;margin:0;border:0;background:transparent!important;color:var(--conforto-apoio);box-shadow:none;}
+  #entPessoasAlternar[aria-expanded="true"] svg {transform:rotate(180deg);}
+  #entPessoasMenu[hidden] {display:none!important;}
+  #entPessoasMenu:not([hidden]) {position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;min-width:0;box-sizing:border-box;padding:6px;background:var(--conforto-painel);border:1px solid var(--conforto-borda);border-radius:12px;box-shadow:0 8px 22px #22304424;}
+  #entPessoasDev2 {max-height:260px;overflow:auto;overscroll-behavior:contain;display:grid;gap:2px;}
+  #entPessoasDev2 .ent-seletor-opcao {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:7px;cursor:pointer;min-height:42px;box-sizing:border-box;color:var(--conforto-texto);}
+  #entPessoasDev2 .ent-seletor-opcao>span {min-width:0;display:flex;flex-direction:column;gap:3px;}
+  #entPessoasDev2 .ent-seletor-opcao strong {font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere;}
+  #entPessoasDev2 .ent-seletor-opcao small {font-size:11px;color:var(--conforto-apoio);line-height:1.3;}
+  #entPessoasDev2 .ent-seletor-opcao:first-child {border-bottom:1px solid var(--conforto-borda);}
+  #entPessoasDev2 .ent-seletor-opcao:is(:hover,.ent-opcao-foco,[aria-selected="true"]) {background:var(--conforto-hover);}
+  #entPessoasDev2 .ent-seletor-opcao[aria-selected="true"]::after {content:'✓';font-weight:700;color:#166534;}
+  #entPessoasAviso {margin:0;padding:7px 10px 3px;border-top:1px solid var(--conforto-borda);color:var(--conforto-apoio);font-size:11px;}
+  #painelEntregas #entForm:has(#entPessoasMenu:not([hidden])) {overflow:visible;}
+  @media(max-width:600px) {
+    #entPessoasDev2 .ent-seletor-opcao {min-height:48px;}
+    #entPessoasDev2 {max-height:min(250px,40vh);}
+  }
+}

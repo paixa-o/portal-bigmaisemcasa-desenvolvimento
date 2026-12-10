@@ -43,7 +43,7 @@
     <link href="global/css/solicitacoes-responsivo.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/estrutura-modais.css?v=3" rel="stylesheet" />
     <link rel="stylesheet" href="global/css/foco-formularios.css?v=1" />
-    <link rel="stylesheet" href="global/css/conforto-visual.css?v=9" />
+    <link rel="stylesheet" href="global/css/conforto-visual.css?v=10" />
   </head>
   <body data-inicializando>
     <div id="inicializacaoDev84" role="status" aria-live="polite">
@@ -762,21 +762,23 @@
                   </select>
                 </div>
                 <div>
-                  <label for="entBuscaHistoricoDev2">Buscar entregador por nome ou chapa</label
-                  ><input
-                    autocomplete="off"
-                    id="entId"
-                    list="entPessoasDev2"
-                    maxlength="120"
-                    placeholder="Nome ou chapa"
-                    type="hidden"
-                  /><input
-                    autocomplete="off"
-                    id="entBuscaHistoricoDev2"
-                    list="entPessoasDev2"
-                    placeholder="Nome ou chapa"
-                    type="search"
-                  /><datalist id="entPessoasDev2"></datalist>
+                  <label for="entBuscaHistoricoDev2">Buscar entregador por nome ou chapa</label>
+                  <div id="entSeletorPessoa" class="ent-seletor-pessoa">
+                    <input id="entId" type="hidden" />
+                    <div class="ent-seletor-campo">
+                      <input autocomplete="off" id="entBuscaHistoricoDev2" maxlength="120"
+                        placeholder="Nome ou chapa" type="search" role="combobox"
+                        aria-autocomplete="list" aria-controls="entPessoasDev2" aria-expanded="false" />
+                      <button class="sec ent-seletor-seta" id="entPessoasAlternar" type="button"
+                        aria-label="Abrir lista de entregadores" aria-controls="entPessoasDev2" aria-expanded="false">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                      </button>
+                    </div>
+                    <div id="entPessoasMenu" class="ent-seletor-menu" hidden>
+                      <div id="entPessoasDev2" role="listbox" aria-label="Entregadores disponíveis"></div>
+                      <p id="entPessoasAviso" class="nota" role="status"></p>
+                    </div>
+                  </div>
                 </div>
                 <div class="ent-filtro-acoes7">
                   <div class="ent-filtro-grupo7">
@@ -3380,7 +3382,7 @@
     <script src="global/js/administracao/agenda-real.js?v=10"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=4"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-multifiltros3"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-ent-seletor1"></script>
     <script src="global/js/administracao/navegacao-central.js?v=2"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>

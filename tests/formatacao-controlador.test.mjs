@@ -389,3 +389,18 @@ test('agenda da equipe permanece na aba e reaproveita editor autorizado',()=>{
  assert.match(a,/origemExterna\?origemExterna\.valida\(\)/);
  assert.match(a,/origem\.atualizar\(falha\)/);
 });
+
+test('seletor de entregadores pesquisa nome e chapa, ordena e preserva seleção',()=>{
+ const inicio=source.indexOf('function portalOpcoesHistoricoEntregas('),fim=source.indexOf('\nfunction podeAbrirHistDev2()',inicio);
+ const ctx=vm.createContext({portalNormalizarBusca:v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()});
+ vm.runInContext(source.slice(inicio,fim),ctx);
+ const opcoes=vm.runInContext('portalOpcoesHistoricoEntregas',ctx);
+ const pessoas=new Map([['b','João Silva · 002'],['a','Álvaro Souza · 001']]);
+ assert.deepEqual(Array.from(opcoes(pessoas,'alvaro',''),x=>x[0]),['a']);
+ assert.deepEqual(Array.from(opcoes(pessoas,'002',''),x=>x[0]),['b']);
+ assert.deepEqual(Array.from(opcoes(pessoas,'João Silva · 002','b'),x=>x[0]),['a','b']);
+ assert.equal(opcoes(pessoas,'inexistente','').length,0);
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.doesNotMatch(html,/list="entPessoasDev2"/);
+ assert.match(html,/id="entPessoasDev2" role="listbox"/);
+});
