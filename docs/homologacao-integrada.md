@@ -211,3 +211,8 @@ Referência de base: b9f3ecec71ac4df978f9c05c8a451dc5e1107925, publicação DEV 
 | C10 | Regressão | Solicitações, entregas, produção, coletor, autenticação e horas | Pendente |
 
 Executar em DEV, com dados de teste autorizados. Registrar commit efetivamente publicado, resultado e evidência sem dados pessoais. A liberação oficial continua condicionada a backup verificável, ensaio do delta SQL, revisão residual de segurança e autorização explícita. Otimização geral e ampliação de auditoria ficam em etapa posterior, sem dispensar requisitos de segurança e histórico.
+
+### Complemento — edição e exclusão de registros
+- Migração DEV: `supabase/colaboradores/registros-edicao-exclusao-v1.sql`. Edição e exclusão lógica exigem as permissões de consulta e gestão da categoria original e, na edição, da categoria resultante; observações privadas compartilhadas exigem também consulta e gestão funcional. Histórico anterior protegido por RLS e sem grants diretos.
+- Revisão otimista compartilhada com a agenda. A exclusão integral na ficha remove todas as ocorrências da agenda e mantém auditoria; na agenda, a exclusão de uma ocorrência ou série a partir de hoje preserva o registro original. Ajustes existentes da agenda impedem mudança silenciosa de tipo, datas e recorrência na ficha.
+- Homologar com registros sintéticos: editar datas/título/observação, excluir faltas/advertências/atestados/férias/folgas, excluir evento único e série, conferir agenda e histórico, rejeitar revisão desatualizada, negar usuário sem permissão ou de outra loja. Não utilizar registros reais no teste.

@@ -54,16 +54,23 @@ function portalValidarRegistrosReais(d,p){
  throw Error('Resposta de registros inválida ou não autorizada.');
  return d;
 }
+function portalPodeAlterarRegistroReal(r,dados) {
+ const a=dados?.acoes||[];
+ return r?.pode_alterar===true && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r.revisao||'') &&
+ a.includes(portalAcaoRegistroReal(r.tipo,r.compartilhar_agenda,false)) &&
+ a.includes(portalAcaoRegistroReal(r.tipo,r.compartilhar_agenda,true));
+}
 function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,definirOcupado}){
  const $=id=>document.getElementById(id),dlg=$('colRegistroDialog'),form=$('colRegistroForm');
- let pessoa=null,dados=null,geracao=0,emCurso=false,assinatura='';
+ let pessoa=null,dados=null,geracao=0,emCurso=false,assinatura='',edicao=null;
  const escopo=()=>JSON.stringify([contexto()?.perfil,contexto()?.acoes,contexto()?.lojas]);
  const podeConsultar=()=>podeAcessar()&&['consultar_registros_funcionais','consultar_advertencias','consultar_atestados','consultar_ferias_folgas','consultar_agenda'].some(a=>contexto()?.acoes?.includes(a));
  const vigente=(t,g)=>sessao()===t&&g===geracao&&podeConsultar()&&assinatura===escopo()&&dlg.open;
  const data=v=>v?v.split('-').reverse().join('/'):'—';
  const categoria=$('colRegistroCategoria'),tipo=$('colRegistroTipo'),comp=$('colRegistroCompartilhar'),freq=$('colRegistroFreq');
  function limpar(){
-  geracao++;pessoa=null;dados=null;assinatura='';
+  geracao++;pessoa=null;dados=null;assinatura='';edicao=null;
+  $('colRegistroFormTitulo').textContent='Novo registro';$('colRegistroCancelarEdicao').hidden=true;$('colRegistroEdicaoAviso').hidden=true;
   if(dlg.open)dlg.close();
   $('colRegistroNome').textContent='';$('colRegistroMsg').textContent='';
   $('colRegistroHistorico').replaceChildren();form.reset();categoria.replaceChildren();tipo.replaceChildren();form.hidden=true;
@@ -71,10 +78,15 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
  function sync(){
   if(!dlg.open)return;
   if(!podeConsultar()||assinatura!==escopo()){limpar();return;}
-  const bloqueado=ocupado()||emCurso||!dados?.vigente;
+  const ocupadoAgora=ocupado()||emCurso;
+  const bloqueado=ocupadoAgora||(!dados?.vigente&&!edicao);
   for(const el of form.querySelectorAll('input,select,textarea,button'))el.disabled=bloqueado;
+  for(const b of $('colRegistroHistorico').querySelectorAll('button'))b.disabled=ocupadoAgora||!dados;
+  $('colRegistroCancelarEdicao').disabled=ocupadoAgora;
   $('colRegistroFechar').disabled=emCurso;
-  if(!bloqueado){tipo.disabled=!categoria.value;atualizarCampos(false);}
+  if(!bloqueado){tipo.disabled=!categoria.value;atualizarCampos(false);
+   if(edicao?.agenda_alteracoes>0)for(const el of [categoria,tipo,$('colRegistroData'),$('colRegistroFim'),comp,freq,$('colRegistroAte')])el.disabled=true;
+  }
  }
  function atualizarCampos(redefinir){
   if(!dados)return;
@@ -103,7 +115,8 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
   atualizarCampos(true);
  }
  function montar(d){
-  dados=portalValidarRegistrosReais(d,pessoa);
+  dados=portalValidarRegistrosReais(d,pessoa);edicao=null;form.reset();
+  $('colRegistroFormTitulo').textContent='Novo registro';$('colRegistroCancelarEdicao').hidden=true;$('colRegistroEdicaoAviso').hidden=true;$('colRegistroSalvar').textContent='Salvar registro';
   const hist=$('colRegistroHistorico');hist.replaceChildren();
   for(const r of dados.registros){
    const box=document.createElement('div');box.className='painel secao-original-dev';
@@ -112,7 +125,16 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
    if(r.compartilhar_agenda){const p=document.createElement('p');p.className='nota';p.textContent='Compartilhado · '+portalFrequenciasRegistroReal.find(x=>x[0]===r.frequencia)[1]+(r.repetir_ate?' até '+data(r.repetir_ate):'');box.append(p);}
    if(r.agenda_alteracoes>0){const p=document.createElement('p');p.className='nota';p.textContent='Registro original preservado · '+r.agenda_alteracoes+' alteração(ões) na agenda'+(r.agenda_cancelada_desde?' · série cancelada desde '+data(r.agenda_cancelada_desde):'');box.append(p);}
    if(r.observacao){const p=document.createElement('p');p.textContent=r.observacao;box.append(p);}
-   const criado=document.createElement('p');criado.className='nota';criado.textContent='Registrado em '+new Date(r.criado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});box.append(criado);hist.append(box);
+   const criado=document.createElement('p');criado.className='nota';criado.textContent='Registrado em '+new Date(r.criado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});box.append(criado);
+   if(r.alterado_em){const p=document.createElement('p');p.className='nota';p.textContent='Alterado em '+new Date(r.alterado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});box.append(p);}
+   if(portalPodeAlterarRegistroReal(r,dados)){
+    const acoes=document.createElement('div');acoes.className='actions';
+    const editar=document.createElement('button');editar.type='button';editar.className='sec';editar.textContent='Editar';editar.onclick=()=>iniciarEdicao(r);
+    const excluir=document.createElement('button');excluir.type='button';excluir.className='sec danger';excluir.textContent='Excluir';excluir.onclick=()=>excluirRegistro(r);
+    if(r.inicio_edicao)acoes.append(editar);
+    acoes.append(excluir);box.append(acoes);
+   }
+   hist.append(box);
   }
   if(!dados.registros.length)hist.textContent='Nenhum registro disponível para suas permissões.';
   if(dados.registros.length===200){const p=document.createElement('p');p.textContent='Exibindo até 200 registros recentes.';hist.append(p);}
@@ -126,6 +148,34 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
   freq.replaceChildren(...portalFrequenciasRegistroReal.map(([k,n])=>new Option(n,k)));
   atualizarCampos(true);
  }
+ function iniciarEdicao(r){
+  if(!podeConsultar()||ocupado()||emCurso||!dados?.registros.includes(r)||!portalPodeAlterarRegistroReal(r,dados)||!r.inicio_edicao)return;
+  edicao=r;form.hidden=false;form.reset();
+  $('colRegistroFormTitulo').textContent='Editar registro';$('colRegistroSalvar').textContent='Salvar alterações';$('colRegistroCancelarEdicao').hidden=false;
+  const aviso=$('colRegistroEdicaoAviso');aviso.hidden=false;
+  aviso.textContent=r.agenda_alteracoes>0?'Existem ajustes na agenda. Tipo, datas e frequência ficam protegidos; título, horários e observação podem ser corrigidos.':'O histórico anterior será preservado. Eventos compartilhados serão atualizados na agenda.';
+  categoria.value=portalTiposRegistroReal.find(x=>x[0]===r.tipo)[2];montarTipos();tipo.value=r.tipo;atualizarCampos(true);
+  $('colRegistroData').min=r.inicio_edicao;$('colRegistroData').value=r.data_inicio;$('colRegistroFim').value=r.data_fim||'';
+  $('colRegistroTituloEvento').value=r.titulo||'';$('colRegistroHoraInicio').value=r.hora_inicio||'';$('colRegistroHoraFim').value=r.hora_fim||'';
+  comp.checked=r.compartilhar_agenda;freq.value=r.frequencia;$('colRegistroAte').value=r.repetir_ate||'';$('colRegistroObs').value=r.observacao||'';
+  $('colRegistroMsg').textContent='';sync();form.scrollIntoView({block:'start',behavior:'auto'});
+ }
+ $('colRegistroCancelarEdicao').onclick=()=>{if(!emCurso&&dados){montar(dados);$('colRegistroMsg').textContent='';sync();}};
+ async function excluirRegistro(r){
+  if(!podeConsultar()||ocupado()||emCurso||!dados?.registros.includes(r)||!portalPodeAlterarRegistroReal(r,dados))return;
+  const aviso=r.compartilhar_agenda&&r.frequencia!=='unica'?'Excluir o registro e toda a série da agenda, inclusive ocorrências passadas?':'Excluir este registro?';
+  if(!confirm(aviso+' O histórico de auditoria será preservado.'))return;
+  const p=pessoa,t=sessao(),g=geracao;let atualizar=false;
+  emCurso=true;definirOcupado(true);sync();$('colRegistroMsg').textContent='Excluindo registro...';
+  try{
+   const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_registro_alterar_v1',{p_registro:r.id,p_revisao:r.revisao,p_acao:'excluir',p_dados:null},true);
+   if(!vigente(t,g))return;
+   if(data?.id!==r.id||data.pessoa!==p.id||data.acao!=='excluir')throw Error('Exclusão não confirmada.');
+   atualizar=true;
+  }catch(err){if(vigente(t,g)){dados=null;edicao=null;form.hidden=true;$('colRegistroMsg').textContent=(err.message||'Exclusão não confirmada.')+' Feche e reabra antes de tentar novamente.';}}
+  finally{emCurso=false;definirOcupado(false);sync();}
+  if(atualizar&&vigente(t,g)){await abrir(p);if(sessao()===t&&dlg.open&&dados)$('colRegistroMsg').textContent='Registro excluído. Histórico preservado.';}
+ }
  async function abrir(p,categoriaInicial=''){
   if(!podeConsultar()||ocupado()||emCurso)return;
   limpar();pessoa=p;assinatura=escopo();$('colRegistroNome').textContent=p.nome;dlg.showModal();
@@ -138,15 +188,23 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
  $('colRegistroFechar').onclick=()=>{if(!emCurso)limpar();};
  dlg.addEventListener('cancel',e=>{e.preventDefault();if(!emCurso)limpar();});
  form.onsubmit=async e=>{
-  e.preventDefault();if(!pessoa||!dados?.vigente||!podeConsultar()||ocupado()||emCurso)return;
+  e.preventDefault();if(!pessoa||!dados||(!dados.vigente&&!edicao)||!podeConsultar()||ocupado()||emCurso)return;
+  if(edicao&&(!dados.registros.includes(edicao)||!portalPodeAlterarRegistroReal(edicao,dados)))return;
   let payload;
-  try{payload=portalPrepararRegistroReal({tipo:tipo.value,data_inicio:$('colRegistroData').value,data_fim:$('colRegistroFim').value,observacao:$('colRegistroObs').disabled?'':$('colRegistroObs').value,titulo:$('colRegistroTituloEvento').value,hora_inicio:$('colRegistroHoraInicio').value,hora_fim:$('colRegistroHoraFim').value,compartilhar_agenda:comp.checked,frequencia:freq.value,repetir_ate:$('colRegistroAte').value},dados);}
+  try{payload=portalPrepararRegistroReal({tipo:tipo.value,data_inicio:$('colRegistroData').value,data_fim:$('colRegistroFim').value,observacao:$('colRegistroObs').disabled?'':$('colRegistroObs').value,titulo:$('colRegistroTituloEvento').value,hora_inicio:$('colRegistroHoraInicio').value,hora_fim:$('colRegistroHoraFim').value,compartilhar_agenda:comp.checked,frequencia:freq.value,repetir_ate:$('colRegistroAte').value},edicao?{...dados,vigente:true,inicio_vinculo:edicao.inicio_edicao}:dados);}
   catch(err){$('colRegistroMsg').textContent=err.message;return;}
   const p=pessoa,t=sessao(),g=geracao;let atualizar=false;emCurso=true;definirOcupado(true);$('colRegistroMsg').textContent='Salvando registro...';
-  try{const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_registro_criar_v1',{p_pessoa:p.id,p_dados:payload},true);if(!vigente(t,g))return;if(data?.pessoa!==p.id||typeof data.id!=='string')throw Error('Gravação não confirmada.');atualizar=true;}
-  catch(err){if(vigente(t,g)){dados=null;form.hidden=true;$('colRegistroMsg').textContent=(err.message||'Gravação não confirmada.')+' Feche e reabra antes de tentar novamente.';}}
+  const alvo=edicao;
+  try{
+   const {data}=alvo?await post('/rest/v1/rpc/bigmais_exp_colaboradores_registro_alterar_v1',{p_registro:alvo.id,p_revisao:alvo.revisao,p_acao:'editar',p_dados:payload},true):
+    await post('/rest/v1/rpc/bigmais_exp_colaboradores_registro_criar_v1',{p_pessoa:p.id,p_dados:payload},true);
+   if(!vigente(t,g))return;
+   if(data?.pessoa!==p.id||typeof data.id!=='string'||(alvo&&(data.id!==alvo.id||data.acao!=='editar')))throw Error('Gravação não confirmada.');
+   atualizar=true;
+  }
+  catch(err){if(vigente(t,g)){dados=null;edicao=null;form.hidden=true;$('colRegistroMsg').textContent=(err.message||'Gravação não confirmada.')+' Feche e reabra antes de tentar novamente.';}}
   finally{emCurso=false;definirOcupado(false);sync();}
-  if(atualizar&&vigente(t,g))await abrir(p);
+  if(atualizar&&vigente(t,g)){await abrir(p);if(sessao()===t&&dlg.open&&dados)$('colRegistroMsg').textContent=alvo?'Alterações salvas. Histórico preservado.':'Registro salvo.';}
  };
  return {abrir,limpar,sync,podeConsultar};
 }

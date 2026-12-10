@@ -308,3 +308,15 @@ test('prévia diária considera eventos de vários dias e mantém limites de per
  assert.equal(dia(itens,'2026-12-11').length,2);
  assert.equal(dia(itens,'2026-12-13').length,0);
 });
+
+test('edição de registro exige revisão e permissões de leitura e escrita da categoria',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/registros-colaboradores.js',import.meta.url),'utf8'),ctx);
+ const pode=vm.runInContext('portalPodeAlterarRegistroReal',ctx);
+ const r={tipo:'atestado',compartilhar_agenda:false,pode_alterar:true,revisao:'12345678-1234-1234-1234-123456789012'};
+ const d={acoes:['consultar_atestados','registrar_atestados']};
+ assert.equal(pode(r,d),true);
+ assert.equal(pode(r,{acoes:['consultar_atestados']}),false);
+ assert.equal(pode({...r,pode_alterar:false},d),false);
+ assert.equal(pode({...r,revisao:null},d),false);
+});

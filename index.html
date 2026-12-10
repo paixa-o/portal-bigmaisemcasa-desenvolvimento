@@ -3288,7 +3288,8 @@
       <p id="colRegistroNome" class="confirmRegistro"></p>
       <p id="colRegistroMsg" role="status" aria-live="polite"></p>
       <form id="colRegistroForm" hidden>
-        <h3>Novo registro</h3>
+        <h3 id="colRegistroFormTitulo">Novo registro</h3>
+        <p id="colRegistroEdicaoAviso" class="nota" hidden></p>
         <div class="col-registro-classificacao">
           <label>Categoria *<select id="colRegistroCategoria" required></select></label>
           <label>Tipo *<select id="colRegistroTipo" required></select></label>
@@ -3308,13 +3309,13 @@
           <p class="nota">A regra de recorrência é salva e as ocorrências aparecem na Agenda interna conforme o período consultado.</p>
         </div>
         <label id="colRegistroObsWrap">Observação privada<textarea id="colRegistroObs" maxlength="500" rows="3"></textarea></label>
-        <div class="dialogAcoes"><button type="submit">Salvar registro</button></div>
+        <div class="dialogAcoes"><button class="sec" id="colRegistroCancelarEdicao" type="button" hidden>Cancelar edição</button><button id="colRegistroSalvar" type="submit">Salvar registro</button></div>
       </form>
       <h3>Histórico de registros autorizados</h3>
       <div id="colRegistroHistorico"></div>
       <div class="dialogAcoes"><button class="sec" type="button" id="colRegistroFechar">Fechar</button></div>
     </dialog>
-    <script src="global/js/administracao/registros-colaboradores.js?v=4"></script>
+    <script src="global/js/administracao/registros-colaboradores.js?v=5"></script>
     <script src="global/js/administracao/equipe-colaboradores.js?v=5-evento1-final2"></script>
     <dialog id="agendaEditarDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="agendaEditarCabecalho">
       <h2 id="agendaEditarCabecalho">Gerenciar evento</h2>
