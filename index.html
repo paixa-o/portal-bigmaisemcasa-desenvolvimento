@@ -3133,14 +3133,18 @@
       <h2 id="cargoCatalogoTitulo">Cargos funcionais</h2>
       <p class="nota">Cadastro central de cargos e atribuições profissionais. Não modifica permissões de acesso.</p>
       <form id="cargoCatalogoForm">
+        <label for="cargoCatalogoFiltro">Situação</label>
+        <select id="cargoCatalogoFiltro"><option value="ativos">Ativos</option><option value="inativos">Inativos</option><option value="todos">Todos</option></select>
         <label for="cargoCatalogoSelecionado">Cargo cadastrado</label>
         <select id="cargoCatalogoSelecionado"><option value="">Novo cargo</option></select>
         <label for="cargoCatalogoNome">Nome do cargo *</label>
         <input id="cargoCatalogoNome" maxlength="120" required />
         <label for="cargoCatalogoDescricao">Descrição e atribuições</label>
         <textarea id="cargoCatalogoDescricao" maxlength="2000" rows="5" placeholder="Descreva as responsabilidades e atividades do cargo."></textarea>
+        <div id="cargoCatalogoHistorico"></div>
         <p id="cargoCatalogoMsg" role="status" aria-live="polite"></p>
         <div class="dialogAcoes">
+          <button id="cargoCatalogoSituacao" class="sec" type="button" hidden>Inativar cargo</button>
           <button id="cargoCatalogoFechar" class="sec" type="button">Fechar</button>
           <button id="cargoCatalogoSalvar" type="submit">Salvar cargo</button>
         </div>
@@ -3162,7 +3166,7 @@
         </div>
       </form>
     </dialog>
-    <script src="global/js/administracao/funcionarios-locais.js?v=2"></script>
+    <script src="global/js/administracao/funcionarios-locais.js?v=3"></script>
     <dialog id="colRealNovoDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="colNovoTitulo">
       <h2 id="colNovoTitulo">Novo colaborador</h2>
       <p class="nota">Cadastro exclusivamente setorial. Se a pessoa já existir, utilize a opção Vincular funcionário existente.</p>
@@ -3249,7 +3253,7 @@
       </form>
     </dialog>
     <script src="global/js/administracao/agenda-real.js?v=2"></script>
-    <script src="global/js/administracao/cargos-funcionais.js?v=1"></script>
+    <script src="global/js/administracao/cargos-funcionais.js?v=2"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
     <script src="global/js/portal-supabase.js?v=v6.0.17-agenda-real1"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>

@@ -104,7 +104,7 @@ test('administração local usa permissões existentes e limita a resposta às l
   assert.equal(permitir('sessao',{...contexto,acoes:['consultar_usuarios']}),false);
   assert.equal(permitir('sessao',{...contexto,escopo_global:true}),false);
   assert.equal(permitir('',contexto),false);
-  const cargo={id:'11111111-1111-1111-1111-111111111111',nome:'Teste',descricao:''};
+  const cargo={id:'11111111-1111-1111-1111-111111111111',nome:'Teste',descricao:'',ativo:true};
   const pessoa={id:'p',nome:'Exemplo',chapa:'001',cargo:'Teste',cargo_id:cargo.id,telefone:'',situacao:'Ativo',lojas:['9'],revisao:'a'.repeat(32)};
   const resposta={pessoas:[pessoa],cargos:[cargo],limite:250};
   assert.equal(validar(resposta,contexto.lojas),resposta);
@@ -218,4 +218,15 @@ test('agenda diferencia escopo de edição e cancelamento sem enviar detalhes pr
  assert.throws(()=>preparar({...i,frequencia:'unica'},{...campos,escopo:'serie'}),/não autorizada/);
  assert.throws(()=>preparar({...i,pode_editar:false},campos),/não autorizada/);
  assert.throws(()=>preparar(i,{...campos,hora_fim:'09:00'}),/horários/);
+});
+
+
+test('cargos inativos só aparecem como manutenção do cargo atual',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/cargos-funcionais.js',import.meta.url),'utf8'),ctx);
+ const selecionar=vm.runInContext('portalCargosSelecionaveis',ctx);
+ const cargos=[{nome:'A',ativo:true},{nome:'B',ativo:false},{nome:'C',ativo:false}];
+ assert.deepEqual(Array.from(selecionar(cargos),c=>c.nome),['A']);
+ assert.deepEqual(Array.from(selecionar(cargos,'B'),c=>c.nome),['A','B']);
+ assert.deepEqual(Array.from(selecionar(cargos,'A'),c=>c.nome),['A']);
 });

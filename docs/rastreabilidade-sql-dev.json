@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 68,
-    "migracoes": 93,
-    "arquivosComCorrespondencia": 53,
-    "arquivosExatos": 49,
+    "arquivos": 69,
+    "migracoes": 94,
+    "arquivosComCorrespondencia": 54,
+    "arquivosExatos": 50,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -352,6 +352,24 @@
       ],
       "candidatosPorNome": [
         "cargos_funcionais_catalogo_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/cargos-situacao-historico-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "199e2b4fa0d58bd654b4bf999bf092fd9012ab21",
+      "bytes": 14378,
+      "correspondencias": [
+        {
+          "versao": "20261210075255",
+          "nome": "cargos_funcionais_situacao_historico_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "cargos_funcionais_situacao_historico_v1"
       ],
       "situacao": "correspondencia-exata"
     },
@@ -1901,6 +1919,15 @@
       "sha256": "44ef0271caee5a7c374212fc27d4880f7b6e98875cf5dea829c0ae3345d26d02",
       "git_blob": "55cf81ca13bc774bc05c1ed3858e0ca250c4c298",
       "git_blob_lf": "55cf81ca13bc774bc05c1ed3858e0ca250c4c298"
+    },
+    {
+      "version": "20261210075255",
+      "name": "cargos_funcionais_situacao_historico_v1",
+      "comandos": 1,
+      "bytes": 14378,
+      "sha256": "f9896e6cc7ef9c4ebbe2bd5fd40960adbd44ee79783a3bd2cbf3357ffba57f9f",
+      "git_blob": "199e2b4fa0d58bd654b4bf999bf092fd9012ab21",
+      "git_blob_lf": "199e2b4fa0d58bd654b4bf999bf092fd9012ab21"
     }
   ]
 }

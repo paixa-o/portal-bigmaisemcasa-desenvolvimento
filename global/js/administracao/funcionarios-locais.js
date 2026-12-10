@@ -12,7 +12,7 @@ function portalValidarFuncionariosLocais(dados, lojas) {
   const uuid = v => typeof v === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
   if (!dados || dados.limite !== 250 || !Array.isArray(dados.pessoas) || dados.pessoas.length > dados.limite ||
       !Array.isArray(dados.cargos) || dados.cargos.some(c => !c || !uuid(c.id) ||
-        typeof c.nome !== 'string' || typeof c.descricao !== 'string') ||
+        typeof c.nome !== 'string' || typeof c.descricao !== 'string' || typeof c.ativo !== 'boolean') ||
       new Set(dados.cargos.map(c=>c.id)).size !== dados.cargos.length ||
       dados.pessoas.some(p => !p || typeof p.id !== 'string' || typeof p.nome !== 'string' ||
         (p.chapa !== null && typeof p.chapa !== 'string') || typeof p.telefone !== 'string' ||
@@ -131,7 +131,7 @@ function portalCriarFuncionariosLocais({post, sessao, lojas, podeAcessar, ocupad
     alvo=p;
     $('funcLocalNome').textContent=p.nome+(p.chapa ? ' · Chapa '+p.chapa : ' · Chapa não informada');
     cargo.replaceChildren(new Option('Selecione um cargo',''));
-    for (const c of dados.cargos) cargo.add(new Option(c.nome,c.id));
+    for (const c of dados.cargos.filter(c=>c.ativo||c.id===p.cargo_id)) cargo.add(new Option(c.nome+(c.ativo?'':' (inativo)'),c.id));
     cargo.value=p.cargo_id || '';
     telefone.value=p.telefone;
     portalMascaraTelefone(telefone);
@@ -151,7 +151,7 @@ function portalCriarFuncionariosLocais({post, sessao, lojas, podeAcessar, ocupad
   dlg.addEventListener('close',()=>{alvo=null;});
   $('funcLocalForm').onsubmit=async e=>{
     e.preventDefault();
-    if(!alvo || !podeAcessar() || ocupado() || emCurso || !dados?.cargos.some(c=>c.id===cargo.value))return;
+    if(!alvo || !podeAcessar() || ocupado() || emCurso || !dados?.cargos.some(c=>c.id===cargo.value&&(c.ativo||c.id===alvo.cargo_id)))return;
     const tel=telefone.value.replace(/\D/g,'');
     if(!/^([0-9]{10,11})?$/.test(tel)){
       $('funcLocalEditMsg').textContent='Confira o telefone.';return;
