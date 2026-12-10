@@ -80,10 +80,13 @@ test('mapas ocultam busca genérica e não aplicam seu valor residual',()=>{
  assert.match(src,/const busca = abaAtual === 'mapas' \? '' : f\.busca\.toLocaleLowerCase\('pt-BR'\)/);
 });
 
-test('mapas iniciam e restauram status elegíveis sem alterar o padrão de outras abas',()=>{
+test('todas as abas de produção iniciam e restauram o status elegíveis, preservando a escolha manual ao navegar',()=>{
  const src=readFileSync(new URL('../producao/departamentos-ui.mjs',import.meta.url),'utf8');
- assert.match(src,/statusPedido.value = abaInicial === 'mapas' \? 'ELEGIVEIS' : statusForaDosMapas/);
- assert.match(src,/statusPedido.value = abaAtual === 'mapas' \? 'ELEGIVEIS' : ''/);
- assert.match(src,/statusForaDosMapas = statusPedido.value;\s*statusPedido.value = 'ELEGIVEIS'/);
- assert.match(src,/else if \(mudou && abaAtual === 'mapas'\) \{\s*statusPedido.value = statusForaDosMapas/);
+ const init=src.slice(src.indexOf("const statusPedido = campo"),src.indexOf("const sit = campo"));
+ assert.match(init,/statusPedido\.value = 'ELEGIVEIS';/);
+ const limpar=src.slice(src.indexOf("const limpar = bot('Limpar filtros'"),src.indexOf("filtros.append(seletorPedidos.box"));
+ assert.match(limpar,/statusPedido\.value = 'ELEGIVEIS';/);
+ const aba=src.slice(src.indexOf('function mostrarAba(aba)'),src.indexOf("abaAtual = aba;",src.indexOf('function mostrarAba(aba)')));
+ assert.doesNotMatch(aba,/statusPedido\.value\s*=/);
+ assert.doesNotMatch(src,/statusForaDosMapas/);
 });

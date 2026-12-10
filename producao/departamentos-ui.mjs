@@ -167,8 +167,8 @@ export function abrirDepartamentosProducao({
     ['ENTREGUE', 'Entregue'],
     ['CANCELADO', 'Cancelado'],
   ]);
-  let statusForaDosMapas = '';
-  statusPedido.value = abaInicial === 'mapas' ? 'ELEGIVEIS' : statusForaDosMapas;
+  // O filtro de status é compartilhado por todas as abas de produção.
+  statusPedido.value = 'ELEGIVEIS';
   const sit = campo('situacao', 'Situação do item', 'select', [
     ['PENDENTE', 'Pendentes'],
     ['DESIGNADO', 'Designados'],
@@ -275,7 +275,7 @@ export function abrirDepartamentosProducao({
   document.addEventListener('pointerdown',fecharSeletoresFora);
   const limpar = bot('Limpar filtros', () => {
     for (const f of Object.values(fs)) f.value = '';
-    statusPedido.value = abaAtual === 'mapas' ? 'ELEGIVEIS' : '';
+    statusPedido.value = 'ELEGIVEIS';
     fs.inicio.value = '';
     fs.fim.value = '';
     sit.value = 'PENDENTE';
@@ -466,12 +466,7 @@ export function abrirDepartamentosProducao({
   function mostrarAba(aba) {
     if (ocupado || encerrado) return false;
     const mudou=abaAtual!==aba;
-    if (mudou && aba === 'mapas') {
-      statusForaDosMapas = statusPedido.value;
-      statusPedido.value = 'ELEGIVEIS';
-    } else if (mudou && abaAtual === 'mapas') {
-      statusPedido.value = statusForaDosMapas;
-    }
+    // Preserva a escolha manual ao navegar entre abas.
     abaAtual = aba;
     if(mudou){limparMapa();selecionados.clear();pendente=null;seletorPedidos.box.open=false;seletorProdutos.box.open=false;}
     seletorProdutos.box.hidden=aba!=='mapas';
