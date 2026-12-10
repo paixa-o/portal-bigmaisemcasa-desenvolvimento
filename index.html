@@ -916,6 +916,15 @@
               <button class="sec" id="func48Abrir" type="button">Funcionários e tarifas</button>
             </div>
           </div>
+          <nav id="centralNavegacao" aria-label="Áreas administrativas" class="actions" hidden>
+            <button class="sec" type="button" data-central-destino="funcLocalPainel" hidden>Funcionários das lojas</button>
+            <button class="sec" type="button" data-central-destino="acUsuariosDev3" hidden>Usuários e acessos</button>
+            <button class="sec" type="button" data-central-destino="func48Dialog" hidden>Funcionários sem acesso</button>
+            <button class="sec" type="button" data-central-destino="cargosFuncionaisAbrir" hidden>Cargos funcionais</button>
+            <button class="sec" type="button" data-central-destino="modelosDialog" hidden>Perfis e permissões</button>
+            <button class="sec" type="button" data-central-destino="painelCadastros" hidden>Lojas</button>
+            <button class="sec" type="button" data-central-destino="painelCadEntregadores" hidden>Entregadores e tarifas</button>
+          </nav>
           <section class="secao-original-dev" id="funcLocalPainel" hidden>
             <div class="cabecalho-secao-dev">
               <h2>Funcionários das lojas habilitadas</h2>
@@ -3257,6 +3266,7 @@
     <script src="global/js/administracao/cargos-funcionais.js?v=2"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
     <script src="global/js/portal-supabase.js?v=v6.0.17-agenda-real1"></script>
+    <script src="global/js/administracao/navegacao-central.js?v=1"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>
 </html>
