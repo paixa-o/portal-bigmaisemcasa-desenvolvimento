@@ -1,0 +1,22 @@
+name: Auditoria técnica isolada
+on:
+  push:
+    branches: [auditoria/transferencia-ti-2026-12-10]
+permissions:
+  contents: read
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Inventário e análise estática (somente leitura)
+        run: node scripts/auditar-transferencia-ti.mjs
+      - name: Regressão automatizada
+        run: npm test
