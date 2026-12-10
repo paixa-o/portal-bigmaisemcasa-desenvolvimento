@@ -53,6 +53,14 @@ const gestaoEquipeColaboradores = portalCriarEquipeColaboradores({
   ocupado: () => busy,
   definirOcupado: setBusy,
 });
+const gestaoAgendaReal = portalCriarAgendaReal({
+  post: (...args) => post(...args),
+  sessao: () => token,
+  contexto: () => permissions,
+  podeAcessar: () => !!token && temAcao('consultar_agenda'),
+  ocupado: () => busy,
+  definirOcupado: setBusy,
+});
 const histPeopleDev2 = new Map();
 let rhPreviewDev2 = null;
 let funcaoEnt59 = '';
@@ -134,6 +142,8 @@ async function post(path, body, auth = false) {
 function clearSession() {
   gestaoCargos.limpar();
   gestaoEquipeColaboradores.limpar();
+  gestaoAgendaReal.limpar();
+  $('painelAgendaReal').hidden = true;
   $('painelColaboradoresReal').hidden = true;
   fecharColetorDev();
   fecharPreviaProducaoV1();
@@ -2161,6 +2171,7 @@ function entMsg(t = '', error = false) {
 function syncEntControls() {
   syncDoc53();
   gestaoEquipeColaboradores.sync();
+  gestaoAgendaReal.sync();
   if (!$('painelHome54').hidden) renderHome54();
   $('semModulos48').hidden = !token || !!permissions?.acoes?.length || minDisponivel48;
   $('tabSolicitacoes').hidden = !temAcao('consultar');
@@ -2174,6 +2185,8 @@ function syncEntControls() {
   syncEnt31();
 }
 function setModule(deliveries) {
+  $('painelAgendaReal').hidden = deliveries !== 'agenda' || !temAcao('consultar_agenda');
+  if ($('painelAgendaReal').hidden) gestaoAgendaReal.limpar();
   $('painelColaboradoresReal').hidden = deliveries !== 'colaboradores' || !temAcao('consultar_colaboradores');
   if ($('painelColaboradoresReal').hidden) gestaoEquipeColaboradores.limpar();
   if (deliveries !== 'coletor') fecharColetorDev();
@@ -2181,7 +2194,7 @@ function setModule(deliveries) {
   $('painelHorasIntegrado').hidden = deliveries !== 'horas';
   if (deliveries !== 'producao' && !$('painelProducao').hidden) fecharPreviaProducaoV1();
   $('painelProducao').hidden = deliveries !== 'producao' || !producaoAbasPermitidas().length;
-  guardarModuloDev83(deliveries === 'colaboradores' ? 'home' : deliveries);
+  guardarModuloDev83(['colaboradores','agenda'].includes(deliveries) ? 'home' : deliveries);
   if (deliveries !== true) limpaRelDev2();
   if (deliveries !== 'min') clearMinSession();
   $('painelHome54').hidden = deliveries !== 'home';
@@ -7313,7 +7326,8 @@ function renderHome54() {
   ];
   const producao = producaoAbasPermitidas().length > 0;
   const colaboradoresVisivel = temAcao('consultar_colaboradores');
-  const assinatura = JSON.stringify([email, cards.map(c => c[3]), producao, !!permissions, colaboradoresVisivel]);
+  const agendaVisivel = temAcao('consultar_agenda');
+  const assinatura = JSON.stringify([email, cards.map(c => c[3]), producao, !!permissions, colaboradoresVisivel, agendaVisivel]);
   if (assinaturaHome54 === assinatura && root.childElementCount > 0) {
     // Alterar apenas a disponibilidade evita recriar elementos e perder foco.
     for (const b of root.querySelectorAll('button.card-modulo'))
@@ -7373,6 +7387,22 @@ function renderHome54() {
   p.textContent = 'Simulação de saída, jornada 07h20 e hora extra';
   a.append(s, p);
   root.append(a);
+  if (agendaVisivel) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'card-modulo';
+    b.disabled = busy;
+    const titulo = document.createElement('strong'), descricao = document.createElement('small');
+    titulo.textContent = 'Agenda interna';
+    descricao.textContent = 'Eventos, reuniões, férias e folgas do setor';
+    b.append(titulo, descricao);
+    b.addEventListener('click', () => {
+      if (!token || busy || !temAcao('consultar_agenda')) return;
+      setModule('agenda');
+      gestaoAgendaReal.abrir();
+    });
+    root.append(b);
+  }
   // Consulta real, com autorização validada novamente pelo servidor.
   if (colaboradoresVisivel) {
     const colaboradores = document.createElement('button');

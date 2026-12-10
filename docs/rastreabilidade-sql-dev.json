@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 66,
-    "migracoes": 91,
-    "arquivosComCorrespondencia": 51,
-    "arquivosExatos": 47,
+    "arquivos": 67,
+    "migracoes": 92,
+    "arquivosComCorrespondencia": 52,
+    "arquivosExatos": 48,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -244,6 +244,24 @@
       ],
       "candidatosPorNome": [
         "colaboradores_admin_concessoes_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/agenda-operacional-real-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "3f2ebeff685959238f17bb4a589ed53ab8af0951",
+      "bytes": 5474,
+      "correspondencias": [
+        {
+          "versao": "20261210074202",
+          "nome": "agenda_operacional_real_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "agenda_operacional_real_v1"
       ],
       "situacao": "correspondencia-exata"
     },
@@ -1847,6 +1865,15 @@
       "sha256": "32e7490a94c6ecdd61d393bb4cac2347fb47ee51b6e353b6f78c7ba467a5751a",
       "git_blob": "a1c57a36f554a41e8e474186aa19e9d7c525a78e",
       "git_blob_lf": "a1c57a36f554a41e8e474186aa19e9d7c525a78e"
+    },
+    {
+      "version": "20261210074202",
+      "name": "agenda_operacional_real_v1",
+      "comandos": 1,
+      "bytes": 5474,
+      "sha256": "f31840e1076096c7e12221af1103ab9696f3869ca1602c493c0019a789383ed6",
+      "git_blob": "3f2ebeff685959238f17bb4a589ed53ab8af0951",
+      "git_blob_lf": "3f2ebeff685959238f17bb4a589ed53ab8af0951"
     }
   ]
 }

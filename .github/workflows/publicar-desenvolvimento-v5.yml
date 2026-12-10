@@ -93,6 +93,7 @@ jobs:
           global/js/administracao/equipe-colaboradores.js
           global/js/administracao/jornadas-colaboradores.js
           global/js/administracao/registros-colaboradores.js
+          global/js/administracao/agenda-real.js
           global/js/administracao/regras-acesso.js
           global/js/administracao/formularios-acesso.js
           global/js/recuperar-senha-nativo.js

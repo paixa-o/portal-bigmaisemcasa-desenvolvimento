@@ -226,13 +226,38 @@
           ></nav>
           <p class="nota homeIntro54">Acesso restrito à equipe autorizada.</p>
         </section>
+        <section class="central-original-dev" id="painelAgendaReal" hidden aria-label="Agenda interna">
+          <div class="painel secao-original-dev producao-topo-v615">
+            <h2>Agenda interna</h2>
+            <p class="nota">Eventos compartilhados, férias e folgas da equipe vigente nas lojas habilitadas.</p>
+            <form id="agendaRealForm">
+              <div class="fields">
+                <label>Início<input type="date" id="agendaRealInicio" required /></label>
+                <label>Fim<input type="date" id="agendaRealFim" required /></label>
+                <label>Loja<select id="agendaRealLoja"><option value="">Todas as lojas habilitadas</option></select></label>
+                <label>Categoria<select id="agendaRealCategoria"><option value="todos">Todas</option><option value="evento">Eventos</option><option value="ferias">Férias</option><option value="folga">Folgas</option></select></label>
+              </div>
+              <div class="actions"><button type="submit">Consultar agenda</button></div>
+            </form>
+          </div>
+          <div class="painel secao-original-dev">
+            <p id="agendaRealResumo" class="nota"></p>
+            <p id="agendaRealMsg" role="status" aria-live="polite"></p>
+            <div id="agendaRealLista" class="tableWrap"></div>
+            <div class="paginacao paginacao-dev">
+              <button class="sec" id="agendaRealAnterior" type="button">Anterior</button>
+              <span id="agendaRealPagina"></span>
+              <button class="sec" id="agendaRealProxima" type="button">Próxima</button>
+            </div>
+          </div>
+        </section>
         <section class="central-original-dev" id="painelColaboradoresReal" hidden aria-label="Gestão de colaboradores">
           <div class="painel secao-original-dev producao-topo-v615">
             <div class="cabecalho-secao-dev">
               <div><h2>Gestão de Colaboradores</h2><p class="nota">Equipe do setor vinculada ao cadastro único de funcionários.</p></div>
               <div class="actions"><button class="sec" type="button" id="colRealAtualizar">Atualizar</button><button type="button" id="colRealNovo" hidden>Novo colaborador</button></div>
             </div>
-            <p class="nota">Ambiente experimental · Dados cadastrais reais. Jornadas e registros integrados. Visualização da agenda real em preparação.</p>
+            <p class="nota">Ambiente experimental · Dados cadastrais reais. Jornadas, registros e agenda interna integrados.</p>
             <a id="colRealDemo" href="colaboradores/index.html" target="_blank" rel="noopener noreferrer" hidden>Abrir demonstração de jornadas, registros e agenda (dados fictícios)</a>
           </div>
           <div class="painel secao-original-dev">
@@ -3194,7 +3219,7 @@
             <label>Frequência<select id="colRegistroFreq"></select></label>
             <label id="colRegistroAteWrap" hidden>Repetir até (opcional)<input type="date" id="colRegistroAte" /></label>
           </div>
-          <p class="nota">A regra de recorrência será salva. A visualização da agenda real será integrada na próxima etapa.</p>
+          <p class="nota">A regra de recorrência é salva e as ocorrências aparecem na Agenda interna conforme o período consultado.</p>
         </div>
         <label id="colRegistroObsWrap">Observação privada<textarea id="colRegistroObs" maxlength="500" rows="3"></textarea></label>
         <div class="dialogAcoes"><button type="submit">Salvar registro</button></div>
@@ -3205,9 +3230,10 @@
     </dialog>
     <script src="global/js/administracao/registros-colaboradores.js?v=1"></script>
     <script src="global/js/administracao/equipe-colaboradores.js?v=5"></script>
+    <script src="global/js/administracao/agenda-real.js?v=1"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=1"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-equipe-real1"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-agenda-real1"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>
 </html>

@@ -185,3 +185,22 @@ test('registros reais separam categorias e não compartilham feedback',()=>{
  assert.throws(()=>validar({...resposta,registros:[{...r,observacao:'privada'}]},p),/inválida/);
  assert.throws(()=>validar({...resposta,registros:[{...r,tipo:'atestado'}]},p),/inválida/);
 });
+
+
+test('agenda real valida período, loja e projeção sem campos privados',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8'),ctx);
+ const periodo=vm.runInContext('portalPeriodoAgendaReal',ctx);
+ const filtrar=vm.runInContext('portalValidarFiltroAgenda',ctx);
+ const validar=vm.runInContext('portalValidarAgendaReal',ctx);
+ assert.deepEqual(JSON.parse(JSON.stringify(periodo(new Date('2026-12-10T01:00:00Z')))),{inicio:'2026-12-09',fim:'2027-01-07'});
+ const c={lojas:[{id:'9',rotulo:'Loja 9'}]},f=filtrar({inicio:'2026-12-10',fim:'2026-12-31',loja:'9',categoria:'todos'},c);
+ assert.throws(()=>filtrar({inicio:'2026-12-10',fim:'2028-01-01',loja:'9',categoria:'todos'},c),/Confira/);
+ assert.throws(()=>filtrar({inicio:'2026-12-10',fim:'2026-12-31',loja:'5',categoria:'todos'},c),/Confira/);
+ const i={registro:'r',nome:'Exemplo',loja:'9',categoria:'evento',tipo:'reuniao',titulo:'MCI',inicio:'2026-12-10',fim:'2026-12-10',hora_inicio:'08:00',hora_fim:'09:00',frequencia:'semanal',repetir_ate:null};
+ const d={inicio:f.p_inicio,fim:f.p_fim,hoje:f.p_inicio,lojas:c.lojas,itens:[i]};
+ assert.equal(validar(d,f,c),d);
+ assert.throws(()=>validar({...d,itens:[{...i,observacao:'privada'}]},f,c),/inválida/);
+ assert.throws(()=>validar({...d,itens:[{...i,loja:'5'}]},f,c),/inválida/);
+ assert.throws(()=>validar({...d,itens:[{...i,tipo:'feedback'}]},f,c),/inválida/);
+});
