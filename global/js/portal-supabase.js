@@ -52,9 +52,10 @@ const gestaoEquipeColaboradores = portalCriarEquipeColaboradores({
   podeAcessar: () => !!token && temAcao('consultar_colaboradores'),
   ocupado: () => busy,
   definirOcupado: setBusy,
-  abrirAgenda: categoria => { setModule('agenda'); gestaoAgendaReal.abrir(categoria); },
+  editarEvento: (i,acao,origem) => gestaoAgendaReal.abrirEditorExterno(i,acao,origem),
   atualizarAgenda: () => {
     if (!$('painelAgendaReal').hidden) gestaoAgendaReal.consultar();
+    else if (!$('painelColaboradoresReal').hidden) gestaoEquipeColaboradores.atualizarAgenda();
     else if (!$('painelHome54').hidden) { previaAgendaHome.limpar(); renderHome54(); }
   },
 });

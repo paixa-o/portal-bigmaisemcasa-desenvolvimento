@@ -228,3 +228,6 @@ Executar em DEV, com dados de teste autorizados. Registrar commit efetivamente p
 
 ### Complemento — resumo funcional da ficha
 - Conferir jornada vigente (não a programada), carga semanal líquida, dias trabalhados, tempo no vínculo e situação. Próximos compromissos de 30 dias vinculados pelo ID autorizado da ficha, incluindo exceções da agenda; máximo de cinco. Férias e folgas conforme registros autorizados do ciclo atual. Último registro funcional lançado sem exibir observação privada. Verificar acesso restrito, respostas tardias após troca de aba/fechamento/logout e atualização após alterações na jornada e nos registros. Nenhuma nova RPC ou alteração SQL.
+
+### Agenda na gestão de colaboradores
+- Aba Agenda permanece no módulo, com lista mensal por padrão, filtros independentes de período, loja e categoria e paginação. Testar troca de abas preservando filtros da equipe, consultas tardias, edição/exclusão de ocorrência e série no editor compartilhado, cadastro rápido e atualização no mesmo local, permissões e logout. A agenda completa mantém seu calendário e fluxo próprios.

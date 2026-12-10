@@ -378,3 +378,14 @@ test('resumo de descansos ignora datas passadas e ciclos anteriores',()=>{
  const regs=[{tipo:'ferias',ciclo_atual:true,data_inicio:'2026-12-01',data_fim:'2026-12-09'},{tipo:'ferias',ciclo_atual:false,data_inicio:'2026-12-10'},{tipo:'ferias',ciclo_atual:true,data_inicio:'2026-12-12'}];
  assert.equal(descanso(regs,'ferias','2026-12-10').data_inicio,'2026-12-12');
 });
+
+test('agenda da equipe permanece na aba e reaproveita editor autorizado',()=>{
+ const js=readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8');
+ const a=readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8');
+ const bloco=js.slice(js.indexOf('function selecionarAba(k)'),js.indexOf('function render()'));
+ assert.doesNotMatch(bloco,/abrirAgenda\?\./);
+ assert.match(bloco,/consultarAgendaLista\(\)/);
+ assert.match(js,/portalTabelaAgendaReal\(/);
+ assert.match(a,/origemExterna\?origemExterna\.valida\(\)/);
+ assert.match(a,/origem\.atualizar\(falha\)/);
+});

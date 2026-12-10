@@ -43,7 +43,7 @@
     <link href="global/css/solicitacoes-responsivo.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/estrutura-modais.css?v=3" rel="stylesheet" />
     <link rel="stylesheet" href="global/css/foco-formularios.css?v=1" />
-    <link rel="stylesheet" href="global/css/conforto-visual.css?v=8" />
+    <link rel="stylesheet" href="global/css/conforto-visual.css?v=9" />
   </head>
   <body data-inicializando>
     <div id="inicializacaoDev84" role="status" aria-live="polite">
@@ -327,6 +327,13 @@
               <label>Tipo de vínculo<select id="colRealTipoVinculo"><option value="">Todos</option><option value="setor">Equipe do setor</option><option value="motorista">Motorista</option><option value="ajudante">Ajudante</option><option value="usuario">Portal</option><option value="consulta">Consulta individual</option><option value="separacao">Separação</option></select></label>
               <button type="button" id="colRealNovo" hidden>+ Novo colaborador</button>
             </div>
+            <form id="colAgendaFiltros" class="col-agenda-filtros" hidden>
+              <label>Início<input type="date" id="colAgendaInicio" required /></label>
+              <label>Fim<input type="date" id="colAgendaFim" required /></label>
+              <label>Loja<select id="colAgendaLoja"></select></label>
+              <label>Categoria<select id="colAgendaCategoria"><option value="todos">Todas</option><option value="evento">Eventos</option><option value="ferias">Férias</option><option value="folga">Folgas</option></select></label>
+              <div class="col-agenda-filtro-acoes"><button type="submit">Consultar</button><button type="button" class="sec" id="colAgendaNovo" hidden>+ Novo evento</button></div>
+            </form>
             <p id="colRealResumo" class="nota"></p>
             <p id="colRealMsg" role="status" aria-live="polite"></p>
             <div id="colRealLista" class="tableWrap"></div>
@@ -3353,7 +3360,7 @@
       <div class="dialogAcoes"><button class="sec" type="button" id="colRegistroFechar">Fechar</button></div>
     </dialog>
     <script src="global/js/administracao/registros-colaboradores.js?v=9"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=9"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=10"></script>
     <dialog id="agendaEditarDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="agendaEditarCabecalho">
       <h2 id="agendaEditarCabecalho">Gerenciar evento</h2>
       <p class="confirmRegistro" id="agendaEditarNome"></p>
@@ -3370,10 +3377,10 @@
         <div class="dialogAcoes"><button class="sec" type="button" id="agendaEditarFechar">Voltar</button><button type="submit" id="agendaEditarConfirmar">Salvar alterações</button></div>
       </form>
     </dialog>
-    <script src="global/js/administracao/agenda-real.js?v=9"></script>
+    <script src="global/js/administracao/agenda-real.js?v=10"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=4"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-ficha2"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-agenda-lista1"></script>
     <script src="global/js/administracao/navegacao-central.js?v=2"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>
