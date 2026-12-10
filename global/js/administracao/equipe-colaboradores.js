@@ -49,6 +49,7 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
   const pessoa=$('colRealPessoa'), loja=$('colRealLoja'), mensagem=$('colRealMsg');
   const novoDialog=$('colRealNovoDialog'), novoForm=$('colRealNovoForm');
   const jornadas=portalCriarJornadasReais({post,sessao,contexto,podeAcessar,ocupado,definirOcupado});
+  const registros=portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,definirOcupado});
   let dados=null, geracao=0, emCurso=false, pagina=0, assinatura='';
   const escopo=()=>JSON.stringify([contexto()?.perfil,contexto()?.acoes,contexto()?.lojas]);
   const vigente=(t,g)=>sessao()===t && geracao===g && podeAcessar() && !painel.hidden && assinatura===escopo();
@@ -69,6 +70,7 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     $('colRealNovo').hidden=true;
     limparNovo();
     jornadas.limpar();
+    registros.limpar();
     $('colRealDemo').hidden=true;
     $('colRealPagina').textContent='';
     $('colRealResumo').textContent='';
@@ -78,6 +80,7 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
   function sync() {
     if (painel.hidden) return;
     jornadas.sync();
+    registros.sync();
     if (!podeAcessar() || (dados && assinatura!==escopo())) {
       limpar();
       mensagem.textContent='A autorização mudou. Atualize a equipe ou volte ao início.';
@@ -117,7 +120,7 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     } else {
       const table=document.createElement('table');
       const head=table.createTHead().insertRow();
-      for (const titulo of ['Nome','Cargo funcional','Loja','Início','Encerramento','Situação',...(jornadas.podeConsultar()?['Jornada']:[]),...(dados.pode_vincular?['Vínculo e histórico']:[])]) {
+      for (const titulo of ['Nome','Cargo funcional','Loja','Início','Encerramento','Situação',...(jornadas.podeConsultar()?['Jornada']:[]),...(registros.podeConsultar()?['Registros e eventos']:[]),...(dados.pode_vincular?['Vínculo e histórico']:[])]) {
         const th=document.createElement('th');th.textContent=titulo;head.append(th);
       }
       const body=table.createTBody();
@@ -128,6 +131,9 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
         for(const v of [p.nome,p.cargo||'—',rotulo(p.loja),formatar(p.inicio),formatar(p.fim),situacao])tr.insertCell().textContent=v;
         if(jornadas.podeConsultar()){
           const b=document.createElement('button');b.type='button';b.className='sec';b.textContent='Jornada';b.onclick=()=>jornadas.abrir(p);tr.insertCell().append(b);
+        }
+        if(registros.podeConsultar()){
+          const b=document.createElement('button');b.type='button';b.className='sec';b.textContent='Registros';b.onclick=()=>registros.abrir(p);tr.insertCell().append(b);
         }
         if(dados.pode_vincular){
           const td=tr.insertCell(), acoes=document.createElement('div');

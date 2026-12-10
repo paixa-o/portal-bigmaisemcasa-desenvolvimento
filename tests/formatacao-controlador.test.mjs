@@ -165,3 +165,23 @@ test('jornada real calcula minutos líquidos e rejeita horários diurnos inváli
   assert.throws(()=>validar({...d,loja:'5'},pessoa),/inválida/);
   assert.throws(()=>validar({...d,versoes:[{...d.versoes[0],minutos:481}]},pessoa),/inválido/);
 });
+
+
+test('registros reais separam categorias e não compartilham feedback',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/registros-colaboradores.js',import.meta.url),'utf8'),ctx);
+ const preparar=vm.runInContext('portalPrepararRegistroReal',ctx);
+ const d={vigente:true,inicio_vinculo:'2026-12-10',acoes:['gerenciar_eventos','gerenciar_registros_funcionais']};
+ const campos={tipo:'reuniao',data_inicio:'2026-12-10',titulo:'MCI',compartilhar_agenda:true,frequencia:'semanal',repetir_ate:'2026-12-24'};
+ assert.equal(preparar(campos,d).frequencia,'semanal');
+ assert.equal(preparar({...campos,tipo:'feedback'},d).compartilhar_agenda,false);
+ assert.throws(()=>preparar({...campos,tipo:'atestado'},d),/não autorizada/);
+ assert.throws(()=>preparar({...campos,repetir_ate:'2026-12-09'},d),/frequência/);
+ assert.throws(()=>preparar({...campos,observacao:'privada'},{...d,acoes:['gerenciar_eventos']}),/privada/);
+ const validar=vm.runInContext('portalValidarRegistrosReais',ctx);
+ const p={id:'p',loja:'9'},r={id:'r',tipo:'reuniao',data_inicio:'2026-12-10',data_fim:null,compartilhar_agenda:true,frequencia:'semanal',criado_em:'2026-12-10T12:00:00Z',observacao:null};
+ const resposta={pessoa:'p',loja:'9',hoje:'2026-12-10',inicio_vinculo:'2026-12-10',vigente:true,acoes:['consultar_agenda'],registros:[r]};
+ assert.equal(validar(resposta,p),resposta);
+ assert.throws(()=>validar({...resposta,registros:[{...r,observacao:'privada'}]},p),/inválida/);
+ assert.throws(()=>validar({...resposta,registros:[{...r,tipo:'atestado'}]},p),/inválida/);
+});
