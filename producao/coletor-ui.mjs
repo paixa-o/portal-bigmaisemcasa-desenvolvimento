@@ -27,11 +27,15 @@ const vinculosEtiquetaDEV = Object.freeze({
 export function eanCurtoCorrespondeEtiqueta(ean, etiqueta) {
   if (!etiqueta?.valida || typeof ean !== 'string' || !/^\d+$/.test(ean)) return false;
   if (ean === etiqueta.identificacao) return true;
-  const normalizar = v => v.replace(/^0+/, '');
+  const normalizar = (v) => v.replace(/^0+/, '');
   const significativo = normalizar(ean);
   const plu = normalizar(etiqueta.identificacao5);
-  return significativo.length >= 2 && significativo.length <= 6 &&
-    plu !== '' && normalizar(ean.slice(0,-1)) === plu;
+  return (
+    significativo.length >= 2 &&
+    significativo.length <= 6 &&
+    plu !== '' &&
+    normalizar(ean.slice(0, -1)) === plu
+  );
 }
 export function localizarBipe(grupos, codigo) {
   const exatos = grupos.filter((g) => g.some((i) => i.sku === codigo || i.ean === codigo));
@@ -44,11 +48,20 @@ export function localizarBipe(grupos, codigo) {
       erro: etiqueta ? 'Etiqueta inválida: confira o código de barras.' : null,
     };
   const sku = vinculosEtiquetaDEV[etiqueta.identificacao];
-  const encontrados = grupos.filter((g) => g.length && g.every((i) =>
-    i.unidade_designada === 'KG' &&
-    (i.piloto_real === true ? eanCurtoCorrespondeEtiqueta(i.ean, etiqueta) :
-      (i.ean === etiqueta.identificacao && sku && i.sku === sku && i.loja_id === 'loja-9-5181'))
-  ));
+  const encontrados = grupos.filter(
+    (g) =>
+      g.length &&
+      g.every(
+        (i) =>
+          i.unidade_designada === 'KG' &&
+          (i.piloto_real === true
+            ? eanCurtoCorrespondeEtiqueta(i.ean, etiqueta)
+            : i.ean === etiqueta.identificacao &&
+              sku &&
+              i.sku === sku &&
+              i.loja_id === 'loja-9-5181')
+      )
+  );
   return {
     grupos: encontrados,
     etiqueta,
@@ -85,10 +98,17 @@ export function referenciaPrecoPedido(item) {
   } else {
     partes.push('Preço por ' + un + ' indisponível');
   }
-  const quantidade = qtd !== null
-    ? ' (' + new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(qtd) + ' ' + un + ')'
-    : '';
-  partes.push('Total do item' + quantidade + ': ' + (total === null ? 'indisponível' : moeda(total)));
+  const quantidade =
+    qtd !== null
+      ? ' (' +
+        new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 }).format(qtd) +
+        ' ' +
+        un +
+        ')'
+      : '';
+  partes.push(
+    'Total do item' + quantidade + ': ' + (total === null ? 'indisponível' : moeda(total))
+  );
   return partes.join(' · ');
 }
 
@@ -98,29 +118,44 @@ export function referenciaUnidadesPeso(i) {
   if (i?.unidade_designada !== 'KG') return null;
   const unidades = unidadesNaObservacao(i.observacao);
   if (unidades === null) return null;
-  const valido = v => (typeof v === 'number' || (typeof v === 'string' && /^\d+(?:\.\d{1,3})?$/.test(v))) &&
-    Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) <= 99999999999.999;
+  const valido = (v) =>
+    (typeof v === 'number' || (typeof v === 'string' && /^\d+(?:\.\d{1,3})?$/.test(v))) &&
+    Number.isFinite(Number(v)) &&
+    Number(v) > 0 &&
+    Number(v) <= 99999999999.999;
   const peso = valido(i.qtd_origem) ? Number(i.qtd_origem) : null;
-  const inteira = peso !== null && valido(i.quantidade_designada) &&
+  const inteira =
+    peso !== null &&
+    valido(i.quantidade_designada) &&
     Math.round(Number(i.quantidade_designada) * 1000) === Math.round(peso * 1000) &&
-    !i.complemento_de && !i.item_cortado && i.situacao_separacao !== 'REVISAR';
-  return { unidades, peso, mediaGramas: peso === null ? null : peso * 1000 / unidades, inteira };
+    !i.complemento_de &&
+    !i.item_cortado &&
+    i.situacao_separacao !== 'REVISAR';
+  return { unidades, peso, mediaGramas: peso === null ? null : (peso * 1000) / unidades, inteira };
 }
 export function totalUnidadesPeso(grupo) {
   if (!grupo.length) return null;
   const refs = grupo.map(referenciaUnidadesPeso);
-  if (!refs.every(r => r?.inteira)) return null;
+  if (!refs.every((r) => r?.inteira)) return null;
   return refs.reduce((n, r) => n + r.unidades, 0);
 }
 export function textoReferenciaUnidadesPeso(i) {
   const r = referenciaUnidadesPeso(i);
-  if (!r) return i?.unidade_designada === 'KG' ? 'Unidades não informadas no pedido. Use o peso designado.' : '';
-  const nf = (v, casas = 0) => Number(v).toLocaleString('pt-BR', {maximumFractionDigits: casas});
-  return (r.inteira ? 'Separar: ' : 'Solicitado no pedido: ') + nf(r.unidades) +
+  if (!r)
+    return i?.unidade_designada === 'KG'
+      ? 'Unidades não informadas no pedido. Use o peso designado.'
+      : '';
+  const nf = (v, casas = 0) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: casas });
+  return (
+    (r.inteira ? 'Separar: ' : 'Solicitado no pedido: ') +
+    nf(r.unidades) +
     (r.unidades === 1 ? ' unidade' : ' unidades') +
-    (r.peso === null ? ' · Peso previsto indisponível' : ' · Peso previsto do pedido: ' + nf(r.peso, 3) + ' kg') +
+    (r.peso === null
+      ? ' · Peso previsto indisponível'
+      : ' · Peso previsto do pedido: ' + nf(r.peso, 3) + ' kg') +
     (r.mediaGramas === null ? '' : ' · Peso médio estimado: ' + nf(r.mediaGramas, 1) + ' g/un') +
-    (r.inteira ? '' : ' · Confira o peso designado; não presume unidades restantes.');
+    (r.inteira ? '' : ' · Confira o peso designado; não presume unidades restantes.')
+  );
 }
 export function gruposColetor(itens) {
   const m = new Map();
@@ -137,8 +172,8 @@ export function gruposColetor(itens) {
 // Digitação de pesáveis: os algarismos representam gramas e a vírgula
 // permanece a três casas do fim. Não converte valores inválidos em outro peso.
 export function mascaraPesoDigitado(valor) {
-  if (typeof valor !== 'string' || !/^[0-9,]*$/.test(valor) ||
-      (valor.match(/,/g) || []).length > 1) return null;
+  if (typeof valor !== 'string' || !/^[0-9,]*$/.test(valor) || (valor.match(/,/g) || []).length > 1)
+    return null;
   const digitos = valor.replace(',', '').replace(/^0+(?=\d)/, '');
   if (!digitos) return '';
   if (digitos.length > 14) return null;
@@ -245,19 +280,28 @@ export function listarDesignacoes(itens, filtro = 'ativas') {
   return { ativas: ativas.length, finalizadas: historico.length, vis };
 }
 // Retorno ao leitor somente durante uma designação visível e livre de diálogos.
-export function focarCampoBipe(campo, { ativo, ocupado, trabalhoVisivel, modalAberto, selecionar = true }) {
-  if (!ativo || ocupado || !trabalhoVisivel || modalAberto || campo.disabled || !campo.isConnected) return false;
+export function focarCampoBipe(
+  campo,
+  { ativo, ocupado, trabalhoVisivel, modalAberto, selecionar = true }
+) {
+  if (!ativo || ocupado || !trabalhoVisivel || modalAberto || campo.disabled || !campo.isConnected)
+    return false;
   campo.focus({ preventScroll: true });
   if (selecionar) campo.select();
   return true;
 }
 // Feedback local, sem arquivos de áudio, rede ou interferência na baixa.
 export function criarFeedbackLeitura(ambiente = globalThis) {
-  let audio = null, ativo = true, fechado = false, geracao = 0;
+  let audio = null,
+    ativo = true,
+    fechado = false,
+    geracao = 0;
   const vibrar = (padrao) => {
     try {
       return ambiente.navigator?.vibrate?.(padrao) === true;
-    } catch { return false; }
+    } catch {
+      return false;
+    }
   };
   function preparar() {
     if (fechado || !ativo) return null;
@@ -266,10 +310,14 @@ export function criarFeedbackLeitura(ambiente = globalThis) {
       if (!Audio) return null;
       if (!audio) audio = new Audio();
       if (audio.state === 'suspended') {
-        return Promise.resolve(audio.resume()).then(() => audio.state === 'running').catch(() => false);
+        return Promise.resolve(audio.resume())
+          .then(() => audio.state === 'running')
+          .catch(() => false);
       }
       return audio.state === 'running' ? Promise.resolve(true) : null;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
   function emitir(ok) {
     if (fechado || !ativo) return;
@@ -277,29 +325,48 @@ export function criarFeedbackLeitura(ambiente = globalThis) {
     const vibracaoAceita = vibrar(ok ? 180 : [220, 100, 220]);
     const pronto = preparar();
     if (!pronto) return vibracaoAceita;
-    pronto.then(permitido => {
-      if (!permitido || fechado || !ativo || seq !== geracao || !audio || audio.state !== 'running') return;
-      try {
-        const agora = audio.currentTime + 0.005;
-        const tons = ok ? [[1800, 0, 0.10]] : [[720, 0, 0.13], [440, 0.20, 0.16]];
-        for (const [hz, atraso, duracao] of tons) {
-          const oscilador = audio.createOscillator();
-          const ganho = audio.createGain();
-          const inicio = agora + atraso, fim = inicio + duracao;
-          oscilador.type = 'triangle';
-          oscilador.frequency.setValueAtTime(hz, inicio);
-          ganho.gain.setValueAtTime(0, inicio);
-          ganho.gain.linearRampToValueAtTime(0.38, inicio + 0.006);
-          ganho.gain.setValueAtTime(0.38, fim - 0.025);
-          ganho.gain.linearRampToValueAtTime(0, fim);
-          oscilador.connect(ganho);
-          ganho.connect(audio.destination);
-          oscilador.onended = () => { oscilador.disconnect(); ganho.disconnect(); };
-          oscilador.start(inicio);
-          oscilador.stop(fim + 0.005);
-        }
-      } catch {}
-    }).catch(() => {});
+    pronto
+      .then((permitido) => {
+        if (
+          !permitido ||
+          fechado ||
+          !ativo ||
+          seq !== geracao ||
+          !audio ||
+          audio.state !== 'running'
+        )
+          return;
+        try {
+          const agora = audio.currentTime + 0.005;
+          const tons = ok
+            ? [[1800, 0, 0.1]]
+            : [
+                [720, 0, 0.13],
+                [440, 0.2, 0.16],
+              ];
+          for (const [hz, atraso, duracao] of tons) {
+            const oscilador = audio.createOscillator();
+            const ganho = audio.createGain();
+            const inicio = agora + atraso,
+              fim = inicio + duracao;
+            oscilador.type = 'triangle';
+            oscilador.frequency.setValueAtTime(hz, inicio);
+            ganho.gain.setValueAtTime(0, inicio);
+            ganho.gain.linearRampToValueAtTime(0.38, inicio + 0.006);
+            ganho.gain.setValueAtTime(0.38, fim - 0.025);
+            ganho.gain.linearRampToValueAtTime(0, fim);
+            oscilador.connect(ganho);
+            ganho.connect(audio.destination);
+            oscilador.onended = () => {
+              oscilador.disconnect();
+              ganho.disconnect();
+            };
+            oscilador.start(inicio);
+            oscilador.stop(fim + 0.005);
+          }
+        } catch {}
+      })
+      .catch(() => {});
     return vibracaoAceita;
   }
   return {
@@ -315,7 +382,9 @@ export function criarFeedbackLeitura(ambiente = globalThis) {
       fechado = true;
       ++geracao;
       vibrar(0);
-      try { Promise.resolve(audio?.close()).catch(() => {}); } catch {}
+      try {
+        Promise.resolve(audio?.close()).catch(() => {});
+      } catch {}
       audio = null;
     },
   };
@@ -499,7 +568,11 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       mensagem('Ative Som/vibração para testar.');
     } else {
       const aceito = feedback.emitir(true);
-      mensagem(aceito ? 'Teste enviado: confira o som e a vibração.' : 'Vibração indisponível ou bloqueada pelo navegador. Confira as configurações do coletor.');
+      mensagem(
+        aceito
+          ? 'Teste enviado: confira o som e a vibração.'
+          : 'Vibração indisponível ou bloqueada pelo navegador. Confira as configurações do coletor.'
+      );
     }
     foco();
   });
@@ -767,9 +840,17 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       card.append(top, el('p', 'EAN: ' + (i.ean || '—'), 'nota'), el('h3', i.descricao));
       const unidadesGrupo = totalUnidadesPeso(g);
       if (unidadesGrupo !== null)
-        card.append(el('p', 'Total solicitado nos pedidos: ' + unidadesGrupo + ' un · ' + total(g) + ' previstos', 'coletor-unidades coletor-pecas'));
-      else if (g.some(x => referenciaUnidadesPeso(x)))
-        card.append(el('p', 'Confira as unidades de cada pedido abaixo.', 'coletor-unidades coletor-pecas'));
+        card.append(
+          el(
+            'p',
+            'Total solicitado nos pedidos: ' + unidadesGrupo + ' un · ' + total(g) + ' previstos',
+            'coletor-unidades coletor-pecas'
+          )
+        );
+      else if (g.some((x) => referenciaUnidadesPeso(x)))
+        card.append(
+          el('p', 'Confira as unidades de cada pedido abaixo.', 'coletor-unidades coletor-pecas')
+        );
       for (const x of g) {
         const row = el('div', null, 'coletor-pedido');
         row.append(
@@ -968,7 +1049,11 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     if (gs.length !== 1) {
       feedback.emitir(false);
       avisarLeitura(
-        gs.length ? 'Código ambíguo' : (leitura.erro ? 'Leitura inválida' : 'Produto não pertence à separação'),
+        gs.length
+          ? 'Código ambíguo'
+          : leitura.erro
+            ? 'Leitura inválida'
+            : 'Produto não pertence à separação',
         gs.length
           ? 'Escolha o produto na lista. Nenhuma baixa realizada.'
           : (leitura.erro || 'Este código não foi localizado nos pedidos desta designação.') +
@@ -979,7 +1064,11 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     }
     if (!gs[0].some(aberto) || gs[0][0].finalizado_em || gs[0][0].finalizacao_pendente) {
       feedback.emitir(false);
-      avisarLeitura('Produto sem pendência', 'Produto sem pedidos pendentes. Nenhuma nova baixa realizada.', codigo);
+      avisarLeitura(
+        'Produto sem pendência',
+        'Produto sem pedidos pendentes. Nenhuma nova baixa realizada.',
+        codigo
+      );
       return;
     }
     abrirModal(gs[0], false, false, leitura.etiqueta);
@@ -1015,8 +1104,12 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       ...pend.map((i) =>
         opt(
           i.item_id,
-          'Pedido ' + i.pedido_id + ' — ' +
-            (referenciaUnidadesPeso(i)?.inteira ? referenciaUnidadesPeso(i).unidades + ' un · ' : '') +
+          'Pedido ' +
+            i.pedido_id +
+            ' — ' +
+            (referenciaUnidadesPeso(i)?.inteira
+              ? referenciaUnidadesPeso(i).unidades + ' un · '
+              : '') +
             fmt(i.quantidade_designada, i.unidade_designada)
         )
       )
@@ -1132,9 +1225,10 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       pesoInfo.hidden = !i || i.unidade_designada !== 'KG';
       pesoInfo.textContent = pesoInfo.hidden
         ? ''
-        : textoReferenciaUnidadesPeso(i) + (referenciaUnidadesPeso(i)?.inteira
-          ? '. Conte as unidades, pese e registre o peso real em KG.'
-          : '. Registre o peso real em KG.');
+        : textoReferenciaUnidadesPeso(i) +
+          (referenciaUnidadesPeso(i)?.inteira
+            ? '. Conte as unidades, pese e registre o peso real em KG.'
+            : '. Registre o peso real em KG.');
       definirQuantidade(i ? (editando ? i.quantidade_separada : zerar ? '0' : '') : '');
       aplicarTecladoModal();
       obs.value = editando ? i?.motivo_divergencia || '' : '';
@@ -1244,7 +1338,11 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       label('Código do substituto (opcional)', sug),
       aSug,
       sugInfo,
-      el('p', 'O cadastro não confirma estoque nem preço atual do substituto. Confira a disponibilidade e o preço na loja antes de sugerir.', 'nota'),
+      el(
+        'p',
+        'O cadastro não confirma estoque nem preço atual do substituto. Confira a disponibilidade e o preço na loja antes de sugerir.',
+        'nota'
+      ),
       guardarCodigo,
       label('Motivo da falta / diferença (opcional)', obs)
     );
@@ -1316,8 +1414,13 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
         : []),
       pesoInfo,
       precoInfo,
-      label(pesavel ? 'Peso separado (KG)' : 'Quantidade separada (' + g[0].unidade_designada + ')', q),
-      ...(pesavel ? [el('p', 'Vírgula automática: digite 314 para 0,314 kg.', 'coletor-unidades')] : []),
+      label(
+        pesavel ? 'Peso separado (KG)' : 'Quantidade separada (' + g[0].unidade_designada + ')',
+        q
+      ),
+      ...(pesavel
+        ? [el('p', 'Vírgula automática: digite 314 para 0,314 kg.', 'coletor-unidades')]
+        : []),
       tecladoModalLabel,
       integral,
       sit,
@@ -1344,9 +1447,14 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       if (item() && !zerar) q.focus();
     });
     q.addEventListener('input', (e) => {
-      if (!pesavel) { sync(); return; }
-      const valor = e.inputType === 'deleteContentBackward' && ultimoPeso === '0,000'
-        ? '' : mascaraPesoDigitado(q.value);
+      if (!pesavel) {
+        sync();
+        return;
+      }
+      const valor =
+        e.inputType === 'deleteContentBackward' && ultimoPeso === '0,000'
+          ? ''
+          : mascaraPesoDigitado(q.value);
       aplicarMascaraPeso(valor);
     });
     q.addEventListener('paste', (e) => {
@@ -1354,7 +1462,9 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       e.preventDefault();
       const texto = e.clipboardData.getData('text').trim();
       // Colagem com separador decimal expressa KG; somente dígitos expressam gramas.
-      aplicarMascaraPeso(/[.,]/.test(texto) ? formatarPesoExistente(texto) : mascaraPesoDigitado(texto));
+      aplicarMascaraPeso(
+        /[.,]/.test(texto) ? formatarPesoExistente(texto) : mascaraPesoDigitado(texto)
+      );
     });
     q.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -1470,7 +1580,8 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
   }
   receberAtualizacao?.((rows) => {
     if (vivo() && !ocupado && !modal) {
-      const focoInterno = root.contains(document.activeElement) || document.activeElement === document.body;
+      const focoInterno =
+        root.contains(document.activeElement) || document.activeElement === document.body;
       itens = rows;
       listaValida = true;
       renderEscolha();

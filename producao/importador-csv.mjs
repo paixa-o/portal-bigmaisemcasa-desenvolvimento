@@ -320,7 +320,9 @@ function validarLimitesImportacao(norm) {
     norm.resumo.itens > 50000 ||
     norm.pedidos.some((p) => !Array.isArray(p.itens) || p.itens.length < 1 || p.itens.length > 1000)
   )
-    throw Error('Limites da importação excedidos (2.000 pedidos, 50.000 itens, 1.000 itens por pedido).');
+    throw Error(
+      'Limites da importação excedidos (2.000 pedidos, 50.000 itens, 1.000 itens por pedido).'
+    );
   return norm;
 }
 

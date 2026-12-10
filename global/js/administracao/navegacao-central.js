@@ -6,14 +6,18 @@
   if (!painel || !menu) return;
 
   const atalhos = [...menu.querySelectorAll('[data-central-destino]')];
-  const destinos = atalhos.map(botao => ({
+  const destinos = atalhos.map((botao) => ({
     botao,
-    alvo: document.getElementById(botao.dataset.centralDestino)
+    alvo: document.getElementById(botao.dataset.centralDestino),
   }));
 
   function visivel(alvo) {
-    return !!alvo && !painel.hidden && !alvo.closest('[hidden]') &&
-      getComputedStyle(alvo).display !== 'none';
+    return (
+      !!alvo &&
+      !painel.hidden &&
+      !alvo.closest('[hidden]') &&
+      getComputedStyle(alvo).display !== 'none'
+    );
   }
 
   function disponivel(alvo) {
@@ -52,7 +56,8 @@
   for (const { alvo } of destinos) {
     for (let elemento = alvo; elemento && elemento !== painel; elemento = elemento.parentElement) {
       observador.observe(elemento, {
-        attributes: true, attributeFilter: ['hidden', 'disabled', 'class', 'style']
+        attributes: true,
+        attributeFilter: ['hidden', 'disabled', 'class', 'style'],
       });
     }
   }

@@ -3,7 +3,9 @@
 const formatadores = {
   cpf: globalThis.portalMascaraCPF,
   telefone: globalThis.portalMascaraTelefone,
-  moeda: input => { input.value = globalThis.portalMoedaDigitada(input.value); },
+  moeda: (input) => {
+    input.value = globalThis.portalMoedaDigitada(input.value);
+  },
 };
 
 export function ligarMascarasCadastro(form) {
@@ -28,7 +30,10 @@ export function ligarMascarasCadastro(form) {
       formatadores[tipo](input);
     };
     if (tipo === 'moeda' && /^\d+(?:\.\d{1,2})?$/.test(input.value)) {
-      input.value = Number(input.value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      input.value = Number(input.value).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+      });
     } else aplicar();
     input.addEventListener('input', aplicar);
   }

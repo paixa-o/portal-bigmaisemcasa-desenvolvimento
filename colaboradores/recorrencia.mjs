@@ -1,14 +1,21 @@
 // Recorrências civis: uma regra por evento, sem duplicar registros funcionais.
 const DIA = 86400000;
 export const FREQUENCIAS = [
-  ['unica', 'Não se repete'], ['diaria', 'Diariamente'],
-  ['semanal', 'Semanalmente'], ['quinzenal', 'A cada 15 dias'],
-  ['mensal', 'Mensalmente'], ['anual', 'Anualmente'],
+  ['unica', 'Não se repete'],
+  ['diaria', 'Diariamente'],
+  ['semanal', 'Semanalmente'],
+  ['quinzenal', 'A cada 15 dias'],
+  ['mensal', 'Mensalmente'],
+  ['anual', 'Anualmente'],
 ];
 
 export function dataCivilValida(v) {
-  return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) &&
-    Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v;
+  return (
+    typeof v === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+    Number.isFinite(Date.parse(v)) &&
+    new Date(v).toISOString().slice(0, 10) === v
+  );
 }
 
 export function validarRecorrencia(dados, data) {
@@ -21,8 +28,8 @@ export function validarRecorrencia(dados, data) {
   return { frequencia, repetirAte };
 }
 
-const ms = v => Date.parse(v + 'T00:00:00Z');
-const iso = v => new Date(v).toISOString().slice(0, 10);
+const ms = (v) => Date.parse(v + 'T00:00:00Z');
+const iso = (v) => new Date(v).toISOString().slice(0, 10);
 const diaMes = (ano, mes, dia) => {
   const d = new Date(0);
   d.setUTCFullYear(ano, mes + 1, 0);
@@ -32,10 +39,12 @@ const diaMes = (ano, mes, dia) => {
 };
 
 export function ocorrenciasNoPeriodo(registro, inicio, fim) {
-  const data = registro.data, final = registro.fim || data;
+  const data = registro.data,
+    final = registro.fim || data;
   if (![data, final, inicio, fim].every(dataCivilValida) || final < data || fim < inicio) return [];
   const { frequencia, repetirAte } = validarRecorrencia(registro, data);
-  const primeiro = ms(data), duracao = ms(final) - primeiro;
+  const primeiro = ms(data),
+    duracao = ms(final) - primeiro;
   const limite = Math.min(ms(fim), repetirAte ? ms(repetirAte) : Infinity);
   const minimo = ms(inicio) - duracao;
   if (limite < primeiro) return [];
@@ -46,12 +55,20 @@ export function ocorrenciasNoPeriodo(registro, inicio, fim) {
   const alvo = new Date(Math.max(primeiro, minimo));
   let n = passoDias
     ? Math.max(0, Math.ceil((minimo - primeiro) / (passoDias * DIA)))
-    : Math.max(0, Math.floor(((alvo.getUTCFullYear()-base.getUTCFullYear())*12 +
-        alvo.getUTCMonth()-base.getUTCMonth()) / passoMeses) - 1);
+    : Math.max(
+        0,
+        Math.floor(
+          ((alvo.getUTCFullYear() - base.getUTCFullYear()) * 12 +
+            alvo.getUTCMonth() -
+            base.getUTCMonth()) /
+            passoMeses
+        ) - 1
+      );
   const itens = [];
-  for (;; n++) {
-    const atual = passoDias ? primeiro + n * passoDias * DIA :
-      diaMes(base.getUTCFullYear(), base.getUTCMonth() + n * passoMeses, base.getUTCDate());
+  for (; ; n++) {
+    const atual = passoDias
+      ? primeiro + n * passoDias * DIA
+      : diaMes(base.getUTCFullYear(), base.getUTCMonth() + n * passoMeses, base.getUTCDate());
     if (atual > limite) break;
     if (atual < minimo) continue;
     itens.push({ inicio: iso(atual), fim: iso(atual + duracao) });
@@ -63,5 +80,10 @@ export function ocorrenciasNoPeriodo(registro, inicio, fim) {
 export function resumoRecorrencia(registro) {
   const nome = FREQUENCIAS.find(([k]) => k === registro.frequencia)?.[1];
   if (!nome || registro.frequencia === 'unica') return '';
-  return nome + (registro.repetirAte ? ' até ' + registro.repetirAte.split('-').reverse().join('/') : ' · sem data de encerramento');
+  return (
+    nome +
+    (registro.repetirAte
+      ? ' até ' + registro.repetirAte.split('-').reverse().join('/')
+      : ' · sem data de encerramento')
+  );
 }

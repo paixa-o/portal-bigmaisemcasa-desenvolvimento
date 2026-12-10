@@ -4,22 +4,35 @@
 // A autorização definitiva, o arquivamento e o fechamento permanecem no servidor.
 
 function portalPodeFecharCompetencia(permissions, temAcao) {
-  return (permissions?.perfil === 'admin' || permissions?.escopo_global === true) &&
-    temAcao('fechar_competencias') && temAcao('consultar_entregas');
+  return (
+    (permissions?.perfil === 'admin' || permissions?.escopo_global === true) &&
+    temAcao('fechar_competencias') &&
+    temAcao('consultar_entregas')
+  );
 }
 
 function portalMensagemErroCompetencia(e) {
-  return e.code === '42501' ? 'Operação não autorizada ou registro indisponível.'
-    : e.code === '40001' ? 'Os dados mudaram. Consulte novamente antes de confirmar.'
-    : e.code === '23514' ? 'Competência fechada, vazia ou inconsistente. Operação bloqueada.'
-    : e.message || 'Falha na comunicação.';
+  return e.code === '42501'
+    ? 'Operação não autorizada ou registro indisponível.'
+    : e.code === '40001'
+      ? 'Os dados mudaram. Consulte novamente antes de confirmar.'
+      : e.code === '23514'
+        ? 'Competência fechada, vazia ou inconsistente. Operação bloqueada.'
+        : e.message || 'Falha na comunicação.';
 }
 
 function portalValidarExclusaoEntrega(row, d) {
-  if (!d || d.id !== row.id || d.loja !== row.loja ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(d.data ?? '') || !/^[a-f0-9]{32}$/.test(d.revisao ?? '') ||
-      typeof d.competenciaFechada !== 'boolean' || !portalValidarNumeroEntrega(d.quantidade, true) ||
-      !portalValidarNumeroEntrega(d.comissao)) throw Error('Resposta de exclusão inválida.');
+  if (
+    !d ||
+    d.id !== row.id ||
+    d.loja !== row.loja ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(d.data ?? '') ||
+    !/^[a-f0-9]{32}$/.test(d.revisao ?? '') ||
+    typeof d.competenciaFechada !== 'boolean' ||
+    !portalValidarNumeroEntrega(d.quantidade, true) ||
+    !portalValidarNumeroEntrega(d.comissao)
+  )
+    throw Error('Resposta de exclusão inválida.');
 }
 
 function portalValidarResultadoExclusaoEntrega(ctx, d) {
@@ -33,67 +46,127 @@ function portalValidarResultadoFechamento(d) {
 }
 
 function portalValidarCompetencia(d, mes, admin) {
-  if (!d || d.mes !== mes || typeof d.fechada !== 'boolean') throw Error('Resposta de competência inválida.');
-  if (admin && (!portalValidarNumeroEntrega(d.totalLancamentos, true) ||
+  if (!d || d.mes !== mes || typeof d.fechada !== 'boolean')
+    throw Error('Resposta de competência inválida.');
+  if (
+    admin &&
+    (!portalValidarNumeroEntrega(d.totalLancamentos, true) ||
       !portalValidarNumeroEntrega(d.totalEntregas, true) ||
       !portalValidarNumeroEntrega(d.totalMotoristas, true) ||
-      !portalValidarNumeroEntrega(d.totalComissao) || typeof d.integra !== 'boolean' ||
-      !(d.revisao === null || /^[a-f0-9]{32}$/.test(d.revisao ?? '')))) {
+      !portalValidarNumeroEntrega(d.totalComissao) ||
+      typeof d.integra !== 'boolean' ||
+      !(d.revisao === null || /^[a-f0-9]{32}$/.test(d.revisao ?? '')))
+  ) {
     throw Error('Resumo de competência inválido.');
   }
 }
 
 function portalCompetenciaPronta(d, admin) {
-  return admin && !d.fechada && d.integra && Number(d.totalLancamentos) > 0 &&
-    Number(d.totalComissao) > 0 && typeof d.revisao === 'string';
+  return (
+    admin &&
+    !d.fechada &&
+    d.integra &&
+    Number(d.totalLancamentos) > 0 &&
+    Number(d.totalComissao) > 0 &&
+    typeof d.revisao === 'string'
+  );
 }
 
 function portalFiltroRhEntregas(obter) {
   const m = obter('rh-mes').value;
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) throw Error('Informe o mês de referência.');
   const [y, n] = m.split('-').map(Number);
-  return { p_inicio: m + '-01', p_fim: m + '-' + String(new Date(Date.UTC(y, n, 0)).getUTCDate()).padStart(2, '0'),
-    p_loja: obter('rh-loja').value || null, p_entregador_id: null };
+  return {
+    p_inicio: m + '-01',
+    p_fim: m + '-' + String(new Date(Date.UTC(y, n, 0)).getUTCDate()).padStart(2, '0'),
+    p_loja: obter('rh-loja').value || null,
+    p_entregador_id: null,
+  };
 }
 
 function portalFiltroPdfEntregas(obter) {
-  return { p_inicio: obter('pdf-inicio').value, p_fim: obter('pdf-fim').value,
-    p_loja: obter('pdf-loja').value || null, p_entregador_id: obter('pdf-entregador').value || null };
+  return {
+    p_inicio: obter('pdf-inicio').value,
+    p_fim: obter('pdf-fim').value,
+    p_loja: obter('pdf-loja').value || null,
+    p_entregador_id: obter('pdf-entregador').value || null,
+  };
 }
 
 function portalNormalizarRegistroRelatorio(r, f, podeLoja, erro) {
-  if (!r || r.data < f.p_inicio || r.data > f.p_fim ||
-      !podeLoja('emitir_relatorios', r.loja) || !podeLoja('consultar_entregas', r.loja) ||
-      (f.p_loja && f.p_loja !== r.loja) || (f.p_entregador_id && f.p_entregador_id !== r.entregador_id) ||
-      !['quantidade', 'tarifa_unitaria', 'valor_comissao'].every((k) => portalValidarNumeroEntrega(r[k]))) {
+  if (
+    !r ||
+    r.data < f.p_inicio ||
+    r.data > f.p_fim ||
+    !podeLoja('emitir_relatorios', r.loja) ||
+    !podeLoja('consultar_entregas', r.loja) ||
+    (f.p_loja && f.p_loja !== r.loja) ||
+    (f.p_entregador_id && f.p_entregador_id !== r.entregador_id) ||
+    !['quantidade', 'tarifa_unitaria', 'valor_comissao'].every((k) =>
+      portalValidarNumeroEntrega(r[k])
+    )
+  ) {
     throw Error(erro);
   }
-  return { id: r.id, data: r.data, loja: r.loja, entregadorId: r.entregador_id,
-    chapa: String(r.entregador_chapa ?? ''), nome: r.entregador_nome, funcao: r.funcao,
-    quantidade: Number(r.quantidade), tarifa: Number(r.tarifa_unitaria), comissao: Number(r.valor_comissao),
-    lancadoPor: String(r.lancado_por ?? ''), observacao: String(r.observacao ?? '') };
+  return {
+    id: r.id,
+    data: r.data,
+    loja: r.loja,
+    entregadorId: r.entregador_id,
+    chapa: String(r.entregador_chapa ?? ''),
+    nome: r.entregador_nome,
+    funcao: r.funcao,
+    quantidade: Number(r.quantidade),
+    tarifa: Number(r.tarifa_unitaria),
+    comissao: Number(r.valor_comissao),
+    lancadoPor: String(r.lancado_por ?? ''),
+    observacao: String(r.observacao ?? ''),
+  };
 }
 
 function portalMontarRelatorioEntregas(d, p, podeLoja, devRelatorios) {
-  if (!d || !Array.isArray(d.registros) || d.registros.length > 15000 ||
-      Number(d.lancamentos) !== d.registros.length) throw Error('Resposta de relatório inválida.');
-  const rows = d.registros.map((r) => portalNormalizarRegistroRelatorio(r, p, podeLoja, 'Registro inválido ou fora do escopo.'));
+  if (
+    !d ||
+    !Array.isArray(d.registros) ||
+    d.registros.length > 15000 ||
+    Number(d.lancamentos) !== d.registros.length
+  )
+    throw Error('Resposta de relatório inválida.');
+  const rows = d.registros.map((r) =>
+    portalNormalizarRegistroRelatorio(r, p, podeLoja, 'Registro inválido ou fora do escopo.')
+  );
   devRelatorios.conferirHistorico(rows, true);
   const sum = devRelatorios.resumir(rows, true, true);
-  if (sum.registros !== Number(d.lancamentos) || sum.centavos !== Math.round(Number(d.comissao) * 100) ||
-      sum.motoristas + sum.ajudantes !== Number(d.entregas)) throw Error('Totais divergentes. Atualize e confira os dados.');
+  if (
+    sum.registros !== Number(d.lancamentos) ||
+    sum.centavos !== Math.round(Number(d.comissao) * 100) ||
+    sum.motoristas + sum.ajudantes !== Number(d.entregas)
+  )
+    throw Error('Totais divergentes. Atualize e confira os dados.');
   return { d, rows, sum };
 }
 
 function portalMontarRelatorioRh(d, f, preview, podeLoja, devRH) {
-  if (!d || !Array.isArray(d.registros) || d.registros.length > 15000 ||
-      Number(d.lancamentos) !== d.registros.length) throw Error('Resposta de exportação inválida.');
+  if (
+    !d ||
+    !Array.isArray(d.registros) ||
+    d.registros.length > 15000 ||
+    Number(d.lancamentos) !== d.registros.length
+  )
+    throw Error('Resposta de exportação inválida.');
   const mes = f.p_inicio.slice(0, 7);
-  if (mes !== f.p_fim.slice(0, 7)) throw Error('Para o Excel do RH, selecione datas de uma única competência.');
-  const rows = d.registros.map((r) => portalNormalizarRegistroRelatorio(r, f, podeLoja, 'Registro de exportação inválido.'));
+  if (mes !== f.p_fim.slice(0, 7))
+    throw Error('Para o Excel do RH, selecione datas de uma única competência.');
+  const rows = d.registros.map((r) =>
+    portalNormalizarRegistroRelatorio(r, f, podeLoja, 'Registro de exportação inválido.')
+  );
   const res = devRH.consolidar(rows, mes, f.p_loja || '', true);
-  if (res.registros !== rows.length || res.total !== Math.round(Number(d.comissao) * 100) ||
-      res.motoristas + res.ajudantes !== Number(d.entregas)) throw Error('Totais de exportação divergentes.');
+  if (
+    res.registros !== rows.length ||
+    res.total !== Math.round(Number(d.comissao) * 100) ||
+    res.motoristas + res.ajudantes !== Number(d.entregas)
+  )
+    throw Error('Totais de exportação divergentes.');
   return preview ? res : devRH.excel(res);
 }
 
@@ -112,7 +185,16 @@ function portalRenderizarLinhasRelatorio(id, rows, obter, doc) {
   obter(id).replaceChildren(frag);
 }
 
-function portalRenderizarRelatorioEntregas(f, rows, sum, obter, doc, devRelatorios, histPeopleDev2, entMoney) {
+function portalRenderizarRelatorioEntregas(
+  f,
+  rows,
+  sum,
+  obter,
+  doc,
+  devRelatorios,
+  histPeopleDev2,
+  entMoney
+) {
   obter('relatorio-filtros').textContent =
     devRelatorios.dataBR(f.p_inicio) +
     ' a ' +

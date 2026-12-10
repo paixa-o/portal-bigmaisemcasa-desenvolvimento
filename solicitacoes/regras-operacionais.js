@@ -5,39 +5,72 @@
 // A autorização definitiva permanece no servidor.
 
 function portalPodeEncaminharFinanceiro(r, podeLoja) {
-  return !!r && r.tipo === 'EST' && r.status === 'Em andamento' &&
-    podeLoja('encaminhar_financeiro', r.loja);
+  return (
+    !!r &&
+    r.tipo === 'EST' &&
+    r.status === 'Em andamento' &&
+    podeLoja('encaminhar_financeiro', r.loja)
+  );
 }
 
 function portalPodeEditarFiscal(r, podeLoja) {
-  return !!r && r.tipo === 'DEV' && r.dev_vinculada === false &&
-    r.status === 'Em andamento' && podeLoja('editar_dev_trc', r.loja);
+  return (
+    !!r &&
+    r.tipo === 'DEV' &&
+    r.dev_vinculada === false &&
+    r.status === 'Em andamento' &&
+    podeLoja('editar_dev_trc', r.loja)
+  );
 }
 
 function portalPodeEditarDevolucaoTroca(r, podeLoja) {
-  return !!r && r.status === 'Em andamento' && ['DEV', 'TRC'].includes(r.tipo) &&
-    (r.tipo !== 'DEV' || r.dev_vinculada === false) && podeLoja('editar_dev_trc', r.loja);
+  return (
+    !!r &&
+    r.status === 'Em andamento' &&
+    ['DEV', 'TRC'].includes(r.tipo) &&
+    (r.tipo !== 'DEV' || r.dev_vinculada === false) &&
+    podeLoja('editar_dev_trc', r.loja)
+  );
 }
 
 function portalPodeSolicitarEstorno(r, podeLoja) {
-  return !!r && r.tipo === 'DEV' && r.status === 'Concluída' &&
-    r.estorno_ativo === false && podeLoja('criar_estorno', r.loja);
+  return (
+    !!r &&
+    r.tipo === 'DEV' &&
+    r.status === 'Concluída' &&
+    r.estorno_ativo === false &&
+    podeLoja('criar_estorno', r.loja)
+  );
 }
 
 function portalPodeEditarEstorno(r, podeLoja) {
-  return !!r && r.tipo === 'EST' && ['Em andamento', 'Aguardando Financeiro'].includes(r.status) &&
-    podeLoja('consultar', r.loja) && podeLoja('editar_dev_trc', r.loja) &&
-    podeLoja('criar_estorno', r.loja);
+  return (
+    !!r &&
+    r.tipo === 'EST' &&
+    ['Em andamento', 'Aguardando Financeiro'].includes(r.status) &&
+    podeLoja('consultar', r.loja) &&
+    podeLoja('editar_dev_trc', r.loja) &&
+    podeLoja('criar_estorno', r.loja)
+  );
 }
 
 function portalPodeConcluirEstorno(r, podeLoja) {
-  return !!r && r.tipo === 'EST' && r.status === 'Aguardando Financeiro' &&
-    podeLoja('concluir_estorno', r.loja);
+  return (
+    !!r &&
+    r.tipo === 'EST' &&
+    r.status === 'Aguardando Financeiro' &&
+    podeLoja('concluir_estorno', r.loja)
+  );
 }
 
 function portalPodeBaixarComprovante(r, podeLoja) {
-  return !!r && r.tipo === 'EST' && r.status === 'Concluída' &&
-    r.comprovante_disponivel === true && podeLoja('consultar', r.loja);
+  return (
+    !!r &&
+    r.tipo === 'EST' &&
+    r.status === 'Concluída' &&
+    r.comprovante_disponivel === true &&
+    podeLoja('consultar', r.loja)
+  );
 }
 
 function portalLojasCriacaoSolicitacoes(temAcao, permissions) {
@@ -45,9 +78,14 @@ function portalLojasCriacaoSolicitacoes(temAcao, permissions) {
 }
 
 function portalValidarDadosFiscais(d, p) {
-  return d && d.protocolo === p && portalValidarNumeroFiscal(d.nfPedido) &&
-    portalValidarNumeroFiscal(d.sequenciaCliente) && typeof d.revisao === 'string' &&
-    /^[a-f0-9]{32}$/.test(d.revisao);
+  return (
+    d &&
+    d.protocolo === p &&
+    portalValidarNumeroFiscal(d.nfPedido) &&
+    portalValidarNumeroFiscal(d.sequenciaCliente) &&
+    typeof d.revisao === 'string' &&
+    /^[a-f0-9]{32}$/.test(d.revisao)
+  );
 }
 
 function portalDadosEstorno(selecionado, obter) {
@@ -68,7 +106,9 @@ function portalDadosEstorno(selecionado, obter) {
   if (!motivo || motivo.length > 500 || obs.length > 2000) {
     throw Error('Confira motivo e observações.');
   }
-  let pag = 'Não pago (Compra cancelada)', vp = 'R$ 0,00 (Não pago)', vd = vp;
+  let pag = 'Não pago (Compra cancelada)',
+    vp = 'R$ 0,00 (Não pago)',
+    vd = vp;
   if (!unpaid) {
     pag = obter('estPagamento').value;
     if (!['Crédito', 'PIX', 'PicPay', 'POS (Alimentação/Refeição)'].includes(pag)) {
@@ -84,9 +124,15 @@ function portalDadosEstorno(selecionado, obter) {
     p_protocolo: r.protocolo,
     p_revisao: d.revisao,
     p_dados: {
-      nfPedido: nf, sequenciaCliente: seq, nfDevolucao: nfDev,
-      pedidoNaoPago: unpaid, formaPagamento: pag, valorPedido: vp,
-      valorDevolvido: vd, motivo, observacao: obs,
+      nfPedido: nf,
+      sequenciaCliente: seq,
+      nfDevolucao: nfDev,
+      pedidoNaoPago: unpaid,
+      formaPagamento: pag,
+      valorPedido: vp,
+      valorDevolvido: vd,
+      motivo,
+      observacao: obs,
     },
   };
 }

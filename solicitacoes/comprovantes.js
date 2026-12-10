@@ -5,17 +5,26 @@
 // sob responsabilidade dos fluxos existentes e do servidor.
 
 function portalValidarPreparacaoComprovante(r, data) {
-  if (data?.protocolo !== r.protocolo || data.status !== 'Aguardando Financeiro' ||
-      !(/^[a-f0-9]{32}$/).test(data.revisao || '')) {
+  if (
+    data?.protocolo !== r.protocolo ||
+    data.status !== 'Aguardando Financeiro' ||
+    !/^[a-f0-9]{32}$/.test(data.revisao || '')
+  ) {
     throw new Error('Estorno indisponível.');
   }
 }
 
 function portalDecodificarComprovante(r, data, decodificar) {
   if (!data?.ok) throw new Error(data?.mensagem || 'Acesso não confirmado.');
-  if (data.protocolo !== r.protocolo || data.nome !== r.protocolo + '.pdf' ||
-      typeof data.pdf !== 'string' || data.pdf.length > 13981016 ||
-      !Number.isSafeInteger(data.bytes) || data.bytes < 16 || data.bytes > 10485760) {
+  if (
+    data.protocolo !== r.protocolo ||
+    data.nome !== r.protocolo + '.pdf' ||
+    typeof data.pdf !== 'string' ||
+    data.pdf.length > 13981016 ||
+    !Number.isSafeInteger(data.bytes) ||
+    data.bytes < 16 ||
+    data.bytes > 10485760
+  ) {
     throw new Error('Resposta inválida.');
   }
   const raw = decodificar(data.pdf);
@@ -24,24 +33,38 @@ function portalDecodificarComprovante(r, data, decodificar) {
 }
 
 function portalValidarMensagemComprovante(r, o) {
-  if (o?.protocolo !== r.protocolo || o.tipo !== 'EST' ||
-      o.status !== 'Concluída' || o.loja !== r.loja ||
-      !portalValidarCodigoHexadecimal(o.revisao)) {
+  if (
+    o?.protocolo !== r.protocolo ||
+    o.tipo !== 'EST' ||
+    o.status !== 'Concluída' ||
+    o.loja !== r.loja ||
+    !portalValidarCodigoHexadecimal(o.revisao)
+  ) {
     throw Error('Dados da mensagem não confirmados.');
   }
 }
 
 function portalValidarDocumentoComunicacao(r, o) {
-  if (!o || o.protocolo !== r.protocolo || o.tipo !== r.tipo ||
-      o.loja !== r.loja || o.status !== r.status ||
-      !portalValidarCodigoHexadecimal(o.revisao)) {
+  if (
+    !o ||
+    o.protocolo !== r.protocolo ||
+    o.tipo !== r.tipo ||
+    o.loja !== r.loja ||
+    o.status !== r.status ||
+    !portalValidarCodigoHexadecimal(o.revisao)
+  ) {
     throw Error('Registro alterado. Atualize a consulta.');
   }
 }
 
 function portalArquivoComprovanteValido(file, aceite) {
-  return !(!file || !(/\.pdf$/i).test(file.name) ||
-    file.size < 16 || file.size > 10485760 || !aceite());
+  return !(
+    !file ||
+    !/\.pdf$/i.test(file.name) ||
+    file.size < 16 ||
+    file.size > 10485760 ||
+    !aceite()
+  );
 }
 
 function portalValidarConclusaoComprovante(r, data) {
@@ -57,10 +80,7 @@ function portalMontarDadosCanhoto(o, documentosLiberados) {
     !o ||
     !['DEV', 'TRC'].includes(o.tipo) ||
     !['Em andamento', 'Concluída'].includes(o.status) ||
-    !(
-      o.canhotoLiberado === true ||
-      (o.canhotoLiberado === undefined && documentosLiberados(o))
-    ) ||
+    !(o.canhotoLiberado === true || (o.canhotoLiberado === undefined && documentosLiberados(o))) ||
     !/^\d{1,20}$/.test(o.numeroPedido || '') ||
     typeof o.entregueEmLoja !== 'boolean' ||
     !o.cliente?.nome
@@ -113,10 +133,7 @@ function portalMontarDadosCanhoto(o, documentosLiberados) {
   const dados = [
     ['Protocolo', texto(o.protocolo)],
     ['Pedido', texto(o.numeroPedido)],
-    [
-      'Loja',
-      texto(o.loja) + (o.lojaCnpj ? ' · CNPJ ' + portalFormatarDocumento(o.lojaCnpj) : ''),
-    ],
+    ['Loja', texto(o.loja) + (o.lojaCnpj ? ' · CNPJ ' + portalFormatarDocumento(o.lojaCnpj) : '')],
     ['Data da solicitação', texto(o.dataSolicitacao)],
     ['Status', o.status],
     ['Atendente', texto(o.solicitante)],
@@ -188,60 +205,57 @@ function portalMontarDadosCanhoto(o, documentosLiberados) {
 
 function portalCamposDetalhesSolicitacao(r, o) {
   return [
-  ['Protocolo', o.protocolo],
-  ['Data', o.dataSolicitacao],
-  ['Tipo', o.tipo],
-  ['Status', o.status],
-  ['Loja', o.loja],
-  ['CNPJ da loja', o.lojaCnpj ? portalFormatarDocumento(o.lojaCnpj) : null],
-  ['Pedido', o.numeroPedido],
-  ['Solicitante', o.solicitante],
-  ['Cliente', o.cliente?.nome],
-  ['CPF/CNPJ', portalFormatarDocumento(o.cliente?.cpf)],
-  ['Telefone', o.cliente?.telefone],
-  [
-    'Recebimento',
-    o.tipo === 'EST' ? 'Estorno' : o.entregueEmLoja ? 'Entrega em loja' : 'Coleta',
-  ],
-  [
-    'Endereço',
-    o.tipo === 'EST'
-      ? 'Vinculado à devolução'
-      : o.entregueEmLoja
-        ? 'Entregue em loja'
-        : Object.values(o.endereco || {})
-            .filter(Boolean)
-            .join(', '),
-  ],
-  ['Compra inteira', o.tipo === 'EST' ? null : o.compraInteira ? 'Sim' : 'Não'],
-  ['Devolução vinculada', o.protocoloDevolucao],
-  ['NF do pedido', o.nfPedido],
-  ['NF devolução', o.nfDevolucao],
-  ['SEQ', o.sequenciaCliente],
-  ['Forma de pagamento', o.formaPagamento],
-  ['Valor do pedido', o.valorPedido],
-  ['Valor devolvido', o.valorDevolvido],
-  ['Valor estorno', o.valorEstorno],
-  ['Motivo', o.motivo],
-  [
-    'Observação',
+    ['Protocolo', o.protocolo],
+    ['Data', o.dataSolicitacao],
+    ['Tipo', o.tipo],
+    ['Status', o.status],
+    ['Loja', o.loja],
+    ['CNPJ da loja', o.lojaCnpj ? portalFormatarDocumento(o.lojaCnpj) : null],
+    ['Pedido', o.numeroPedido],
+    ['Solicitante', o.solicitante],
+    ['Cliente', o.cliente?.nome],
+    ['CPF/CNPJ', portalFormatarDocumento(o.cliente?.cpf)],
+    ['Telefone', o.cliente?.telefone],
+    ['Recebimento', o.tipo === 'EST' ? 'Estorno' : o.entregueEmLoja ? 'Entrega em loja' : 'Coleta'],
     [
-      o.observacao,
+      'Endereço',
+      o.tipo === 'EST'
+        ? 'Vinculado à devolução'
+        : o.entregueEmLoja
+          ? 'Entregue em loja'
+          : Object.values(o.endereco || {})
+              .filter(Boolean)
+              .join(', '),
+    ],
+    ['Compra inteira', o.tipo === 'EST' ? null : o.compraInteira ? 'Sim' : 'Não'],
+    ['Devolução vinculada', o.protocoloDevolucao],
+    ['NF do pedido', o.nfPedido],
+    ['NF devolução', o.nfDevolucao],
+    ['SEQ', o.sequenciaCliente],
+    ['Forma de pagamento', o.formaPagamento],
+    ['Valor do pedido', o.valorPedido],
+    ['Valor devolvido', o.valorDevolvido],
+    ['Valor estorno', o.valorEstorno],
+    ['Motivo', o.motivo],
+    [
+      'Observação',
+      [
+        o.observacao,
+        r.tipo === 'DEV' && r.dev_vinculada
+          ? 'EST vinculado: ' + (r.estornos_vinculados || []).join(', ')
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' • '),
+    ],
+    [
+      'Proteção financeira',
       r.tipo === 'DEV' && r.dev_vinculada
-        ? 'EST vinculado: ' + (r.estornos_vinculados || []).join(', ')
-        : '',
-    ]
-      .filter(Boolean)
-      .join(' • '),
-  ],
-  [
-    'Proteção financeira',
-    r.tipo === 'DEV' && r.dev_vinculada
-      ? 'Devolução vinculada a estorno. Edição e reabertura bloqueadas.'
-      : null,
-  ],
-  ['Motivo cancelamento', o.motivoCancelamento],
-];
+        ? 'Devolução vinculada a estorno. Edição e reabertura bloqueadas.'
+        : null,
+    ],
+    ['Motivo cancelamento', o.motivoCancelamento],
+  ];
 }
 
 // Renderização de documentos operacionais, sem chamadas remotas.

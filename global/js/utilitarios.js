@@ -11,7 +11,9 @@ function portalValidarIdEntregador(v) {
 }
 
 function portalInterpretarValorEstorno(raw) {
-  const s = String(raw).trim().replace(/^R\$\s*/, '');
+  const s = String(raw)
+    .trim()
+    .replace(/^R\$\s*/, '');
   if (!/^(?:[0-9]{1,9}|[0-9]{1,3}(?:\.[0-9]{3}){1,2}),[0-9]{2}$/.test(s)) {
     throw Error('Informe os valores no formato 100,00 ou 1.234,56.');
   }
@@ -53,12 +55,19 @@ function portalValidarNumeroEntrega(v, integer = false) {
 }
 
 function portalValidarQuantidadeItem(v, unidade) {
-  return /^\d{1,6}(,\d{3})?$/.test(v) && Number(v.replace(',', '.')) > 0 &&
-    (unidade !== 'Un' || !v.includes(','));
+  return (
+    /^\d{1,6}(,\d{3})?$/.test(v) &&
+    Number(v.replace(',', '.')) > 0 &&
+    (unidade !== 'Un' || !v.includes(','))
+  );
 }
 
 function portalNormalizarBusca(v) {
-  return String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').trim();
+  return String(v ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase('pt-BR')
+    .trim();
 }
 
 function portalValidarCodigoHexadecimal(v) {

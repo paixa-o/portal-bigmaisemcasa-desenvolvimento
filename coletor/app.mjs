@@ -157,7 +157,9 @@ async function tokenAtual(s, g) {
 }
 // Só a navegação de retorno é guardada; código, senha e tokens nunca são persistidos.
 const marcarRetornoColetor = () => {
-  try { sessionStorage.setItem('bigmais:retorno-coletor', String(Date.now())); } catch {}
+  try {
+    sessionStorage.setItem('bigmais:retorno-coletor', String(Date.now()));
+  } catch {}
 };
 function mostrarAtivacaoColetor(abrir) {
   $('login').hidden = abrir;
@@ -174,37 +176,68 @@ function mostrarAtivacaoColetor(abrir) {
     $('usuario').focus();
   }
 }
-$('primeiroAcesso').addEventListener('click',()=>{ if (!ocupado && !sessao) { msg(''); mostrarAtivacaoColetor(true); } });
-$('ativacaoVoltar').addEventListener('click',()=>{ if (!ocupado) { msg(''); mostrarAtivacaoColetor(false); } });
-$('recuperarColetor').addEventListener('click',marcarRetornoColetor);
-$('ativacao').addEventListener('submit',async e=>{
+$('primeiroAcesso').addEventListener('click', () => {
+  if (!ocupado && !sessao) {
+    msg('');
+    mostrarAtivacaoColetor(true);
+  }
+});
+$('ativacaoVoltar').addEventListener('click', () => {
+  if (!ocupado) {
+    msg('');
+    mostrarAtivacaoColetor(false);
+  }
+});
+$('recuperarColetor').addEventListener('click', marcarRetornoColetor);
+$('ativacao').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (ocupado || sessao) return;
-  const login=$('ativacaoUsuario').value.trim().toLowerCase();
-  const codigo=$('ativacaoCodigo').value.trim().toLowerCase();
+  const login = $('ativacaoUsuario').value.trim().toLowerCase();
+  const codigo = $('ativacaoCodigo').value.trim().toLowerCase();
   if (!/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(login) || !/^[a-f0-9]{32}$/.test(codigo)) {
-    msg('Confira o usuário e bipe novamente o código completo.');return;
+    msg('Confira o usuário e bipe novamente o código completo.');
+    return;
   }
-  const callback=new URL('../recuperar-senha.html',location.href);
-  if (callback.href!=='https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/recuperar-senha.html') {
-    msg('Primeiro acesso disponível no coletor de desenvolvimento publicado.');return;
+  const callback = new URL('../recuperar-senha.html', location.href);
+  if (
+    callback.href !==
+    'https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/recuperar-senha.html'
+  ) {
+    msg('Primeiro acesso disponível no coletor de desenvolvimento publicado.');
+    return;
   }
-  ocupado=true;
-  $('ativacaoContinuar').disabled=true;
-  $('ativacaoCodigo').value='';
+  ocupado = true;
+  $('ativacaoContinuar').disabled = true;
+  $('ativacaoCodigo').value = '';
   msg('Validando autorização…');
   try {
-    const d=await api('/functions/v1/bigmais-primeiro-acesso',{op:'ativarFuncionarioExperimental',dados:{login,codigo}});
-    const link=new URL(d.link);
-    const hash=link.searchParams.get('token')||'';
-    if (link.origin!==BASE || link.pathname!=='/auth/v1/verify' || link.searchParams.get('type')!=='recovery' ||
-        link.searchParams.get('redirect_to')!==callback.href || !/^[A-Za-z0-9_-]{16,512}$/.test(hash) ||
-        link.username || link.password || link.hash) throw Error('Autorização não confirmada. Solicite outro código ao responsável.');
+    const d = await api('/functions/v1/bigmais-primeiro-acesso', {
+      op: 'ativarFuncionarioExperimental',
+      dados: { login, codigo },
+    });
+    const link = new URL(d.link);
+    const hash = link.searchParams.get('token') || '';
+    if (
+      link.origin !== BASE ||
+      link.pathname !== '/auth/v1/verify' ||
+      link.searchParams.get('type') !== 'recovery' ||
+      link.searchParams.get('redirect_to') !== callback.href ||
+      !/^[A-Za-z0-9_-]{16,512}$/.test(hash) ||
+      link.username ||
+      link.password ||
+      link.hash
+    )
+      throw Error('Autorização não confirmada. Solicite outro código ao responsável.');
     marcarRetornoColetor();
-    callback.hash='bigmais_recovery='+encodeURIComponent(hash);
+    callback.hash = 'bigmais_recovery=' + encodeURIComponent(hash);
     location.replace(callback.href);
-  } catch(e) {msg(e.message||'Ativação não confirmada.');$('ativacaoCodigo').focus();}
-  finally {ocupado=false;$('ativacaoContinuar').disabled=false;}
+  } catch (e) {
+    msg(e.message || 'Ativação não confirmada.');
+    $('ativacaoCodigo').focus();
+  } finally {
+    ocupado = false;
+    $('ativacaoContinuar').disabled = false;
+  }
 });
 $('login').addEventListener('submit', async (e) => {
   e.preventDefault();

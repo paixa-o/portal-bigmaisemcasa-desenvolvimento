@@ -13,13 +13,15 @@ function portalFiltrarFuncionarios(rows, situacao, funcao, busca, cargo = '') {
         (funcao === 'Motorista' && Number(x.motorista) > 0) ||
         (funcao === 'Ajudante' && Number(x.ajudante) > 0) ||
         (funcao === 'Nenhuma' && !(Number(x.motorista) > 0) && !(Number(x.ajudante) > 0))) &&
-      [x.nome, x.chapa, x.login, x.cargo].some((v) => portalNormalizarBusca(v).includes(q)),
+      [x.nome, x.chapa, x.login, x.cargo].some((v) => portalNormalizarBusca(v).includes(q))
   );
 }
 
 function portalContaIndividualLegada(conta, funcionarios) {
-  return conta.tipo_acesso === 'individual' &&
-    funcionarios.some((f) => f.auth_id === conta.auth_id && f.entregador_id);
+  return (
+    conta.tipo_acesso === 'individual' &&
+    funcionarios.some((f) => f.auth_id === conta.auth_id && f.entregador_id)
+  );
 }
 
 function portalNomePerfil(conta) {
@@ -36,7 +38,8 @@ function portalFiltrarContas(contas, funcionarios, busca, situacao, loja, cargo 
     (r) =>
       !portalContaIndividualLegada(r, funcionarios) &&
       (!situacao || String(r.ativo) === situacao) &&
-      (!cargo || portalChaveCargo(funcionarios.find((x) => x.auth_id === r.auth_id)?.cargo) === cargo) &&
+      (!cargo ||
+        portalChaveCargo(funcionarios.find((x) => x.auth_id === r.auth_id)?.cargo) === cargo) &&
       (!loja || r.perfil === 'admin' || [r.loja_id, ...r.lojas_adicionais].includes(loja)) &&
       [
         r.nome,
@@ -45,15 +48,16 @@ function portalFiltrarContas(contas, funcionarios, busca, situacao, loja, cargo 
         funcionarios.find((x) => x.auth_id === r.auth_id)?.nome,
         funcionarios.find((x) => x.auth_id === r.auth_id)?.chapa,
         funcionarios.find((x) => x.auth_id === r.auth_id)?.cargo,
-      ].some((x) => portalNormalizarBusca(x).includes(q)),
+      ].some((x) => portalNormalizarBusca(x).includes(q))
   );
 }
 
 function portalFiltrarPerfis(modelos, situacao, busca) {
   const q = portalNormalizarBusca(busca);
   return modelos.filter(
-    (r) => (situacao === '' || String(r.ativo) === situacao) &&
-      (!q || portalNormalizarBusca(r.nome).includes(q)),
+    (r) =>
+      (situacao === '' || String(r.ativo) === situacao) &&
+      (!q || portalNormalizarBusca(r.nome).includes(q))
   );
 }
 
@@ -63,6 +67,7 @@ function portalChaveCargo(cargo) {
 }
 
 function portalCargosParaFiltro(funcionarios) {
-  return [...new Set(funcionarios.map((x) => portalChaveCargo(x.cargo)).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  return [...new Set(funcionarios.map((x) => portalChaveCargo(x.cargo)).filter(Boolean))].sort(
+    (a, b) => a.localeCompare(b, 'pt-BR')
+  );
 }
