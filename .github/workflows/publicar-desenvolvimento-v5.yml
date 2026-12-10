@@ -107,6 +107,7 @@ jobs:
           horas/integrado.css
           global/css/solicitacoes-responsivo.css
           global/css/estrutura-modais.css
+          global/css/foco-formularios.css
           horas/index.html
           login/estilo.css
           colaboradores/index.html

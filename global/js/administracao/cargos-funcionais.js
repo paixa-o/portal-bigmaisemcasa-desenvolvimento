@@ -132,9 +132,12 @@ function portalCriarGestaoCargos({ post, sessao, podeEditar, atualizarFuncionari
     dlg.showModal();
     estado(true);
     try {
-      await carregar();
-      try { await carregarVinculos(); } catch { pessoas = null; }
+      const [catalogo, vinculados] = await Promise.allSettled([
+        carregar(), carregarVinculos()
+      ]);
       if (t !== sessao() || !podeEditar()) return;
+      if (catalogo.status === 'rejected') throw catalogo.reason;
+      if (vinculados.status === 'rejected') pessoas = null;
       filtro.value='ativos';montar();
       mensagem.textContent = '';
     } catch (err) {

@@ -11,18 +11,22 @@
     alvo: document.getElementById(botao.dataset.centralDestino)
   }));
 
-  function disponivel(alvo) {
+  function visivel(alvo) {
     return !!alvo && !painel.hidden && !alvo.closest('[hidden]') &&
-      getComputedStyle(alvo).display !== 'none' &&
-      !alvo.disabled;
+      getComputedStyle(alvo).display !== 'none';
+  }
+
+  function disponivel(alvo) {
+    return visivel(alvo) && !alvo.disabled;
   }
 
   function atualizar() {
     let total = 0;
     for (const { botao, alvo } of destinos) {
-      const visivel = disponivel(alvo);
-      if (botao.hidden === visivel) botao.hidden = !visivel;
-      if (visivel) total++;
+      const mostrar = visivel(alvo);
+      botao.hidden = !mostrar;
+      botao.disabled = mostrar && !disponivel(alvo);
+      if (mostrar) total++;
     }
     menu.hidden = total === 0;
   }
