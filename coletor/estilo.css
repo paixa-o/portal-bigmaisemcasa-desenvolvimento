@@ -888,3 +888,25 @@ button.coletor-designacao-card.sincronizacao {
 .coletor-aviso-leitura .coletor-modal-corpo { overflow-wrap: anywhere; }
 .coletor-aviso-leitura .coletor-modal-rodape button { width: 100%; min-height: 48px; }
 .coletor-aviso-leitura::backdrop { background: rgba(0,0,0,.65); }
+
+/* Filtros e teste de retorno: contraste e toque no coletor instalado. */
+.coletor-dev :is(.coletor-abas,.coletor-filtros-designacoes) button[aria-pressed="true"] {
+  background: #bd0035;
+  border-color: #bd0035;
+  color: #fff;
+}
+.coletor-dev :is(.coletor-abas,.coletor-filtros-designacoes) button[aria-pressed="false"] {
+  color: #25354b;
+}
+.coletor-dev .coletor-bipe-meta button.coletor-teste-retorno {
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: #25354b;
+}
+.coletor-bipe-meta .coletor-teclado input[type="checkbox"] { accent-color: #bd0035; }
+@media (max-width: 480px) {
+  .coletor-bipe-meta { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  .coletor-bipe-meta .coletor-teste-retorno { width: 100%; white-space: normal; }
+}

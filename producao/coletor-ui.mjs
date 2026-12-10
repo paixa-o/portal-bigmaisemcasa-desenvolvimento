@@ -503,6 +503,8 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     }
     foco();
   });
+  testarRetorno.classList.add('coletor-teste-retorno');
+  testarRetorno.textContent = 'Testar som/vibração';
   bipeMeta.append(tecladoLabel, retornoLabel, testarRetorno, progresso);
   barra.append(bipeLinha, bipeMeta);
   function voltarDesignacoes(aposFinalizar = false) {
@@ -639,6 +641,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
         (k === 'ativas' ? ativas : finalizadas) +
         ')';
       b.classList.toggle('primario', k === filtroDesignacao);
+      b.classList.toggle('sec', k !== filtroDesignacao);
       b.setAttribute('aria-pressed', String(k === filtroDesignacao));
     }
     perfil.textContent = itens[0]?.separador
@@ -740,6 +743,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       ' linhas';
     for (const b of botoesAbas) {
       b.classList.toggle('primario', b.dataset.filtro === filtro);
+      b.classList.toggle('sec', b.dataset.filtro !== filtro);
       b.setAttribute('aria-pressed', String(b.dataset.filtro === filtro));
     }
     for (const g of grupos) {
