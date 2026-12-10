@@ -19,7 +19,7 @@
     />
     <link href="global/css/relatorios-entregas.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/formularios-e-relatorios.css?v=v6.0.16" rel="stylesheet" />
-    <link href="global/css/administracao.css?v=v6.0.17-agenda-home3" rel="stylesheet" />
+    <link href="global/css/administracao.css?v=v6.0.17-calendario1" rel="stylesheet" />
     <link href="global/css/acoes-solicitacoes.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/menus-acoes.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/tabelas-e-protocolos.css?v=v6.0.16" rel="stylesheet" />
@@ -262,7 +262,7 @@
             <h2>Agenda interna</h2>
             <p class="nota">Eventos compartilhados, férias e folgas da equipe vigente nas lojas habilitadas.</p>
             <form id="agendaRealForm">
-              <div class="fields">
+              <div class="agenda-real-filtros">
                 <label>Início<input type="date" id="agendaRealInicio" required /></label>
                 <label>Fim<input type="date" id="agendaRealFim" required /></label>
                 <label>Loja<select id="agendaRealLoja"><option value="">Todas as lojas habilitadas</option></select></label>
@@ -272,8 +272,20 @@
             </form>
           </div>
           <div class="painel secao-original-dev">
-            <p id="agendaRealResumo" class="nota"></p>
             <p id="agendaRealMsg" role="status" aria-live="polite"></p>
+            <div class="agenda-real-toolbar">
+              <button class="sec" id="agendaMesAnterior" type="button" aria-label="Mês anterior">‹</button>
+              <h3 id="agendaMesTitulo" aria-live="polite">Calendário</h3>
+              <button class="sec" id="agendaMesProximo" type="button" aria-label="Próximo mês">›</button>
+              <button class="sec" id="agendaMesHoje" type="button">Hoje</button>
+            </div>
+            <div id="agendaCalendario" class="agenda-calendario" aria-label="Calendário mensal"></div>
+            <p class="nota agenda-legenda"><span data-categoria="evento">Eventos</span><span data-categoria="ferias">Férias</span><span data-categoria="folga">Folgas</span></p>
+            <div class="agenda-real-toolbar agenda-lista-toolbar">
+              <h3 id="agendaListaTitulo">Eventos em lista</h3>
+              <button class="sec" id="agendaListaTodos" type="button" hidden>Ver todo o período</button>
+            </div>
+            <p id="agendaRealResumo" class="nota"></p>
             <div id="agendaRealLista" class="tableWrap"></div>
             <div class="paginacao paginacao-dev">
               <button class="sec" id="agendaRealAnterior" type="button">Anterior</button>
@@ -3260,7 +3272,10 @@
       <p id="colRegistroMsg" role="status" aria-live="polite"></p>
       <form id="colRegistroForm" hidden>
         <h3>Novo registro</h3>
-        <label>Tipo *<select id="colRegistroTipo" required></select></label>
+        <div class="col-registro-classificacao">
+          <label>Categoria *<select id="colRegistroCategoria" required></select></label>
+          <label>Tipo *<select id="colRegistroTipo" required></select></label>
+        </div>
         <div class="fields">
           <label>Data inicial *<input id="colRegistroData" type="date" required /></label>
           <label>Data final<input id="colRegistroFim" type="date" /></label>
@@ -3282,7 +3297,7 @@
       <div id="colRegistroHistorico"></div>
       <div class="dialogAcoes"><button class="sec" type="button" id="colRegistroFechar">Fechar</button></div>
     </dialog>
-    <script src="global/js/administracao/registros-colaboradores.js?v=2"></script>
+    <script src="global/js/administracao/registros-colaboradores.js?v=3"></script>
     <script src="global/js/administracao/equipe-colaboradores.js?v=5"></script>
     <dialog id="agendaEditarDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="agendaEditarCabecalho">
       <h2 id="agendaEditarCabecalho">Gerenciar evento</h2>
@@ -3302,7 +3317,7 @@
         <div class="dialogAcoes"><button class="sec" type="button" id="agendaEditarFechar">Voltar</button><button type="submit">Confirmar alteração</button></div>
       </form>
     </dialog>
-    <script src="global/js/administracao/agenda-real.js?v=4"></script>
+    <script src="global/js/administracao/agenda-real.js?v=5"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=4"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
     <script src="global/js/portal-supabase.js?v=v6.0.17-home-agenda2"></script>

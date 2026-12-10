@@ -281,3 +281,20 @@ test('contagem de cargos preserva pessoas inativas e não duplica atuações',()
  assert.equal(contar([{entregador_id:'1',cargo_id:'a',situacao:'Inativo'},{entregador_id:'1',cargo_id:'a'},{entregador_id:'2',cargo:'Motorista'},{entregador_id:'3',cargo_id:'b',cargo:'Motorista'},{cargo:'Motorista'}],cargo),2);
  assert.equal(contar([],cargo),0);
 });
+
+test('calendário mensal cobre meses curtos, virada do ano e ocorrências de vários dias',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8'),ctx);
+ const mes=vm.runInContext('portalMesAgenda',ctx), dia=vm.runInContext('portalOcorrenciasDia',ctx);
+ assert.deepEqual(JSON.parse(JSON.stringify(mes('2026-12-10',1))),{inicio:'2027-01-01',fim:'2027-01-31'});
+ assert.equal(mes('2028-02-10').fim,'2028-02-29');
+ assert.equal(dia([{inicio:'2026-12-01',fim:'2026-12-12'},{inicio:'2026-12-11',fim:'2026-12-11'}],'2026-12-10').length,1);
+});
+test('categorias de registro preservam permissões de cada tipo',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/registros-colaboradores.js',import.meta.url),'utf8'),ctx);
+ const tipos=vm.runInContext('portalTiposRegistroAutorizados',ctx);
+ assert.equal(tipos(['gerenciar_eventos']).length,6);
+ assert.deepEqual(Array.from(tipos(['registrar_atestados']),t=>t[0]),['atestado']);
+ assert.equal(tipos([]).length,0);
+});
