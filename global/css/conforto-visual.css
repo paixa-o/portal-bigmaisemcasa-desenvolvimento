@@ -1,0 +1,195 @@
+/* Paleta de conforto visual — superfícies neutras, contraste de leitura
+ * e hierarquia de planos. Apenas tela. Não redefine cores semânticas
+ * (status, alertas, KPIs, ações primárias) nem documentos de impressão.
+ */
+@media screen {
+  :root {
+    --conforto-fundo: #dfe5eb;
+    --conforto-painel: #eef1f4;
+    --conforto-campo: #f5f6f7;
+    --conforto-secundario: #e5eaf0;
+    --conforto-cabecalho: #d1dce8;
+    --conforto-borda: #b2becb;
+    --conforto-borda-campo: #77879a;
+    --conforto-texto: #223044;
+    --conforto-apoio: #46566a;
+    --conforto-hover: #dce6f1;
+    --cor-fundo: var(--conforto-fundo);
+    --cor-superficie: var(--conforto-painel);
+    --cor-texto: var(--conforto-texto);
+  }
+
+  html { background-color: var(--conforto-fundo); }
+  body:not(.print53Ativo,.producaoConferenciaImprimindo) {
+    background-color: var(--conforto-fundo);
+    color: var(--conforto-texto);
+  }
+  body[data-vista59="home"]:not(.print53Ativo,.producaoConferenciaImprimindo),
+  body[data-vista59="modulo"]:not(.print53Ativo,.producaoConferenciaImprimindo),
+  body.painel-dev:not(.print53Ativo,.producaoConferenciaImprimindo) {
+    background: var(--conforto-fundo) !important;
+    color: var(--conforto-texto);
+  }
+  /* Mantém o degradê institucional do login e os cartões vermelhos. */
+  body[data-vista59="home"] > header.cabecalho-portal {
+    background: var(--conforto-painel) !important;
+    border-color: var(--conforto-borda) !important;
+  }
+  body[data-vista59="home"] #painelHome54 { background: transparent; }
+  body[data-vista59="home"] #painelHome54 .painel-logo-setor {
+    background: var(--conforto-painel);
+    border-color: var(--conforto-borda);
+    box-shadow: 0 5px 16px #25354a18;
+  }
+  body[data-vista59="home"] #homeCards54 .card-modulo {
+    background: #bd0036;
+    border-color: #ab0031;
+    color: #fff;
+  }
+  body[data-vista59="home"] #homeCards54 .card-modulo:hover:not(:disabled) {
+    background: #a70030;
+  }
+
+  body:not(.print53Ativo,.producaoConferenciaImprimindo)
+    :is(.painel,.secao,.card-login,.minCard,dialog:not(#horasPortalDialog),.coletor-modal):not(.kpis-dev > *, .indicadores > *, .entIndicadores > *, .resumo-motorista-dev > *, .notice,.aviso,.status,.coletor-aviso-leitura) {
+    background-color: var(--conforto-painel);
+    border-color: var(--conforto-borda);
+    color: var(--conforto-texto);
+  }
+  body[data-vista59="modulo"] .secao-original-dev:not(.kpis-dev > *, .indicadores > *, .entIndicadores > *) {
+    background-color: var(--conforto-painel);
+    border-color: var(--conforto-borda);
+  }
+  body:not(.print53Ativo,.producaoConferenciaImprimindo)
+    :is(.painel,.secao,dialog,.central-original-dev) :is(.nota,.note,.muted,.subtitulo-secao-horas,.kpi-subtexto,.func-detalhe-dev3):not(.erro,.error,.notice,.aviso,.status,[data-error="true"]) {
+    color: var(--conforto-apoio);
+  }
+  body:not(.print53Ativo,.producaoConferenciaImprimindo)
+    :is(form,.painel,.secao,dialog,.central-original-dev) label:not(.status,.erro,.error) {
+    color: var(--conforto-texto);
+  }
+  body:not(.print53Ativo,.producaoConferenciaImprimindo)
+    :is(input:not([type="hidden"],[type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"],[type="button"],[type="submit"],[type="reset"],[type="image"]),select,textarea):not(.input-hora-estilizado) {
+    background-color: var(--conforto-campo);
+    border-color: var(--conforto-borda-campo);
+    color: var(--conforto-texto);
+  }
+  body:not(.print53Ativo,.producaoConferenciaImprimindo) :is(input,textarea)::placeholder {
+    color: #54657a;
+    opacity: 1;
+  }
+  body:not(.print53Ativo,.producaoConferenciaImprimindo)
+    :is(input:not([type="checkbox"],[type="radio"]),select,textarea):is(:disabled,[readonly]):not(.input-hora-estilizado) {
+    background-color: var(--conforto-secundario);
+    color: #46566a;
+  }
+  body:not(.print53Ativo,.producaoConferenciaImprimindo) button.sec:not(.card-modulo) {
+    background-color: var(--conforto-campo);
+    border-color: var(--conforto-borda);
+  }
+
+  /* Tabelas operacionais: não alcança canhotos, mapas e prévias de impressão. */
+  body:not(.print53Ativo,.producaoConferenciaImprimindo)
+    :is(#painelSolicitacoes,#painelEntregas,#painelAcessos,#painelAgendaReal,#painelColaboradoresReal,#painelMinhas,.motorista-dev #painel)
+    table:not(.producao-mapa-grid,.producao-conferencia-grid) th {
+    background-color: var(--conforto-cabecalho);
+    color: var(--conforto-texto);
+    border-bottom-color: var(--conforto-borda);
+  }
+  body:not(.print53Ativo,.producaoConferenciaImprimindo)
+    :is(#painelSolicitacoes,#painelEntregas,#painelAcessos,#painelAgendaReal,#painelColaboradoresReal,#painelMinhas,.motorista-dev #painel) tbody tr:nth-child(odd) {
+    background-color: var(--conforto-painel);
+  }
+  body:not(.print53Ativo,.producaoConferenciaImprimindo)
+    :is(#painelSolicitacoes,#painelEntregas,#painelAcessos,#painelAgendaReal,#painelColaboradoresReal,#painelMinhas,.motorista-dev #painel) tbody tr:nth-child(even) {
+    background-color: var(--conforto-secundario);
+  }
+  body:not(.print53Ativo,.producaoConferenciaImprimindo)
+    :is(#painelSolicitacoes,#painelEntregas,#painelAcessos,#painelAgendaReal,#painelColaboradoresReal,#painelMinhas,.motorista-dev #painel) tbody tr:hover {
+    background-color: var(--conforto-hover);
+  }
+  body:not(.print53Ativo,.producaoConferenciaImprimindo)
+    :is(#painelSolicitacoes,#painelEntregas,#painelAcessos,#painelAgendaReal,#painelColaboradoresReal,#painelMinhas,.motorista-dev #painel) tbody td {
+    border-bottom-color: var(--conforto-borda);
+  }
+
+  /* Rodapés opacos, com o mesmo plano do diálogo. */
+  dialog:modal:not(.inline57)[data-modal-layout-dev24]:not(#pdfDialog,#doc53),
+  dialog:modal:not(.inline57)[data-modal-layout-dev24]:not(#pdfDialog,#doc53) > [data-rodape-fixo-dev23],
+  dialog:modal:not(.inline57)[data-modal-layout-dev24]:not(#pdfDialog,#doc53) > [data-modal-frame-dev24] > [data-rodape-fixo-dev23],
+  #func48Editor .func22-footer,
+  .colaboradores-dev .colaboradores-rodape-form,
+  .coletor-modal-rodape {
+    background: var(--conforto-painel) !important;
+    border-color: var(--conforto-borda);
+  }
+
+  /* Home e agenda: superfícies distintas e textos de apoio legíveis. */
+  #homeAgendaPrevia:not([hidden]) {
+    background: var(--conforto-painel);
+    border-color: var(--conforto-borda);
+  }
+  #homeAgendaPrevia .home-agenda-cabecalho { background: #efe5ea; border-color: #d6bac5; }
+  #homeAgendaPrevia .home-agenda-linha {
+    background: var(--conforto-campo);
+    border-color: var(--conforto-borda);
+  }
+  #homeAgendaPrevia .home-agenda-bloco { border-color: var(--conforto-borda); }
+  #homeAgendaPrevia .home-agenda-link {
+    background: var(--conforto-campo) !important;
+    border-color: var(--conforto-borda) !important;
+  }
+  #homeAgendaPrevia .home-agenda-detalhe small,
+  #painelHome54 #homeAgendaPrevia :is(#homeAgendaMsg,#homeSolicitacoesMsg) {
+    color: var(--conforto-apoio);
+  }
+  #agendaCalendario .agenda-dia {
+    background: var(--conforto-campo);
+    color: var(--conforto-texto);
+    border-color: var(--conforto-borda);
+  }
+  #agendaCalendario .agenda-dia:hover:not(:disabled) { background: var(--conforto-hover); }
+  #agendaCalendario .agenda-dia[aria-pressed="true"] {
+    background: #f0dfe6;
+    border-color: #b90035;
+    box-shadow: inset 0 0 0 1px #b90035;
+  }
+  #agendaCalendario .agenda-dia:disabled { background: var(--conforto-secundario); }
+  #agendaCalendario :is(.agenda-dia-semana,.agenda-dia-total) { color: var(--conforto-apoio); }
+  #agendaCalendario .agenda-dia-evento { font-size: 12px; }
+  #painelAgendaReal .agenda-lista-toolbar { border-color: var(--conforto-borda); }
+
+  /* Módulos independentes e áreas auxiliares. */
+  #painelProducao .producao-pagina-v615 > section,
+  #painelProducao .producao-detalhe-dialog,
+  #painelProducao .producao-pedidos-multi,
+  #painelColetorDev button.coletor-designacao-card,
+  button.coletor-designacao-card,
+  .colaboradores-dev .colaboradores-historico-item,
+  .motorista-dev #painel {
+    background-color: var(--conforto-painel);
+    border-color: var(--conforto-borda);
+  }
+  body:has(.coletor-dev):not([data-vista59]) > header {
+    background: var(--conforto-painel);
+    border-color: var(--conforto-borda);
+  }
+  body:has(.coletor-dev):not([data-vista59]) .coletor-item {
+    background: var(--conforto-secundario);
+    border-color: var(--conforto-borda);
+  }
+  .campo-hora-card:not(.destaque-opcional), #painelHorasIntegrado .campo-hora-card:not(.destaque-opcional) {
+    background-color: var(--conforto-secundario);
+    border-color: var(--conforto-borda);
+  }
+  .campo-hora-card .input-hora-estilizado, #painelHorasIntegrado .input-hora-estilizado {
+    background-color: var(--conforto-campo) !important;
+  }
+  body:has(#conta):not([data-vista59]) > main {
+    background: var(--conforto-painel);
+    border-color: var(--conforto-borda);
+  }
+  @media(max-width:600px) {
+    #agendaCalendario .agenda-dia-total { font-size: 10px; }
+  }
+}

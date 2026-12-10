@@ -108,6 +108,7 @@ jobs:
           global/css/solicitacoes-responsivo.css
           global/css/estrutura-modais.css
           global/css/foco-formularios.css
+          global/css/conforto-visual.css
           horas/index.html
           login/estilo.css
           colaboradores/index.html

@@ -39,6 +39,10 @@
       "bytes": 6934
     },
     {
+      "arquivo": "global/css/conforto-visual.css",
+      "bytes": 8994
+    },
+    {
       "arquivo": "global/css/documentos-e-dialogos.css",
       "bytes": 11441
     },
@@ -136,6 +140,10 @@
       {
         "href": "../global/css/foco-formularios.css",
         "media": "all"
+      },
+      {
+        "href": "../global/css/conforto-visual.css",
+        "media": "all"
       }
     ],
     "colaboradores/index.html": [
@@ -158,6 +166,10 @@
       {
         "href": "../global/css/foco-formularios.css",
         "media": "all"
+      },
+      {
+        "href": "../global/css/conforto-visual.css",
+        "media": "all"
       }
     ],
     "coletor/index.html": [
@@ -167,6 +179,10 @@
       },
       {
         "href": "../global/css/foco-formularios.css",
+        "media": "all"
+      },
+      {
+        "href": "../global/css/conforto-visual.css",
         "media": "all"
       }
     ],
@@ -203,6 +219,10 @@
       {
         "href": "../../global/css/foco-formularios.css",
         "media": "all"
+      },
+      {
+        "href": "../../global/css/conforto-visual.css",
+        "media": "all"
       }
     ],
     "horas/index.html": [
@@ -236,6 +256,10 @@
       },
       {
         "href": "../global/css/foco-formularios.css",
+        "media": "all"
+      },
+      {
+        "href": "../global/css/conforto-visual.css",
         "media": "all"
       }
     ],
@@ -299,11 +323,19 @@
       {
         "href": "global/css/foco-formularios.css",
         "media": "all"
+      },
+      {
+        "href": "global/css/conforto-visual.css",
+        "media": "all"
       }
     ],
     "recuperar-senha.html": [
       {
         "href": "global/css/foco-formularios.css",
+        "media": "all"
+      },
+      {
+        "href": "global/css/conforto-visual.css",
         "media": "all"
       }
     ]
