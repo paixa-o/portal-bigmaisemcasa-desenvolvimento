@@ -361,3 +361,13 @@
     #agendaEditarDialog #agendaEditarForm>.fields,#agendaEditarDialog #agendaEditarCampos>.fields {grid-template-columns:minmax(0,1fr);}
   }
 }
+
+@media screen {
+  :is(#colRegistroHistorico,#colRegistroHistoricoTitulo,#agendaEditarEscopoWrap)[hidden] {display:none!important;}
+  .col-registro-titulo {display:flex;gap:8px;align-items:center;}
+  .col-registro-icone {width:17px;height:17px;flex:0 0 17px;pointer-events:none;}
+  #colRegistroHistorico .actions button,.col-agenda-acoes button {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;}
+  .col-agenda-acoes {display:flex;flex-wrap:wrap;gap:6px;}
+  #agendaEditarDialog .col-confirmar-exclusao {background:#a32135!important;color:#fff!important;border-color:#a32135!important;}
+  #agendaEditarDialog #agendaEditarEscopoWrap:not([hidden]) {display:flex;}
+}

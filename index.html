@@ -43,7 +43,7 @@
     <link href="global/css/solicitacoes-responsivo.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/estrutura-modais.css?v=3" rel="stylesheet" />
     <link rel="stylesheet" href="global/css/foco-formularios.css?v=1" />
-    <link rel="stylesheet" href="global/css/conforto-visual.css?v=5" />
+    <link rel="stylesheet" href="global/css/conforto-visual.css?v=6" />
   </head>
   <body data-inicializando>
     <div id="inicializacaoDev84" role="status" aria-live="polite">
@@ -3327,20 +3327,18 @@
         <label id="colRegistroObsWrap">Observação privada<textarea id="colRegistroObs" maxlength="500" rows="3"></textarea></label>
         <div class="dialogAcoes"><button class="sec" id="colRegistroCancelarEdicao" type="button" hidden>Cancelar edição</button><button id="colRegistroSalvar" type="submit">Salvar registro</button></div>
       </form>
-      <h3>Histórico de registros autorizados</h3>
+      <h3 id="colRegistroHistoricoTitulo">Histórico de registros autorizados</h3>
       <div id="colRegistroHistorico"></div>
       <div class="dialogAcoes"><button class="sec" type="button" id="colRegistroFechar">Fechar</button></div>
     </dialog>
-    <script src="global/js/administracao/registros-colaboradores.js?v=6"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=6"></script>
+    <script src="global/js/administracao/registros-colaboradores.js?v=7"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=7"></script>
     <dialog id="agendaEditarDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="agendaEditarCabecalho">
       <h2 id="agendaEditarCabecalho">Gerenciar evento</h2>
       <p class="confirmRegistro" id="agendaEditarNome"></p>
       <form id="agendaEditarForm">
-        <div class="fields">
-          <label>Operação<select id="agendaEditarAcao"><option value="editar">Editar evento</option><option value="cancelar">Excluir evento</option></select></label>
-          <label>Aplicar a<select id="agendaEditarEscopo"></select></label>
-        </div>
+        <input type="hidden" id="agendaEditarAcao" value="editar" />
+        <label id="agendaEditarEscopoWrap">Aplicar a<select id="agendaEditarEscopo"></select></label>
         <p class="nota" id="agendaEditarAviso"></p>
         <div id="agendaEditarCampos">
           <label>Título<input id="agendaEditarTitulo" maxlength="120" required /></label>
@@ -3348,10 +3346,10 @@
           <p class="nota">Nesta etapa, a data e a frequência original não são alteradas.</p>
         </div>
         <p id="agendaEditarMsg" role="status" aria-live="polite"></p>
-        <div class="dialogAcoes"><button class="sec" type="button" id="agendaEditarFechar">Voltar</button><button type="submit">Confirmar alteração</button></div>
+        <div class="dialogAcoes"><button class="sec" type="button" id="agendaEditarFechar">Voltar</button><button type="submit" id="agendaEditarConfirmar">Salvar alterações</button></div>
       </form>
     </dialog>
-    <script src="global/js/administracao/agenda-real.js?v=8"></script>
+    <script src="global/js/administracao/agenda-real.js?v=9"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=4"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
     <script src="global/js/portal-supabase.js?v=v6.0.17-col-layout1"></script>

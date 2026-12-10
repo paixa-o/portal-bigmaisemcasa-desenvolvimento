@@ -128,7 +128,13 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
       const tr=body.insertRow();
       const valores=[data(i.inicio)+(i.fim!==i.inicio?' a '+data(i.fim):''),i.hora_inicio?i.hora_inicio+' às '+i.hora_fim:'—',i.titulo,i.nome,dados.lojas.find(l=>l.id===i.loja).rotulo,frequencias[i.frequencia]+(i.repetir_ate?' até '+data(i.repetir_ate):'')||'—'];
       for(const v of valores)tr.insertCell().textContent=v;
-      if(gerenciar){const td=tr.insertCell();if(i.pode_editar){const b=document.createElement('button');b.type='button';b.className='sec';b.textContent='Gerenciar';b.onclick=()=>abrirEditor(i);td.append(b);}}
+      if(gerenciar){const td=tr.insertCell();if(i.pode_editar){
+        const acoes=document.createElement('div');acoes.className='col-agenda-acoes';
+        for(const [acao,nome,icone] of [['editar','Editar','editar'],['cancelar','Excluir','excluir']]){
+          const b=document.createElement('button');b.type='button';b.className='sec'+(acao==='cancelar'?' col-acao-risco':'');b.textContent=nome;b.prepend(portalIconeRegistro(icone));b.onclick=()=>abrirEditor(i,acao);acoes.append(b);
+        }
+        td.append(acoes);
+      }}
     }
     lista.append(table);sync();
   }
@@ -180,13 +186,17 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
     const cancelar=$('agendaEditarAcao').value==='cancelar';
     $('agendaEditarCampos').hidden=cancelar;
     $('agendaEditarTitulo').required=!cancelar;
+    $('agendaEditarCabecalho').textContent=cancelar?'Excluir evento':'Editar evento';
+    $('agendaEditarConfirmar').textContent=cancelar?'Excluir evento':'Salvar alterações';
+    $('agendaEditarConfirmar').classList.toggle('col-confirmar-exclusao',cancelar);
     $('agendaEditarAviso').textContent=$('agendaEditarEscopo').value==='serie'
       ? 'Aplica a todas as ocorrências de hoje em diante. Exceções individuais permanecem; o passado não muda.'
       : 'Aplica apenas à data selecionada. As demais ocorrências permanecem.';
   }
-  function abrirEditor(i){
+  function abrirEditor(i,acao='editar'){
     if(!podeAcessar()||ocupado()||emCurso||!dados?.itens.includes(i)||!i.pode_editar)return;
-    fecharEditor();alvo=i;
+    fecharEditor();alvo=i;$('agendaEditarAcao').value=acao;
+    $('agendaEditarEscopoWrap').hidden=i.frequencia==='unica';
     $('agendaEditarNome').textContent=i.nome+' · '+data(i.inicio)+' · '+i.titulo;
     $('agendaEditarTitulo').value=i.titulo;$('agendaEditarInicio').value=i.hora_inicio||'';$('agendaEditarFim').value=i.hora_fim||'';
     $('agendaEditarEscopo').replaceChildren(new Option('Somente esta ocorrência','ocorrencia'));

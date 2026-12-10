@@ -54,6 +54,19 @@ function portalValidarRegistrosReais(d,p){
  throw Error('Resposta de registros inválida ou não autorizada.');
  return d;
 }
+function portalIconeRegistro(tipo) {
+ const desenhos={
+  editar:['M12 20h9','M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z'],
+  excluir:['M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7'],
+  evento:['M8 3v4M16 3v4M3 10h18','M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z'],
+  privado:['M4 4h16v12H9l-5 4Z','M8 8h8M8 12h5'],
+  geral:['M9 3h6v4H9Z','M9 5H5v16h14V5h-4M8 11h8M8 15h8']
+ };
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ for(const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false',class:'col-registro-icone'}))svg.setAttribute(k,v);
+ for(const d of desenhos[tipo]||desenhos.geral){const p=document.createElementNS(ns,'path');p.setAttribute('d',d);svg.append(p);}
+ return svg;
+}
 function portalPodeAlterarRegistroReal(r,dados) {
  const a=dados?.acoes||[];
  return r?.pode_alterar===true && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(r.revisao||'') &&
@@ -70,7 +83,7 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
  const categoria=$('colRegistroCategoria'),tipo=$('colRegistroTipo'),comp=$('colRegistroCompartilhar'),freq=$('colRegistroFreq');
  function limpar(){
   geracao++;pessoa=null;dados=null;assinatura='';edicao=null;modoEvento=false;
-  $('colRegistroHistorico').hidden=false;$('colRegistroHistorico').previousElementSibling.hidden=false;
+  $('colRegistroHistorico').hidden=false;$('colRegistroHistoricoTitulo').hidden=false;
   $('colRegistroFormTitulo').textContent='Novo registro';$('colRegistroCancelarEdicao').hidden=true;$('colRegistroEdicaoAviso').hidden=true;
   if(dlg.open)dlg.close();
   $('colRegistroNome').textContent='';$('colRegistroMsg').textContent='';
@@ -123,7 +136,7 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
   const hist=$('colRegistroHistorico');hist.replaceChildren();
   for(const r of dados.registros){
    const box=document.createElement('div');box.className='painel secao-original-dev';
-   const titulo=document.createElement('strong');titulo.textContent=portalTiposRegistroReal.find(x=>x[0]===r.tipo)[1]+(r.titulo?' · '+r.titulo:'');box.append(titulo);
+   const titulo=document.createElement('strong'),tipoInfo=portalTiposRegistroReal.find(x=>x[0]===r.tipo);titulo.textContent=tipoInfo[1]+(r.titulo?' · '+r.titulo:'');titulo.className='col-registro-titulo';titulo.prepend(portalIconeRegistro(['evento','descanso'].includes(tipoInfo[2])?'evento':tipoInfo[2]));box.append(titulo);
    const linha=document.createElement('p');linha.className='nota';linha.textContent=data(r.data_inicio)+(r.data_fim?' a '+data(r.data_fim):'')+(r.hora_inicio?' · '+r.hora_inicio+' às '+r.hora_fim:'')+(!r.ciclo_atual?' · Vínculo anterior':'');box.append(linha);
    if(r.compartilhar_agenda){const p=document.createElement('p');p.className='nota';p.textContent='Compartilhado · '+portalFrequenciasRegistroReal.find(x=>x[0]===r.frequencia)[1]+(r.repetir_ate?' até '+data(r.repetir_ate):'');box.append(p);}
    if(r.agenda_alteracoes>0){const p=document.createElement('p');p.className='nota';p.textContent='Registro original preservado · '+r.agenda_alteracoes+' alteração(ões) na agenda'+(r.agenda_cancelada_desde?' · série cancelada desde '+data(r.agenda_cancelada_desde):'');box.append(p);}
@@ -132,8 +145,8 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
    if(r.alterado_em){const p=document.createElement('p');p.className='nota';p.textContent='Alterado em '+new Date(r.alterado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});box.append(p);}
    if(portalPodeAlterarRegistroReal(r,dados)){
     const acoes=document.createElement('div');acoes.className='actions';
-    const editar=document.createElement('button');editar.type='button';editar.className='sec';editar.textContent='Editar';editar.onclick=()=>iniciarEdicao(r);
-    const excluir=document.createElement('button');excluir.type='button';excluir.className='sec danger';excluir.textContent='Excluir';excluir.onclick=()=>excluirRegistro(r);
+    const editar=document.createElement('button');editar.type='button';editar.className='sec';editar.textContent='Editar';editar.prepend(portalIconeRegistro('editar'));editar.onclick=()=>iniciarEdicao(r);
+    const excluir=document.createElement('button');excluir.type='button';excluir.className='sec danger';excluir.textContent='Excluir';excluir.prepend(portalIconeRegistro('excluir'));excluir.onclick=()=>excluirRegistro(r);
     if(r.inicio_edicao)acoes.append(editar);
     acoes.append(excluir);box.append(acoes);
    }
@@ -182,7 +195,7 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
  async function abrir(p,categoriaInicial='',rapido=false){
   if(!podeConsultar()||ocupado()||emCurso)return;
   limpar();pessoa=p;modoEvento=rapido;assinatura=escopo();$('colRegistroNome').textContent=p.nome;dlg.showModal();
-  $('colRegistroHistorico').hidden=modoEvento;$('colRegistroHistorico').previousElementSibling.hidden=modoEvento;
+  $('colRegistroHistorico').hidden=modoEvento;$('colRegistroHistoricoTitulo').hidden=modoEvento;
   const t=sessao(),g=geracao;emCurso=true;definirOcupado(true);$('colRegistroMsg').textContent='Consultando registros...';
   try{const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_registros_listar_v1',{p_pessoa:p.id},true);if(vigente(t,g)){montar(data);if(categoriaInicial&&Array.from(categoria.options).some(o=>o.value===categoriaInicial)){categoria.value=categoriaInicial;montarTipos();} if(modoEvento){$('colRegistroFormTitulo').textContent='Novo evento';if(!dados.acoes.includes('gerenciar_eventos')){form.hidden=true;$('colRegistroMsg').textContent='Cadastro de evento não autorizado nesta loja.';}else $('colRegistroMsg').textContent='';}else $('colRegistroMsg').textContent='';}}
   catch(err){if(vigente(t,g))$('colRegistroMsg').textContent=err.message||'Consulta indisponível.';}

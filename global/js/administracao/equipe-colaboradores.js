@@ -187,7 +187,7 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
       $('colRealResumo').textContent=linhas.length+' ocorrência(s) neste mês';
       const [t,body]=tabela(['Colaborador','Loja','Início','Fim','Ação']);
       for(const i of linhas){const tr=body.insertRow();for(const v of [i.nome,rotulo(i.loja),formatar(i.inicio),formatar(i.fim)])tr.insertCell().textContent=v;
-        const matches=itens.filter(p=>p.nome===i.nome&&p.loja===i.loja);const td=tr.insertCell();if(matches.length===1&&registros.podeConsultar())td.append(botao('Registros',()=>registros.abrir(matches[0], 'descanso')));}
+        const matches=dados.equipe.filter(p=>p.nome===i.nome&&p.loja===i.loja);const td=tr.insertCell();if(matches.length===1&&registros.podeConsultar())td.append(botao('Registros',()=>registros.abrir(matches[0], 'descanso')));}
       if(linhas.length)lista.append(t);else lista.textContent='Nenhum descanso no mês para a seleção atual.';
       sync();return;
     }
