@@ -95,6 +95,7 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
    const titulo=document.createElement('strong');titulo.textContent=portalTiposRegistroReal.find(x=>x[0]===r.tipo)[1]+(r.titulo?' · '+r.titulo:'');box.append(titulo);
    const linha=document.createElement('p');linha.className='nota';linha.textContent=data(r.data_inicio)+(r.data_fim?' a '+data(r.data_fim):'')+(r.hora_inicio?' · '+r.hora_inicio+' às '+r.hora_fim:'')+(!r.ciclo_atual?' · Vínculo anterior':'');box.append(linha);
    if(r.compartilhar_agenda){const p=document.createElement('p');p.className='nota';p.textContent='Compartilhado · '+portalFrequenciasRegistroReal.find(x=>x[0]===r.frequencia)[1]+(r.repetir_ate?' até '+data(r.repetir_ate):'');box.append(p);}
+   if(r.agenda_alteracoes>0){const p=document.createElement('p');p.className='nota';p.textContent='Registro original preservado · '+r.agenda_alteracoes+' alteração(ões) na agenda'+(r.agenda_cancelada_desde?' · série cancelada desde '+data(r.agenda_cancelada_desde):'');box.append(p);}
    if(r.observacao){const p=document.createElement('p');p.textContent=r.observacao;box.append(p);}
    const criado=document.createElement('p');criado.className='nota';criado.textContent='Registrado em '+new Date(r.criado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});box.append(criado);hist.append(box);
   }

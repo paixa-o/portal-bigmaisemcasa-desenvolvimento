@@ -357,6 +357,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/colaboradores/agenda-alteracoes-eventos-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/colaboradores/agenda-operacional-real-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"

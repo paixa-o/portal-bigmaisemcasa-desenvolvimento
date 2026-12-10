@@ -3228,9 +3228,27 @@
       <div id="colRegistroHistorico"></div>
       <div class="dialogAcoes"><button class="sec" type="button" id="colRegistroFechar">Fechar</button></div>
     </dialog>
-    <script src="global/js/administracao/registros-colaboradores.js?v=1"></script>
+    <script src="global/js/administracao/registros-colaboradores.js?v=2"></script>
     <script src="global/js/administracao/equipe-colaboradores.js?v=5"></script>
-    <script src="global/js/administracao/agenda-real.js?v=1"></script>
+    <dialog id="agendaEditarDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="agendaEditarCabecalho">
+      <h2 id="agendaEditarCabecalho">Gerenciar evento</h2>
+      <p class="confirmRegistro" id="agendaEditarNome"></p>
+      <form id="agendaEditarForm">
+        <div class="fields">
+          <label>Operação<select id="agendaEditarAcao"><option value="editar">Editar evento</option><option value="cancelar">Cancelar evento</option></select></label>
+          <label>Aplicar a<select id="agendaEditarEscopo"></select></label>
+        </div>
+        <p class="nota" id="agendaEditarAviso"></p>
+        <div id="agendaEditarCampos">
+          <label>Título<input id="agendaEditarTitulo" maxlength="120" required /></label>
+          <div class="fields"><label>Início<input type="time" id="agendaEditarInicio" /></label><label>Término<input type="time" id="agendaEditarFim" /></label></div>
+          <p class="nota">Nesta etapa, a data e a frequência original não são alteradas.</p>
+        </div>
+        <p id="agendaEditarMsg" role="status" aria-live="polite"></p>
+        <div class="dialogAcoes"><button class="sec" type="button" id="agendaEditarFechar">Voltar</button><button type="submit">Confirmar alteração</button></div>
+      </form>
+    </dialog>
+    <script src="global/js/administracao/agenda-real.js?v=2"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=1"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
     <script src="global/js/portal-supabase.js?v=v6.0.17-agenda-real1"></script>

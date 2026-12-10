@@ -20,28 +20,43 @@ function portalValidarAgendaReal(d,f,contexto){
   const permitidos=['reuniao','alinhamento','treinamento','reconhecimento','compromisso','demanda'];
   const freq=['unica','diaria','semanal','quinzenal','mensal','anual'];
   const hora=v=>typeof v==='string'&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v);
-  const chaves=['registro','nome','loja','categoria','titulo','tipo','inicio','fim','hora_inicio','hora_fim','frequencia','repetir_ate'];
+  const chaves=['registro','nome','loja','categoria','titulo','tipo','inicio','fim','hora_inicio','hora_fim','frequencia','repetir_ate','pode_editar','revisao'];
   if(!d||d.inicio!==f.p_inicio||d.fim!==f.p_fim||!portalDataAgendaValida(d.hoje)||!Array.isArray(d.lojas)||
      !d.lojas.length||d.lojas.some(l=>!l||typeof l.id!=='string'||typeof l.rotulo!=='string'||!contexto.lojas.some(x=>x.id===l.id))||
      new Set(d.lojas.map(l=>l.id)).size!==d.lojas.length||!Array.isArray(d.itens)||d.itens.length>2000||
      d.itens.some(i=>!i||Object.keys(i).some(k=>!chaves.includes(k))||typeof i.registro!=='string'||typeof i.nome!=='string'||typeof i.titulo!=='string'||
        !d.lojas.some(l=>l.id===i.loja)||(f.p_loja&&i.loja!==f.p_loja)||(f.p_categoria!=='todos'&&i.categoria!==f.p_categoria)||
        !portalDataAgendaValida(i.inicio)||!portalDataAgendaValida(i.fim)||i.fim<i.inicio||i.inicio>f.p_fim||i.fim<f.p_inicio||
+       typeof i.pode_editar!=='boolean'||(i.pode_editar?(i.categoria!=='evento'||i.inicio<d.hoje||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(i.revisao||'')):i.revisao!==null)||
        !freq.includes(i.frequencia)||(i.repetir_ate!==null&&!portalDataAgendaValida(i.repetir_ate))||
        (i.categoria==='evento'?!permitidos.includes(i.tipo):!['ferias','folga'].includes(i.categoria)||i.tipo!==i.categoria||i.frequencia!=='unica')||
        ((i.hora_inicio===null)!==(i.hora_fim===null))||(i.hora_inicio!==null&&(!hora(i.hora_inicio)||!hora(i.hora_fim)))))
     throw Error('Resposta da agenda inválida ou fora do escopo autorizado.');
   return d;
 }
+function portalPrepararAlteracaoAgenda(i,campos){
+  if(!i?.pode_editar||i.categoria!=='evento'||!['ocorrencia','serie'].includes(campos.escopo)||
+    (campos.escopo==='serie'&&i.frequencia==='unica')||!['editar','cancelar'].includes(campos.acao))
+    throw Error('Operação não autorizada.');
+  const cancelar=campos.acao==='cancelar',titulo=cancelar?null:String(campos.titulo||'').trim(),
+    hi=cancelar?null:campos.hora_inicio||null,hf=cancelar?null:campos.hora_fim||null;
+  const hora=v=>/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v);
+  if(!cancelar&&(!titulo||titulo.length>120||!!hi!==!!hf||(hi&&(!hora(hi)||!hora(hf)||(i.inicio===i.fim&&hf<=hi)))))
+    throw Error('Confira título e horários.');
+  return {p_registro:i.registro,p_revisao:i.revisao,p_data:i.inicio,p_escopo:campos.escopo,p_acao:campos.acao,
+    p_titulo:titulo,p_hora_inicio:hi,p_hora_fim:hf};
+}
 function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definirOcupado}){
   const $=id=>document.getElementById(id), painel=$('painelAgendaReal'), form=$('agendaRealForm'), lista=$('agendaRealLista');
-  let dados=null,pagina=0,geracao=0,emCurso=false,assinatura='';
+  const dlg=$('agendaEditarDialog'), editor=$('agendaEditarForm');
+  let dados=null,pagina=0,geracao=0,emCurso=false,assinatura='',alvo=null;
   const escopo=()=>JSON.stringify([contexto()?.perfil,contexto()?.acoes,contexto()?.lojas]);
   const vigente=(t,g)=>sessao()===t&&geracao===g&&!painel.hidden&&podeAcessar()&&assinatura===escopo();
   const data=v=>v.split('-').reverse().join('/');
   const frequencias={unica:'',diaria:'Diária',semanal:'Semanal',quinzenal:'A cada 15 dias',mensal:'Mensal',anual:'Anual'};
   function limpar(){
     geracao++;dados=null;pagina=0;assinatura='';
+    fecharEditor();
     lista.replaceChildren();$('agendaRealMsg').textContent='';$('agendaRealResumo').textContent='';$('agendaRealPagina').textContent='';
     form.reset();$('agendaRealLoja').replaceChildren(new Option('Todas as lojas habilitadas',''));
   }
@@ -52,6 +67,8 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
     }
     const bloqueado=!podeAcessar()||ocupado()||emCurso;
     for(const el of form.querySelectorAll('input,select,button'))el.disabled=bloqueado;
+    for(const b of lista.querySelectorAll('button'))b.disabled=bloqueado;
+    for(const el of editor.querySelectorAll('input,select,button'))el.disabled=bloqueado;
     $('agendaRealAnterior').disabled=bloqueado||pagina===0;
     $('agendaRealProxima').disabled=bloqueado||!dados||(pagina+1)*20>=dados.itens.length;
   }
@@ -63,13 +80,15 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
     $('agendaRealPagina').textContent='Página '+(pagina+1)+' de '+Math.max(1,Math.ceil(itens.length/20));
     if(!itens.length){lista.textContent='Nenhum evento, férias ou folga no período selecionado.';sync();return;}
     const table=document.createElement('table'), head=table.createTHead().insertRow(), body=table.createTBody();
-    for(const titulo of ['Data','Horário','Evento / descanso','Colaborador','Loja','Frequência']){
+    const gerenciar=itens.some(i=>i.pode_editar);
+    for(const titulo of ['Data','Horário','Evento / descanso','Colaborador','Loja','Frequência',...(gerenciar?['Ações']:[])]){
       const th=document.createElement('th');th.textContent=titulo;head.append(th);
     }
     for(const i of itens.slice(pagina*20,(pagina+1)*20)){
       const tr=body.insertRow();
       const valores=[data(i.inicio)+(i.fim!==i.inicio?' a '+data(i.fim):''),i.hora_inicio?i.hora_inicio+' às '+i.hora_fim:'—',i.titulo,i.nome,dados.lojas.find(l=>l.id===i.loja).rotulo,frequencias[i.frequencia]+(i.repetir_ate?' até '+data(i.repetir_ate):'')||'—'];
       for(const v of valores)tr.insertCell().textContent=v;
+      if(gerenciar){const td=tr.insertCell();if(i.pode_editar){const b=document.createElement('button');b.type='button';b.className='sec';b.textContent='Gerenciar';b.onclick=()=>abrirEditor(i);td.append(b);}}
     }
     lista.append(table);sync();
   }
@@ -100,5 +119,50 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
   form.onsubmit=e=>{e.preventDefault();consultar();};
   $('agendaRealAnterior').onclick=()=>{if(pagina>0){pagina--;render();}};
   $('agendaRealProxima').onclick=()=>{if(dados&&(pagina+1)*20<dados.itens.length){pagina++;render();}};
+  function fecharEditor(){
+    alvo=null;
+    if(dlg.open)dlg.close();
+    editor.reset();$('agendaEditarNome').textContent='';$('agendaEditarMsg').textContent='';
+  }
+  function atualizarEditor(){
+    const cancelar=$('agendaEditarAcao').value==='cancelar';
+    $('agendaEditarCampos').hidden=cancelar;
+    $('agendaEditarTitulo').required=!cancelar;
+    $('agendaEditarAviso').textContent=$('agendaEditarEscopo').value==='serie'
+      ? 'Aplica a todas as ocorrências de hoje em diante. Exceções individuais permanecem; o passado não muda.'
+      : 'Aplica apenas à data selecionada. As demais ocorrências permanecem.';
+  }
+  function abrirEditor(i){
+    if(!podeAcessar()||ocupado()||emCurso||!dados?.itens.includes(i)||!i.pode_editar)return;
+    fecharEditor();alvo=i;
+    $('agendaEditarNome').textContent=i.nome+' · '+data(i.inicio)+' · '+i.titulo;
+    $('agendaEditarTitulo').value=i.titulo;$('agendaEditarInicio').value=i.hora_inicio||'';$('agendaEditarFim').value=i.hora_fim||'';
+    $('agendaEditarEscopo').replaceChildren(new Option('Somente esta ocorrência','ocorrencia'));
+    if(i.frequencia!=='unica')$('agendaEditarEscopo').add(new Option('Série inteira a partir de hoje','serie'));
+    atualizarEditor();dlg.showModal();sync();
+  }
+  $('agendaEditarAcao').onchange=atualizarEditor;$('agendaEditarEscopo').onchange=atualizarEditor;
+  $('agendaEditarFechar').onclick=()=>{if(!emCurso)fecharEditor();};
+  dlg.addEventListener('cancel',e=>{e.preventDefault();if(!emCurso)fecharEditor();});
+  editor.onsubmit=async e=>{
+    e.preventDefault();
+    if(!dlg.open||!alvo||!podeAcessar()||ocupado()||emCurso||!dados?.itens.includes(alvo))return;
+    let payload;
+    try{payload=portalPrepararAlteracaoAgenda(alvo,{acao:$('agendaEditarAcao').value,escopo:$('agendaEditarEscopo').value,
+      titulo:$('agendaEditarTitulo').value,hora_inicio:$('agendaEditarInicio').value,hora_fim:$('agendaEditarFim').value});}
+    catch(err){$('agendaEditarMsg').textContent=err.message;return;}
+    if(payload.p_acao==='cancelar'&&!confirm(payload.p_escopo==='serie'?'Cancelar todas as ocorrências desta série de hoje em diante?':'Cancelar somente a ocorrência selecionada?'))return;
+    if(payload.p_acao==='editar'&&payload.p_escopo==='serie'&&!confirm('Alterar a série de hoje em diante? As exceções individuais permanecem.'))return;
+    const t=sessao(),g=geracao;let atualizar=false;emCurso=true;definirOcupado(true);$('agendaEditarMsg').textContent='Salvando...';
+    try{
+      const {data:res}=await post('/rest/v1/rpc/bigmais_exp_agenda_evento_alterar_v1',payload,true);
+      if(!vigente(t,g))return;
+      if(res?.registro!==payload.p_registro||res.acao!==payload.p_acao||res.escopo!==payload.p_escopo)throw Error('Alteração não confirmada.');
+      fecharEditor();atualizar=true;
+    }catch(err){
+      if(vigente(t,g)){fecharEditor();dados=null;lista.replaceChildren();$('agendaRealResumo').textContent='';$('agendaRealPagina').textContent='';$('agendaRealMsg').textContent=(err.message||'Alteração não confirmada.')+' Consulte novamente antes de tentar outra vez.';}
+    }finally{emCurso=false;definirOcupado(false);sync();}
+    if(atualizar&&vigente(t,g))await consultar();
+  };
   return {abrir,limpar,sync};
 }

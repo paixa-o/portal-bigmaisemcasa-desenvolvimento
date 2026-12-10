@@ -197,10 +197,25 @@ test('agenda real valida período, loja e projeção sem campos privados',()=>{
  const c={lojas:[{id:'9',rotulo:'Loja 9'}]},f=filtrar({inicio:'2026-12-10',fim:'2026-12-31',loja:'9',categoria:'todos'},c);
  assert.throws(()=>filtrar({inicio:'2026-12-10',fim:'2028-01-01',loja:'9',categoria:'todos'},c),/Confira/);
  assert.throws(()=>filtrar({inicio:'2026-12-10',fim:'2026-12-31',loja:'5',categoria:'todos'},c),/Confira/);
- const i={registro:'r',nome:'Exemplo',loja:'9',categoria:'evento',tipo:'reuniao',titulo:'MCI',inicio:'2026-12-10',fim:'2026-12-10',hora_inicio:'08:00',hora_fim:'09:00',frequencia:'semanal',repetir_ate:null};
+ const i={registro:'r',nome:'Exemplo',loja:'9',categoria:'evento',tipo:'reuniao',titulo:'MCI',inicio:'2026-12-10',fim:'2026-12-10',hora_inicio:'08:00',hora_fim:'09:00',frequencia:'semanal',repetir_ate:null,pode_editar:false,revisao:null};
  const d={inicio:f.p_inicio,fim:f.p_fim,hoje:f.p_inicio,lojas:c.lojas,itens:[i]};
  assert.equal(validar(d,f,c),d);
  assert.throws(()=>validar({...d,itens:[{...i,observacao:'privada'}]},f,c),/inválida/);
  assert.throws(()=>validar({...d,itens:[{...i,loja:'5'}]},f,c),/inválida/);
  assert.throws(()=>validar({...d,itens:[{...i,tipo:'feedback'}]},f,c),/inválida/);
+});
+
+
+test('agenda diferencia escopo de edição e cancelamento sem enviar detalhes privados',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8'),ctx);
+ const preparar=vm.runInContext('portalPrepararAlteracaoAgenda',ctx);
+ const i={registro:'r',revisao:'a',inicio:'2026-12-10',fim:'2026-12-10',categoria:'evento',pode_editar:true,frequencia:'semanal'};
+ const campos={acao:'editar',escopo:'ocorrencia',titulo:' MCI ',hora_inicio:'10:00',hora_fim:'11:00'};
+ assert.equal(preparar(i,campos).p_titulo,'MCI');
+ assert.equal(preparar(i,{...campos,acao:'cancelar',escopo:'serie'}).p_titulo,null);
+ assert.equal(preparar(i,{...campos,acao:'cancelar',escopo:'serie'}).p_hora_inicio,null);
+ assert.throws(()=>preparar({...i,frequencia:'unica'},{...campos,escopo:'serie'}),/não autorizada/);
+ assert.throws(()=>preparar({...i,pode_editar:false},campos),/não autorizada/);
+ assert.throws(()=>preparar(i,{...campos,hora_fim:'09:00'}),/horários/);
 });
