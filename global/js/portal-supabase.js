@@ -61,6 +61,17 @@ const gestaoAgendaReal = portalCriarAgendaReal({
   ocupado: () => busy,
   definirOcupado: setBusy,
 });
+const previaAgendaHome = portalCriarPreviaAgenda({
+  post: (...args) => post(...args),
+  sessao: () => token,
+  contexto: () => permissions,
+  podeAcessar: () => !!token && !$('painelHome54').hidden && temAcao('consultar_agenda'),
+  abrir: () => {
+    if (busy || !token || !temAcao('consultar_agenda')) return;
+    setModule('agenda');
+    gestaoAgendaReal.abrir();
+  },
+});
 const histPeopleDev2 = new Map();
 let rhPreviewDev2 = null;
 let funcaoEnt59 = '';
@@ -140,6 +151,7 @@ async function post(path, body, auth = false) {
   return portalEnviarRest({ base: BASE, chave: key, token, path, body, auth });
 }
 function clearSession() {
+  previaAgendaHome.limpar();
   gestaoCargos.limpar();
   gestaoEquipeColaboradores.limpar();
   gestaoAgendaReal.limpar();
@@ -2198,6 +2210,7 @@ function setModule(deliveries) {
   if (deliveries !== true) limpaRelDev2();
   if (deliveries !== 'min') clearMinSession();
   $('painelHome54').hidden = deliveries !== 'home';
+  if (deliveries !== 'home') previaAgendaHome.limpar();
   $('tabHome54').classList.toggle('sec', deliveries !== 'home');
   $('tabHome54').setAttribute('aria-pressed', String(deliveries === 'home'));
   if (deliveries === 'home') renderHome54();
@@ -7321,6 +7334,7 @@ async function abrirColetorDev() {
 }
 let assinaturaHome54 = null;
 function renderHome54() {
+  previaAgendaHome.sync();
   const root = $('homeCards54');
   const cards = [
     ['tabSolicitacoes', 'DEV / TRC / EST', 'Devoluções, trocas e estornos', temAcao('consultar')],
@@ -7333,8 +7347,8 @@ function renderHome54() {
     ['tabMinhas48', 'Minhas entregas', 'Consulta individual das suas comissões', minDisponivel48],
     [
       'tabAcessos',
-      'Usuários (Admin)',
-      'Acessos, consultas, separação e perfis',
+      'Central administrativa',
+      'Funcionários, cargos, acessos, perfis e lojas',
       acAdmin() || cadAdmin() || funcLocalPermitido(),
     ],
   ];

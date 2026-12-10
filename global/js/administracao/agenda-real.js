@@ -166,3 +166,56 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
   };
   return {abrir,limpar,sync};
 }
+
+ 
+// Prévia independente: não bloqueia a navegação nem expõe dados privados.
+function portalCriarPreviaAgenda({post, sessao, contexto, podeAcessar, abrir}) {
+  const painel = document.getElementById('homeAgendaPrevia');
+  const lista = document.getElementById('homeAgendaLista');
+  const msg = document.getElementById('homeAgendaMsg');
+  const botao = document.getElementById('homeAgendaAbrir');
+  let geracao = 0, chave = null;
+  function limpar() {
+    geracao++;
+    chave = null;
+    painel.hidden = true;
+    lista.replaceChildren();
+    msg.textContent = '';
+  }
+  function assinatura() {
+    return JSON.stringify([contexto()?.perfil, contexto()?.acoes, contexto()?.lojas]);
+  }
+  async function sync() {
+    if (!podeAcessar()) { limpar(); return; }
+    const t = sessao(), escopo = assinatura();
+    const periodo = portalPeriodoAgendaReal();
+    const atual = JSON.stringify([t, escopo, periodo.inicio]);
+    painel.hidden = false;
+    if (chave === atual) return;
+    chave = atual;
+    const g = ++geracao;
+    lista.replaceChildren();
+    msg.textContent = 'Consultando próximos eventos...';
+    const vigente = () => g === geracao && t === sessao() && podeAcessar() && escopo === assinatura();
+    try {
+      const f = portalValidarFiltroAgenda({...periodo, loja:'', categoria:'todos'}, contexto());
+      const {data} = await post('/rest/v1/rpc/bigmais_exp_agenda_operacional_listar_v1', f, true);
+      if (!vigente()) return;
+      const dados = portalValidarAgendaReal(data, f, contexto());
+      const itens = [...dados.itens].sort((a,b) => a.inicio.localeCompare(b.inicio) ||
+        (a.hora_inicio || '').localeCompare(b.hora_inicio || '')).slice(0,5);
+      msg.textContent = itens.length ? 'Próximos 30 dias · até 5 ocorrências' : 'Nenhum evento, férias ou folga nos próximos 30 dias.';
+      for (const i of itens) {
+        const linha = document.createElement('p');
+        const data = i.inicio.split('-').reverse().join('/');
+        const loja = dados.lojas.find(l => l.id === i.loja).rotulo;
+        linha.textContent = [data, i.hora_inicio, i.titulo, i.nome, loja].filter(Boolean).join(' · ');
+        lista.append(linha);
+      }
+    } catch {
+      if (vigente()) msg.textContent = 'Prévia indisponível. Consulte a agenda completa.';
+    }
+  }
+  botao.addEventListener('click', () => { if (podeAcessar()) abrir(); });
+  return {sync, limpar};
+}

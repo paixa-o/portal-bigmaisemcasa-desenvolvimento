@@ -224,6 +224,14 @@
             class="gradeHome54 grade-modulos"
             id="homeCards54"
           ></nav>
+          <section id="homeAgendaPrevia" class="painel secao-original-dev" hidden aria-labelledby="homeAgendaTitulo">
+            <div class="cabecalho-secao-dev">
+              <h2 id="homeAgendaTitulo">Próximos eventos</h2>
+              <button id="homeAgendaAbrir" class="sec" type="button">Abrir agenda</button>
+            </div>
+            <p id="homeAgendaMsg" class="nota" role="status"></p>
+            <div id="homeAgendaLista"></div>
+          </section>
           <p class="nota homeIntro54">Acesso restrito à equipe autorizada.</p>
         </section>
         <section class="central-original-dev" id="painelAgendaReal" hidden aria-label="Agenda interna">
@@ -3270,10 +3278,10 @@
         <div class="dialogAcoes"><button class="sec" type="button" id="agendaEditarFechar">Voltar</button><button type="submit">Confirmar alteração</button></div>
       </form>
     </dialog>
-    <script src="global/js/administracao/agenda-real.js?v=2"></script>
+    <script src="global/js/administracao/agenda-real.js?v=3"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=2"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-filtro-cargo1"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-home-agenda1"></script>
     <script src="global/js/administracao/navegacao-central.js?v=1"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>
