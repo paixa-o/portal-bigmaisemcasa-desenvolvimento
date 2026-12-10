@@ -32,3 +32,7 @@ Catálogos PostgreSQL consultados em leitura. Esquema operacional bigmais_exp, f
 Referências: https://supabase.com/docs/guides/platform/backups ; https://supabase.com/docs/guides/local-development/restoring-downloaded-backup ; https://supabase.com/docs/guides/deployment/going-into-prod . Para plano Free, avaliar exportação lógica via CLI conforme documentação; não pressupor disponibilidade de backup físico baixável. Arquivos Storage e integrações exigem estratégia própria.
 
 Nenhuma mudança de banco, configuração, Edge Function ou repositório oficial executada durante esta revisão.
+
+## Atualização de referência — 10/12/2026
+
+O candidato funcional atual é a publicação DEV 262 (343/343 testes automatizados). A referência de 08/12 acima é histórica e não cobre as funcionalidades posteriores. Consulte [revisão atualizada e barreiras de liberação](liberacao/candidato-2026-12-10.md) para o comparativo de catálogo, segurança e rodada única de aceite. Todos os bloqueios de backup, delta ensaiado, aceite e publicação permanecem vigentes.

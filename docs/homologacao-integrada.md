@@ -231,3 +231,7 @@ Executar em DEV, com dados de teste autorizados. Registrar commit efetivamente p
 
 ### Agenda na gestão de colaboradores
 - Aba Agenda permanece no módulo, com lista mensal por padrão, filtros independentes de período, loja e categoria e paginação. Testar troca de abas preservando filtros da equipe, consultas tardias, edição/exclusão de ocorrência e série no editor compartilhado, cadastro rápido e atualização no mesmo local, permissões e logout. A agenda completa mantém seu calendário e fluxo próprios.
+
+### Consolidação final — 10/12/2026
+
+Publicação 262 e diagnóstico 64 aprovados; 343/343 testes automatizados, sem falhas ou ignorados. A rodada única F01–F10 está em [candidato de liberação](liberacao/candidato-2026-12-10.md). As 114 verificações de 08/12 são evidências históricas, não substituem a validação posterior. Cinco consultas novas rejeitaram identidade sintética inexistente em transação somente leitura. Homologação no navegador e recuperação continuam pendentes.
