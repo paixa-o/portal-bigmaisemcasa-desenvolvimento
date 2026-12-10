@@ -5,14 +5,24 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 71,
+    "arquivos": 72,
     "migracoes": 96,
     "arquivosComCorrespondencia": 56,
     "arquivosExatos": 52,
-    "arquivosSemCorrespondencia": 15,
+    "arquivosSemCorrespondencia": 16,
     "migracoesSemCorrespondencia": 40
   },
   "arquivos": [
+    {
+      "arquivo": "docs/liberacao/ensaio-estrutura-aditiva-2026-12-10.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "425b2b40b56abffd941c9d643e788b9ff129dcfc",
+      "bytes": 38435,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
     {
       "arquivo": "docs/liberacao/ensaio-estrutura-aditiva.sql",
       "categoria": "teste",

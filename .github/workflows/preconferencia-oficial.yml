@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/preparar-preconferencia-oficial.mjs'
       - 'docs/liberacao/arquivos-publicos-preconferencia.json'
+      - 'docs/rastreabilidade-sql-dev.json'
       - '.github/workflows/preconferencia-oficial.yml'
 permissions:
   contents: read
