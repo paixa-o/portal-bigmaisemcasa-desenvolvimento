@@ -19,7 +19,7 @@
     />
     <link href="global/css/relatorios-entregas.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/formularios-e-relatorios.css?v=v6.0.16" rel="stylesheet" />
-    <link href="global/css/administracao.css?v=v6.0.17-agenda-home2" rel="stylesheet" />
+    <link href="global/css/administracao.css?v=v6.0.17-agenda-home3" rel="stylesheet" />
     <link href="global/css/acoes-solicitacoes.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/menus-acoes.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/tabelas-e-protocolos.css?v=v6.0.16" rel="stylesheet" />
@@ -228,7 +228,16 @@
           <p class="nota homeIntro54">Acesso restrito à equipe autorizada.</p>
           </div>
           <aside id="homeAgendaPrevia" class="painel home-agenda-lateral" hidden aria-labelledby="homeAgendaTitulo">
-            <header class="home-agenda-cabecalho"><span aria-hidden="true">▣</span><div><h2 id="homeAgendaTitulo">Agenda</h2><small>Eventos e solicitações em andamento</small></div></header>
+            <div class="home-agenda-cabecalho">
+              <span class="home-agenda-icone" aria-hidden="true">
+                <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <rect x="3" y="5" width="18" height="16" rx="3"/>
+                  <path d="M16 3v4M8 3v4M3 10h18"/>
+                  <path d="M8 14h2M14 14h2M8 17h2M14 17h2"/>
+                </svg>
+              </span>
+              <div><h2 id="homeAgendaTitulo">Agenda</h2><small>Eventos e solicitações em andamento</small></div>
+            </div>
             <div class="home-agenda-abas" role="group" aria-label="Informações da equipe">
               <button type="button" id="homeAbaAgenda" aria-pressed="true">Agenda</button>
               <button type="button" id="homeAbaSolicitacoes" aria-pressed="false">Solicitações</button>

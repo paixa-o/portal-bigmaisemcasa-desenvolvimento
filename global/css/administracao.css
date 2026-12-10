@@ -308,22 +308,28 @@ body[data-vista59="home"] #homeCards54 {grid-template-columns:repeat(4,minmax(0,
 body[data-vista59="home"] #homeCards54 .card-modulo {background:#e9003b;border:0;border-radius:17px;padding:15px;min-height:112px;overflow-wrap:anywhere;}
 body[data-vista59="home"] #homeCards54 .card-modulo strong {font-size:16px;}
 body[data-vista59="home"] #homeCards54 .card-modulo small {font-size:12px;line-height:1.35;margin:0;}
-#homeAgendaPrevia:not([hidden]) {display:block;width:100%;box-sizing:border-box;background:#fff;border:1px solid #e2e5eb;border-radius:18px;padding:18px;box-shadow:0 5px 18px #202b3e12;text-align:left;min-width:0;}
-.home-agenda-cabecalho {display:flex;align-items:center;gap:12px;padding-bottom:14px;}
-.home-agenda-cabecalho>span {display:grid;place-items:center;background:#ffe5ed;color:#ce003b;width:40px;height:40px;border-radius:12px;font-size:24px;}
-.home-agenda-cabecalho h2 {margin:0;font-size:20px;color:#202634;}
-.home-agenda-cabecalho small {color:#647084;font-size:12px;}
+#homeAgendaPrevia:not([hidden]) {display:block;width:100%;box-sizing:border-box;background:#fff;color:#243043;border:1px solid #e2e5eb;border-radius:18px;padding:18px;box-shadow:0 5px 18px #202b3e12;text-align:left;min-width:0;}
+#homeAgendaPrevia .home-agenda-cabecalho {display:flex;align-items:center;gap:12px;background:#fff7fa;border:1px solid #f2dce4;border-radius:13px;padding:12px;margin:0 0 14px;box-shadow:none;}
+#homeAgendaPrevia .home-agenda-icone {display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:12px;background:#ffe6ef;color:#c8003b;}
+#homeAgendaPrevia .home-agenda-cabecalho>div {min-width:0;}
+#homeAgendaPrevia .home-agenda-cabecalho h2 {margin:0;color:#202634;font-size:20px;line-height:1.25;}
+#homeAgendaPrevia .home-agenda-cabecalho small {display:block;margin-top:3px;color:#526071;font-size:12px;line-height:1.4;}
+#painelHome54 #homeAgendaPrevia :is(#homeAgendaMsg,#homeSolicitacoesMsg) {color:#526071;font-size:12px;line-height:1.5;margin:0 0 9px;opacity:1;}
 .home-agenda-abas {display:none;}
 .home-agenda-bloco {border-top:1px solid #e2e5eb;padding-top:12px;margin-top:8px;}
 .home-agenda-bloco h3 {font-size:14px;margin:0 0 10px;border-left:4px solid #e9003b;padding-left:9px;color:#202634;}
-.home-agenda-linha {display:flex;align-items:center;gap:10px;background:#f5f6f8;border-radius:9px;padding:8px;margin:5px 0;min-width:0;}
+.home-agenda-linha {display:flex;align-items:center;gap:8px;background:#f8fafc;border:1px solid #e9edf2;border-radius:10px;padding:9px;margin:6px 0;min-width:0;}
 .home-agenda-hora {flex:none;color:#ce003b;background:#ffe5ed;border-radius:7px;font-size:12px;font-weight:700;padding:6px;white-space:nowrap;}
 .home-agenda-detalhe {flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere;}
 .home-agenda-detalhe strong {font-size:13px;color:#202634;}
 .home-agenda-detalhe small {font-size:11px;color:#647084;}
-.home-agenda-status {font-size:10px;font-weight:600;border-radius:12px;background:#e4efff;color:#244779;padding:5px 7px;flex:none;}
-.home-agenda-status[data-status="Aguardando Financeiro"] {background:#fff0ce;color:#805400;}
-.home-agenda-link {width:100%;margin-top:8px;color:#ce003b!important;background:#fff!important;border:1px solid #e4e7eb!important;}
+.home-agenda-status {font-size:10px;font-weight:600;border-radius:999px;background:#e5edf8;color:#28466b;padding:5px 8px;flex:0 1 auto;max-width:48%;text-align:center;line-height:1.3;white-space:normal;}
+.home-agenda-status[data-status="Aguardando Financeiro"] {background:#fff1cd;color:#704800;}
+.home-agenda-status[data-status="Em andamento"] {background:#dcfce7;color:#166534;}
+.home-agenda-status[data-status="Concluída"] {background:#e5e7eb;color:#374151;}
+#homeAgendaPrevia .home-agenda-link {width:100%;margin-top:8px;color:#be0037!important;background:#fff!important;border:1px solid #dfe4eb!important;border-radius:10px;padding:10px;font-weight:600;box-shadow:none;}
+#homeAgendaPrevia .home-agenda-link:hover {background:#fff3f7!important;border-color:#e8b6c6!important;}
+#homeAgendaPrevia button:focus-visible {outline:2px solid #be0037;outline-offset:2px;}
 @media(max-width:1100px) and (min-width:801px) {body[data-vista59="home"] #homeCards54 {grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:800px) {
  body[data-vista59="home"] #painelHome54:not([hidden]) {grid-template-columns:minmax(0,1fr);padding:12px 8px;gap:12px;}
