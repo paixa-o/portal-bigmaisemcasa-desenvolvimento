@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 69,
-    "migracoes": 94,
-    "arquivosComCorrespondencia": 54,
-    "arquivosExatos": 50,
+    "arquivos": 70,
+    "migracoes": 95,
+    "arquivosComCorrespondencia": 55,
+    "arquivosExatos": 51,
     "arquivosSemCorrespondencia": 15,
     "migracoesSemCorrespondencia": 40
   },
@@ -514,6 +514,24 @@
       ],
       "candidatosPorNome": [
         "colaboradores_modelos_sugeridos_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/registros-edicao-exclusao-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "02cbdefbeaf94d7ae3b88b163f6946c07536cd7b",
+      "bytes": 20995,
+      "correspondencias": [
+        {
+          "versao": "20261210110510",
+          "nome": "colaboradores_registros_edicao_exclusao_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "colaboradores_registros_edicao_exclusao_v1"
       ],
       "situacao": "correspondencia-exata"
     },
@@ -1928,6 +1946,15 @@
       "sha256": "f9896e6cc7ef9c4ebbe2bd5fd40960adbd44ee79783a3bd2cbf3357ffba57f9f",
       "git_blob": "199e2b4fa0d58bd654b4bf999bf092fd9012ab21",
       "git_blob_lf": "199e2b4fa0d58bd654b4bf999bf092fd9012ab21"
+    },
+    {
+      "version": "20261210110510",
+      "name": "colaboradores_registros_edicao_exclusao_v1",
+      "comandos": 1,
+      "bytes": 20995,
+      "sha256": "8396162619a8ac8ea8c183f07712b1d13b970395ec6a2f3b33ca68d2e824c90e",
+      "git_blob": "02cbdefbeaf94d7ae3b88b163f6946c07536cd7b",
+      "git_blob_lf": "02cbdefbeaf94d7ae3b88b163f6946c07536cd7b"
     }
   ]
 }
