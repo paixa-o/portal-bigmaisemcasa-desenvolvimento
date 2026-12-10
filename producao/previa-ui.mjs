@@ -23,7 +23,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   );
   if (delegado) aviso.textContent += ' A confirmação exige autorização para todas as lojas do lote. O histórico exibe apenas lotes integralmente autorizados.';
   const form = el('form');
-  const campos = el('div', undefined, 'campos2');
+  const campos = el('div', undefined, 'producao-importar-campos');
   const labelFile = (rotulo) => {
     const l = el('label', rotulo);
     const f = el('input');
@@ -36,7 +36,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   };
   const completo = labelFile('Completo (CSV) *'),
     rotas = labelFile('Rotas (CSV) *');
-  const footer = el('div', undefined, 'campos2');
+  const footer = el('div', undefined, 'producao-importar-acoes');
   const analisar = el('button', 'Conferir arquivos localmente');
   analisar.type = 'submit';
   const analisarServidor = el('button', pilotoReal ? 'Validar no servidor' : 'Validar no servidor (teste)', 'sec');
@@ -56,7 +56,7 @@ export function abrirPreviaProducao({ autorizar, validarServidor, atual, onClose
   atualizar.type = 'button';
   const lotes = el('div');
   historico.append(el('h3', pilotoReal ? 'Histórico do piloto real' : 'Histórico de importações de teste'), atualizar, lotes);
-  form.className = 'painel secao-original-dev';
+  form.className = 'painel secao-original-dev producao-importar-form';
   form.append(campos, footer);
   dlg.append(titulo, intro, aviso, form, estado, resultado, historico);
   host.replaceChildren(dlg);

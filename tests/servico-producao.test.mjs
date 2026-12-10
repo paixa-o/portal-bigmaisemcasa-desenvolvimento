@@ -90,3 +90,13 @@ test('todas as abas de produção iniciam e restauram o status elegíveis, prese
  assert.doesNotMatch(aba,/statusPedido\.value\s*=/);
  assert.doesNotMatch(src,/statusForaDosMapas/);
 });
+
+test('importação CSV possui ações legíveis e campos nativos padronizados',()=>{
+ const js=readFileSync(new URL('../producao/previa-ui.mjs',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../producao/producao.css',import.meta.url),'utf8');
+ assert.match(js,/producao-importar-campos/);
+ assert.match(js,/producao-importar-acoes/);
+ assert.match(css,/#previaProducaoV1 button:disabled\s*\{[^}]*color:#526071!important/);
+ assert.match(css,/input\[type="file"\]::file-selector-button/);
+ assert.match(js,/analisarServidor\.disabled = v;/);
+});

@@ -812,3 +812,56 @@
   color:#475569;
   font-size:13px
 }
+
+/* Importação CSV: controles nativos com a paleta compartilhada e ações legíveis. */
+@media screen {
+  #previaProducaoV1 .producao-importar-form {
+    display:grid;gap:16px;min-width:0;
+  }
+  #previaProducaoV1 .producao-importar-campos {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;
+  }
+  #previaProducaoV1 .producao-importar-campos label {margin:0;}
+  #previaProducaoV1 .producao-importar-campos input[type="file"] {
+    box-sizing:border-box;width:100%;min-width:0;min-height:46px;padding:5px 8px;
+    background:var(--conforto-campo,#f5f6f7)!important;
+    border:1px solid var(--conforto-borda-campo,#77879a);
+    color:var(--conforto-texto,#223044)!important;font:inherit;
+    text-overflow:ellipsis;
+  }
+  #previaProducaoV1 input[type="file"]::file-selector-button {
+    margin:0 10px 0 0;padding:7px 12px;border:1px solid var(--conforto-borda,#b2becb);
+    border-radius:7px;background:var(--conforto-secundario,#e5eaf0);
+    color:var(--conforto-texto,#223044);font:inherit;font-weight:600;cursor:pointer;
+  }
+  #previaProducaoV1 input[type="file"]:not(:disabled)::file-selector-button:hover {
+    background:var(--conforto-hover,#dce6f1);
+  }
+  #previaProducaoV1 .producao-importar-acoes {
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+  }
+  #previaProducaoV1 .producao-importar-acoes button {
+    min-height:42px;margin:0;padding:10px 16px;
+  }
+  #previaProducaoV1 .producao-importar-acoes button.sec:not(:disabled) {
+    background:var(--conforto-campo,#f5f6f7)!important;
+    color:var(--conforto-texto,#223044)!important;
+    border:1px solid var(--conforto-borda-campo,#77879a)!important;
+  }
+  #previaProducaoV1 button:disabled {
+    opacity:1!important;background:#dce2e9!important;color:#526071!important;
+    border:1px solid #aebac8!important;box-shadow:none!important;cursor:not-allowed;
+    -webkit-text-fill-color:#526071;
+  }
+  #previaProducaoV1 input[type="file"]:disabled {
+    opacity:1;background:var(--conforto-secundario,#e5eaf0)!important;color:#526071!important;
+    cursor:not-allowed;
+  }
+  #previaProducaoV1 input[type="file"]:disabled::file-selector-button {
+    background:#dce2e9;color:#526071;cursor:not-allowed;
+  }
+  @media(max-width:650px) {
+    #previaProducaoV1 .producao-importar-campos {grid-template-columns:minmax(0,1fr);}
+    #previaProducaoV1 .producao-importar-acoes button {flex:1 1 100%;}
+  }
+}

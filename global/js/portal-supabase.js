@@ -7316,7 +7316,7 @@ async function abrirPreviaProducaoV1(modo = null) {
       },
     };
     if (modo === 'importacao') {
-      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-piloto1');
+      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-importar-visual1');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPreviaProducao({...opcoes, delegado, pilotoReal: contexto.piloto_real === true});
     } else if (modo === 'painel') {
