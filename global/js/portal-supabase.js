@@ -4407,6 +4407,7 @@ function acClear() {
   limparFila819();
   limparUsuariosImportadosDev89();
   $('acStatusDev').value = 'true';
+  atualizarFiltroCargo('acCargoDev', []);
   $('acLojaDev').replaceChildren(new Option('Todas', ''));
   acIndicadoresDev();
   func48Clear();
@@ -4426,13 +4427,21 @@ function acClear() {
 function legadoIndividualDev6(r) {
   return portalContaIndividualLegada(r, func48Rows);
 }
+function atualizarFiltroCargo(id, funcionarios) {
+  const select = $(id), anterior = select.value;
+  const cargos = portalCargosParaFiltro(funcionarios);
+  select.replaceChildren(new Option('Todos os cargos', ''));
+  for (const cargo of cargos) select.add(new Option(cargo, cargo));
+  select.value = cargos.includes(anterior) ? anterior : '';
+}
 function acFiltered() {
   return portalFiltrarContas(
     acData?.contas || [],
     func48Rows,
     $('acBusca').value,
     $('acStatusDev').value,
-    $('acLojaDev').value
+    $('acLojaDev').value,
+    $('acCargoDev').value
   );
 }
 function acIndicadoresDev() {
@@ -4492,6 +4501,8 @@ function acValidate(d) {
 }
 function acRender() {
   acIndicadoresDev();
+  const contas = new Set((acData?.contas || []).map((r) => r.auth_id));
+  atualizarFiltroCargo('acCargoDev', func48Rows.filter((r) => contas.has(r.auth_id)));
   const rows = acFiltered();
   $('acTotalFiltroDev2').textContent = rows.length + ' usuário(s) no filtro';
   acPage = Math.min(acPage, Math.max(0, Math.ceil(rows.length / 10) - 1));
@@ -5711,12 +5722,13 @@ $('conta46Form').addEventListener('submit', async (e) => {
 function solDeps48(prefix, admin) {
   portalDependenciasSolicitacoes(prefix, admin, $);
 }
-function filtrarFuncDev87(rows, situacao, funcao, busca) {
-  return portalFiltrarFuncionarios(rows, situacao, funcao, busca);
+function filtrarFuncDev87(rows, situacao, funcao, busca, cargo) {
+  return portalFiltrarFuncionarios(rows, situacao, funcao, busca, cargo);
 }
 function resetFuncFiltrosDev87() {
   $('func48StatusDev87').value = 'Ativo';
   $('func48FuncaoDev87').value = '';
+  $('func48CargoDev').value = '';
   $('func48Busca').value = '';
 }
 function func48Clear() {
@@ -5739,11 +5751,13 @@ function func48Render() {
   const seen = new Set(
     (acData?.contas || []).filter((x) => !legadoIndividualDev6(x)).map((x) => x.auth_id)
   );
+  atualizarFiltroCargo('func48CargoDev', func48Rows.filter((r) => !r.auth_id || !seen.has(r.auth_id)));
   const rows = filtrarFuncDev87(
     func48Rows,
     $('func48StatusDev87').value,
     $('func48FuncaoDev87').value,
-    $('func48Busca').value
+    $('func48Busca').value,
+    $('func48CargoDev').value
   );
   const no = rows.filter((x) => !x.auth_id || !seen.has(x.auth_id)),
     other = [];
@@ -5760,7 +5774,7 @@ function func48Render() {
 async function func48Open(refresh = false) {
   if (busy || !acRoot54()) return;
   const paginaAnterior = funcPageDev3,
-    filtros = ['func48StatusDev87', 'func48FuncaoDev87', 'func48Busca'].map((id) => [
+    filtros = ['func48StatusDev87', 'func48FuncaoDev87', 'func48CargoDev', 'func48Busca'].map((id) => [
       id,
       $(id).value,
     ]);
@@ -6250,7 +6264,7 @@ $('func48Busca').addEventListener('input', () => {
   funcPageDev3 = 0;
   func48Render();
 });
-for (const id of ['func48StatusDev87', 'func48FuncaoDev87'])
+for (const id of ['func48StatusDev87', 'func48FuncaoDev87', 'func48CargoDev'])
   $(id).addEventListener('change', () => {
     funcPageDev3 = 0;
     func48Render();
@@ -8327,7 +8341,7 @@ function hoje59() {
   return p.year + '-' + p.month + '-' + p.day;
 }
 
-for (const id of ['acStatusDev', 'acLojaDev'])
+for (const id of ['acStatusDev', 'acLojaDev', 'acCargoDev'])
   $(id).addEventListener('change', () => {
     acPage = 0;
     acRender();
@@ -8335,6 +8349,7 @@ for (const id of ['acStatusDev', 'acLojaDev'])
 $('acLimparDev').addEventListener('click', () => {
   $('acStatusDev').value = 'true';
   $('acLojaDev').value = '';
+  $('acCargoDev').value = '';
   $('acBusca').value = '';
   acPage = 0;
   acRender();

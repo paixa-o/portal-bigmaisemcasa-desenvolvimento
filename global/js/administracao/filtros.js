@@ -3,11 +3,12 @@
 // Seleção e apresentação de registros administrativos, sem DOM, sessão ou rede.
 // Depende exclusivamente dos utilitários compartilhados e dos dados recebidos.
 
-function portalFiltrarFuncionarios(rows, situacao, funcao, busca) {
+function portalFiltrarFuncionarios(rows, situacao, funcao, busca, cargo = '') {
   const q = portalNormalizarBusca(busca);
   return rows.filter(
     (x) =>
       (!situacao || x.situacao === situacao) &&
+      (!cargo || portalChaveCargo(x.cargo) === cargo) &&
       (!funcao ||
         (funcao === 'Motorista' && Number(x.motorista) > 0) ||
         (funcao === 'Ajudante' && Number(x.ajudante) > 0) ||
@@ -29,12 +30,13 @@ function portalNomePerfil(conta) {
   return conta.modelo_nome + extras + atualizacao;
 }
 
-function portalFiltrarContas(contas, funcionarios, busca, situacao, loja) {
+function portalFiltrarContas(contas, funcionarios, busca, situacao, loja, cargo = '') {
   const q = portalNormalizarBusca(busca);
   return contas.filter(
     (r) =>
       !portalContaIndividualLegada(r, funcionarios) &&
       (!situacao || String(r.ativo) === situacao) &&
+      (!cargo || portalChaveCargo(funcionarios.find((x) => x.auth_id === r.auth_id)?.cargo) === cargo) &&
       (!loja || r.perfil === 'admin' || [r.loja_id, ...r.lojas_adicionais].includes(loja)) &&
       [
         r.nome,
@@ -53,4 +55,14 @@ function portalFiltrarPerfis(modelos, situacao, busca) {
     (r) => (situacao === '' || String(r.ativo) === situacao) &&
       (!q || portalNormalizarBusca(r.nome).includes(q)),
   );
+}
+
+// Cargos vinculados, inclusive os inativos; não depende do estado do catálogo.
+function portalChaveCargo(cargo) {
+  return String(cargo || '').trim();
+}
+
+function portalCargosParaFiltro(funcionarios) {
+  return [...new Set(funcionarios.map((x) => portalChaveCargo(x.cargo)).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
