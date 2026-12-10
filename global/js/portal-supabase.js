@@ -89,6 +89,8 @@ const previaAgendaHome = {
     $('homeAgendaBloco').hidden=!agenda;
     $('homeAbaAgenda').hidden=!agenda;
     $('homeAbaSolicitacoes').hidden=!sol;
+    $('homeAgendaNovo').hidden=!agenda || !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores');
+    $('homeAgendaNovo').disabled=busy;
     if (!agenda || !sol || !$('homeAgendaPrevia').dataset.aba) selecionarAbaHome(agenda?'agenda':'solicitacoes');
   }
 };
@@ -99,6 +101,13 @@ function selecionarAbaHome(aba) {
 }
 $('homeAbaAgenda').addEventListener('click',()=>selecionarAbaHome('agenda'));
 $('homeAbaSolicitacoes').addEventListener('click',()=>selecionarAbaHome('solicitacoes'));
+function abrirNovoEventoRapido() {
+  if (busy || !token || !temAcao('consultar_agenda') || !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores')) return;
+  setModule('colaboradores');
+  gestaoEquipeColaboradores.abrirNovoEvento();
+}
+$('homeAgendaNovo').addEventListener('click', abrirNovoEventoRapido);
+$('agendaRealNovo').addEventListener('click', abrirNovoEventoRapido);
 const histPeopleDev2 = new Map();
 let rhPreviewDev2 = null;
 let funcaoEnt59 = '';
@@ -2225,6 +2234,7 @@ function syncEntControls() {
 }
 function setModule(deliveries) {
   $('painelAgendaReal').hidden = deliveries !== 'agenda' || !temAcao('consultar_agenda');
+  $('agendaRealNovo').hidden = !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores');
   if ($('painelAgendaReal').hidden) gestaoAgendaReal.limpar();
   $('painelColaboradoresReal').hidden = deliveries !== 'colaboradores' || !temAcao('consultar_colaboradores');
   if ($('painelColaboradoresReal').hidden) gestaoEquipeColaboradores.limpar();

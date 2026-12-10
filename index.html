@@ -43,7 +43,7 @@
     <link href="global/css/solicitacoes-responsivo.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/estrutura-modais.css?v=3" rel="stylesheet" />
     <link rel="stylesheet" href="global/css/foco-formularios.css?v=1" />
-    <link rel="stylesheet" href="global/css/conforto-visual.css?v=2" />
+    <link rel="stylesheet" href="global/css/conforto-visual.css?v=3" />
   </head>
   <body data-inicializando>
     <div id="inicializacaoDev84" role="status" aria-live="polite">
@@ -246,9 +246,17 @@
             </div>
             <section id="homeAgendaBloco" class="home-agenda-bloco">
               <h3>Próximos eventos</h3>
+              <div class="agenda-home-dia" id="homeAgendaDiaControles" hidden>
+                <button class="sec" id="homeAgendaDiaAnterior" type="button" aria-label="Dia anterior">‹</button>
+                <button class="sec" id="homeAgendaDiaTitulo" type="button" title="Alternar entre hoje e próximos eventos">Próximos 30 dias</button>
+                <button class="sec" id="homeAgendaDiaProximo" type="button" aria-label="Próximo dia">›</button>
+              </div>
               <p id="homeAgendaMsg" class="nota" role="status"></p>
               <div id="homeAgendaLista"></div>
-              <button id="homeAgendaAbrir" class="sec home-agenda-link" type="button">Ver agenda completa ›</button>
+              <div class="agenda-home-atalhos">
+                <button id="homeAgendaAbrir" class="sec home-agenda-link" type="button">Ver agenda completa ›</button>
+                <button id="homeAgendaNovo" class="agenda-novo-evento" type="button" hidden aria-label="Novo evento" title="Novo evento">+</button>
+              </div>
             </section>
             <section id="homeSolicitacoesBloco" class="home-agenda-bloco" hidden>
               <h3>Solicitações em andamento</h3>
@@ -269,7 +277,7 @@
                 <label>Loja<select id="agendaRealLoja"><option value="">Todas as lojas habilitadas</option></select></label>
                 <label>Categoria<select id="agendaRealCategoria"><option value="todos">Todas</option><option value="evento">Eventos</option><option value="ferias">Férias</option><option value="folga">Folgas</option></select></label>
               </div>
-              <div class="actions"><button type="submit">Consultar agenda</button></div>
+              <div class="actions"><button type="submit">Consultar agenda</button><button class="sec" id="agendaRealNovo" type="button" hidden>+ Novo evento</button></div>
             </form>
           </div>
           <div class="painel secao-original-dev">
@@ -306,6 +314,15 @@
           </div>
           <div class="painel secao-original-dev">
             <h3>Equipe do setor</h3>
+            <section id="colEventoRapido" class="col-evento-rapido" hidden aria-labelledby="colEventoRapidoTitulo">
+              <h3 id="colEventoRapidoTitulo">Novo evento</h3>
+              <p class="nota">Selecione o colaborador responsável pelo evento.</p>
+              <div class="col-evento-rapido-campos">
+                <label for="colEventoPessoa">Colaborador<select id="colEventoPessoa"></select></label>
+                <button id="colEventoAbrir" type="button">Continuar</button>
+                <button id="colEventoFechar" type="button" class="sec">Fechar</button>
+              </div>
+            </section>
             <div class="fields">
               <label>Loja<select id="colRealFiltro"></select></label>
               <label>Situação<select id="colRealSituacao"><option value="ativos">Ativos</option><option value="inativos">Não vigentes / inativos</option><option value="todos">Todos</option></select></label>
@@ -3298,8 +3315,8 @@
       <div id="colRegistroHistorico"></div>
       <div class="dialogAcoes"><button class="sec" type="button" id="colRegistroFechar">Fechar</button></div>
     </dialog>
-    <script src="global/js/administracao/registros-colaboradores.js?v=3"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=5"></script>
+    <script src="global/js/administracao/registros-colaboradores.js?v=4"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=5-evento1"></script>
     <dialog id="agendaEditarDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="agendaEditarCabecalho">
       <h2 id="agendaEditarCabecalho">Gerenciar evento</h2>
       <p class="confirmRegistro" id="agendaEditarNome"></p>
@@ -3318,10 +3335,10 @@
         <div class="dialogAcoes"><button class="sec" type="button" id="agendaEditarFechar">Voltar</button><button type="submit">Confirmar alteração</button></div>
       </form>
     </dialog>
-    <script src="global/js/administracao/agenda-real.js?v=5"></script>
+    <script src="global/js/administracao/agenda-real.js?v=6"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=4"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-menus2"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-agenda-final1"></script>
     <script src="global/js/administracao/navegacao-central.js?v=2"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>

@@ -298,3 +298,13 @@ test('categorias de registro preservam permissões de cada tipo',()=>{
  assert.deepEqual(Array.from(tipos(['registrar_atestados']),t=>t[0]),['atestado']);
  assert.equal(tipos([]).length,0);
 });
+
+test('prévia diária considera eventos de vários dias e mantém limites de período',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8'),ctx);
+ const dia=vm.runInContext('portalOcorrenciasDia',ctx);
+ const itens=[{inicio:'2026-12-08',fim:'2026-12-12'},{inicio:'2026-12-11',fim:'2026-12-11'}];
+ assert.equal(dia(itens,'2026-12-10').length,1);
+ assert.equal(dia(itens,'2026-12-11').length,2);
+ assert.equal(dia(itens,'2026-12-13').length,0);
+});

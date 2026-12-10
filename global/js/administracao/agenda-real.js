@@ -82,7 +82,7 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
     for(const el of editor.querySelectorAll('input,select,button'))el.disabled=bloqueado;
     $('agendaRealAnterior').disabled=bloqueado||pagina===0;
     $('agendaRealProxima').disabled=bloqueado||!dados||(pagina+1)*20>=itensLista().length;
-    for(const id of ['agendaMesAnterior','agendaMesProximo','agendaMesHoje','agendaListaTodos'])$(id).disabled=bloqueado;
+    for(const id of ['agendaMesAnterior','agendaMesProximo','agendaMesHoje','agendaListaTodos','agendaRealNovo'])$(id).disabled=bloqueado;
     for(const b of calendario.querySelectorAll('button'))b.disabled=bloqueado||b.dataset.fora==='true';
   }
   function renderCalendario(){
@@ -225,10 +225,16 @@ function portalCriarPreviaAgenda({post, sessao, contexto, podeAcessar, abrir}) {
   const lista = document.getElementById('homeAgendaLista');
   const msg = document.getElementById('homeAgendaMsg');
   const botao = document.getElementById('homeAgendaAbrir');
-  let geracao = 0, chave = null;
+  const controles = document.getElementById('homeAgendaDiaControles');
+  const anterior = document.getElementById('homeAgendaDiaAnterior');
+  const proximo = document.getElementById('homeAgendaDiaProximo');
+  const tituloDia = document.getElementById('homeAgendaDiaTitulo');
+  let geracao = 0, chave = null, dadosDia = null, dia = '';
   function limpar() {
     geracao++;
     chave = null;
+    dadosDia = null;dia = '';
+    if(controles)controles.hidden=true;
     painel.hidden = true;
     lista.replaceChildren();
     msg.textContent = '';
@@ -244,6 +250,7 @@ function portalCriarPreviaAgenda({post, sessao, contexto, podeAcessar, abrir}) {
     painel.hidden = false;
     if (chave === atual) return;
     chave = atual;
+    dadosDia=null;dia='';if(controles)controles.hidden=true;
     const g = ++geracao;
     lista.replaceChildren();
     msg.textContent = 'Consultando próximos eventos...';
@@ -253,9 +260,23 @@ function portalCriarPreviaAgenda({post, sessao, contexto, podeAcessar, abrir}) {
       const {data} = await post('/rest/v1/rpc/bigmais_exp_agenda_operacional_listar_v1', f, true);
       if (!vigente()) return;
       const dados = portalValidarAgendaReal(data, f, contexto());
-      const itens = [...dados.itens].sort((a,b) => a.inicio.localeCompare(b.inicio) ||
+      dadosDia=dados;
+      renderDia();
+    } catch {
+      if (vigente()) msg.textContent = 'Prévia indisponível. Consulte a agenda completa.';
+    }
+  }
+  function renderDia() {
+    if(!dadosDia||!podeAcessar())return;
+    const dados=dadosDia;
+    lista.replaceChildren();
+    if(controles)controles.hidden=false;
+    if(tituloDia)tituloDia.textContent=dia?new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'UTC'}).format(new Date(dia+'T00:00:00Z')):'Próximos 30 dias';
+    if(anterior)anterior.disabled=!dia||dia<=dados.inicio;
+    if(proximo)proximo.disabled=!!dia&&dia>=dados.fim;
+      const itens = [...(dia?portalOcorrenciasDia(dados.itens,dia):dados.itens)].sort((a,b) => a.inicio.localeCompare(b.inicio) ||
         (a.hora_inicio || '').localeCompare(b.hora_inicio || '')).slice(0,5);
-      msg.textContent = itens.length ? 'Próximos 30 dias · até 5 ocorrências' : 'Nenhum evento, férias ou folga nos próximos 30 dias.';
+      msg.textContent = dia ? (itens.length?'Até 5 ocorrências do dia':'Nenhum evento, férias ou folga neste dia.') : (itens.length?'Próximos 30 dias · até 5 ocorrências':'Nenhum evento, férias ou folga nos próximos 30 dias.');
       for (const i of itens) {
         const linha = document.createElement('div');
         linha.className = 'home-agenda-linha';
@@ -265,16 +286,24 @@ function portalCriarPreviaAgenda({post, sessao, contexto, podeAcessar, abrir}) {
         detalhe.className = 'home-agenda-detalhe';
         const titulo = document.createElement('strong'), info = document.createElement('small');
         titulo.textContent = i.titulo;
-        const data = i.inicio.split('-').reverse().join('/');
+        const data = i.inicio.split('-').reverse().join('/')+(i.fim!==i.inicio?' a '+i.fim.split('-').reverse().join('/'):'');
         const loja = dados.lojas.find(l => l.id === i.loja).rotulo;
         info.textContent = [data, i.nome, loja].filter(Boolean).join(' · ');
         detalhe.append(titulo, info); linha.append(hora, detalhe);
         lista.append(linha);
       }
-    } catch {
-      if (vigente()) msg.textContent = 'Prévia indisponível. Consulte a agenda completa.';
-    }
   }
+  function moverDia(passo){
+    if(!dadosDia||!podeAcessar())return;
+    const d=new Date((dia||dadosDia.inicio)+'T00:00:00Z');
+    if(dia)d.setUTCDate(d.getUTCDate()+passo);
+    const v=d.toISOString().slice(0,10);
+    if(v<dadosDia.inicio||v>dadosDia.fim)return;
+    dia=v;renderDia();
+  }
+  anterior?.addEventListener('click',()=>moverDia(-1));
+  proximo?.addEventListener('click',()=>moverDia(1));
+  tituloDia?.addEventListener('click',()=>{if(!dadosDia||!podeAcessar())return;dia=dia?'':dadosDia.inicio;renderDia();});
   botao.addEventListener('click', () => { if (podeAcessar()) abrir(); });
   return {sync, limpar};
 }
@@ -308,7 +337,7 @@ function portalCriarPreviaSolicitacoes({post,sessao,contexto,podeAcessar,abrir})
       for(const r of registros){
         const linha=document.createElement('div'),detalhe=document.createElement('div'),titulo=document.createElement('strong'),status=document.createElement('span');
         linha.className='home-agenda-linha';detalhe.className='home-agenda-detalhe';
-        titulo.textContent=[r.tipo,r.protocolo].filter(Boolean).join(' · ')||'Solicitação';
+        titulo.textContent=r.protocolo||r.tipo||'Solicitação';
         status.className='status home-agenda-status';status.dataset.s=r.status;status.dataset.situacao=r.status;status.textContent=r.status;
         detalhe.append(titulo);linha.append(detalhe,status);lista.append(linha);
       }

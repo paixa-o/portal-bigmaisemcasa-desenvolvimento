@@ -72,6 +72,7 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     jornadas.limpar();
     registros.limpar();
     $('colRealDemo').hidden=true;
+    fecharNovoEvento();
     $('colRealPagina').textContent='';
     $('colRealResumo').textContent='';
     mensagem.textContent='';
@@ -96,6 +97,9 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     $('colRealSalvar').disabled=bloqueado || !dados?.pode_vincular || !pessoa.value || !loja.value;
     $('colRealAnterior').disabled=bloqueado || pagina===0;
     $('colRealProxima').disabled=bloqueado || (pagina+1)*15>=filtrados().length;
+    $('colEventoPessoa').disabled=bloqueado;
+    $('colEventoAbrir').disabled=bloqueado||!$('colEventoPessoa').value;
+    if(!podeNovoEvento())fecharNovoEvento();
   }
 
   function filtrados() {
@@ -306,5 +310,31 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     }finally{emCurso=false;definirOcupado(false);sync();}
     if(atualizar && vigente(t,g))await carregar();
   };
-  return {carregar,limpar,sync};
+  function podeNovoEvento(){
+    return podeAcessar()&&contexto()?.acoes?.includes('gerenciar_eventos')&&contexto()?.acoes?.includes('consultar_agenda')&&registros.podeConsultar();
+  }
+  function fecharNovoEvento(){
+    $('colEventoRapido').hidden=true;$('colEventoPessoa').replaceChildren();
+  }
+  async function abrirNovoEvento(){
+    if(!podeNovoEvento()||painel.hidden||ocupado()||emCurso)return;
+    const t=sessao();
+    await carregar('ativos');
+    if(t!==sessao()||!dados||!podeNovoEvento()||painel.hidden)return;
+    const select=$('colEventoPessoa');
+    select.replaceChildren(new Option('Selecione um colaborador',''));
+    for(const p of filtrados())select.add(new Option(p.nome+' · '+rotulo(p.loja),p.id));
+    $('colEventoRapido').hidden=false;
+    if(select.options.length===1)mensagem.textContent='Nenhum colaborador vigente nas lojas habilitadas.';
+    sync();select.focus();
+  }
+  $('colEventoPessoa').onchange=sync;
+  $('colEventoFechar').onclick=fecharNovoEvento;
+  $('colEventoAbrir').onclick=()=>{
+    if(!podeNovoEvento()||ocupado()||emCurso||painel.hidden)return;
+    const p=filtrados().find(x=>x.id===$('colEventoPessoa').value);
+    if(!p)return;
+    fecharNovoEvento();registros.abrir(p,'evento');
+  };
+  return {carregar,limpar,sync,abrirNovoEvento};
 }

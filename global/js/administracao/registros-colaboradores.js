@@ -126,11 +126,11 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
   freq.replaceChildren(...portalFrequenciasRegistroReal.map(([k,n])=>new Option(n,k)));
   atualizarCampos(true);
  }
- async function abrir(p){
+ async function abrir(p,categoriaInicial=''){
   if(!podeConsultar()||ocupado()||emCurso)return;
   limpar();pessoa=p;assinatura=escopo();$('colRegistroNome').textContent=p.nome;dlg.showModal();
   const t=sessao(),g=geracao;emCurso=true;definirOcupado(true);$('colRegistroMsg').textContent='Consultando registros...';
-  try{const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_registros_listar_v1',{p_pessoa:p.id},true);if(vigente(t,g)){montar(data);$('colRegistroMsg').textContent='';}}
+  try{const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_registros_listar_v1',{p_pessoa:p.id},true);if(vigente(t,g)){montar(data);if(categoriaInicial&&Array.from(categoria.options).some(o=>o.value===categoriaInicial)){categoria.value=categoriaInicial;montarTipos();} $('colRegistroMsg').textContent='';}}
   catch(err){if(vigente(t,g))$('colRegistroMsg').textContent=err.message||'Consulta indisponível.';}
   finally{emCurso=false;definirOcupado(false);sync();}
  }

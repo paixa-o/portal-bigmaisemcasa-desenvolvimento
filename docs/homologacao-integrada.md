@@ -192,3 +192,22 @@ Consolidar os itens ainda não explicitamente cobertos em H01–H05, H08, H10 e 
 ### Rodada 6 — revisão complementar de autorização
 
 Data: 08/12/2026. Consultas ao catálogo DEV e testes negativos sem credenciais reais. Publicação 62309601a8c1e322e5fea85c49d87ab012e462f8 confirmada na intervenção anterior. Advisors: 37 tabelas com RLS sem política (INFO), 3 funções SECURITY DEFINER acessíveis a anon, 58 a authenticated e proteção contra senha vazada desabilitada (WARN). Catálogo: 38/38 tabelas operacionais com RLS; nenhuma com grant direto de INSERT/UPDATE/DELETE aos papéis comuns; uma com SELECT para authenticated, protegida por política de ação e escopo de loja. A inspeção da política e dos auxiliares confirma consulta de identidade e vínculo ativo no banco. A função de proteção automática RLS possui retorno event_trigger. Inspeção das funções da consulta individual confirmou validação de entradas, limitação de tentativas, expiração, hash de sessão, verificação do vínculo ativo e restrição por titular. Três entradas sintéticas negativas (token malformado, token fictício, ausência de credenciais) retornaram NULL, conforme esperado. Não foram consultados nomes ou lançamentos reais. Os testes não equivalem a validação HTTP, revogação integral, expiração real, teste de limitação de tentativas nem auditoria de todas as funções privilegiadas. Avaliar minimização de dados do seletor público e revogação de sessão após alteração cadastral sem modificar o fluxo homologado sem decisão do responsável. H10 e H17 não encerrados. H18 continua bloqueado por ausência de backup restaurável verificado e ambiente isolado autorizado. Nenhuma alteração funcional ou de banco realizada.
+
+### Rodada final — colaboradores, agenda e interface (10/12/2026)
+
+Referência de base: b9f3ecec71ac4df978f9c05c8a451dc5e1107925, publicação DEV 245 e diagnóstico do controlador 54 aprovados. As 114 verificações anteriores foram relatadas em 08/12 e não constituem aceite das funcionalidades adicionadas depois.
+
+| ID | Cenário | Aceite esperado | Situação |
+|---|---|---|---|
+| C01 | Cargos | Criar, editar, contar vínculos, inativar e reativar; manter cargo inativo em vínculo existente e impedir nova atribuição | Pendente |
+| C02 | Colaboradores | Cadastro setorial, vínculo existente, encerramento e reativação sem alterar outras atuações | Pendente |
+| C03 | Jornada | Salvar jornada, conferir minutos e histórico | Pendente |
+| C04 | Registros | Categorias autorizadas, datas, ocorrências privadas, férias e folgas | Pendente |
+| C05 | Agenda | Evento compartilhado por padrão, recorrência, edição e cancelamento de ocorrência/série | Pendente |
+| C06 | Agenda inicial | Calendário mensal, lista, navegação diária e retorno ao período completo | Pendente |
+| C07 | Novo evento | Atalho exige consulta de colaboradores e agenda e gestão de eventos; seleciona pessoa vigente e reutiliza formulário protegido | Pendente |
+| C08 | Escopo | Duas lojas, perfis restritos, privacidade e ausência de dados após saída/alteração de sessão | Pendente |
+| C09 | Interface | Menus, foco, paleta, desktop e celular, sem sobreposição | Pendente |
+| C10 | Regressão | Solicitações, entregas, produção, coletor, autenticação e horas | Pendente |
+
+Executar em DEV, com dados de teste autorizados. Registrar commit efetivamente publicado, resultado e evidência sem dados pessoais. A liberação oficial continua condicionada a backup verificável, ensaio do delta SQL, revisão residual de segurança e autorização explícita. Otimização geral e ampliação de auditoria ficam em etapa posterior, sem dispensar requisitos de segurança e histórico.
