@@ -44,12 +44,14 @@ test('menu inicial conserva os elementos em sincronizações sem alteração de 
     querySelectorAll() { return this.children.filter(x => x.className === 'card-modulo' && x.type === 'button'); },
   });
   const root = elemento(), usuario = elemento();
+  let sincronizacoesAgenda = 0;
   const ctx = vm.createContext({
     $: id => id === 'homeCards54' ? root : usuario,
     document: { createElement: elemento, querySelector: () => ({ href: '/horas' }) },
     email: 'teste', busy: false, permissions: {}, minDisponivel48: false,
     temAcao: () => true, acAdmin: () => true, cadAdmin: () => true,
     producaoAbasPermitidas: () => [],
+    previaAgendaHome: { sync() { sincronizacoesAgenda++; } },
   });
   vm.runInContext(source.slice(inicio,fim),ctx);
   vm.runInContext('renderHome54()',ctx);
@@ -70,6 +72,7 @@ test('menu inicial conserva os elementos em sincronizações sem alteração de 
   vm.runInContext('renderHome54()',ctx);
   assert.notEqual(root.children[0],primeiro);
   assert.ok(root.children.length > 0);
+  assert.equal(sincronizacoesAgenda, 5);
 });
 
 test('consultas administrativas iniciam acessos e cargos sem espera serial', async () => {
@@ -229,4 +232,42 @@ test('cargos inativos só aparecem como manutenção do cargo atual',()=>{
  assert.deepEqual(Array.from(selecionar(cargos),c=>c.nome),['A']);
  assert.deepEqual(Array.from(selecionar(cargos,'B'),c=>c.nome),['A','B']);
  assert.deepEqual(Array.from(selecionar(cargos,'A'),c=>c.nome),['A']);
+});
+
+test('prévia da agenda respeita autorização, limita ocorrências e ignora resposta de sessão encerrada', async () => {
+  const elemento = () => ({
+    hidden:true, children:[], textContent:'',
+    replaceChildren(){this.children=[];},
+    append(el){this.children.push(el);},
+    addEventListener(){}
+  });
+  const els=Object.fromEntries(['homeAgendaPrevia','homeAgendaLista','homeAgendaMsg','homeAgendaAbrir'].map(id=>[id,elemento()]));
+  const ctx=vm.createContext({document:{getElementById:id=>els[id],createElement:elemento}});
+  vm.runInContext(readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8'),ctx);
+  const criar=vm.runInContext('portalCriarPreviaAgenda',ctx);
+  let autorizado=false, token='sessao', chamadas=0, resolver;
+  const contexto={perfil:'atendimento',acoes:['consultar_agenda'],lojas:[{id:'9',rotulo:'Loja 9'}]};
+  let filtro;
+  const previa=criar({sessao:()=>token,contexto:()=>contexto,podeAcessar:()=>autorizado,abrir(){},
+    post:(_path,f)=>{chamadas++;filtro=f;return new Promise(r=>resolver=r);}});
+  await previa.sync();
+  assert.equal(chamadas,0);
+  autorizado=true;
+  const consulta=previa.sync();
+  await previa.sync();
+  assert.equal(chamadas,1);
+  const item={registro:'r',nome:'Exemplo',loja:'9',categoria:'evento',tipo:'reuniao',titulo:'MCI',
+    inicio:filtro.p_inicio,fim:filtro.p_inicio,hora_inicio:'08:00',hora_fim:'09:00',
+    frequencia:'semanal',repetir_ate:null,pode_editar:false,revisao:null};
+  const resposta={inicio:filtro.p_inicio,fim:filtro.p_fim,hoje:filtro.p_inicio,lojas:contexto.lojas,
+    itens:Array.from({length:7},(_,i)=>({...item,registro:String(i)}))};
+  resolver({data:resposta});
+  await consulta;
+  assert.equal(els.homeAgendaLista.children.length,5);
+  previa.limpar();
+  const atrasada=previa.sync();
+  autorizado=false;token='';await previa.sync();
+  resolver({data:resposta});await atrasada;
+  assert.equal(els.homeAgendaLista.children.length,0);
+  assert.equal(els.homeAgendaPrevia.hidden,true);
 });
