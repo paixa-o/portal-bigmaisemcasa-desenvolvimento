@@ -1,0 +1,24 @@
+name: Validar gerador privado de origem oficial
+on:
+  push:
+    branches: [liberacao/preparacao-oficial-2026-12-13]
+    paths:
+      - 'scripts/preparar-origem-oficial.mjs'
+      - 'scripts/preparar-origem-oficial.test.mjs'
+      - '.github/workflows/validar-origem-oficial.yml'
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check scripts/preparar-origem-oficial.mjs
+      - run: node --test scripts/preparar-origem-oficial.test.mjs
+      - run: npm test
