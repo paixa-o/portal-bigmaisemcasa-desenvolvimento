@@ -1,0 +1,37 @@
+name: Normalização candidata isolada
+on:
+  push:
+    branches: [auditoria/transferencia-ti-2026-12-10]
+    paths:
+      - 'scripts/normalizar-candidato-ti.mjs'
+      - '.github/workflows/normalizar-candidato-ti.yml'
+permissions:
+  contents: write
+jobs:
+  normalizar:
+    if: github.repository == 'paixa-o/portal-bigmaisemcasa-desenvolvimento' && github.ref == 'refs/heads/auditoria/transferencia-ti-2026-12-10'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Formatar somente fontes atuais em branch isolada
+        run: node scripts/normalizar-candidato-ti.mjs
+      - name: Regressão automatizada
+        run: npm test
+      - name: Conferir inventário
+        run: npm run audit:estrutura
+      - name: Registrar candidato sem publicação
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/auditoria/transferencia-ti-2026-12-10"
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git add docs/auditoria-formatacao-ti-2026-12-10.json
+          git commit -m "Normaliza fontes atuais após regressão automatizada"
+          git push origin HEAD:refs/heads/auditoria/transferencia-ti-2026-12-10

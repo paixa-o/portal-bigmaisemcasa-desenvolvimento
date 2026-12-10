@@ -1,0 +1,585 @@
+{
+  "tracked": 361,
+  "text": 357,
+  "types": {
+    "(sem extensão)": 4,
+    ".yml": 3,
+    ".json": 23,
+    ".txt": 1,
+    ".md": 106,
+    ".mjs": 64,
+    ".css": 32,
+    ".html": 8,
+    ".js": 37,
+    ".ts": 7,
+    ".sql": 71,
+    ".png": 4,
+    ".svg": 1
+  },
+  "directories": {
+    "(raiz)": 14,
+    ".github": 3,
+    "acompanhar": 3,
+    "colaboradores": 10,
+    "coletor": 7,
+    "docs": 141,
+    "entregas": 8,
+    "global": 50,
+    "home": 1,
+    "horas": 5,
+    "login": 1,
+    "producao": 8,
+    "scripts": 8,
+    "solicitacoes": 7,
+    "supabase": 59,
+    "tests": 36
+  },
+  "encoding": [],
+  "whitespace": [
+    {
+      "file": "LEIA-ME.txt",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 1,
+      "noFinalNewline": false
+    },
+    {
+      "file": "acompanhar/consulta.mjs",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "acompanhar/index.html",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/edge/bigmais-primeiro-acesso-antes-v6.0.8.ts",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/edge/bigmais-primeiro-acesso-dev21/index.ts",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/edge/bigmais-primeiro-acesso-dev22/index.ts",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/edge/bigmais-primeiro-acesso-v6.0.8.ts",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/modularizacao-utilitarios.md",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/producao-alteracoes-origem-v1.md",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/producao-complementos-finalizados-v1.md",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/producao-conciliacao-fisica-v1.md",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/producao-conferencia-retiradas-v1.md",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/producao-departamentos-v6.0.14.md",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 1,
+      "noFinalNewline": false
+    },
+    {
+      "file": "docs/sql/backup-funcoes-antes-v6.0.7.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/sql/sincronizar-v6.0.7.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/sql/v6.0.8-identidade-antes.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "docs/sql/v6.0.8-identidade.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "global/js/administracao/agenda-real.js",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 2,
+      "noFinalNewline": false
+    },
+    {
+      "file": "home/estilo.css",
+      "crlf": 6,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": false
+    },
+    {
+      "file": "supabase/functions/bigmais-consulta-cliente-dev/index.ts",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/coletor-baixa-sugestao-v2.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/coletor-conciliacao-fisica-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/coletor-conciliacao-fisica-v2.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/coletor-correcoes-v3.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/coletor-peso-superior-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/complementos-finalizados-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/conferencia-retiradas-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/massa-coletor-dev-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/massa-etiquetas-fisicas-dev-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/massa-pesaveis-unidades-dev-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/reconciliar-origem-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/testar-designacoes-base-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/testar-designacoes-homologacao-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/testar-execucao-homologacao-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/testar-homologacao-gravacao-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/testar-importar-pedidos-lote-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 1,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/testar-importar-servidor-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/testar-massa-coletor-dev-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    },
+    {
+      "file": "supabase/producao/testar-painel-consulta-v1.sql",
+      "crlf": 0,
+      "tabs": 0,
+      "trailing": 0,
+      "noFinalNewline": true
+    }
+  ],
+  "syntax": [],
+  "format": [
+    "acompanhar/consulta.mjs",
+    "acompanhar/estilo.css",
+    "acompanhar/index.html",
+    "colaboradores/agenda-interna.mjs",
+    "colaboradores/catalogo-lojas.mjs",
+    "colaboradores/dados-demonstracao.mjs",
+    "colaboradores/estilo.css",
+    "colaboradores/formulario-cadastro.mjs",
+    "colaboradores/index.html",
+    "colaboradores/interface.mjs",
+    "colaboradores/mascaras-cadastro.mjs",
+    "colaboradores/recorrencia.mjs",
+    "colaboradores/validacoes.mjs",
+    "coletor/app.mjs",
+    "coletor/estilo.css",
+    "coletor/index.html",
+    "coletor/offline.test.mjs",
+    "docs/auditoria-grants-dev.json",
+    "docs/contratos-rpc-dev.json",
+    "docs/edge/bigmais-portal-dev-link-nativo-rascunho.ts",
+    "docs/edge/bigmais-primeiro-acesso-antes-v6.0.8.ts",
+    "docs/edge/bigmais-primeiro-acesso-dev21/index.ts",
+    "docs/edge/bigmais-primeiro-acesso-dev22/index.ts",
+    "docs/edge/bigmais-primeiro-acesso-v6.0.8.ts",
+    "docs/rastreabilidade-sql-dev.json",
+    "docs/relatorio-formatacao-html.json",
+    "entregas/competencias-relatorios.js",
+    "entregas/motorista/index.html",
+    "entregas/motorista/motorista-supabase.css",
+    "entregas/regras-operacionais.js",
+    "global/css/acoes-solicitacoes.css",
+    "global/css/administracao.css",
+    "global/css/componentes.css",
+    "global/css/conforto-visual.css",
+    "global/css/documentos-e-dialogos.css",
+    "global/css/estrutura-modais.css",
+    "global/css/foco-formularios.css",
+    "global/css/formularios-e-relatorios.css",
+    "global/css/identidade-visual.css",
+    "global/css/impressao.css",
+    "global/css/janelas-e-tabelas.css",
+    "global/css/menus-acoes.css",
+    "global/css/paineis.css",
+    "global/css/portal.css",
+    "global/css/pwa.css",
+    "global/css/relatorios-entregas.css",
+    "global/css/solicitacoes-responsivo.css",
+    "global/css/tabelas-e-protocolos.css",
+    "global/css/variaveis.css",
+    "global/js/administracao/agenda-real.js",
+    "global/js/administracao/cadastros.js",
+    "global/js/administracao/cargos-funcionais.js",
+    "global/js/administracao/equipe-colaboradores.js",
+    "global/js/administracao/filtros.js",
+    "global/js/administracao/formularios-acesso.js",
+    "global/js/administracao/funcionarios-locais.js",
+    "global/js/administracao/jornadas-colaboradores.js",
+    "global/js/administracao/navegacao-central.js",
+    "global/js/administracao/permissoes.js",
+    "global/js/administracao/registros-colaboradores.js",
+    "global/js/administracao/regras-acesso.js",
+    "global/js/documentos-operacionais.js",
+    "global/js/eventos-atualizacao.js",
+    "global/js/politica-sessao.js",
+    "global/js/portal-supabase.js",
+    "global/js/recuperar-senha-nativo.js",
+    "global/js/servico-supabase.js",
+    "global/js/utilitarios.js",
+    "home/estilo.css",
+    "horas/estilo.css",
+    "horas/index.html",
+    "horas/integrado.css",
+    "index.html",
+    "login/estilo.css",
+    "producao/coletor-ui.mjs",
+    "producao/departamentos-ui.mjs",
+    "producao/importador-csv.mjs",
+    "producao/painel-ui.mjs",
+    "producao/permissoes.mjs",
+    "producao/previa-ui.mjs",
+    "producao/producao.css",
+    "recuperar-senha.html",
+    "scripts/auditar-estrutura.mjs",
+    "scripts/auditar-estrutura.test.mjs",
+    "scripts/auditar-transferencia-ti.mjs",
+    "scripts/diagnosticar-controlador.mjs",
+    "scripts/formatar-css.mjs",
+    "scripts/formatar-fontes.mjs",
+    "scripts/validar-contratos-publicacao.mjs",
+    "scripts/validar-contratos-publicacao.test.mjs",
+    "solicitacoes/comprovantes.js",
+    "solicitacoes/consulta.css",
+    "solicitacoes/consulta.js",
+    "solicitacoes/formularios.js",
+    "solicitacoes/operacoes-documentos.js",
+    "solicitacoes/regras-operacionais.js",
+    "supabase/functions/bigmais-consulta-cliente-dev/index.ts",
+    "supabase/functions/bigmais-producao-dev/handler.mjs",
+    "supabase/functions/bigmais-producao-dev/index.ts",
+    "tests/administracao-contratos.test.mjs",
+    "tests/administracao-funcionarios-perfis.test.mjs",
+    "tests/administracao-novas-contas.test.mjs",
+    "tests/cadastros-administrativos.test.mjs",
+    "tests/colaboradores-regras.test.mjs",
+    "tests/consulta-cliente-mensagem.test.mjs",
+    "tests/documentacao-contratos.test.mjs",
+    "tests/entregas-competencias-relatorios.test.mjs",
+    "tests/entregas-consulta-competencia.test.mjs",
+    "tests/entregas-regras.test.mjs",
+    "tests/estornos-layout.test.mjs",
+    "tests/eventos-atualizacao.test.mjs",
+    "tests/filtros-administrativos.test.mjs",
+    "tests/formatacao-controlador.test.mjs",
+    "tests/formularios-acesso.test.mjs",
+    "tests/importador-versao-implantada.test.mjs",
+    "tests/permissoes-producao-edge.test.mjs",
+    "tests/permissoes-producao.test.mjs",
+    "tests/permissoes.test.mjs",
+    "tests/politica-sessao.test.mjs",
+    "tests/rastreabilidade-sql.test.mjs",
+    "tests/regras-acesso.test.mjs",
+    "tests/renderizacao-documentos-relatorios.test.mjs",
+    "tests/seguranca-publicacao.test.mjs",
+    "tests/servico-producao.test.mjs",
+    "tests/servico-sessao.test.mjs",
+    "tests/servico-supabase.test.mjs",
+    "tests/sessao-monitoramento.test.mjs",
+    "tests/sessao-restauracao.test.mjs",
+    "tests/solicitacoes-comprovantes.test.mjs",
+    "tests/solicitacoes-consulta.test.mjs",
+    "tests/solicitacoes-documentos.test.mjs",
+    "tests/solicitacoes-formularios.test.mjs",
+    "tests/solicitacoes-operacoes.test.mjs",
+    "tests/solicitacoes-regras.test.mjs",
+    "tests/utilitarios.test.mjs"
+  ],
+  "formatErrors": [],
+  "longFiles": [
+    {
+      "file": "docs/sql/sincronizar-v6.0.7.sql",
+      "lines": 221,
+      "long": 21
+    },
+    {
+      "file": "docs/sql/v6.0.8-identidade.sql",
+      "lines": 187,
+      "long": 25
+    },
+    {
+      "file": "global/css/paineis.css",
+      "lines": 2137,
+      "long": 1
+    },
+    {
+      "file": "global/css/portal.css",
+      "lines": 4099,
+      "long": 2
+    },
+    {
+      "file": "global/js/portal-supabase.js",
+      "lines": 10245,
+      "long": 6
+    },
+    {
+      "file": "index.html",
+      "lines": 3392,
+      "long": 12
+    },
+    {
+      "file": "producao/departamentos-ui.mjs",
+      "lines": 1866,
+      "long": 2
+    },
+    {
+      "file": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "lines": 180,
+      "long": 23
+    },
+    {
+      "file": "supabase/producao/coletor-baixa-sugestao-v2.sql",
+      "lines": 181,
+      "long": 40
+    },
+    {
+      "file": "supabase/producao/coletor-conciliacao-fisica-v1.sql",
+      "lines": 190,
+      "long": 43
+    },
+    {
+      "file": "supabase/producao/coletor-conciliacao-fisica-v2.sql",
+      "lines": 303,
+      "long": 76
+    },
+    {
+      "file": "supabase/producao/coletor-correcoes-v3.sql",
+      "lines": 199,
+      "long": 43
+    },
+    {
+      "file": "supabase/producao/coletor-peso-superior-v1.sql",
+      "lines": 176,
+      "long": 40
+    },
+    {
+      "file": "supabase/producao/coletor-sugestao-etiquetas-v1.sql",
+      "lines": 137,
+      "long": 25
+    },
+    {
+      "file": "supabase/producao/coletor-sugestao-unidades-v1.sql",
+      "lines": 149,
+      "long": 25
+    },
+    {
+      "file": "supabase/producao/complementos-finalizados-v1.sql",
+      "lines": 276,
+      "long": 51
+    },
+    {
+      "file": "supabase/producao/conferencia-retiradas-v1.sql",
+      "lines": 281,
+      "long": 68
+    },
+    {
+      "file": "supabase/producao/habilitacao-separadores-v1.sql",
+      "lines": 398,
+      "long": 89
+    },
+    {
+      "file": "supabase/producao/massa-coletor-dev-v1.sql",
+      "lines": 243,
+      "long": 53
+    },
+    {
+      "file": "supabase/producao/reconciliar-origem-v1.sql",
+      "lines": 228,
+      "long": 39
+    },
+    {
+      "file": "tests/permissoes.test.mjs",
+      "lines": 2508,
+      "long": 1
+    },
+    {
+      "file": "tests/servico-supabase.test.mjs",
+      "lines": 1575,
+      "long": 1
+    }
+  ],
+  "brokenLocal": [],
+  "duplicateIds": [],
+  "markers": [
+    {
+      "file": "scripts/auditar-transferencia-ti.mjs",
+      "lines": [
+        35
+      ]
+    }
+  ],
+  "legacyNames": [],
+  "publicFiles": 104,
+  "publicMissing": [],
+  "publicInternal": [],
+  "structure": {
+    "css": 32,
+    "sql": 71,
+    "html": 8,
+    "erros": [],
+    "candidatos": 4
+  }
+}

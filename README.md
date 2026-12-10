@@ -1,6 +1,6 @@
 # Portal Bigmais em Casa — Desenvolvimento
 
-Ambiente experimental do portal. O site oficial e seu banco são independentes. Nunca utilize dados reais de clientes em testes sem autorização.
+Ambiente de desenvolvimento do portal. Referência da auditoria de 10/12/2026: versão v6.0.16, com revisões posteriores (branch de publicação `develop-v5.0.8`). O site oficial e seu banco são independentes. Nunca utilize dados reais de clientes em testes sem autorização.
 
 ## Estrutura
 
@@ -25,9 +25,9 @@ Requer Node.js 22 para verificações JavaScript. Sirva o diretório raiz por HT
 
 Use nomes descritivos em português, minúsculos e separados por hífen para arquivos novos. Não adicione números de revisão ao nome de arquivos de funcionamento; use commits e tags. Mantenha IDs, classes e contratos de servidor existentes até uma migração testada. Indentação de dois espaços, UTF-8 e fim de linha LF. Evite compactar os arquivos-fonte.
 
-A configuração do Prettier é uma referência para novas alterações. O código legado ainda está sendo migrado. Com Node e acesso ao registro npm, instale as ferramentas usando `npm install`; utilize `npm run format:check -- caminho/do/arquivo` ou diretamente `npx prettier --check caminho/do/arquivo`. Para formatar um arquivo específico, use `npx prettier --write caminho/do/arquivo`. Revise o diff antes de publicar, especialmente HTML e JavaScript. Não aplique formatação global sem regressão.
+A configuração do Prettier é uma referência para novas alterações. O código legado ainda está sendo migrado. Com Node e acesso ao registro npm, instale as ferramentas usando `npm ci --ignore-scripts`; utilize `npm run format:check -- caminho/do/arquivo` ou diretamente `npx prettier --check caminho/do/arquivo`. Para formatar um arquivo específico, use `npx prettier --write caminho/do/arquivo`. Revise o diff antes de publicar, especialmente HTML e JavaScript. Não aplique formatação global sem regressão.
 
-Execute `node --test coletor/offline.test.mjs` para os testes existentes do coletor. A publicação verifica sintaxe e recursos locais referenciados no HTML. Testes funcionais e visuais no portal ainda são necessários.
+Execute `npm ci --ignore-scripts`, `npm test` (todos os testes cadastrados) e `npm run audit:estrutura` (inventário e candidatos CSS). O teste isolado do coletor continua disponível em `node --test coletor/offline.test.mjs`. A publicação verifica sintaxe, testes e recursos locais referenciados no HTML. Testes funcionais e visuais no portal ainda são necessários.
 
 ## Publicação
 
@@ -42,7 +42,7 @@ Não execute scripts históricos do Supabase em bloco: eles representam etapas, 
 - [Coletor offline](docs/producao-coletor-offline.md): contexto da fila local.
 - [Histórico da revisão 8](LEIA-ME.txt): registro legado; não utilizar como instrução atual de instalação.
 
-Esta é a primeira etapa de organização; o controlador central, o HTML e o histórico SQL ainda exigem refatoração e formatação completa.
+O controlador e o HTML já passaram por ciclos de formatação e modularização. A auditoria de 10/12/2026 identificou desvios posteriores de formatação; a normalização é preparada em branch isolada, sem alterar a lógica. O controlador central ainda concentra coordenação e fluxos legados. A reconstrução integral do banco e os testes visuais permanecem pendentes.
 
 ## Guia de transferência técnica
 
