@@ -320,3 +320,9 @@ test('edição de registro exige revisão e permissões de leitura e escrita da 
  assert.equal(pode({...r,pode_alterar:false},d),false);
  assert.equal(pode({...r,revisao:null},d),false);
 });
+
+test('atalho de novo evento não troca módulo e equipe utiliza projeção real',()=>{
+ const js=readFileSync(new URL('../global/js/portal-supabase.js',import.meta.url),'utf8');
+ const inicio=js.indexOf('function abrirNovoEventoRapido()');const fim=js.indexOf("function ",inicio+12);const bloco=js.slice(inicio, fim<0?inicio+500:fim);
+ assert.match(bloco,/gestaoEquipeColaboradores\.abrirNovoEvento\(\)/);assert.doesNotMatch(bloco,/setModule\('colaboradores'\)/);
+});

@@ -17,6 +17,7 @@ function portalValidarEquipeColaboradores(d, contexto) {
       !d.lojas.some(l=>l.id===p.loja) || !['Ativo','Inativo'].includes(p.situacao) ||
       !data(p.inicio) || (p.fim!==null && (!data(p.fim) || p.fim<p.inicio)) ||
       Object.hasOwn(p,'cpf') || Object.hasOwn(p,'telefone') ||
+      (p.chapa!==undefined&&p.chapa!==null&&!texto(p.chapa)) || (p.finalidades!==undefined&&(!Array.isArray(p.finalidades)||p.finalidades.some(f=>!['setor','usuario','consulta','motorista','ajudante','separacao'].includes(f)))) ||
       (d.pode_vincular ? !/^[a-f0-9]{32}$/.test(p.revisao||'') : p.revisao!==null) ||
       !Array.isArray(p.historico) || p.historico.length>50 || (!d.pode_vincular && p.historico.length>0) ||
       p.historico.some(h=>!h || !data(h.inicio) || !data(h.fim) || h.fim<h.inicio ||
@@ -43,14 +44,17 @@ function portalPrepararColaboradorSetorial(campos,dados) {
   return {p_nome:nome,p_chapa:chapa,p_cpf:cpf,p_telefone:telefone,p_cargo:campos.cargo,p_loja:campos.loja};
 }
 
-function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupado,definirOcupado}) {
+function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupado,definirOcupado,abrirAgenda,atualizarAgenda}) {
   const $=id=>document.getElementById(id);
   const painel=$('painelColaboradoresReal'), lista=$('colRealLista'), filtro=$('colRealFiltro');
   const pessoa=$('colRealPessoa'), loja=$('colRealLoja'), mensagem=$('colRealMsg');
   const novoDialog=$('colRealNovoDialog'), novoForm=$('colRealNovoForm');
   const jornadas=portalCriarJornadasReais({post,sessao,contexto,podeAcessar,ocupado,definirOcupado});
-  const registros=portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,definirOcupado});
-  let dados=null, geracao=0, emCurso=false, pagina=0, assinatura='';
+  const registros=portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,definirOcupado,aoSalvarEvento:atualizarAgenda});
+  let dados=null, geracao=0, emCurso=false, pagina=0, assinatura='',aba='equipe',descansos=null;
+  let dadosRapidos=null,geracaoRapida=0,assinaturaRapida='',consultaRapida=false;
+  const ficha=$('colFichaDialog'), rapido=$('colEventoRapido');
+  const labelsVinculo={setor:'Equipe do setor',motorista:'Motorista',ajudante:'Ajudante',usuario:'Portal',consulta:'Consulta individual',separacao:'Separação'};
   const escopo=()=>JSON.stringify([contexto()?.perfil,contexto()?.acoes,contexto()?.lojas]);
   const vigente=(t,g)=>sessao()===t && geracao===g && podeAcessar() && !painel.hidden && assinatura===escopo();
   const rotulo=id=>dados?.lojas.find(l=>l.id===id)?.rotulo || id;
@@ -60,7 +64,9 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     geracao++;
     dados=null;
     assinatura='';
-    pagina=0;
+    pagina=0;aba='equipe';descansos=null;fecharFicha();
+    $('colRealBusca').value='';$('colRealTipoVinculo').value='';
+    for(const id of ['colKpiAtivos','colKpiMotoristas','colKpiFerias','colKpiFolgas'])$(id).textContent='—';
     lista.replaceChildren();
     pessoa.replaceChildren();
     loja.replaceChildren();
@@ -78,88 +84,125 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
   }
 
   function sync() {
+    registros.sync();
+    syncRapido();
     if (painel.hidden) return;
     jornadas.sync();
-    registros.sync();
     if (!podeAcessar() || (dados && assinatura!==escopo())) {
       limpar();
       mensagem.textContent='A autorização mudou. Atualize a equipe ou volte ao início.';
     }
     const bloqueado=!podeAcessar() || ocupado() || emCurso;
-    for (const id of ['colRealAtualizar','colRealFiltro','colRealSituacao','colRealPessoa','colRealLoja','colRealSalvar','colRealAnterior','colRealProxima'])
+    for (const id of ['colRealAtualizar','colRealFiltro','colRealSituacao','colRealBusca','colRealTipoVinculo','colRealPessoa','colRealLoja','colRealSalvar','colRealAnterior','colRealProxima'])
       $(id).disabled=bloqueado;
-    $('colRealNovo').hidden=!dados?.pode_vincular;
+    $('colRealNovo').hidden=!dados?.pode_vincular||aba==='pessoas';
+    for(const b of painel.querySelectorAll('[data-col-aba]')){const k=b.dataset.colAba;b.hidden=k==='pessoas'?!dados?.pode_vincular:k==='agenda'?!contexto()?.acoes?.includes('consultar_agenda'):k==='registros'?!registros.podeConsultar():['ferias','folgas'].includes(k)?!contexto()?.acoes?.some(a=>['consultar_agenda','consultar_ferias_folgas'].includes(a)):false;b.disabled=bloqueado;b.setAttribute('aria-pressed',String(k===aba));b.classList.toggle('sec',k!==aba);}
+    $('colRealVincular').hidden=!(dados?.pode_vincular&&aba==='pessoas');
     $('colRealNovo').disabled=bloqueado || !dados?.cargos.length || !dados?.lojas.length;
     for(const el of novoForm.querySelectorAll('input,select,button'))el.disabled=bloqueado;
     for(const b of lista.querySelectorAll('button')) b.disabled=bloqueado;
     $('colRealSalvar').disabled=bloqueado || !dados?.pode_vincular || !pessoa.value || !loja.value;
     $('colRealAnterior').disabled=bloqueado || pagina===0;
     $('colRealProxima').disabled=bloqueado || (pagina+1)*15>=filtrados().length;
-    $('colEventoPessoa').disabled=bloqueado;
-    $('colEventoAbrir').disabled=bloqueado||!$('colEventoPessoa').value;
-    if(!podeNovoEvento())fecharNovoEvento();
+    for(const b of $('colFichaAcoes').querySelectorAll('button'))b.disabled=bloqueado;
   }
 
   function filtrados() {
     return (dados?.equipe||[]).filter(p=>{
       if(filtro.value && p.loja!==filtro.value)return false;
+      const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+      const busca=normal($('colRealBusca').value.trim());
+      if(busca&&!normal(p.nome+' '+(p.chapa||'')).includes(busca))return false;
+      const vinculo=$('colRealTipoVinculo').value;
+      if(vinculo&&!((p.finalidades||['setor']).includes(vinculo)))return false;
       const ativo=p.situacao==='Ativo' && p.inicio<=dados.hoje && (!p.fim || p.fim>dados.hoje);
       const s=$('colRealSituacao').value;
       return s==='todos' || (s==='ativos' ? ativo : !ativo);
     });
   }
 
+  const ativo=p=>p.situacao==='Ativo'&&p.inicio<=dados.hoje&&(!p.fim||p.fim>dados.hoje);
+  const situacao=p=>ativo(p)?'Ativo':p.fim&&p.fim<=dados.hoje?'Encerrado':p.situacao==='Inativo'?'Inativo':'Previsto';
+  function badge(texto,tipo){const b=document.createElement('span');b.className='col-equipe-badge';b.dataset.tipo=tipo;b.textContent=texto;return b;}
+  function botao(texto,fn,risco=false){const b=document.createElement('button');b.type='button';b.className='sec'+(risco?' col-acao-risco':'');b.textContent=texto;b.onclick=fn;return b;}
+  function tabela(titulos){const t=document.createElement('table'),head=t.createTHead().insertRow();for(const nome of titulos){const th=document.createElement('th');th.textContent=nome;head.append(th);}return [t,t.createTBody()];}
+  function fecharFicha(){if(ficha.open)ficha.close();for(const id of ['colFichaDados','colFichaAcoes','colFichaHistorico'])$(id).replaceChildren();}
+  $('colFichaFechar').onclick=fecharFicha;ficha.addEventListener('cancel',ev=>{ev.preventDefault();fecharFicha();});
+  function abrirFicha(p){
+    if(!podeAcessar()||ocupado()||emCurso||!dados?.equipe.includes(p))return;
+    fecharFicha();const box=$('colFichaDados'),acoes=$('colFichaAcoes'),hist=$('colFichaHistorico');
+    const nome=document.createElement('h3');nome.textContent=p.nome;box.append(nome);
+    const info=document.createElement('p');info.textContent=[p.chapa?'Chapa '+p.chapa:'',p.cargo||'Sem cargo',rotulo(p.loja),situacao(p)].filter(Boolean).join(' · ');box.append(info);
+    const datas=document.createElement('p');datas.className='nota';datas.textContent='Início: '+formatar(p.inicio)+' · Encerramento: '+formatar(p.fim);box.append(datas);
+    const vinculos=document.createElement('div');vinculos.className='col-equipe-vinculos';for(const f of p.finalidades||['setor'])vinculos.append(badge(labelsVinculo[f],f));box.append(vinculos);
+    if(jornadas.podeConsultar())acoes.append(botao('Jornada de trabalho',()=>{fecharFicha();jornadas.abrir(p);}));
+    if(registros.podeConsultar())acoes.append(botao('Registros e eventos',()=>{fecharFicha();registros.abrir(p);}));
+    const encerrado=!!p.fim&&p.fim<=dados.hoje;
+    if(dados.pode_vincular&&((encerrado&&p.situacao==='Ativo')||(!p.fim&&p.inicio<=dados.hoje)))acoes.append(botao(encerrado?'Reativar vínculo':'Encerrar vínculo',()=>{fecharFicha();alterarVinculo(p,encerrado?'reativar':'encerrar');},!encerrado));
+    if(p.historico.length){const h=document.createElement('h3');h.textContent='Histórico de vínculos';hist.append(h);for(const v of p.historico){const l=document.createElement('p');l.className='nota';l.textContent=formatar(v.inicio)+' a '+formatar(v.fim)+' · encerrado em '+new Date(v.encerrado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});hist.append(l);}}
+    ficha.showModal();
+  }
+  function indicadores(){
+    if(!dados)return;
+    const equipe=dados.equipe.filter(ativo).filter(p=>!filtro.value||p.loja===filtro.value);
+    $('colKpiAtivos').textContent=equipe.length+(dados.equipe.length===250?'+':'');
+    $('colKpiMotoristas').textContent=equipe.filter(p=>p.finalidades?.includes('motorista')).length+(dados.equipe.length===250?'+':'');
+    for(const [id,cat] of [['colKpiFerias','ferias'],['colKpiFolgas','folga']])$(id).textContent=descansos?descansos.filter(i=>i.categoria===cat&&(!filtro.value||i.loja===filtro.value)).length:'—';
+  }
+  async function carregarDescansos(t,g){
+    if(!contexto()?.acoes?.includes('consultar_agenda'))return;
+    try{
+      const p=portalMesAgenda(dados.hoje),f=portalValidarFiltroAgenda({...p,loja:'',categoria:'todos'},contexto());
+      const {data}=await post('/rest/v1/rpc/bigmais_exp_agenda_operacional_listar_v1',f,true);
+      if(!vigente(t,g))return;
+      descansos=portalValidarAgendaReal(data,f,contexto()).itens.filter(i=>['ferias','folga'].includes(i.categoria));
+      indicadores();if(['ferias','folgas'].includes(aba))render();
+    }catch{if(vigente(t,g)&&['ferias','folgas'].includes(aba))render();}
+  }
+  function selecionarAba(k){
+    if(!dados||ocupado()||emCurso)return;
+    const b=painel.querySelector('[data-col-aba="'+k+'"]');if(!b||b.hidden)return;
+    if(k==='agenda'){abrirAgenda?.('todos');return;}
+    aba=k;pagina=0;render();
+  }
+  for(const b of painel.querySelectorAll('[data-col-aba]'))b.onclick=()=>selecionarAba(b.dataset.colAba);
   function render() {
-    lista.replaceChildren();
+    if(!dados)return;
+    lista.replaceChildren();indicadores();
+    const descanso=['ferias','folgas'].includes(aba);
+    const candidatos=aba==='pessoas';
+    $('colRealFiltros').hidden=candidatos;
+    $('colRealPaginacao').hidden=candidatos||descanso&&descansos!==null;
+    if(candidatos){
+      $('colRealResumo').textContent=dados.candidatos.length+' funcionário(s) disponíveis para vinculação';
+      const [t,body]=tabela(['Nome / chapa','Cargo funcional','Ação']);
+      for(const p of dados.candidatos){const tr=body.insertRow();tr.insertCell().textContent=p.nome+(p.chapa?' · '+p.chapa:'');tr.insertCell().textContent=p.cargo||'—';tr.insertCell().append(botao('Vincular',()=>{pessoa.value=p.id;selecionarPessoa();$('colRealVincular').scrollIntoView({block:'start'});}));}
+      lista.append(t);sync();return;
+    }
     const itens=filtrados();
+    if(descanso&&descansos!==null){
+      const cat=aba==='ferias'?'ferias':'folga';
+      const nomes=new Set(itens.map(p=>p.nome+'|'+p.loja));
+      const linhas=descansos.filter(i=>i.categoria===cat&&nomes.has(i.nome+'|'+i.loja));
+      $('colRealResumo').textContent=linhas.length+' ocorrência(s) neste mês';
+      const [t,body]=tabela(['Colaborador','Loja','Início','Fim','Ação']);
+      for(const i of linhas){const tr=body.insertRow();for(const v of [i.nome,rotulo(i.loja),formatar(i.inicio),formatar(i.fim)])tr.insertCell().textContent=v;
+        const matches=itens.filter(p=>p.nome===i.nome&&p.loja===i.loja);const td=tr.insertCell();if(matches.length===1&&registros.podeConsultar())td.append(botao('Registros',()=>registros.abrir(matches[0], 'descanso')));}
+      if(linhas.length)lista.append(t);else lista.textContent='Nenhum descanso no mês para a seleção atual.';
+      sync();return;
+    }
     pagina=Math.min(pagina,Math.max(0,Math.ceil(itens.length/15)-1));
-    const ativos=itens.filter(p=>p.situacao==='Ativo' && p.inicio<=dados.hoje && (!p.fim || p.fim>dados.hoje)).length;
-    $('colRealResumo').textContent=ativos+' integrante(s) ativo(s) · '+itens.length+' vínculo(s)';
-    if (!itens.length) {
-      const p=document.createElement('p');
-      p.className='nota';p.textContent='Nenhum vínculo setorial cadastrado nesta seleção.';
-      lista.append(p);
-    } else {
-      const table=document.createElement('table');
-      const head=table.createTHead().insertRow();
-      for (const titulo of ['Nome','Cargo funcional','Loja','Início','Encerramento','Situação',...(jornadas.podeConsultar()?['Jornada']:[]),...(registros.podeConsultar()?['Registros e eventos']:[]),...(dados.pode_vincular?['Vínculo e histórico']:[])]) {
-        const th=document.createElement('th');th.textContent=titulo;head.append(th);
-      }
-      const body=table.createTBody();
-      for (const p of itens.slice(pagina*15,(pagina+1)*15)) {
-        const tr=body.insertRow();
-        const encerrado=!!p.fim && p.fim<=dados.hoje;
-        const situacao=encerrado?'Encerrado':p.situacao==='Inativo'?'Inativo':p.inicio>dados.hoje?'Previsto':'Ativo';
-        for(const v of [p.nome,p.cargo||'—',rotulo(p.loja),formatar(p.inicio),formatar(p.fim),situacao])tr.insertCell().textContent=v;
-        if(jornadas.podeConsultar()){
-          const b=document.createElement('button');b.type='button';b.className='sec';b.textContent='Jornada';b.onclick=()=>jornadas.abrir(p);tr.insertCell().append(b);
-        }
-        if(registros.podeConsultar()){
-          const b=document.createElement('button');b.type='button';b.className='sec';b.textContent='Registros';b.onclick=()=>registros.abrir(p);tr.insertCell().append(b);
-        }
-        if(dados.pode_vincular){
-          const td=tr.insertCell(), acoes=document.createElement('div');
-          acoes.className='actions';
-          if((encerrado && p.situacao==='Ativo') || (!p.fim && p.inicio<=dados.hoje)){
-            const b=document.createElement('button');
-            b.type='button';b.className='sec';b.textContent=encerrado?'Reativar vínculo':'Encerrar vínculo';
-            b.onclick=()=>alterarVinculo(p,encerrado?'reativar':'encerrar');
-            acoes.append(b);
-          }
-          td.append(acoes);
-          if(p.historico.length){
-            const detalhe=document.createElement('details'), resumo=document.createElement('summary');
-            resumo.textContent='Histórico ('+p.historico.length+(p.historico.length===50?'+':'')+')';
-            detalhe.append(resumo);
-            for(const h of p.historico){
-              const linha=document.createElement('p');linha.className='nota';
-              linha.textContent=formatar(h.inicio)+' a '+formatar(h.fim)+' · encerrado em '+
-                new Date(h.encerrado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
-              detalhe.append(linha);
-            }
-            td.append(detalhe);
-          }
-        }
+    $('colRealResumo').textContent=itens.length+' registro(s) no filtro'+(aba==='registros'?' · Abra os registros do colaborador':descanso?' · Consulte os descansos na ficha individual':'');
+    if(!itens.length)lista.textContent='Nenhum colaborador nesta seleção.';
+    else{
+      const [table,body]=tabela(['Nome / chapa','Loja','Cargo funcional','Vínculos','Situação','Ação']);
+      for(const p of itens.slice(pagina*15,(pagina+1)*15)){
+        const tr=body.insertRow(),td=tr.insertCell(),nome=document.createElement('strong');nome.textContent=p.nome;td.append(nome);
+        if(p.chapa){const chapa=document.createElement('small');chapa.className='col-equipe-chapa';chapa.textContent=p.chapa;td.append(chapa);}
+        tr.insertCell().textContent=rotulo(p.loja);tr.insertCell().textContent=p.cargo||'—';
+        const vs=document.createElement('div');vs.className='col-equipe-vinculos';for(const v of p.finalidades||['setor'])vs.append(badge(labelsVinculo[v],v));tr.insertCell().append(vs);
+        tr.insertCell().append(badge(situacao(p),ativo(p)?'ativo':'inativo'));
+        tr.insertCell().append(botao(aba==='equipe'?'Abrir ficha':'Registros',()=>aba==='equipe'?abrirFicha(p):registros.abrir(p,descanso?'descanso':'')));
       }
       lista.append(table);
     }
@@ -181,7 +224,7 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     for(const l of d.lojas)filtro.add(new Option(l.rotulo,l.id));
     pessoa.replaceChildren(new Option('Selecione um funcionário',''));
     for(const p of d.candidatos)pessoa.add(new Option(p.nome+(p.chapa?' · '+p.chapa:'')+' · '+(p.cargo||'Sem cargo'),p.id));
-    $('colRealVincular').hidden=!d.pode_vincular;
+    $('colRealVincular').hidden=true;
     $('colRealLimite').textContent=d.equipe.length===250 || d.candidatos.length===250?'A consulta está limitada a 250 registros por lista.':'';
     selecionarPessoa();
     render();
@@ -194,10 +237,10 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     const t=sessao(),g=geracao;
     emCurso=true;definirOcupado(true);mensagem.textContent='Consultando equipe...';
     try {
-      const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_equipe_listar_v1',{},true);
+      const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_equipe_visual_v1',{},true);
       if(!vigente(t,g))return;
       $('colRealSituacao').value=typeof situacao==='string'?situacao:'ativos';
-      montar(data);mensagem.textContent='';
+      montar(data);mensagem.textContent='';carregarDescansos(t,g);
     } catch(err) {
       if(vigente(t,g))mensagem.textContent=err.message||'Consulta indisponível.';
     } finally {emCurso=false;definirOcupado(false);sync();}
@@ -206,6 +249,8 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
   $('colRealAtualizar').onclick=()=>carregar($('colRealSituacao').value);
   $('colRealSituacao').onchange=()=>{if(dados){pagina=0;render();}};
   filtro.onchange=()=>{if(dados){pagina=0;render();}};
+  $('colRealBusca').oninput=()=>{if(dados){pagina=0;render();}};
+  $('colRealTipoVinculo').onchange=()=>{if(dados){pagina=0;render();}};
   pessoa.onchange=selecionarPessoa;
   loja.onchange=sync;
   $('colRealAnterior').onclick=()=>{if(dados && pagina>0){pagina--;render();}};
@@ -312,27 +357,43 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     return podeAcessar()&&contexto()?.acoes?.includes('gerenciar_eventos')&&contexto()?.acoes?.includes('consultar_agenda')&&registros.podeConsultar();
   }
   function fecharNovoEvento(){
-    $('colEventoRapido').hidden=true;$('colEventoPessoa').replaceChildren();
+    geracaoRapida++;dadosRapidos=null;assinaturaRapida='';consultaRapida=false;
+    if(rapido.open)rapido.close();
+    $('colEventoPessoa').replaceChildren();$('colEventoMsg').textContent='';
+  }
+  function syncRapido(){
+    if(!rapido.open)return;
+    if(!podeNovoEvento()||assinaturaRapida!==escopo()){fecharNovoEvento();return;}
+    const bloqueado=ocupado()||consultaRapida;
+    $('colEventoPessoa').disabled=bloqueado;
+    $('colEventoAbrir').disabled=bloqueado||!$('colEventoPessoa').value;
+    $('colEventoFechar').disabled=false;
   }
   async function abrirNovoEvento(){
-    if(!podeNovoEvento()||painel.hidden||ocupado()||emCurso)return;
-    const t=sessao();
-    await carregar('ativos');
-    if(t!==sessao()||!dados||!podeNovoEvento()||painel.hidden)return;
-    const select=$('colEventoPessoa');
-    select.replaceChildren(new Option('Selecione um colaborador',''));
-    for(const p of filtrados())select.add(new Option(p.nome+' · '+rotulo(p.loja),p.id));
-    $('colEventoRapido').hidden=false;
-    if(select.options.length===1)mensagem.textContent='Nenhum colaborador vigente nas lojas habilitadas.';
-    sync();select.focus();
+    if(!podeNovoEvento()||ocupado()||emCurso||consultaRapida)return;
+    fecharNovoEvento();assinaturaRapida=escopo();
+    const t=sessao(),g=geracaoRapida;consultaRapida=true;rapido.showModal();
+    $('colEventoMsg').textContent='Consultando colaboradores...';syncRapido();
+    try{
+      const {data}=await post('/rest/v1/rpc/bigmais_exp_colaboradores_equipe_visual_v1',{},true);
+      if(t!==sessao()||g!==geracaoRapida||!rapido.open||!podeNovoEvento()||assinaturaRapida!==escopo())return;
+      const d=portalValidarEquipeColaboradores(data,contexto());
+      dadosRapidos=d.equipe.filter(p=>p.situacao==='Ativo'&&p.inicio<=d.hoje&&(!p.fim||p.fim>d.hoje));
+      const select=$('colEventoPessoa');select.replaceChildren(new Option('Selecione um colaborador',''));
+      for(const p of dadosRapidos)select.add(new Option(p.nome+' · '+(d.lojas.find(l=>l.id===p.loja)?.rotulo||p.loja),p.id));
+      if(dadosRapidos.length===1)select.selectedIndex=1;
+      $('colEventoMsg').textContent=dadosRapidos.length?'':'Nenhum colaborador vigente nas lojas habilitadas.';
+    }catch(err){if(g===geracaoRapida&&rapido.open)$('colEventoMsg').textContent=err.message||'Consulta indisponível.';}
+    finally{if(g===geracaoRapida){consultaRapida=false;syncRapido();}}
   }
-  $('colEventoPessoa').onchange=sync;
+  $('colEventoPessoa').onchange=syncRapido;
   $('colEventoFechar').onclick=fecharNovoEvento;
+  rapido.addEventListener('cancel',ev=>{ev.preventDefault();fecharNovoEvento();});
   $('colEventoAbrir').onclick=()=>{
-    if(!podeNovoEvento()||ocupado()||emCurso||painel.hidden)return;
-    const p=filtrados().find(x=>x.id===$('colEventoPessoa').value);
+    if(!podeNovoEvento()||ocupado()||consultaRapida||!rapido.open||assinaturaRapida!==escopo())return;
+    const p=dadosRapidos?.find(x=>x.id===$('colEventoPessoa').value);
     if(!p)return;
-    fecharNovoEvento();registros.abrir(p,'evento');
+    fecharNovoEvento();registros.abrir(p,'evento',true);
   };
   return {carregar,limpar,sync,abrirNovoEvento};
 }

@@ -40,7 +40,7 @@
     },
     {
       "arquivo": "global/css/conforto-visual.css",
-      "bytes": 14112
+      "bytes": 18772
     },
     {
       "arquivo": "global/css/documentos-e-dialogos.css",
@@ -468,6 +468,11 @@
     },
     {
       "arquivo": "supabase/colaboradores/equipe-real-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
+      "arquivo": "supabase/colaboradores/equipe-visual-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"
     },

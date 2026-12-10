@@ -292,7 +292,7 @@
   #homeAgendaPrevia .agenda-home-atalhos {display:flex;align-items:center;gap:8px;}
   #homeAgendaPrevia .agenda-home-atalhos .home-agenda-link {flex:1;width:auto;}
   #homeAgendaPrevia .agenda-novo-evento {flex:0 0 40px;height:40px;min-height:40px;padding:0;margin-top:8px;border-radius:50%;background:#bd0036;color:#fff;font-size:24px;}
-  #colEventoRapido {padding:12px;margin:12px 0;background:var(--conforto-secundario);border:1px solid var(--conforto-borda);border-radius:12px;}
+  #colEventoRapido {padding:22px;background:var(--conforto-painel);border:1px solid var(--conforto-borda);border-radius:18px;}
   #colEventoRapido .col-evento-rapido-campos {display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:end;}
   #colEventoRapido label {margin:0;min-width:0;}
   #colEventoRapido select {width:100%;margin-top:5px;}
@@ -307,5 +307,57 @@
 @media screen {
   body[data-vista59="home"] #painelHome54 .painel-logo-setor img {
     mix-blend-mode: multiply;
+  }
+}
+
+/* Gestão de colaboradores: restaura a organização da interface de referência, sobre dados reais. */
+@media screen {
+  #painelColaboradoresReal .col-equipe-intro {margin:0 0 12px;color:var(--conforto-apoio);}
+  .col-equipe-indicadores {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px;}
+  .col-equipe-indicadores>div {display:flex;flex-direction:column;gap:8px;padding:18px 20px;border-radius:18px;border:1px solid #b7c5d4;border-left:4px solid #326fa5;background:#bfd9fa;color:#223044;}
+  .col-equipe-indicadores>div[data-indicador="motoristas"] {background:#f9dda0;border-left-color:#a16b15;}
+  .col-equipe-indicadores>div[data-indicador="ferias"] {background:#b9e7ce;border-left-color:#24804a;}
+  .col-equipe-indicadores>div[data-indicador="folgas"] {background:#d9c9ef;border-left-color:#7852a4;}
+  .col-equipe-indicadores span {font-size:12px;text-transform:uppercase;}
+  .col-equipe-indicadores strong {font-size:25px;}
+  #painelColaboradoresReal .col-equipe-cabecalho {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;}
+  #painelColaboradoresReal .col-equipe-cabecalho h2 {margin:0;}
+  #painelColaboradoresReal .col-equipe-abas {display:flex;flex-wrap:wrap;gap:9px;margin:0 0 20px;}
+  #painelColaboradoresReal .col-equipe-abas button {margin:0;min-height:40px;}
+  #painelColaboradoresReal .col-equipe-abas button[aria-pressed="true"] {background:#bd0036;color:white;}
+  #painelColaboradoresReal .col-equipe-filtros:not([hidden]) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(130px,1fr);gap:12px;align-items:end;margin-bottom:14px;}
+  #painelColaboradoresReal .col-equipe-filtros label {display:flex;flex-direction:column;gap:5px;min-width:0;margin:0;}
+  #painelColaboradoresReal .col-equipe-filtros :is(input,select) {width:100%;margin:0;}
+  #painelColaboradoresReal .col-equipe-filtros button {margin:0;min-height:41px;}
+  #colRealLista {border:1px solid var(--conforto-borda);border-radius:13px;overflow:auto;}
+  #colRealLista table {min-width:680px;}
+  #colRealLista td,#colRealLista th {padding:12px;}
+  .col-equipe-chapa {display:block;color:var(--conforto-apoio);margin-top:4px;}
+  .col-equipe-vinculos {display:flex;flex-wrap:wrap;gap:5px;}
+  .col-equipe-badge {display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;font-weight:600;font-size:11px;white-space:nowrap;background:#d9e1e9;color:#334155;}
+  .col-equipe-badge[data-tipo="setor"],.col-equipe-badge[data-tipo="ativo"] {background:#b9e7ce;color:#14532d;}
+  .col-equipe-badge[data-tipo="motorista"],.col-equipe-badge[data-tipo="ajudante"] {background:#f9dda0;color:#713f12;}
+  .col-equipe-badge[data-tipo="usuario"],.col-equipe-badge[data-tipo="consulta"] {background:#bfd9fa;color:#174678;}
+  .col-equipe-badge[data-tipo="separacao"] {background:#d9c9ef;color:#593487;}
+  .col-ficha-acoes {display:flex;flex-wrap:wrap;gap:10px;margin:16px 0;}
+  .col-acao-risco {color:#a32135!important;}
+  #colFichaDialog,#colEventoRapido {width:min(94vw,650px);max-width:94vw;}
+  #agendaEditarDialog #agendaEditarForm>.fields,#agendaEditarDialog #agendaEditarCampos>.fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;}
+  #agendaEditarDialog label {display:flex;flex-direction:column;gap:5px;margin:0 0 12px;min-width:0;}
+  #agendaEditarDialog label :is(input,select) {width:100%;margin:0;}
+  #agendaEditarDialog .dialogAcoes,#colRegistroDialog .dialogAcoes,#colFichaDialog .dialogAcoes,#colEventoRapido .dialogAcoes {background:var(--conforto-painel)!important;box-shadow:none!important;border-top:1px solid var(--conforto-borda);padding-top:12px;margin-top:16px;}
+  #colRegistroHistorico {display:grid;gap:12px;}
+  #colRegistroHistorico>.painel {border:1px solid var(--conforto-borda);border-radius:12px;padding:14px;background:var(--conforto-campo);margin:0;}
+  #colRegistroHistorico .actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:10px;}
+  #colRegistroHistorico button.danger {background:transparent!important;color:#a32135!important;border:1px solid #b2becb!important;}
+  @media(max-width:950px) {
+    #painelColaboradoresReal .col-equipe-filtros:not([hidden]) {grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
+  @media(max-width:600px) {
+    .col-equipe-indicadores {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+    .col-equipe-indicadores>div {padding:12px;}
+    .col-equipe-indicadores span {font-size:10px;}
+    #painelColaboradoresReal .col-equipe-abas {gap:6px;}
+    #agendaEditarDialog #agendaEditarForm>.fields,#agendaEditarDialog #agendaEditarCampos>.fields {grid-template-columns:minmax(0,1fr);}
   }
 }

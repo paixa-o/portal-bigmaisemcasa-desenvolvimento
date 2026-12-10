@@ -52,6 +52,11 @@ const gestaoEquipeColaboradores = portalCriarEquipeColaboradores({
   podeAcessar: () => !!token && temAcao('consultar_colaboradores'),
   ocupado: () => busy,
   definirOcupado: setBusy,
+  abrirAgenda: categoria => { setModule('agenda'); gestaoAgendaReal.abrir(categoria); },
+  atualizarAgenda: () => {
+    if (!$('painelAgendaReal').hidden) gestaoAgendaReal.consultar();
+    else if (!$('painelHome54').hidden) { previaAgendaHome.limpar(); renderHome54(); }
+  },
 });
 const gestaoAgendaReal = portalCriarAgendaReal({
   post: (...args) => post(...args),
@@ -103,7 +108,6 @@ $('homeAbaAgenda').addEventListener('click',()=>selecionarAbaHome('agenda'));
 $('homeAbaSolicitacoes').addEventListener('click',()=>selecionarAbaHome('solicitacoes'));
 function abrirNovoEventoRapido() {
   if (busy || !token || !temAcao('consultar_agenda') || !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores')) return;
-  setModule('colaboradores');
   gestaoEquipeColaboradores.abrirNovoEvento();
 }
 $('homeAgendaNovo').addEventListener('click', abrirNovoEventoRapido);

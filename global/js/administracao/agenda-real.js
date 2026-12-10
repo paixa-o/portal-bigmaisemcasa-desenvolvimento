@@ -151,8 +151,9 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
     }catch(err){if(vigente(t,g))$('agendaRealMsg').textContent=err.message||'Consulta indisponível.';}
     finally{emCurso=false;definirOcupado(false);sync();}
   }
-  function abrir(){
+  function abrir(categoria='todos'){
     limpar();
+    if(['todos','evento','ferias','folga'].includes(categoria))$('agendaRealCategoria').value=categoria;
     const p=portalMesAgenda(portalPeriodoAgendaReal().inicio);$('agendaRealInicio').value=p.inicio;$('agendaRealFim').value=p.fim;
     consultar();
   }
@@ -215,7 +216,7 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
     }finally{emCurso=false;definirOcupado(false);sync();}
     if(atualizar&&vigente(t,g))await consultar();
   };
-  return {abrir,limpar,sync};
+  return {abrir,limpar,sync,consultar};
 }
 
  
