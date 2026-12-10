@@ -6,11 +6,15 @@ function portalConflitoFuncionario(funcionarios, cpfInformado, chapaInformada) {
   const cpf = cpfInformado.replace(/\D/g, '');
   const chapa = chapaInformada.trim().toUpperCase();
   const rows = funcionarios.filter((x) => x.entregador_id);
-  const cp = cpf.length === 11
-    ? rows.filter((x) => String(x.cpf || '').replace(/\D/g, '') === cpf)
-    : [];
+  const cp =
+    cpf.length === 11 ? rows.filter((x) => String(x.cpf || '').replace(/\D/g, '') === cpf) : [];
   const ch = chapa
-    ? rows.filter((x) => String(x.chapa || '').trim().toUpperCase() === chapa)
+    ? rows.filter(
+        (x) =>
+          String(x.chapa || '')
+            .trim()
+            .toUpperCase() === chapa
+      )
     : [];
   if (cp.length === 1 && ch.every((x) => x.entregador_id === cp[0].entregador_id)) {
     return { row: cp[0], cpfConfirmado: true };
@@ -22,7 +26,10 @@ function portalConflitoFuncionario(funcionarios, cpfInformado, chapaInformada) {
 function portalPodeReconhecerFuncionario(c, ctx, chapaInformada) {
   const a = c?.row;
   return !!(
-    ctx?.importado?.conta_existente && c?.cpfConfirmado && a?.auth_id && a.chapa &&
+    ctx?.importado?.conta_existente &&
+    c?.cpfConfirmado &&
+    a?.auth_id &&
+    a.chapa &&
     String(a.chapa).trim().toUpperCase() === chapaInformada.trim().toUpperCase()
   );
 }
@@ -37,18 +44,32 @@ function portalResumoLojasFuncionario(r, dadosAcesso) {
   if (r.perfil === 'admin') return 'Acesso global de administrador (todas as lojas).';
   const ids = [...new Set([r.loja_id, ...r.lojas_adicionais].filter(Boolean))];
   const total = dadosAcesso?.lojas.length || 0;
-  const nomes = ids.map((id) => dadosAcesso?.lojas.find((l) => l.id === id)?.rotulo || 'Loja indisponível');
-  return (r.ativo ? 'Lojas autorizadas' : 'Lojas configuradas (conta inativa)') +
-    ': ' + ids.length + ' de ' + total + (nomes.length ? ' — ' + nomes.join(' · ') : '') + '.';
+  const nomes = ids.map(
+    (id) => dadosAcesso?.lojas.find((l) => l.id === id)?.rotulo || 'Loja indisponível'
+  );
+  return (
+    (r.ativo ? 'Lojas autorizadas' : 'Lojas configuradas (conta inativa)') +
+    ': ' +
+    ids.length +
+    ' de ' +
+    total +
+    (nomes.length ? ' — ' + nomes.join(' · ') : '') +
+    '.'
+  );
 }
 
 function portalValidarCadastros(rows, tipo) {
   if (
     !Array.isArray(rows) ||
-    rows.some((r) =>
-      !r || typeof r.id !== 'string' || typeof r.nome !== 'string' ||
-      !/^[a-f0-9]{32}$/.test(r.revisao || '') ||
-      (tipo === 'lojas' ? typeof r.numero !== 'string' : (r.chapa !== null && typeof r.chapa !== 'string'))
+    rows.some(
+      (r) =>
+        !r ||
+        typeof r.id !== 'string' ||
+        typeof r.nome !== 'string' ||
+        !/^[a-f0-9]{32}$/.test(r.revisao || '') ||
+        (tipo === 'lojas'
+          ? typeof r.numero !== 'string'
+          : r.chapa !== null && typeof r.chapa !== 'string')
     ) ||
     new Set(rows.map((r) => r.id)).size !== rows.length
   ) {
@@ -103,12 +124,7 @@ function portalAssinaturaCadastroFuncionario(campos, tarifa) {
     }
     return v;
   };
-  return JSON.stringify(
-    [...campos].map((el) => [
-      el.id || el.value,
-      normalizar(el),
-    ])
-  );
+  return JSON.stringify([...campos].map((el) => [el.id || el.value, normalizar(el)]));
 }
 
 function portalMensagemErroCadastro(e) {
@@ -174,9 +190,9 @@ function portalAcoesFuncionario(a, pode, funcionario, podeSituacao, adicionar) {
     a.entregador_id &&
     !a.auth_id &&
     a.situacao === 'Ativo'
-  ) adicionar('habilitar');
-  if (a.ativacao_pendente && pode('redefinir_senhas') && funcionario(a))
-    adicionar('codigo');
+  )
+    adicionar('habilitar');
+  if (a.ativacao_pendente && pode('redefinir_senhas') && funcionario(a)) adicionar('codigo');
   if (!editar && podeSituacao(a)) adicionar('situacao');
 }
 

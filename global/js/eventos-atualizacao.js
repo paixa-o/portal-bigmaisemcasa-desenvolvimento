@@ -27,7 +27,14 @@ function portalConectarEventos(e, obterToken, base, chave, encerrar, reconectar,
     e.sessao = obterToken();
   }
   const uid = portalLerUidEventos(obterToken());
-  if (!uid || !obterToken() || !window.WebSocket || e.socket || e.reconectar || navigator.onLine === false)
+  if (
+    !uid ||
+    !obterToken() ||
+    !window.WebSocket ||
+    e.socket ||
+    e.reconectar ||
+    navigator.onLine === false
+  )
     return;
   const sessao = obterToken(),
     topico = 'realtime:bigmais-r7:' + uid;

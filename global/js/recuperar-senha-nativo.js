@@ -7,14 +7,14 @@
   const $ = (id) => document.getElementById(id);
   const form = $('novaSenha');
   // A marca não autoriza nenhuma operação: apenas escolhe o link local de retorno.
-  let retornoColetor=false;
+  let retornoColetor = false;
   try {
-    const marca=Number(sessionStorage.getItem('bigmais:retorno-coletor'));
-    retornoColetor=marca>0 && Date.now()>=marca && Date.now()-marca<30*60*1000;
+    const marca = Number(sessionStorage.getItem('bigmais:retorno-coletor'));
+    retornoColetor = marca > 0 && Date.now() >= marca && Date.now() - marca < 30 * 60 * 1000;
   } catch {}
-  if(retornoColetor){
-    $('voltar609').href='./coletor/';
-    $('voltar609').textContent='Voltar ao coletor';
+  if (retornoColetor) {
+    $('voltar609').href = './coletor/';
+    $('voltar609').textContent = 'Voltar ao coletor';
   }
   const status = (text, error = false) => {
     $('status').textContent = text;
@@ -240,7 +240,9 @@
         return;
       }
       $('voltar609').textContent = retornoColetor ? 'Entrar no coletor' : 'Entrar no portal';
-      try {sessionStorage.removeItem('bigmais:retorno-coletor');} catch {}
+      try {
+        sessionStorage.removeItem('bigmais:retorno-coletor');
+      } catch {}
       status(
         'Senha alterada com sucesso. Entre com o usuário ' +
           usuarioConfirmado +

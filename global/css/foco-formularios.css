@@ -3,14 +3,46 @@
  * caixas de seleção, rádios, controles de arquivo ou a estrutura de impressão.
  */
 @media screen {
-  :where(input:not([type="hidden"],[type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"],[type="button"],[type="submit"],[type="reset"],[type="image"]), select, textarea) {
+  :where(
+    input:not(
+      [type='hidden'],
+      [type='checkbox'],
+      [type='radio'],
+      [type='range'],
+      [type='color'],
+      [type='file'],
+      [type='button'],
+      [type='submit'],
+      [type='reset'],
+      [type='image']
+    ),
+    select,
+    textarea
+  ) {
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
     scroll-margin-block: 12px;
   }
 
-  body :is(input:not([type="hidden"],[type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"],[type="button"],[type="submit"],[type="reset"],[type="image"],.input-hora-estilizado), select, textarea):focus {
+  body
+    :is(
+      input:not(
+        [type='hidden'],
+        [type='checkbox'],
+        [type='radio'],
+        [type='range'],
+        [type='color'],
+        [type='file'],
+        [type='button'],
+        [type='submit'],
+        [type='reset'],
+        [type='image'],
+        .input-hora-estilizado
+      ),
+      select,
+      textarea
+    ):focus {
     /* Neutraliza a combinação anterior de sombra e contorno externo. */
     outline: 2px solid #325bb7 !important;
     outline-offset: -2px !important;
@@ -18,7 +50,22 @@
     border-color: #325bb7 !important;
   }
 
-  :where(form label, .acSearch label, .cadFiltros label, .fields label, .campos2 label) > :where(input:not([type="hidden"],[type="checkbox"],[type="radio"],[type="range"],[type="file"],[type="button"],[type="submit"],[type="reset"],.input-hora-estilizado), select, textarea) {
+  :where(form label, .acSearch label, .cadFiltros label, .fields label, .campos2 label)
+    > :where(
+      input:not(
+        [type='hidden'],
+        [type='checkbox'],
+        [type='radio'],
+        [type='range'],
+        [type='file'],
+        [type='button'],
+        [type='submit'],
+        [type='reset'],
+        .input-hora-estilizado
+      ),
+      select,
+      textarea
+    ) {
     margin-block-start: 5px;
   }
 
