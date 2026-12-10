@@ -3,8 +3,15 @@
 function portalCargosSelecionaveis(cargos, atual='') {
   return cargos.filter(c=>c.ativo===true || (atual && c.nome===atual));
 }
+// Conta pessoas do cadastro funcional, sem duplicar contas ou atuações.
+function portalContarVinculosCargo(pessoas, cargo) {
+  return new Set(pessoas.filter(p => p.entregador_id &&
+    (p.cargo_id ? p.cargo_id === cargo.id : p.cargo === cargo.nome))
+    .map(p => p.entregador_id)).size;
+}
 function portalCriarGestaoCargos({ post, sessao, podeEditar, atualizarFuncionarios }) {
   let cargos = [];
+  let pessoas = null;
   let operando = false;
   const $ = id => document.getElementById(id);
   const dlg = $('cargosFuncionaisDialog');
@@ -16,6 +23,17 @@ function portalCriarGestaoCargos({ post, sessao, podeEditar, atualizarFuncionari
   const filtro = $('cargoCatalogoFiltro');
   const situacao = $('cargoCatalogoSituacao');
   const historico = $('cargoCatalogoHistorico');
+  const vinculos = $('cargoCatalogoVinculos');
+
+  async function carregarVinculos() {
+    const t = sessao();
+    pessoas = null;
+    if (!t || !podeEditar()) throw Error('Consulta não autorizada.');
+    const {data} = await post('/rest/v1/rpc/bigmais_exp_funcionarios50', {}, true);
+    if (t !== sessao() || !podeEditar()) throw Error('Sessão ou autorização alterada.');
+    portalValidarListaFuncionarios(data);
+    pessoas = data;
+  }
 
   function validar(lista) {
     if (!Array.isArray(lista) || lista.some(c => !c || typeof c.id !== 'string' ||
@@ -39,6 +57,8 @@ function portalCriarGestaoCargos({ post, sessao, podeEditar, atualizarFuncionari
 
   function limpar() {
     cargos = [];
+    pessoas = null;
+    vinculos.textContent = '';
     if (dlg.open) dlg.close();
     select.replaceChildren(new Option('Novo cargo', ''));
     nome.value = '';
@@ -77,6 +97,7 @@ function portalCriarGestaoCargos({ post, sessao, podeEditar, atualizarFuncionari
     situacao.hidden=!atual;
     situacao.textContent=atual?.ativo?'Inativar cargo':'Reativar cargo';
     historico.replaceChildren();
+    vinculos.textContent = atual ? (pessoas === null ? 'Quantidade de vínculos indisponível.' : portalContarVinculosCargo(pessoas, atual) + ' funcionário(s) vinculado(s), incluindo inativos.') : '';
     if(atual){
       const titulo=document.createElement('strong');titulo.textContent='Histórico do cargo (até 30 versões recentes)';historico.append(titulo);
       const nomes={base:'Registro inicial do histórico',criacao:'Criação',edicao:'Edição',inativacao:'Inativação',reativacao:'Reativação'};
@@ -112,6 +133,7 @@ function portalCriarGestaoCargos({ post, sessao, podeEditar, atualizarFuncionari
     estado(true);
     try {
       await carregar();
+      try { await carregarVinculos(); } catch { pessoas = null; }
       if (t !== sessao() || !podeEditar()) return;
       filtro.value='ativos';montar();
       mensagem.textContent = '';
@@ -141,6 +163,7 @@ function portalCriarGestaoCargos({ post, sessao, podeEditar, atualizarFuncionari
       }, true);
       if (t !== sessao()) return;
       await carregar();
+      try { await carregarVinculos(); } catch { pessoas = null; }
       filtro.value='todos';montar(data.id);
       mensagem.textContent = 'Cargo salvo. Atualizando cadastros vinculados...';
       const atualizado = await atualizarFuncionarios();
@@ -159,14 +182,23 @@ function portalCriarGestaoCargos({ post, sessao, podeEditar, atualizarFuncionari
     const atual=cargos.find(c=>c.id===select.value);
     if(!atual)return;
     const ativo=!atual.ativo;
-    if(!confirm((ativo?'Reativar':'Inativar')+' o cargo '+atual.nome+'? Os funcionários já vinculados e seus acessos serão preservados.'))return;
-    const t=sessao();estado(true);mensagem.textContent='Atualizando situação...';
+    const t=sessao();estado(true);mensagem.textContent='Conferindo vínculos...';
     try{
+      await carregarVinculos();
+      if(t!==sessao()||!podeEditar())return;
+      montar(atual.id);
+      const total=portalContarVinculosCargo(pessoas,atual);
+      const aviso=ativo
+        ? 'Reativar o cargo '+atual.nome+'? Voltará a ficar disponível para novas atribuições.'
+        : 'Inativar o cargo '+atual.nome+'?\n\nFuncionários vinculados: '+total+'. Os vínculos existentes, permissões e acessos serão preservados. O cargo ficará indisponível para novas atribuições.';
+      if(!confirm(aviso)){mensagem.textContent='';return;}
+      mensagem.textContent='Atualizando situação...';
       const {data}=await post('/rest/v1/rpc/bigmais_exp_cargo_situacao_v1',{p_id:atual.id,p_revisao:atual.revisao,p_ativo:ativo},true);
       if(t!==sessao()||!podeEditar())return;
       if(data?.id!==atual.id||data.ativo!==ativo)throw Error('Alteração não confirmada.');
       await carregar();
       if(t!==sessao()||!podeEditar())return;
+      try { await carregarVinculos(); } catch { pessoas = null; }
       filtro.value='todos';montar(atual.id);
       mensagem.textContent=ativo?'Cargo reativado.':'Cargo inativado. Vínculos existentes preservados.';
       await atualizarFuncionarios();

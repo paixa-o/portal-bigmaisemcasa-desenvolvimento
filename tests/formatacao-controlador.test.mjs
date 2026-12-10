@@ -271,3 +271,13 @@ test('prévia da agenda respeita autorização, limita ocorrências e ignora res
   assert.equal(els.homeAgendaLista.children.length,0);
   assert.equal(els.homeAgendaPrevia.hidden,true);
 });
+
+
+test('contagem de cargos preserva pessoas inativas e não duplica atuações',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/cargos-funcionais.js',import.meta.url),'utf8'),ctx);
+ const contar=vm.runInContext('portalContarVinculosCargo',ctx);
+ const cargo={id:'a',nome:'Motorista'};
+ assert.equal(contar([{entregador_id:'1',cargo_id:'a',situacao:'Inativo'},{entregador_id:'1',cargo_id:'a'},{entregador_id:'2',cargo:'Motorista'},{entregador_id:'3',cargo_id:'b',cargo:'Motorista'},{cargo:'Motorista'}],cargo),2);
+ assert.equal(contar([],cargo),0);
+});
