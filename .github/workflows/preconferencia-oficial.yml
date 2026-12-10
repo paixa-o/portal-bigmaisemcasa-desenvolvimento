@@ -1,0 +1,39 @@
+name: Preparar pré-conferência oficial sem publicação
+on:
+  push:
+    branches: [liberacao/preparacao-oficial-2026-12-13]
+    paths:
+      - 'scripts/preparar-preconferencia-oficial.mjs'
+      - 'docs/liberacao/arquivos-publicos-preconferencia.json'
+      - '.github/workflows/preconferencia-oficial.yml'
+permissions:
+  contents: read
+jobs:
+  conferir:
+    if: github.repository == 'paixa-o/portal-bigmaisemcasa-desenvolvimento' && github.ref == 'refs/heads/liberacao/preparacao-oficial-2026-12-13'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: paixa-o/portal-bigmaisemcasa
+          ref: 8d7208536be86b2fa7d935dae517d2cf75227a46
+          path: _referencia-oficial
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar fontes DEV
+        run: npm test
+      - name: Gerar pacote bloqueado para publicação
+        run: node scripts/preparar-preconferencia-oficial.mjs _referencia-oficial _preconferencia-oficial
+      - name: Guardar somente manifesto de conferência
+        uses: actions/upload-artifact@v4
+        with:
+          name: manifesto-preconferencia-nao-publicar
+          path: _preconferencia-oficial/NAO-PUBLICAR.json
+          retention-days: 7
+          if-no-files-found: error
