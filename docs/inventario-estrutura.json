@@ -47,6 +47,10 @@
       "bytes": 3431
     },
     {
+      "arquivo": "global/css/foco-formularios.css",
+      "bytes": 2008
+    },
+    {
       "arquivo": "global/css/formularios-e-relatorios.css",
       "bytes": 7372
     },
@@ -128,6 +132,10 @@
       {
         "href": "estilo.css",
         "media": "all"
+      },
+      {
+        "href": "../global/css/foco-formularios.css",
+        "media": "all"
       }
     ],
     "colaboradores/index.html": [
@@ -146,11 +154,19 @@
       {
         "href": "estilo.css",
         "media": "all"
+      },
+      {
+        "href": "../global/css/foco-formularios.css",
+        "media": "all"
       }
     ],
     "coletor/index.html": [
       {
         "href": "./estilo.css",
+        "media": "all"
+      },
+      {
+        "href": "../global/css/foco-formularios.css",
         "media": "all"
       }
     ],
@@ -183,6 +199,10 @@
       {
         "href": "motorista-supabase.css",
         "media": "all"
+      },
+      {
+        "href": "../../global/css/foco-formularios.css",
+        "media": "all"
       }
     ],
     "horas/index.html": [
@@ -212,6 +232,10 @@
       },
       {
         "href": "../global/css/identidade-visual.css",
+        "media": "all"
+      },
+      {
+        "href": "../global/css/foco-formularios.css",
         "media": "all"
       }
     ],
@@ -271,9 +295,18 @@
       {
         "href": "global/css/estrutura-modais.css",
         "media": "all"
+      },
+      {
+        "href": "global/css/foco-formularios.css",
+        "media": "all"
       }
     ],
-    "recuperar-senha.html": []
+    "recuperar-senha.html": [
+      {
+        "href": "global/css/foco-formularios.css",
+        "media": "all"
+      }
+    ]
   },
   "sql": [
     {
