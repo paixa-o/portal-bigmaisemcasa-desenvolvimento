@@ -61,7 +61,7 @@ const gestaoAgendaReal = portalCriarAgendaReal({
   ocupado: () => busy,
   definirOcupado: setBusy,
 });
-const previaAgendaHome = portalCriarPreviaAgenda({
+const previaAgendaEventos = portalCriarPreviaAgenda({
   post: (...args) => post(...args),
   sessao: () => token,
   contexto: () => permissions,
@@ -72,6 +72,33 @@ const previaAgendaHome = portalCriarPreviaAgenda({
     gestaoAgendaReal.abrir();
   },
 });
+const previaSolicitacoesHome = portalCriarPreviaSolicitacoes({
+  post: (...args) => post(...args),
+  sessao: () => token,
+  contexto: () => permissions,
+  podeAcessar: () => !!token && !$('painelHome54').hidden && temAcao('consultar'),
+  abrir: () => { if (!busy && token && temAcao('consultar')) $('tabSolicitacoes').click(); },
+});
+const previaAgendaHome = {
+  limpar() { previaAgendaEventos.limpar(); previaSolicitacoesHome.limpar(); $('homeAgendaPrevia').hidden=true; },
+  sync() {
+    const agenda=!!token && temAcao('consultar_agenda'), sol=!!token && temAcao('consultar');
+    previaAgendaEventos.sync();
+    previaSolicitacoesHome.sync();
+    $('homeAgendaPrevia').hidden=!(agenda||sol);
+    $('homeAgendaBloco').hidden=!agenda;
+    $('homeAbaAgenda').hidden=!agenda;
+    $('homeAbaSolicitacoes').hidden=!sol;
+    if (!agenda || !sol || !$('homeAgendaPrevia').dataset.aba) selecionarAbaHome(agenda?'agenda':'solicitacoes');
+  }
+};
+function selecionarAbaHome(aba) {
+  $('homeAgendaPrevia').dataset.aba=aba;
+  $('homeAbaAgenda').setAttribute('aria-pressed',String(aba==='agenda'));
+  $('homeAbaSolicitacoes').setAttribute('aria-pressed',String(aba==='solicitacoes'));
+}
+$('homeAbaAgenda').addEventListener('click',()=>selecionarAbaHome('agenda'));
+$('homeAbaSolicitacoes').addEventListener('click',()=>selecionarAbaHome('solicitacoes'));
 const histPeopleDev2 = new Map();
 let rhPreviewDev2 = null;
 let funcaoEnt59 = '';

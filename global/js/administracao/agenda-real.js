@@ -206,10 +206,18 @@ function portalCriarPreviaAgenda({post, sessao, contexto, podeAcessar, abrir}) {
         (a.hora_inicio || '').localeCompare(b.hora_inicio || '')).slice(0,5);
       msg.textContent = itens.length ? 'Próximos 30 dias · até 5 ocorrências' : 'Nenhum evento, férias ou folga nos próximos 30 dias.';
       for (const i of itens) {
-        const linha = document.createElement('p');
+        const linha = document.createElement('div');
+        linha.className = 'home-agenda-linha';
+        const hora = document.createElement('span'), detalhe = document.createElement('div');
+        hora.className = 'home-agenda-hora';
+        hora.textContent = i.hora_inicio || 'Dia inteiro';
+        detalhe.className = 'home-agenda-detalhe';
+        const titulo = document.createElement('strong'), info = document.createElement('small');
+        titulo.textContent = i.titulo;
         const data = i.inicio.split('-').reverse().join('/');
         const loja = dados.lojas.find(l => l.id === i.loja).rotulo;
-        linha.textContent = [data, i.hora_inicio, i.titulo, i.nome, loja].filter(Boolean).join(' · ');
+        info.textContent = [data, i.nome, loja].filter(Boolean).join(' · ');
+        detalhe.append(titulo, info); linha.append(hora, detalhe);
         lista.append(linha);
       }
     } catch {
@@ -218,4 +226,43 @@ function portalCriarPreviaAgenda({post, sessao, contexto, podeAcessar, abrir}) {
   }
   botao.addEventListener('click', () => { if (podeAcessar()) abrir(); });
   return {sync, limpar};
+}
+
+ 
+// Painel complementar de solicitações: usa a mesma RPC e validação do histórico.
+function portalCriarPreviaSolicitacoes({post,sessao,contexto,podeAcessar,abrir}) {
+  const painel=document.getElementById('homeSolicitacoesBloco');
+  const lista=document.getElementById('homeSolicitacoesLista');
+  const msg=document.getElementById('homeSolicitacoesMsg');
+  let chave=null, geracao=0;
+  const escopo=()=>JSON.stringify([contexto()?.perfil,contexto()?.acoes,contexto()?.lojas]);
+  function limpar(){geracao++;chave=null;painel.hidden=true;lista.replaceChildren();msg.textContent='';}
+  async function sync(){
+    if(!podeAcessar()){limpar();return;}
+    const t=sessao(),s=escopo(),k=JSON.stringify([t,s]);
+    painel.hidden=false;
+    if(chave===k)return;
+    chave=k;const g=++geracao;
+    const vigente=()=>g===geracao&&t===sessao()&&s===escopo()&&podeAcessar();
+    lista.replaceChildren();msg.textContent='Consultando solicitações...';
+    try{
+      const estados=['Em andamento','Aguardando Financeiro'];
+      const respostas=await Promise.all(estados.map(p_status=>post('/rest/v1/rpc/bigmais_exp_historico_dev6',{
+        p_loja:null,p_tipo:null,p_status,p_limite:5,p_antes:null,p_busca:null,p_elegiveis:false
+      },true)));
+      if(!vigente())return;
+      const itens=respostas.flatMap(({data})=>{portalValidarHistoricoSolicitacoes(data);return data.registros;});
+      const registros=itens.filter(r=>estados.includes(r.status)).slice(0,5);
+      msg.textContent=registros.length?'Até 5 solicitações abertas':'Nenhuma solicitação em andamento.';
+      for(const r of registros){
+        const linha=document.createElement('div'),detalhe=document.createElement('div'),titulo=document.createElement('strong'),status=document.createElement('span');
+        linha.className='home-agenda-linha';detalhe.className='home-agenda-detalhe';
+        titulo.textContent=[r.tipo,r.protocolo].filter(Boolean).join(' · ')||'Solicitação';
+        status.className='home-agenda-status';status.dataset.status=r.status;status.textContent=r.status;
+        detalhe.append(titulo);linha.append(detalhe,status);lista.append(linha);
+      }
+    }catch{if(vigente())msg.textContent='Prévia indisponível. Consulte o histórico completo.';}
+  }
+  document.getElementById('homeSolicitacoesAbrir').addEventListener('click',()=>{if(podeAcessar())abrir();});
+  return {sync,limpar};
 }

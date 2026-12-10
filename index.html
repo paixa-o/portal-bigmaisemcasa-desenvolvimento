@@ -19,7 +19,7 @@
     />
     <link href="global/css/relatorios-entregas.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/formularios-e-relatorios.css?v=v6.0.16" rel="stylesheet" />
-    <link href="global/css/administracao.css?v=v6.0.16" rel="stylesheet" />
+    <link href="global/css/administracao.css?v=v6.0.17-agenda-home2" rel="stylesheet" />
     <link href="global/css/acoes-solicitacoes.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/menus-acoes.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/tabelas-e-protocolos.css?v=v6.0.16" rel="stylesheet" />
@@ -211,6 +211,7 @@
           hidden=""
           id="painelHome54"
         >
+          <div class="home-area-principal">
           <div class="painel-logo-setor">
             <img alt="Logo do Setor - Bigmais em Casa" src="global/assets/logo-bigmais.png" />
             <span>E-Commerce • Bigmais em Casa</span>
@@ -224,15 +225,27 @@
             class="gradeHome54 grade-modulos"
             id="homeCards54"
           ></nav>
-          <section id="homeAgendaPrevia" class="painel secao-original-dev" hidden aria-labelledby="homeAgendaTitulo">
-            <div class="cabecalho-secao-dev">
-              <h2 id="homeAgendaTitulo">Próximos eventos</h2>
-              <button id="homeAgendaAbrir" class="sec" type="button">Abrir agenda</button>
-            </div>
-            <p id="homeAgendaMsg" class="nota" role="status"></p>
-            <div id="homeAgendaLista"></div>
-          </section>
           <p class="nota homeIntro54">Acesso restrito à equipe autorizada.</p>
+          </div>
+          <aside id="homeAgendaPrevia" class="painel home-agenda-lateral" hidden aria-labelledby="homeAgendaTitulo">
+            <header class="home-agenda-cabecalho"><span aria-hidden="true">▣</span><div><h2 id="homeAgendaTitulo">Agenda</h2><small>Eventos e solicitações em andamento</small></div></header>
+            <div class="home-agenda-abas" role="group" aria-label="Informações da equipe">
+              <button type="button" id="homeAbaAgenda" aria-pressed="true">Agenda</button>
+              <button type="button" id="homeAbaSolicitacoes" aria-pressed="false">Solicitações</button>
+            </div>
+            <section id="homeAgendaBloco" class="home-agenda-bloco">
+              <h3>Próximos eventos</h3>
+              <p id="homeAgendaMsg" class="nota" role="status"></p>
+              <div id="homeAgendaLista"></div>
+              <button id="homeAgendaAbrir" class="sec home-agenda-link" type="button">Ver agenda completa ›</button>
+            </section>
+            <section id="homeSolicitacoesBloco" class="home-agenda-bloco" hidden>
+              <h3>Solicitações em andamento</h3>
+              <p id="homeSolicitacoesMsg" class="nota" role="status"></p>
+              <div id="homeSolicitacoesLista"></div>
+              <button id="homeSolicitacoesAbrir" class="sec home-agenda-link" type="button">Ver solicitações ›</button>
+            </section>
+          </aside>
         </section>
         <section class="central-original-dev" id="painelAgendaReal" hidden aria-label="Agenda interna">
           <div class="painel secao-original-dev producao-topo-v615">
@@ -3279,10 +3292,10 @@
         <div class="dialogAcoes"><button class="sec" type="button" id="agendaEditarFechar">Voltar</button><button type="submit">Confirmar alteração</button></div>
       </form>
     </dialog>
-    <script src="global/js/administracao/agenda-real.js?v=3"></script>
+    <script src="global/js/administracao/agenda-real.js?v=4"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=3"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-home-agenda1"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-home-agenda2"></script>
     <script src="global/js/administracao/navegacao-central.js?v=1"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>

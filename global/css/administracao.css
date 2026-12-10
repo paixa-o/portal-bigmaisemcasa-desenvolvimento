@@ -295,3 +295,46 @@
     display:none!important;
   }
 }
+
+/* Home responsiva: mantém os módulos existentes e o painel lateral independente. */
+body[data-vista59="home"] #painelHome54:not([hidden]) {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,360px);
+  align-items:start; gap:22px; padding:20px 16px; width:100%; box-sizing:border-box;
+  background:transparent;
+}
+body[data-vista59="home"] #painelHome54:has(#homeAgendaPrevia[hidden]) {grid-template-columns:minmax(0,1fr);}
+.home-area-principal {display:flex; flex-direction:column; align-items:center; gap:16px; min-width:0;}
+body[data-vista59="home"] #homeCards54 {grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px;}
+body[data-vista59="home"] #homeCards54 .card-modulo {background:#e9003b;border:0;border-radius:17px;padding:15px;min-height:112px;overflow-wrap:anywhere;}
+body[data-vista59="home"] #homeCards54 .card-modulo strong {font-size:16px;}
+body[data-vista59="home"] #homeCards54 .card-modulo small {font-size:12px;line-height:1.35;margin:0;}
+#homeAgendaPrevia:not([hidden]) {display:block;width:100%;box-sizing:border-box;background:#fff;border:1px solid #e2e5eb;border-radius:18px;padding:18px;box-shadow:0 5px 18px #202b3e12;text-align:left;min-width:0;}
+.home-agenda-cabecalho {display:flex;align-items:center;gap:12px;padding-bottom:14px;}
+.home-agenda-cabecalho>span {display:grid;place-items:center;background:#ffe5ed;color:#ce003b;width:40px;height:40px;border-radius:12px;font-size:24px;}
+.home-agenda-cabecalho h2 {margin:0;font-size:20px;color:#202634;}
+.home-agenda-cabecalho small {color:#647084;font-size:12px;}
+.home-agenda-abas {display:none;}
+.home-agenda-bloco {border-top:1px solid #e2e5eb;padding-top:12px;margin-top:8px;}
+.home-agenda-bloco h3 {font-size:14px;margin:0 0 10px;border-left:4px solid #e9003b;padding-left:9px;color:#202634;}
+.home-agenda-linha {display:flex;align-items:center;gap:10px;background:#f5f6f8;border-radius:9px;padding:8px;margin:5px 0;min-width:0;}
+.home-agenda-hora {flex:none;color:#ce003b;background:#ffe5ed;border-radius:7px;font-size:12px;font-weight:700;padding:6px;white-space:nowrap;}
+.home-agenda-detalhe {flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere;}
+.home-agenda-detalhe strong {font-size:13px;color:#202634;}
+.home-agenda-detalhe small {font-size:11px;color:#647084;}
+.home-agenda-status {font-size:10px;font-weight:600;border-radius:12px;background:#e4efff;color:#244779;padding:5px 7px;flex:none;}
+.home-agenda-status[data-status="Aguardando Financeiro"] {background:#fff0ce;color:#805400;}
+.home-agenda-link {width:100%;margin-top:8px;color:#ce003b!important;background:#fff!important;border:1px solid #e4e7eb!important;}
+@media(max-width:1100px) and (min-width:801px) {body[data-vista59="home"] #homeCards54 {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:800px) {
+ body[data-vista59="home"] #painelHome54:not([hidden]) {grid-template-columns:minmax(0,1fr);padding:12px 8px;gap:12px;}
+ body[data-vista59="home"] #homeCards54 {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ body[data-vista59="home"] #homeCards54 .card-modulo {min-height:92px;padding:11px;border-radius:14px;}
+ body[data-vista59="home"] #homeCards54 .card-modulo strong {font-size:14px;}
+ body[data-vista59="home"] #homeCards54 .card-modulo small {font-size:11px;}
+ #homeAgendaPrevia:not([hidden]) {padding:12px;}
+ .home-agenda-abas {display:flex;gap:6px;}
+ .home-agenda-abas button {flex:1;background:#f3f4f6;color:#273149;border:0;border-radius:9px;padding:9px;font-size:12px;}
+ .home-agenda-abas button[aria-pressed="true"] {background:#e9003b;color:#fff;}
+ #homeAgendaPrevia[data-aba="agenda"] #homeSolicitacoesBloco,
+ #homeAgendaPrevia[data-aba="solicitacoes"] #homeAgendaBloco {display:none;}
+}
