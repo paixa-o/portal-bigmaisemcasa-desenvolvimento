@@ -342,6 +342,11 @@
   },
   "sql": [
     {
+      "arquivo": "docs/liberacao/ensaio-estrutura-aditiva-2026-12-10.sql",
+      "categoria": "teste",
+      "aplicacao": "nao-verificada"
+    },
+    {
       "arquivo": "docs/liberacao/ensaio-estrutura-aditiva.sql",
       "categoria": "teste",
       "aplicacao": "nao-verificada"
