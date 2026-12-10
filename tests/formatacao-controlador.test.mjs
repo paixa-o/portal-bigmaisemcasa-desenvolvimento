@@ -236,7 +236,7 @@ test('cargos inativos só aparecem como manutenção do cargo atual',()=>{
 
 test('prévia da agenda respeita autorização, limita ocorrências e ignora resposta de sessão encerrada', async () => {
   const elemento = () => ({
-    hidden:true, children:[], textContent:'',
+    hidden:true, children:[], textContent:'', dataset:{},
     replaceChildren(){this.children=[];},
     append(el){this.children.push(el);},
     addEventListener(){}
@@ -264,6 +264,7 @@ test('prévia da agenda respeita autorização, limita ocorrências e ignora res
   resolver({data:resposta});
   await consulta;
   assert.equal(els.homeAgendaLista.children.length,5);
+  assert.ok(els.homeAgendaLista.children.every(el=>el.dataset.corRegistro==='evento'));
   previa.limpar();
   const atrasada=previa.sync();
   autorizado=false;token='';await previa.sync();
