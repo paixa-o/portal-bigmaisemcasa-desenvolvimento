@@ -83,6 +83,7 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
   const dlg=$('agendaEditarDialog'), editor=$('agendaEditarForm');
   let dados=null,pagina=0,geracao=0,emCurso=false,assinatura='',alvo=null,mes='',diaSelecionado='',origemExterna=null;
   const calendario=$('agendaCalendario');
+  let calendarioGeracao=-1;
   const itensLista=()=>dados?(diaSelecionado?portalOcorrenciasDia(dados.itens,diaSelecionado):dados.itens):[];
   const escopo=()=>JSON.stringify([contexto()?.perfil,contexto()?.acoes,contexto()?.lojas]);
   const vigente=(t,g)=>sessao()===t&&geracao===g&&!painel.hidden&&podeAcessar()&&assinatura===escopo();
@@ -114,8 +115,16 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
     for(const b of calendario.querySelectorAll('button'))b.disabled=bloqueado||b.dataset.fora==='true';
   }
   function renderCalendario(){
+    if(!dados||!mes){calendario.replaceChildren();calendarioGeracao=-1;return;}
+    // A paginação e a seleção de um dia não modificam as ocorrências carregadas.
+    // Preserva os botões existentes, inclusive o foco de teclado.
+    if(calendarioGeracao===geracao&&calendario.childElementCount){
+      for(const b of calendario.querySelectorAll('button[data-dia]')){
+        b.setAttribute('aria-pressed',String(b.dataset.dia===diaSelecionado));
+      }
+      return;
+    }
     calendario.replaceChildren();
-    if(!dados||!mes)return;
     const p=portalMesAgenda(mes), inicio=new Date(p.inicio+'T00:00:00Z');
     $('agendaMesTitulo').textContent=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(inicio);
     for(const nome of ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']){
@@ -125,7 +134,7 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
     for(let d=new Date(inicio);d.toISOString().slice(0,10)<=p.fim;d.setUTCDate(d.getUTCDate()+1)){
       const dia=d.toISOString().slice(0,10), itens=portalOcorrenciasDia(dados.itens,dia);
       const fora=dia<dados.inicio||dia>dados.fim;
-      const b=document.createElement('button');b.type='button';b.className='agenda-dia';b.dataset.fora=String(fora);
+      const b=document.createElement('button');b.type='button';b.className='agenda-dia';b.dataset.fora=String(fora);b.dataset.dia=dia;
       b.setAttribute('aria-pressed',String(dia===diaSelecionado));b.setAttribute('aria-label',data(dia)+(fora?' · fora do período consultado':' · '+itens.length+' ocorrência(s)'));
       if(dia===dados.hoje)b.classList.add('agenda-dia-hoje');
       const n=document.createElement('strong');n.textContent=String(d.getUTCDate());b.append(n);
@@ -136,6 +145,7 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
       b.disabled=fora;b.onclick=()=>{diaSelecionado=diaSelecionado===dia?'':dia;pagina=0;render();};
       calendario.append(b);
     }
+    calendarioGeracao=geracao;
   }
   function render(){
     lista.replaceChildren();
@@ -244,6 +254,14 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
 }
 
  
+// Planejamento de consultas da tela inicial. Desktop mantém os dois blocos;
+// celular consulta apenas a aba visível, sem alterar as regras de acesso.
+function portalDemandasPreviaHome(agenda, solicitacoes, compacto, aba) {
+  return {
+    agenda: !!agenda && (!compacto || aba === 'agenda'),
+    solicitacoes: !!solicitacoes && (!compacto || aba === 'solicitacoes'),
+  };
+}
 // Prévia independente: não bloqueia a navegação nem expõe dados privados.
 function portalCriarPreviaAgenda({post, sessao, contexto, podeAcessar, abrir}) {
   const painel = document.getElementById('homeAgendaPrevia');
@@ -267,13 +285,19 @@ function portalCriarPreviaAgenda({post, sessao, contexto, podeAcessar, abrir}) {
   function assinatura() {
     return JSON.stringify([contexto()?.perfil, contexto()?.acoes, contexto()?.lojas]);
   }
-  async function sync() {
+  async function sync({ adiar = false } = {}) {
     if (!podeAcessar()) { limpar(); return; }
     const t = sessao(), escopo = assinatura();
     const periodo = portalPeriodoAgendaReal();
     const atual = JSON.stringify([t, escopo, periodo.inicio]);
     painel.hidden = false;
     if (chave === atual) return;
+    if (adiar) {
+      // Uma troca de sessão, perfil, lojas ou dia invalida a prévia mesmo oculta.
+      if (chave !== null) limpar();
+      painel.hidden = false;
+      return;
+    }
     chave = atual;
     dadosDia=null;dia='';if(controles)controles.hidden=true;
     const g = ++geracao;
@@ -343,11 +367,16 @@ function portalCriarPreviaSolicitacoes({post,sessao,contexto,podeAcessar,abrir})
   let chave=null, geracao=0;
   const escopo=()=>JSON.stringify([contexto()?.perfil,contexto()?.acoes,contexto()?.lojas]);
   function limpar(){geracao++;chave=null;painel.hidden=true;lista.replaceChildren();msg.textContent='';}
-  async function sync(){
+  async function sync({ adiar = false } = {}){
     if(!podeAcessar()){limpar();return;}
     const t=sessao(),s=escopo(),k=JSON.stringify([t,s]);
     painel.hidden=false;
     if(chave===k)return;
+    if(adiar){
+      if(chave!==null)limpar();
+      painel.hidden=false;
+      return;
+    }
     chave=k;const g=++geracao;
     const vigente=()=>g===geracao&&t===sessao()&&s===escopo()&&podeAcessar();
     lista.replaceChildren();msg.textContent='Consultando solicitações...';

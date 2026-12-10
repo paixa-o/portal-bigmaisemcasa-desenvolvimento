@@ -253,6 +253,8 @@ test('prévia da agenda respeita autorização, limita ocorrências e ignora res
   await previa.sync();
   assert.equal(chamadas,0);
   autorizado=true;
+  await previa.sync({adiar:true});
+  assert.equal(chamadas,0);
   const consulta=previa.sync();
   await previa.sync();
   assert.equal(chamadas,1);
@@ -265,6 +267,13 @@ test('prévia da agenda respeita autorização, limita ocorrências e ignora res
   await consulta;
   assert.equal(els.homeAgendaLista.children.length,5);
   assert.ok(els.homeAgendaLista.children.every(el=>el.dataset.corRegistro==='evento'));
+  await previa.sync({adiar:true});
+  assert.equal(chamadas,1);
+  assert.equal(els.homeAgendaLista.children.length,5);
+  contexto.lojas=[{id:'8',rotulo:'Loja 8'}];
+  await previa.sync({adiar:true});
+  assert.equal(chamadas,1);
+  assert.equal(els.homeAgendaLista.children.length,0);
   previa.limpar();
   const atrasada=previa.sync();
   autorizado=false;token='';await previa.sync();
@@ -404,4 +413,17 @@ test('seletor de entregadores pesquisa nome e chapa, ordena e preserva seleção
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  assert.doesNotMatch(html,/list="entPessoasDev2"/);
  assert.match(html,/id="entPessoasDev2" role="listbox"/);
+});
+
+
+test('prévia móvel consulta somente a aba visível e desktop preserva os dois blocos',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8'),ctx);
+ const planejar=vm.runInContext('portalDemandasPreviaHome',ctx);
+ const valores=(...args)=>JSON.parse(JSON.stringify(planejar(...args)));
+ assert.deepEqual(valores(true,true,true,'agenda'),{agenda:true,solicitacoes:false});
+ assert.deepEqual(valores(true,true,true,'solicitacoes'),{agenda:false,solicitacoes:true});
+ assert.deepEqual(valores(true,true,false,'agenda'),{agenda:true,solicitacoes:true});
+ assert.deepEqual(valores(false,true,true,'solicitacoes'),{agenda:false,solicitacoes:true});
+ assert.deepEqual(valores(false,false,false,'agenda'),{agenda:false,solicitacoes:false});
 });

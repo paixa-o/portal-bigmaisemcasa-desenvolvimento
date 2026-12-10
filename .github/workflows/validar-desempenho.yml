@@ -1,0 +1,22 @@
+name: Validar candidato de desempenho
+on:
+  push:
+    branches: [auditoria/desempenho-2026-12-10]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run audit:estrutura
+      - run: node scripts/validar-contratos-publicacao.mjs .
+      - run: node --check global/js/portal-supabase.js && node --check global/js/administracao/agenda-real.js

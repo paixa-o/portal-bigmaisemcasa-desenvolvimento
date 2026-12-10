@@ -85,28 +85,39 @@ const previaSolicitacoesHome = portalCriarPreviaSolicitacoes({
   podeAcessar: () => !!token && !$('painelHome54').hidden && temAcao('consultar'),
   abrir: () => { if (!busy && token && temAcao('consultar')) $('tabSolicitacoes').click(); },
 });
+// A mesma largura usada pela folha de estilo das abas móveis.
+const previaHomeCompacta = window.matchMedia('(max-width: 800px)');
 const previaAgendaHome = {
   limpar() { previaAgendaEventos.limpar(); previaSolicitacoesHome.limpar(); $('homeAgendaPrevia').hidden=true; },
   sync() {
     const agenda=!!token && temAcao('consultar_agenda'), sol=!!token && temAcao('consultar');
-    previaAgendaEventos.sync();
-    previaSolicitacoesHome.sync();
+    const painel = $('homeAgendaPrevia');
+    const aba = agenda && sol && painel.dataset.aba === 'solicitacoes' ? 'solicitacoes' : agenda ? 'agenda' : 'solicitacoes';
+    selecionarAbaHome(aba, false);
+    const demanda = portalDemandasPreviaHome(agenda, sol, previaHomeCompacta.matches, aba);
+    // As duas prévias ainda verificam autorização e invalidam o escopo anterior.
+    // No celular, só iniciam a consulta quando a respectiva aba está visível.
+    previaAgendaEventos.sync({ adiar: !demanda.agenda });
+    previaSolicitacoesHome.sync({ adiar: !demanda.solicitacoes });
     $('homeAgendaPrevia').hidden=!(agenda||sol);
     $('homeAgendaBloco').hidden=!agenda;
     $('homeAbaAgenda').hidden=!agenda;
     $('homeAbaSolicitacoes').hidden=!sol;
     $('homeAgendaNovo').hidden=!agenda || !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores');
     $('homeAgendaNovo').disabled=busy;
-    if (!agenda || !sol || !$('homeAgendaPrevia').dataset.aba) selecionarAbaHome(agenda?'agenda':'solicitacoes');
   }
 };
-function selecionarAbaHome(aba) {
+function selecionarAbaHome(aba, carregar = true) {
   $('homeAgendaPrevia').dataset.aba=aba;
   $('homeAbaAgenda').setAttribute('aria-pressed',String(aba==='agenda'));
   $('homeAbaSolicitacoes').setAttribute('aria-pressed',String(aba==='solicitacoes'));
+  if (carregar && token && !$('painelHome54').hidden) previaAgendaHome.sync();
 }
 $('homeAbaAgenda').addEventListener('click',()=>selecionarAbaHome('agenda'));
 $('homeAbaSolicitacoes').addEventListener('click',()=>selecionarAbaHome('solicitacoes'));
+const sincronizarPreviaAoRedimensionar = () => { if (token && !$('painelHome54').hidden) previaAgendaHome.sync(); };
+if (previaHomeCompacta.addEventListener) previaHomeCompacta.addEventListener('change', sincronizarPreviaAoRedimensionar);
+else if (previaHomeCompacta.addListener) previaHomeCompacta.addListener(sincronizarPreviaAoRedimensionar);
 function abrirNovoEventoRapido() {
   if (busy || !token || !temAcao('consultar_agenda') || !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores')) return;
   gestaoEquipeColaboradores.abrirNovoEvento();
