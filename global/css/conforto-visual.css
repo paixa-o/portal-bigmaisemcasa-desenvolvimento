@@ -302,3 +302,10 @@
     #homeAgendaPrevia .agenda-home-dia button {min-height:44px;}
   }
 }
+
+/* Integra a imagem de fundo branco à superfície da marca sem alterar o arquivo original. */
+@media screen {
+  body[data-vista59="home"] #painelHome54 .painel-logo-setor img {
+    mix-blend-mode: multiply;
+  }
+}

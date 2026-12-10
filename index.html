@@ -43,7 +43,7 @@
     <link href="global/css/solicitacoes-responsivo.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/estrutura-modais.css?v=3" rel="stylesheet" />
     <link rel="stylesheet" href="global/css/foco-formularios.css?v=1" />
-    <link rel="stylesheet" href="global/css/conforto-visual.css?v=3" />
+    <link rel="stylesheet" href="global/css/conforto-visual.css?v=4" />
   </head>
   <body data-inicializando>
     <div id="inicializacaoDev84" role="status" aria-live="polite">
@@ -309,8 +309,7 @@
               <div><h2>Gestão de Colaboradores</h2><p class="nota">Equipe do setor vinculada ao cadastro único de funcionários.</p></div>
               <div class="actions"><button class="sec" type="button" id="colRealAtualizar">Atualizar</button><button type="button" id="colRealNovo" hidden>Novo colaborador</button></div>
             </div>
-            <p class="nota">Ambiente experimental · Dados cadastrais reais. Jornadas, registros e agenda interna integrados.</p>
-            <a id="colRealDemo" href="colaboradores/index.html" target="_blank" rel="noopener noreferrer" hidden>Abrir demonstração de jornadas, registros e agenda (dados fictícios)</a>
+            <p class="nota">Jornadas, registros e agenda interna integrados ao cadastro de funcionários.</p>
           </div>
           <div class="painel secao-original-dev">
             <h3>Equipe do setor</h3>
@@ -3316,13 +3315,13 @@
       <div class="dialogAcoes"><button class="sec" type="button" id="colRegistroFechar">Fechar</button></div>
     </dialog>
     <script src="global/js/administracao/registros-colaboradores.js?v=4"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=5-evento1"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=5-evento1-final2"></script>
     <dialog id="agendaEditarDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="agendaEditarCabecalho">
       <h2 id="agendaEditarCabecalho">Gerenciar evento</h2>
       <p class="confirmRegistro" id="agendaEditarNome"></p>
       <form id="agendaEditarForm">
         <div class="fields">
-          <label>Operação<select id="agendaEditarAcao"><option value="editar">Editar evento</option><option value="cancelar">Cancelar evento</option></select></label>
+          <label>Operação<select id="agendaEditarAcao"><option value="editar">Editar evento</option><option value="cancelar">Excluir evento</option></select></label>
           <label>Aplicar a<select id="agendaEditarEscopo"></select></label>
         </div>
         <p class="nota" id="agendaEditarAviso"></p>
@@ -3335,7 +3334,7 @@
         <div class="dialogAcoes"><button class="sec" type="button" id="agendaEditarFechar">Voltar</button><button type="submit">Confirmar alteração</button></div>
       </form>
     </dialog>
-    <script src="global/js/administracao/agenda-real.js?v=6"></script>
+    <script src="global/js/administracao/agenda-real.js?v=7"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=4"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
     <script src="global/js/portal-supabase.js?v=v6.0.17-agenda-final1"></script>

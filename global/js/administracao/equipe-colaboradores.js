@@ -71,7 +71,6 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     limparNovo();
     jornadas.limpar();
     registros.limpar();
-    $('colRealDemo').hidden=true;
     fecharNovoEvento();
     $('colRealPagina').textContent='';
     $('colRealResumo').textContent='';
@@ -89,7 +88,6 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
     const bloqueado=!podeAcessar() || ocupado() || emCurso;
     for (const id of ['colRealAtualizar','colRealFiltro','colRealSituacao','colRealPessoa','colRealLoja','colRealSalvar','colRealAnterior','colRealProxima'])
       $(id).disabled=bloqueado;
-    $('colRealDemo').hidden=contexto()?.perfil!=='admin';
     $('colRealNovo').hidden=!dados?.pode_vincular;
     $('colRealNovo').disabled=bloqueado || !dados?.cargos.length || !dados?.lojas.length;
     for(const el of novoForm.querySelectorAll('input,select,button'))el.disabled=bloqueado;

@@ -202,7 +202,7 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
     try{payload=portalPrepararAlteracaoAgenda(alvo,{acao:$('agendaEditarAcao').value,escopo:$('agendaEditarEscopo').value,
       titulo:$('agendaEditarTitulo').value,hora_inicio:$('agendaEditarInicio').value,hora_fim:$('agendaEditarFim').value});}
     catch(err){$('agendaEditarMsg').textContent=err.message;return;}
-    if(payload.p_acao==='cancelar'&&!confirm(payload.p_escopo==='serie'?'Cancelar todas as ocorrências desta série de hoje em diante?':'Cancelar somente a ocorrência selecionada?'))return;
+    if(payload.p_acao==='cancelar'&&!confirm(payload.p_escopo==='serie'?'Excluir todas as ocorrências desta série de hoje em diante? O histórico será preservado.':'Excluir somente a ocorrência selecionada? O histórico será preservado.'))return;
     if(payload.p_acao==='editar'&&payload.p_escopo==='serie'&&!confirm('Alterar a série de hoje em diante? As exceções individuais permanecem.'))return;
     const t=sessao(),g=geracao;let atualizar=false;emCurso=true;definirOcupado(true);$('agendaEditarMsg').textContent='Salvando...';
     try{
