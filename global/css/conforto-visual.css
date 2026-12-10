@@ -468,3 +468,23 @@
     #entPessoasDev2 {max-height:min(250px,40vh);}
   }
 }
+
+/* Identidade das categorias: a cor não altera o escopo ou a autorização. */
+@media screen {
+  [data-cor-registro="evento"] {--registro-fundo:#dbeafe;--registro-texto:#1e40af;--registro-borda:#3b82f6;}
+  [data-cor-registro="privado"] {--registro-fundo:#cffafe;--registro-texto:#155e75;--registro-borda:#0891b2;}
+  [data-cor-registro="geral"] {--registro-fundo:#ffedd5;--registro-texto:#9a3412;--registro-borda:#ea580c;}
+  [data-cor-registro="disciplinar"] {--registro-fundo:#fee2e2;--registro-texto:#991b1b;--registro-borda:#dc2626;}
+  [data-cor-registro="atestado"] {--registro-fundo:#fef3c7;--registro-texto:#854d0e;--registro-borda:#b45309;}
+  [data-cor-registro="descanso"], [data-cor-registro="ferias"] {--registro-fundo:#dcfce7;--registro-texto:#166534;--registro-borda:#16a34a;}
+  [data-cor-registro="folga"] {--registro-fundo:#f3e8ff;--registro-texto:#6b21a8;--registro-borda:#9333ea;}
+  #agendaCalendario .agenda-dia-evento[data-cor-registro], .agenda-categoria-tag[data-cor-registro], .agenda-legenda span[data-cor-registro] {background:var(--registro-fundo);color:var(--registro-texto);border-radius:5px;padding:3px 6px;}
+  .agenda-categoria-tag, .agenda-legenda span {display:inline-block;font-weight:600;}
+  .agenda-legenda {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;font-size:12px;}
+  #homeAgendaPrevia .home-agenda-linha[data-cor-registro], #colFichaResumo .col-resumo-compromisso[data-cor-registro] {background:var(--registro-fundo);border-left:4px solid var(--registro-borda);}
+  #homeAgendaPrevia .home-agenda-linha[data-cor-registro] strong, #colFichaResumo .col-resumo-compromisso[data-cor-registro] strong {color:var(--registro-texto);}
+  #colRegistroHistorico>.painel[data-cor-registro] {border-left:4px solid var(--registro-borda);}
+  #colRegistroHistorico>.painel[data-cor-registro] .col-registro-titulo {color:var(--registro-texto);background:var(--registro-fundo);padding:7px;border-radius:6px;}
+  #colRegistroForm :is(#colRegistroCategoria,#colRegistroTipo)[data-cor-registro]:not([data-cor-registro=""]) {background-color:var(--registro-fundo);color:var(--registro-texto);border-color:var(--registro-borda);}
+  #colRegistroForm :is(#colRegistroCategoria,#colRegistroTipo) option {background:#fff;color:#25354b;}
+}

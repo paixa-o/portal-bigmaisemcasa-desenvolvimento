@@ -177,3 +177,11 @@ test('recorrência privada não vai para agenda e encerramento inválido é bloq
   assert.equal(validarRegistro(pessoas,{...d,tipo:'Feedback',compartilharAgenda:true}).compartilharAgenda,false);
   assert.equal(validarRegistro(pessoas,{...d,tipo:'Feedback',compartilharAgenda:true}).frequencia,'unica');
 });
+
+
+test('agrupamento visual de ocorrências não concede acesso disciplinar', async()=>{
+ const {readFileSync}=await import('node:fs');const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('../global/js/administracao/registros-colaboradores.js',import.meta.url),'utf8');
+ const resultado=runInNewContext(src+"\nJSON.stringify({categoria:portalCategoriaVisualRegistro('disciplinar'),cor:portalCorRegistro('advertencia_verbal'),tipos:portalTiposRegistroAutorizados(['gerenciar_registros_funcionais']).map(t=>t[0]),acao:portalAcaoRegistroReal('advertencia_verbal',false,true)})",{});
+ const v=JSON.parse(resultado);assert.equal(v.categoria,'geral');assert.equal(v.cor,'disciplinar');assert.ok(v.tipos.includes('atraso'));assert.ok(!v.tipos.includes('advertencia_verbal'));assert.equal(v.acao,'registrar_advertencias');
+});

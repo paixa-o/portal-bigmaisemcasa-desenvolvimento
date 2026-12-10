@@ -272,7 +272,18 @@ function portalCriarEquipeColaboradores({post,sessao,contexto,podeAcessar,ocupad
         if(!atual())return;
         const agenda=portalValidarAgendaReal(data,f,contexto()),itens=portalCompromissosResumo(p,d.registros,agenda.itens);
         agendaInfo.replaceChildren();
-        for(const i of itens){const row=criar('div','col-resumo-compromisso');row.append(criar('strong','',i.titulo),criar('span','',formatar(i.inicio)+(i.fim!==i.inicio?' a '+formatar(i.fim):'')+' · '+(i.hora_inicio?i.hora_inicio+' às '+i.hora_fim:'Dia inteiro')));agendaInfo.append(row);}
+        for(const i of itens){
+           const row=criar('div','col-resumo-compromisso');row.dataset.corRegistro=i.categoria;
+           row.append(criar('strong','',i.titulo),criar('span','',formatar(i.inicio)+(i.fim!==i.inicio?' a '+formatar(i.fim):'')+' · '+(i.hora_inicio?i.hora_inicio+' às '+i.hora_fim:'Dia inteiro')));
+           if(i.pode_editar&&typeof editarEvento==='function'){
+             const acoes=criar('div','col-agenda-acoes');
+             for(const [acao,rotulo] of [['editar','Editar evento'],['cancelar','Excluir evento']]){
+               acoes.append(botao(rotulo,()=>{if(atual()&&!ocupado()&&!emCurso)editarEvento(i,acao,{valida:()=>atual()&&itens.includes(i),atualizar:async aviso=>{if(atual()){await carregarResumo(p);if(aviso&&ficha.open&&fichaPessoa===p){const msg=criar('p','nota',aviso);$('colFichaResumoDados').prepend(msg);}}}});},acao==='cancelar'));
+             }
+             row.append(acoes);
+           }
+           agendaInfo.append(row);
+         }
         if(!itens.length)agendaInfo.append(criar('p','nota','Nenhum compromisso encontrado no período consultado.'));
         if(d.registros.length===200||agenda.itens.length===2000)agendaInfo.append(criar('p','nota','Consulta limitada; confira a agenda completa.'));
         else if(itens.length===5)agendaInfo.append(criar('p','nota','Até cinco próximos compromissos.'));

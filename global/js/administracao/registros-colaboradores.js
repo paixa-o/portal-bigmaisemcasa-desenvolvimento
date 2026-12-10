@@ -9,9 +9,12 @@ const portalTiposRegistroReal=[
 ];
 const portalCategoriasRegistroReal=[
  ['evento','Eventos e compromissos'],['privado','Feedback e acompanhamento'],
- ['geral','Ocorrências funcionais'],['disciplinar','Medidas disciplinares'],
+ ['geral','Ocorrências funcionais e disciplinares'],
  ['atestado','Atestados'],['descanso','Férias e folgas']
 ];
+// Agrupamento visual: mantém a categoria interna e a autorização de cada tipo.
+function portalCategoriaVisualRegistro(grupo){return grupo==='disciplinar'?'geral':grupo;}
+function portalCorRegistro(tipo){const grupo=portalTiposRegistroReal.find(x=>x[0]===tipo)?.[2];return grupo==='descanso'?tipo:grupo||'';}
 function portalTiposRegistroAutorizados(acoes) {
  return portalTiposRegistroReal.filter(([t,,g])=>acoes.includes(portalAcaoRegistroReal(t,false,true))||(g==='evento'&&acoes.includes('gerenciar_eventos')));
 }
@@ -111,6 +114,8 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
  function atualizarCampos(redefinir){
   if(!dados)return;
   const grupo=portalTiposRegistroReal.find(x=>x[0]===tipo.value)?.[2];
+  categoria.dataset.corRegistro=portalCategoriaVisualRegistro(categoria.value);
+  tipo.dataset.corRegistro=portalCorRegistro(tipo.value);
   const evento=['evento','privado'].includes(grupo);
   const podeAgenda=grupo==='evento'&&dados.acoes.includes('gerenciar_eventos');
   const podePrivado=dados.acoes.includes('gerenciar_registros_funcionais');
@@ -130,7 +135,7 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
  }
  function montarTipos(){
   tipo.replaceChildren(new Option('Selecione o tipo',''));
-  if(dados)for(const [t,n,g] of portalTiposRegistroAutorizados(dados.acoes))if(g===categoria.value)tipo.add(new Option(n,t));
+  if(dados)for(const [t,n,g] of portalTiposRegistroAutorizados(dados.acoes))if(portalCategoriaVisualRegistro(g)===categoria.value)tipo.add(new Option(n,t));
   if(tipo.options.length===2)tipo.selectedIndex=1;
   tipo.disabled=!categoria.value;
   atualizarCampos(true);
@@ -141,7 +146,7 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
   const hist=$('colRegistroHistorico');hist.replaceChildren();
   for(const r of dados.registros){
    const box=document.createElement('div');box.className='painel secao-original-dev';
-   const titulo=document.createElement('strong'),tipoInfo=portalTiposRegistroReal.find(x=>x[0]===r.tipo);titulo.textContent=tipoInfo[1]+(r.titulo?' · '+r.titulo:'');titulo.className='col-registro-titulo';titulo.prepend(portalIconeRegistro(['evento','descanso'].includes(tipoInfo[2])?'evento':tipoInfo[2]));box.append(titulo);
+   const titulo=document.createElement('strong'),tipoInfo=portalTiposRegistroReal.find(x=>x[0]===r.tipo);titulo.textContent=tipoInfo[1]+(r.titulo?' · '+r.titulo:'');titulo.className='col-registro-titulo';box.dataset.corRegistro=portalCorRegistro(r.tipo);titulo.prepend(portalIconeRegistro(['evento','descanso'].includes(tipoInfo[2])?'evento':tipoInfo[2]));box.append(titulo);
    const linha=document.createElement('p');linha.className='nota';linha.textContent=data(r.data_inicio)+(r.data_fim?' a '+data(r.data_fim):'')+(r.hora_inicio?' · '+r.hora_inicio+' às '+r.hora_fim:'')+(!r.ciclo_atual?' · Vínculo anterior':'');box.append(linha);
    if(r.compartilhar_agenda){const p=document.createElement('p');p.className='nota';p.textContent='Compartilhado · '+portalFrequenciasRegistroReal.find(x=>x[0]===r.frequencia)[1]+(r.repetir_ate?' até '+data(r.repetir_ate):'');box.append(p);}
    if(r.agenda_alteracoes>0){const p=document.createElement('p');p.className='nota';p.textContent='Registro original preservado · '+r.agenda_alteracoes+' alteração(ões) na agenda'+(r.agenda_cancelada_desde?' · série cancelada desde '+data(r.agenda_cancelada_desde):'');box.append(p);}
@@ -150,8 +155,8 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
    if(r.alterado_em){const p=document.createElement('p');p.className='nota';p.textContent='Alterado em '+new Date(r.alterado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});box.append(p);}
    if(portalPodeAlterarRegistroReal(r,dados)){
     const acoes=document.createElement('div');acoes.className='actions';
-    const editar=document.createElement('button');editar.type='button';editar.className='sec';editar.textContent='Editar';editar.prepend(portalIconeRegistro('editar'));editar.onclick=()=>iniciarEdicao(r);
-    const excluir=document.createElement('button');excluir.type='button';excluir.className='sec danger';excluir.textContent='Excluir';excluir.prepend(portalIconeRegistro('excluir'));excluir.onclick=()=>excluirRegistro(r);
+    const editar=document.createElement('button');editar.type='button';editar.className='sec';editar.textContent=r.compartilhar_agenda?'Editar registro original':'Editar';editar.prepend(portalIconeRegistro('editar'));editar.onclick=()=>iniciarEdicao(r);
+    const excluir=document.createElement('button');excluir.type='button';excluir.className='sec danger';excluir.textContent=r.compartilhar_agenda?'Excluir registro original':'Excluir';excluir.prepend(portalIconeRegistro('excluir'));excluir.onclick=()=>excluirRegistro(r);
     if(r.inicio_edicao)acoes.append(editar);
     acoes.append(excluir);box.append(acoes);
    }
@@ -161,7 +166,7 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
   if(dados.registros.length===200){const p=document.createElement('p');p.textContent='Exibindo até 200 registros recentes.';hist.append(p);}
   const permitidos=portalTiposRegistroAutorizados(dados.acoes).filter(x=>!modoEvento||x[2]==='evento');
   categoria.replaceChildren(new Option('Selecione a categoria',''));
-  for(const [g,n] of portalCategoriasRegistroReal)if(permitidos.some(t=>t[2]===g))categoria.add(new Option(n,g));
+  for(const [g,n] of portalCategoriasRegistroReal)if(permitidos.some(t=>portalCategoriaVisualRegistro(t[2])===g))categoria.add(new Option(n,g));
   if(categoria.options.length===2)categoria.selectedIndex=1;
   montarTipos();
   const criar=dados.vigente&&permitidos.length>0;
@@ -175,6 +180,7 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
  function iniciarNovo(cat=''){
   if(!aberto()||!podeConsultar()||ocupado()||emCurso||!dados?.vigente)return;
   montar(dados);
+  cat=portalCategoriaVisualRegistro(cat);
   if(cat&&Array.from(categoria.options).some(o=>o.value===cat)){categoria.value=cat;montarTipos();}
   if(!portalTiposRegistroAutorizados(dados.acoes).length)return;
   form.hidden=false;
@@ -187,10 +193,10 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
  function iniciarEdicao(r){
   if(!podeConsultar()||ocupado()||emCurso||!dados?.registros.includes(r)||!portalPodeAlterarRegistroReal(r,dados)||!r.inicio_edicao)return;
   edicao=r;form.hidden=false;form.reset();
-  $('colRegistroFormTitulo').textContent='Editar registro';$('colRegistroSalvar').textContent='Salvar alterações';$('colRegistroCancelarEdicao').hidden=false;$('colRegistroCancelarEdicao').textContent='Cancelar edição';
+  $('colRegistroFormTitulo').textContent=r.compartilhar_agenda?'Editar registro original':'Editar registro';$('colRegistroSalvar').textContent='Salvar alterações';$('colRegistroCancelarEdicao').hidden=false;$('colRegistroCancelarEdicao').textContent='Cancelar edição';
   const aviso=$('colRegistroEdicaoAviso');aviso.hidden=false;
-  aviso.textContent=r.agenda_alteracoes>0?'Existem ajustes na agenda. Tipo, datas e frequência ficam protegidos; título, horários e observação podem ser corrigidos.':'O histórico anterior será preservado. Eventos compartilhados serão atualizados na agenda.';
-  categoria.value=portalTiposRegistroReal.find(x=>x[0]===r.tipo)[2];montarTipos();tipo.value=r.tipo;atualizarCampos(true);
+  aviso.textContent=r.agenda_alteracoes>0?'Já existem alterações de ocorrências. Tipo, datas e frequência do original ficam protegidos. Para editar uma ocorrência ou a série futura, use Próximos compromissos na ficha ou a Agenda interna.':'O histórico anterior será preservado. Eventos compartilhados serão atualizados na agenda.';
+  categoria.value=portalCategoriaVisualRegistro(portalTiposRegistroReal.find(x=>x[0]===r.tipo)[2]);montarTipos();tipo.value=r.tipo;atualizarCampos(true);
   $('colRegistroData').min=r.inicio_edicao;$('colRegistroData').value=r.data_inicio;$('colRegistroFim').value=r.data_fim||'';
   $('colRegistroTituloEvento').value=r.titulo||'';$('colRegistroHoraInicio').value=r.hora_inicio||'';$('colRegistroHoraFim').value=r.hora_fim||'';
   comp.checked=r.compartilhar_agenda;freq.value=r.frequencia;$('colRegistroAte').value=r.repetir_ate||'';$('colRegistroObs').value=r.observacao||'';
@@ -213,6 +219,7 @@ function portalCriarRegistrosReais({post,sessao,contexto,podeAcessar,ocupado,def
   if(atualizar&&vigente(t,g)){await abrir(p,'',false,slot,host);if(sessao()===t&&aberto()&&dados)$('colRegistroMsg').textContent='Registro excluído. Histórico preservado.';}
  }
  async function abrir(p,categoriaInicial='',rapido=false,destino=null,janela=null){
+  categoriaInicial=portalCategoriaVisualRegistro(categoriaInicial);
   if(!podeConsultar()||ocupado()||emCurso)return;
   const manter=aberto()&&pessoa?.id===p.id&&host===janela&&modoEvento===rapido;
   if(!manter){limpar();host=janela;slot=destino;if(host)slot.append(conteudo);else dlg.showModal();}else{geracao++;dados=null;edicao=null;}

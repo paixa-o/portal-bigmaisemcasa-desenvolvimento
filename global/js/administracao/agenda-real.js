@@ -66,7 +66,7 @@ function portalTabelaAgendaReal(itens,lojas,editar){
     for(const i of itens){
       const tr=body.insertRow();
       const valores=[data(i.inicio)+(i.fim!==i.inicio?' a '+data(i.fim):''),i.hora_inicio?i.hora_inicio+' às '+i.hora_fim:'—',i.titulo,i.nome,lojas.find(l=>l.id===i.loja)?.rotulo||i.loja,frequencias[i.frequencia]+(i.repetir_ate?' até '+data(i.repetir_ate):'')||'—'];
-      for(const v of valores)tr.insertCell().textContent=v;
+      for(const [pos,v] of valores.entries()){const td=tr.insertCell();if(pos===2){const tag=document.createElement('span');tag.className='agenda-categoria-tag';tag.dataset.corRegistro=i.categoria;tag.textContent=v;td.append(tag);}else td.textContent=v;}
       if(gerenciar){const td=tr.insertCell();if(i.pode_editar){
         const acoes=document.createElement('div');acoes.className='col-agenda-acoes';
         for(const [acao,nome,icone] of [['editar','Editar','editar'],['cancelar','Excluir','excluir']]){
@@ -130,7 +130,7 @@ function portalCriarAgendaReal({post,sessao,contexto,podeAcessar,ocupado,definir
       if(dia===dados.hoje)b.classList.add('agenda-dia-hoje');
       const n=document.createElement('strong');n.textContent=String(d.getUTCDate());b.append(n);
       if(!fora){
-        for(const i of itens.slice(0,2)){const el=document.createElement('span');el.className='agenda-dia-evento';el.dataset.categoria=i.categoria;el.textContent=(i.hora_inicio?i.hora_inicio+' ':'')+i.titulo;b.append(el);}
+        for(const i of itens.slice(0,2)){const el=document.createElement('span');el.className='agenda-dia-evento';el.dataset.categoria=i.categoria;el.dataset.corRegistro=i.categoria;el.textContent=(i.hora_inicio?i.hora_inicio+' ':'')+i.titulo;b.append(el);}
         if(itens.length){const el=document.createElement('small');el.className='agenda-dia-total';el.textContent=itens.length+' evento(s)';b.append(el);}
       }
       b.disabled=fora;b.onclick=()=>{diaSelecionado=diaSelecionado===dia?'':dia;pagina=0;render();};
@@ -305,6 +305,7 @@ function portalCriarPreviaAgenda({post, sessao, contexto, podeAcessar, abrir}) {
       for (const i of itens) {
         const linha = document.createElement('div');
         linha.className = 'home-agenda-linha';
+        linha.dataset.corRegistro=i.categoria;
         const hora = document.createElement('span'), detalhe = document.createElement('div');
         hora.className = 'home-agenda-hora';
         hora.textContent = i.hora_inicio || 'Dia inteiro';

@@ -43,7 +43,7 @@
     <link href="global/css/solicitacoes-responsivo.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/estrutura-modais.css?v=3" rel="stylesheet" />
     <link rel="stylesheet" href="global/css/foco-formularios.css?v=1" />
-    <link rel="stylesheet" href="global/css/conforto-visual.css?v=10" />
+    <link rel="stylesheet" href="global/css/conforto-visual.css?v=11" />
   </head>
   <body data-inicializando>
     <div id="inicializacaoDev84" role="status" aria-live="polite">
@@ -252,6 +252,7 @@
                 <button class="sec" id="homeAgendaDiaProximo" type="button" aria-label="Próximo dia">›</button>
               </div>
               <p id="homeAgendaMsg" class="nota" role="status"></p>
+              <div class="agenda-legenda" aria-label="Legenda de categorias"><span data-cor-registro="evento">Eventos</span><span data-cor-registro="ferias">Férias</span><span data-cor-registro="folga">Folgas</span></div>
               <div id="homeAgendaLista"></div>
               <div class="agenda-home-atalhos">
                 <button id="homeAgendaAbrir" class="sec home-agenda-link" type="button">Ver agenda completa ›</button>
@@ -288,6 +289,7 @@
               <button class="sec" id="agendaMesProximo" type="button" aria-label="Próximo mês">›</button>
               <button class="sec" id="agendaMesHoje" type="button">Hoje</button>
             </div>
+            <div class="agenda-legenda" aria-label="Legenda de categorias"><span data-cor-registro="evento">Eventos</span><span data-cor-registro="ferias">Férias</span><span data-cor-registro="folga">Folgas</span></div>
             <div id="agendaCalendario" class="agenda-calendario" aria-label="Calendário mensal"></div>
             <p class="nota agenda-legenda"><span data-categoria="evento">Eventos</span><span data-categoria="ferias">Férias</span><span data-categoria="folga">Folgas</span></p>
             <div class="agenda-real-toolbar agenda-lista-toolbar">
@@ -3361,8 +3363,8 @@
       </div>
       <div class="dialogAcoes"><button class="sec" type="button" id="colRegistroFechar">Fechar</button></div>
     </dialog>
-    <script src="global/js/administracao/registros-colaboradores.js?v=9"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=10"></script>
+    <script src="global/js/administracao/registros-colaboradores.js?v=10"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=11"></script>
     <dialog id="agendaEditarDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="agendaEditarCabecalho">
       <h2 id="agendaEditarCabecalho">Gerenciar evento</h2>
       <p class="confirmRegistro" id="agendaEditarNome"></p>
@@ -3373,13 +3375,13 @@
         <div id="agendaEditarCampos">
           <label>Título<input id="agendaEditarTitulo" maxlength="120" required /></label>
           <div class="fields"><label>Início<input type="time" id="agendaEditarInicio" /></label><label>Término<input type="time" id="agendaEditarFim" /></label></div>
-          <p class="nota">Nesta etapa, a data e a frequência original não são alteradas.</p>
+          <p class="nota">Esta edição altera título e horários da ocorrência ou da série futura. A data e a frequência original são mantidas.</p>
         </div>
         <p id="agendaEditarMsg" role="status" aria-live="polite"></p>
         <div class="dialogAcoes"><button class="sec" type="button" id="agendaEditarFechar">Voltar</button><button type="submit" id="agendaEditarConfirmar">Salvar alterações</button></div>
       </form>
     </dialog>
-    <script src="global/js/administracao/agenda-real.js?v=10"></script>
+    <script src="global/js/administracao/agenda-real.js?v=11"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=4"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
     <script src="global/js/portal-supabase.js?v=v6.0.17-importar-visual1"></script>
