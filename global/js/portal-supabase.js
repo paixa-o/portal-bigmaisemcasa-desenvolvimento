@@ -52,11 +52,14 @@ const gestaoEquipeColaboradores = portalCriarEquipeColaboradores({
   podeAcessar: () => !!token && temAcao('consultar_colaboradores'),
   ocupado: () => busy,
   definirOcupado: setBusy,
-  editarEvento: (i,acao,origem) => gestaoAgendaReal.abrirEditorExterno(i,acao,origem),
+  editarEvento: (i, acao, origem) => gestaoAgendaReal.abrirEditorExterno(i, acao, origem),
   atualizarAgenda: () => {
     if (!$('painelAgendaReal').hidden) gestaoAgendaReal.consultar();
     else if (!$('painelColaboradoresReal').hidden) gestaoEquipeColaboradores.atualizarAgenda();
-    else if (!$('painelHome54').hidden) { previaAgendaHome.limpar(); renderHome54(); }
+    else if (!$('painelHome54').hidden) {
+      previaAgendaHome.limpar();
+      renderHome54();
+    }
   },
 });
 const gestaoAgendaReal = portalCriarAgendaReal({
@@ -83,43 +86,67 @@ const previaSolicitacoesHome = portalCriarPreviaSolicitacoes({
   sessao: () => token,
   contexto: () => permissions,
   podeAcessar: () => !!token && !$('painelHome54').hidden && temAcao('consultar'),
-  abrir: () => { if (!busy && token && temAcao('consultar')) $('tabSolicitacoes').click(); },
+  abrir: () => {
+    if (!busy && token && temAcao('consultar')) $('tabSolicitacoes').click();
+  },
 });
 // A mesma largura usada pela folha de estilo das abas móveis.
 const previaHomeCompacta = window.matchMedia('(max-width: 800px)');
 const previaAgendaHome = {
-  limpar() { previaAgendaEventos.limpar(); previaSolicitacoesHome.limpar(); $('homeAgendaPrevia').hidden=true; },
+  limpar() {
+    previaAgendaEventos.limpar();
+    previaSolicitacoesHome.limpar();
+    $('homeAgendaPrevia').hidden = true;
+  },
   sync() {
-    const agenda=!!token && temAcao('consultar_agenda'), sol=!!token && temAcao('consultar');
+    const agenda = !!token && temAcao('consultar_agenda'),
+      sol = !!token && temAcao('consultar');
     const painel = $('homeAgendaPrevia');
-    const aba = agenda && sol && painel.dataset.aba === 'solicitacoes' ? 'solicitacoes' : agenda ? 'agenda' : 'solicitacoes';
+    const aba =
+      agenda && sol && painel.dataset.aba === 'solicitacoes'
+        ? 'solicitacoes'
+        : agenda
+          ? 'agenda'
+          : 'solicitacoes';
     selecionarAbaHome(aba, false);
     const demanda = portalDemandasPreviaHome(agenda, sol, previaHomeCompacta.matches, aba);
     // As duas prévias ainda verificam autorização e invalidam o escopo anterior.
     // No celular, só iniciam a consulta quando a respectiva aba está visível.
     previaAgendaEventos.sync({ adiar: !demanda.agenda });
     previaSolicitacoesHome.sync({ adiar: !demanda.solicitacoes });
-    $('homeAgendaPrevia').hidden=!(agenda||sol);
-    $('homeAgendaBloco').hidden=!agenda;
-    $('homeAbaAgenda').hidden=!agenda;
-    $('homeAbaSolicitacoes').hidden=!sol;
-    $('homeAgendaNovo').hidden=!agenda || !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores');
-    $('homeAgendaNovo').disabled=busy;
-  }
+    $('homeAgendaPrevia').hidden = !(agenda || sol);
+    $('homeAgendaBloco').hidden = !agenda;
+    $('homeAbaAgenda').hidden = !agenda;
+    $('homeAbaSolicitacoes').hidden = !sol;
+    $('homeAgendaNovo').hidden =
+      !agenda || !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores');
+    $('homeAgendaNovo').disabled = busy;
+  },
 };
 function selecionarAbaHome(aba, carregar = true) {
-  $('homeAgendaPrevia').dataset.aba=aba;
-  $('homeAbaAgenda').setAttribute('aria-pressed',String(aba==='agenda'));
-  $('homeAbaSolicitacoes').setAttribute('aria-pressed',String(aba==='solicitacoes'));
+  $('homeAgendaPrevia').dataset.aba = aba;
+  $('homeAbaAgenda').setAttribute('aria-pressed', String(aba === 'agenda'));
+  $('homeAbaSolicitacoes').setAttribute('aria-pressed', String(aba === 'solicitacoes'));
   if (carregar && token && !$('painelHome54').hidden) previaAgendaHome.sync();
 }
-$('homeAbaAgenda').addEventListener('click',()=>selecionarAbaHome('agenda'));
-$('homeAbaSolicitacoes').addEventListener('click',()=>selecionarAbaHome('solicitacoes'));
-const sincronizarPreviaAoRedimensionar = () => { if (token && !$('painelHome54').hidden) previaAgendaHome.sync(); };
-if (previaHomeCompacta.addEventListener) previaHomeCompacta.addEventListener('change', sincronizarPreviaAoRedimensionar);
-else if (previaHomeCompacta.addListener) previaHomeCompacta.addListener(sincronizarPreviaAoRedimensionar);
+$('homeAbaAgenda').addEventListener('click', () => selecionarAbaHome('agenda'));
+$('homeAbaSolicitacoes').addEventListener('click', () => selecionarAbaHome('solicitacoes'));
+const sincronizarPreviaAoRedimensionar = () => {
+  if (token && !$('painelHome54').hidden) previaAgendaHome.sync();
+};
+if (previaHomeCompacta.addEventListener)
+  previaHomeCompacta.addEventListener('change', sincronizarPreviaAoRedimensionar);
+else if (previaHomeCompacta.addListener)
+  previaHomeCompacta.addListener(sincronizarPreviaAoRedimensionar);
 function abrirNovoEventoRapido() {
-  if (busy || !token || !temAcao('consultar_agenda') || !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores')) return;
+  if (
+    busy ||
+    !token ||
+    !temAcao('consultar_agenda') ||
+    !temAcao('gerenciar_eventos') ||
+    !temAcao('consultar_colaboradores')
+  )
+    return;
   gestaoEquipeColaboradores.abrirNovoEvento();
 }
 $('homeAgendaNovo').addEventListener('click', abrirNovoEventoRapido);
@@ -243,7 +270,7 @@ function clearSession() {
   if ($('fiscal').open) $('fiscal').close();
   permissions = null;
   acGroups = acGroupsBase;
-  acKeys = acGroupsBase.flatMap(g => g[1].map(x => x[0]));
+  acKeys = acGroupsBase.flatMap((g) => g[1].map((x) => x[0]));
   selected = null;
   if ($('confirmacao').open) $('confirmacao').close();
   key = '';
@@ -288,10 +315,13 @@ async function logout() {
 }
 function contextoValido(d) {
   const grupos = portalGruposColaboradores(portalGruposProducao(acGroupsBase, d), d);
-  const chaves = grupos.flatMap(g => g[1].map(x => x[0]));
+  const chaves = grupos.flatMap((g) => g[1].map((x) => x[0]));
   const validado = portalValidarContextoAcesso(d, chaves);
-  if (permissions && (permissions.producao_catalogo !== validado.producao_catalogo ||
-      permissions.colaboradores_catalogo !== validado.colaboradores_catalogo))
+  if (
+    permissions &&
+    (permissions.producao_catalogo !== validado.producao_catalogo ||
+      permissions.colaboradores_catalogo !== validado.colaboradores_catalogo)
+  )
     throw Error('Catálogo de permissões atualizado. Entre novamente.');
   acGroups = grupos;
   acKeys = chaves;
@@ -572,8 +602,7 @@ function terminarSessao606(mensagem) {
   clearSession();
   setBusy(false);
   msg(mensagem, true);
-  if (antigo && api)
-    portalEncerrarSessaoRemota(BASE, api, antigo);
+  if (antigo && api) portalEncerrarSessaoRemota(BASE, api, antigo);
 }
 function atividadeSessao606() {
   const s = sessaoDev83,
@@ -679,22 +708,28 @@ function verificarSessao606() {
   clearTimeout(expiryTimer);
   const s = sessaoDev83;
   if (!s || !token) return;
-  portalMonitorarSessao(s, token, Date.now(), {
-    busy,
-    atualizando: atualizacao6.emCurso,
-    renovando: sessaoRenovando606,
-    visibilidade: document.visibilityState,
-    retry: sessaoRetry606,
-  }, {
-    agendar: agendarSessao606,
-    terminar: terminarSessao606,
-    aviso: avisoSessao606,
-    renovar: renovarSessao606,
-    faixa: texto => {
-      $('sessaoAvisoFaixa606').hidden = false;
-      $('sessaoAvisoFaixa606').textContent = texto;
+  portalMonitorarSessao(
+    s,
+    token,
+    Date.now(),
+    {
+      busy,
+      atualizando: atualizacao6.emCurso,
+      renovando: sessaoRenovando606,
+      visibilidade: document.visibilityState,
+      retry: sessaoRetry606,
     },
-  });
+    {
+      agendar: agendarSessao606,
+      terminar: terminarSessao606,
+      aviso: avisoSessao606,
+      renovar: renovarSessao606,
+      faixa: (texto) => {
+        $('sessaoAvisoFaixa606').hidden = false;
+        $('sessaoAvisoFaixa606').textContent = texto;
+      },
+    }
+  );
 }
 $('sessaoContinuar606').addEventListener('click', () => {
   const s = sessaoDev83;
@@ -943,7 +978,8 @@ async function restaurarSessaoDev83() {
   if (!ok || v.tipo !== 'interno' || !token || minMode) return;
   if (v.modulo === 'sol' && temAcao('consultar')) $('tabSolicitacoes').click();
   else if (v.modulo === 'ent' && temAcao('consultar_entregas')) $('tabEntregas').click();
-  else if (v.modulo === 'ac' && (acAdmin() || cadAdmin() || funcLocalPermitido())) $('tabAcessos').click();
+  else if (v.modulo === 'ac' && (acAdmin() || cadAdmin() || funcLocalPermitido()))
+    $('tabAcessos').click();
   else if (v.modulo === 'min' && minDisponivel48) $('tabMinhas48').click();
   else if (v.modulo === 'producao' && producaoAbasPermitidas().length)
     await abrirPreviaProducaoV1(portalNormalizarAbaProducao(v.producaoAba));
@@ -2028,7 +2064,12 @@ $('estForm').addEventListener('submit', async (e) => {
   } finally {
     setBusy(false);
   }
-  if (atualizarSeletor && token === activeToken && temAcao('criar_estorno') && $('escolherEstDev6').open)
+  if (
+    atualizarSeletor &&
+    token === activeToken &&
+    temAcao('criar_estorno') &&
+    $('escolherEstDev6').open
+  )
     await consultaEstDev6();
 });
 
@@ -2260,14 +2301,15 @@ function setModule(deliveries) {
   $('painelAgendaReal').hidden = deliveries !== 'agenda' || !temAcao('consultar_agenda');
   $('agendaRealNovo').hidden = !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores');
   if ($('painelAgendaReal').hidden) gestaoAgendaReal.limpar();
-  $('painelColaboradoresReal').hidden = deliveries !== 'colaboradores' || !temAcao('consultar_colaboradores');
+  $('painelColaboradoresReal').hidden =
+    deliveries !== 'colaboradores' || !temAcao('consultar_colaboradores');
   if ($('painelColaboradoresReal').hidden) gestaoEquipeColaboradores.limpar();
   if (deliveries !== 'coletor') fecharColetorDev();
   $('painelColetorDev').hidden = deliveries !== 'coletor';
   $('painelHorasIntegrado').hidden = deliveries !== 'horas';
   if (deliveries !== 'producao' && !$('painelProducao').hidden) fecharPreviaProducaoV1();
   $('painelProducao').hidden = deliveries !== 'producao' || !producaoAbasPermitidas().length;
-  guardarModuloDev83(['colaboradores','agenda'].includes(deliveries) ? 'home' : deliveries);
+  guardarModuloDev83(['colaboradores', 'agenda'].includes(deliveries) ? 'home' : deliveries);
   if (deliveries !== true) limpaRelDev2();
   if (deliveries !== 'min') clearMinSession();
   $('painelHome54').hidden = deliveries !== 'home';
@@ -4506,7 +4548,8 @@ function legadoIndividualDev6(r) {
   return portalContaIndividualLegada(r, func48Rows);
 }
 function atualizarFiltroCargo(id, funcionarios) {
-  const select = $(id), anterior = select.value;
+  const select = $(id),
+    anterior = select.value;
   const cargos = portalCargosParaFiltro(funcionarios);
   select.replaceChildren(new Option('Todos os cargos', ''));
   for (const cargo of cargos) select.add(new Option(cargo, cargo));
@@ -4580,7 +4623,10 @@ function acValidate(d) {
 function acRender() {
   acIndicadoresDev();
   const contas = new Set((acData?.contas || []).map((r) => r.auth_id));
-  atualizarFiltroCargo('acCargoDev', func48Rows.filter((r) => contas.has(r.auth_id)));
+  atualizarFiltroCargo(
+    'acCargoDev',
+    func48Rows.filter((r) => contas.has(r.auth_id))
+  );
   const rows = acFiltered();
   $('acTotalFiltroDev2').textContent = rows.length + ' usuário(s) no filtro';
   acPage = Math.min(acPage, Math.max(0, Math.ceil(rows.length / 10) - 1));
@@ -5287,7 +5333,9 @@ function modelEdit(r = null) {
     const f = document.createElement('fieldset'),
       legend = document.createElement('legend');
     legend.textContent =
-      { Solicitacoes: 'Solicitações', Administracao: 'Administração', Producao: 'Produção' }[modulo] || modulo;
+      { Solicitacoes: 'Solicitações', Administracao: 'Administração', Producao: 'Produção' }[
+        modulo
+      ] || modulo;
     f.append(legend);
     for (const p of modelData.catalogo.filter(
       (x) => x.modulo === modulo && x.estado === 'existente'
@@ -5686,7 +5734,13 @@ $('conta46Form').addEventListener('submit', async (e) => {
     payload = { token: active, auth_id: r.auth_id, revisao: r.revisao, senha };
   } else {
     const preparo = portalPrepararNovaConta(
-      ctx, active, habilitarSeparador, $, () => escopo51Valores('conta'), contaAcoesDev7, tarifaDev6
+      ctx,
+      active,
+      habilitarSeparador,
+      $,
+      () => escopo51Valores('conta'),
+      contaAcoesDev7,
+      tarifaDev6
     );
     if (preparo.erro) {
       if (preparo.aba) conta17Aba(preparo.aba);
@@ -5831,7 +5885,10 @@ function func48Render() {
   const seen = new Set(
     (acData?.contas || []).filter((x) => !legadoIndividualDev6(x)).map((x) => x.auth_id)
   );
-  atualizarFiltroCargo('func48CargoDev', func48Rows.filter((r) => !r.auth_id || !seen.has(r.auth_id)));
+  atualizarFiltroCargo(
+    'func48CargoDev',
+    func48Rows.filter((r) => !r.auth_id || !seen.has(r.auth_id))
+  );
   const rows = filtrarFuncDev87(
     func48Rows,
     $('func48StatusDev87').value,
@@ -5854,10 +5911,9 @@ function func48Render() {
 async function func48Open(refresh = false) {
   if (busy || !acRoot54()) return;
   const paginaAnterior = funcPageDev3,
-    filtros = ['func48StatusDev87', 'func48FuncaoDev87', 'func48CargoDev', 'func48Busca'].map((id) => [
-      id,
-      $(id).value,
-    ]);
+    filtros = ['func48StatusDev87', 'func48FuncaoDev87', 'func48CargoDev', 'func48Busca'].map(
+      (id) => [id, $(id).value]
+    );
   if (refresh !== true) {
     func48Clear();
     for (const [id, value] of filtros) $(id).value = value;
@@ -6167,7 +6223,10 @@ function func48Edit(a) {
 }
 // Compare dados de gravação, não a aparência aplicada pelas máscaras ao abrir o diálogo.
 function assinaturaFunc48() {
-  return portalAssinaturaCadastroFuncionario($('func48Campos').querySelectorAll('input,select'), tarifaDev6);
+  return portalAssinaturaCadastroFuncionario(
+    $('func48Campos').querySelectorAll('input,select'),
+    tarifaDev6
+  );
 }
 function sairParaAcaoFunc48(acao) {
   if (busy || !func48Ctx) return;
@@ -6913,7 +6972,7 @@ function fecharCodigo51() {
   if ($('codigo51').open) $('codigo51').close();
   $('codigo51Valor').value = '';
   $('codigo51Barras').replaceChildren();
-  $('codigo51Barras').setAttribute('hidden','');
+  $('codigo51Barras').setAttribute('hidden', '');
   $('codigo51Login').textContent = '';
   $('codigo51StatusDev7').textContent = '';
 }
@@ -7266,7 +7325,8 @@ async function abrirPreviaProducaoV1(modo = null) {
     return;
   }
   if (
-    !delegado && !$('painelProducao').hidden &&
+    !delegado &&
+    !$('painelProducao').hidden &&
     previaProducaoFecharV1?.mostrarAba &&
     ['departamentos', 'designacoes', 'mapas', 'relatorio'].includes(modo)
   ) {
@@ -7294,17 +7354,31 @@ async function abrirPreviaProducaoV1(modo = null) {
   const autorizar = async () => {
     if (!atual()) throw Error('Sessão indisponível.');
     const data = delegado
-      ? await portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, {op:'contexto_v2',area:modo})
+      ? await portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, {
+          op: 'contexto_v2',
+          area: modo,
+        })
       : (await post('/rest/v1/rpc/bigmais_exp_producao_contexto_v1', {}, true)).data;
-    if (!atual() || data?.modo !== 'PREVIA' || data.gravacao_liberada !== false || (delegado && data.area !== modo))
+    if (
+      !atual() ||
+      data?.modo !== 'PREVIA' ||
+      data.gravacao_liberada !== false ||
+      (delegado && data.area !== modo)
+    )
       throw Error('Acesso à prévia indisponível.');
     return data;
   };
   const validarServidor = (body, signal) => {
     if (delegado) {
-      if (modo === 'painel' && ['painel','detalhe'].includes(body.op)) body = {...body,op:body.op+'_v2'};
-      else if (modo !== 'painel' && body.op === 'departamentos') body = {op:'consulta_area_v2',area:modo};
-      else if (operacoesDelegadas.includes(body.op) && portalProducaoOperacoesDelegadas(permissions, modo).includes(body.op)) body = {...body,op:body.op+'_v2'};
+      if (modo === 'painel' && ['painel', 'detalhe'].includes(body.op))
+        body = { ...body, op: body.op + '_v2' };
+      else if (modo !== 'painel' && body.op === 'departamentos')
+        body = { op: 'consulta_area_v2', area: modo };
+      else if (
+        operacoesDelegadas.includes(body.op) &&
+        portalProducaoOperacoesDelegadas(permissions, modo).includes(body.op)
+      )
+        body = { ...body, op: body.op + '_v2' };
       else throw Error('Operação não autorizada para esta área.');
     }
     return portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, body, signal);
@@ -7314,8 +7388,13 @@ async function abrirPreviaProducaoV1(modo = null) {
     const contexto = await autorizar();
     if (!atual()) return;
     if (delegado) {
-      const confirmadas = portalProducaoOperacoesDelegadas({...permissions,acoes:contexto.acoes},modo);
-      operacoesDelegadas = portalProducaoOperacoesDelegadas(permissions,modo).filter(op=>confirmadas.includes(op));
+      const confirmadas = portalProducaoOperacoesDelegadas(
+        { ...permissions, acoes: contexto.acoes },
+        modo
+      );
+      operacoesDelegadas = portalProducaoOperacoesDelegadas(permissions, modo).filter((op) =>
+        confirmadas.includes(op)
+      );
     }
     const opcoes = {
       autorizar,
@@ -7329,7 +7408,11 @@ async function abrirPreviaProducaoV1(modo = null) {
     if (modo === 'importacao') {
       const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-importar-visual1');
       if (!atual()) return;
-      previaProducaoFecharV1 = m.abrirPreviaProducao({...opcoes, delegado, pilotoReal: contexto.piloto_real === true});
+      previaProducaoFecharV1 = m.abrirPreviaProducao({
+        ...opcoes,
+        delegado,
+        pilotoReal: contexto.piloto_real === true,
+      });
     } else if (modo === 'painel') {
       const m = await import('../../producao/painel-ui.mjs?v=v6.0.17-previsaohoje1');
       if (!atual()) return;
@@ -7337,7 +7420,12 @@ async function abrirPreviaProducaoV1(modo = null) {
     } else {
       const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-status-elegiveis1');
       if (!atual()) return;
-      previaProducaoFecharV1 = m.abrirDepartamentosProducao({ ...opcoes, abaInicial: modo, somenteLeitura: delegado, operacoesDelegadas });
+      previaProducaoFecharV1 = m.abrirDepartamentosProducao({
+        ...opcoes,
+        abaInicial: modo,
+        somenteLeitura: delegado,
+        operacoesDelegadas,
+      });
     }
     status.textContent = '';
   } catch (e) {
@@ -7422,7 +7510,14 @@ function renderHome54() {
   const producao = producaoAbasPermitidas().length > 0;
   const colaboradoresVisivel = temAcao('consultar_colaboradores');
   const agendaVisivel = temAcao('consultar_agenda');
-  const assinatura = JSON.stringify([email, cards.map(c => c[3]), producao, !!permissions, colaboradoresVisivel, agendaVisivel]);
+  const assinatura = JSON.stringify([
+    email,
+    cards.map((c) => c[3]),
+    producao,
+    !!permissions,
+    colaboradoresVisivel,
+    agendaVisivel,
+  ]);
   if (assinaturaHome54 === assinatura && root.childElementCount > 0) {
     // Alterar apenas a disponibilidade evita recriar elementos e perder foco.
     for (const b of root.querySelectorAll('button.card-modulo'))
@@ -7487,7 +7582,8 @@ function renderHome54() {
     b.type = 'button';
     b.className = 'card-modulo';
     b.disabled = busy;
-    const titulo = document.createElement('strong'), descricao = document.createElement('small');
+    const titulo = document.createElement('strong'),
+      descricao = document.createElement('small');
     titulo.textContent = 'Agenda interna';
     descricao.textContent = 'Eventos, reuniões, férias e folgas do setor';
     b.append(titulo, descricao);
@@ -8146,7 +8242,9 @@ visual58();
 // Restore original three-dot action menu; move existing buttons, not their handlers.
 // Os menus apenas reorganizam os botões já autorizados; seus handlers são preservados.
 function portalPosicionarMenuAcoes(summary, menu) {
-  const r = summary.getBoundingClientRect(), margem = 8, intervalo = 6;
+  const r = summary.getBoundingClientRect(),
+    margem = 8,
+    intervalo = 6;
   const abaixo = Math.max(0, innerHeight - r.bottom - margem - intervalo);
   const acima = Math.max(0, r.top - margem - intervalo);
   menu.style.maxHeight = Math.max(1, innerHeight - margem * 2) + 'px';
@@ -8154,8 +8252,11 @@ function portalPosicionarMenuAcoes(summary, menu) {
   const espaco = subir ? acima : abaixo;
   menu.style.maxHeight = Math.max(1, espaco) + 'px';
   const altura = menu.offsetHeight;
-  menu.style.left = Math.max(margem, Math.min(innerWidth - menu.offsetWidth - margem, r.right - menu.offsetWidth)) + 'px';
-  menu.style.top = Math.max(margem, subir ? r.top - intervalo - altura : r.bottom + intervalo) + 'px';
+  menu.style.left =
+    Math.max(margem, Math.min(innerWidth - menu.offsetWidth - margem, r.right - menu.offsetWidth)) +
+    'px';
+  menu.style.top =
+    Math.max(margem, subir ? r.top - intervalo - altura : r.bottom + intervalo) + 'px';
 }
 function portalGrupoAcao(b) {
   const t = b.textContent.trim();
@@ -8168,28 +8269,55 @@ function portalIconeAcao(b) {
   if (b.querySelector('svg')) return;
   const t = b.textContent.trim();
   const formas = /whatsapp|mensagem/i.test(t)
-    ? ['M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a8.5 8.5 0 1 1 16.1-4Z','M8 11h8M8 14h5']
+    ? [
+        'M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a8.5 8.5 0 1 1 16.1-4Z',
+        'M8 11h8M8 14h5',
+      ]
     : /cancelar|excluir|remover|inativar/i.test(t)
-      ? ['M6 6l12 12M18 6 6 18','M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z']
+      ? ['M6 6l12 12M18 6 6 18', 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z']
       : /concluir|confirmar|finalizar|aprovar/i.test(t)
-        ? ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z','M14 2v6h6M8 15l3 3 5-6']
+        ? ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z', 'M14 2v6h6M8 15l3 3 5-6']
         : /editar/i.test(t)
-          ? ['M12 20h9','M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z']
+          ? ['M12 20h9', 'M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z']
           : /estorno|comprovante|pdf/i.test(t)
-            ? ['M5 3h14v18l-3-2-4 2-4-2-3 2Z','M8 8h8M8 12h8M8 16h4']
+            ? ['M5 3h14v18l-3-2-4 2-4-2-3 2Z', 'M8 8h8M8 12h8M8 16h4']
             : /detalhes|consultar|visualizar|histórico/i.test(t)
-              ? ['M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z','M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z']
+              ? [
+                  'M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z',
+                  'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+                ]
               : ['M4 7h16M4 12h16M4 17h10'];
-  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
-  for (const [k,v] of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false',class:'icone-menu-acao'})) svg.setAttribute(k,v);
-  for(const desenho of formas){const p=document.createElementNS(ns,'path');p.setAttribute('d',desenho);svg.append(p);}
+  const ns = 'http://www.w3.org/2000/svg',
+    svg = document.createElementNS(ns, 'svg');
+  for (const [k, v] of Object.entries({
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.8',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+    focusable: 'false',
+    class: 'icone-menu-acao',
+  }))
+    svg.setAttribute(k, v);
+  for (const desenho of formas) {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', desenho);
+    svg.append(p);
+  }
   b.prepend(svg);
 }
 function portalOrganizarMenuAcoes(menu) {
   const botoes = [...menu.querySelectorAll(':scope > button')];
-  const grupos = [['consulta','Consultar'],['gerenciar','Gerenciar'],['concluir','Concluir'],['risco','Atenção']];
+  const grupos = [
+    ['consulta', 'Consultar'],
+    ['gerenciar', 'Gerenciar'],
+    ['concluir', 'Concluir'],
+    ['risco', 'Atenção'],
+  ];
   for (const [grupo, titulo] of grupos) {
-    const itens = botoes.filter(b => portalGrupoAcao(b) === grupo);
+    const itens = botoes.filter((b) => portalGrupoAcao(b) === grupo);
     if (!itens.length) continue;
     const label = document.createElement('span');
     label.className = 'menu-acao-grupo';
@@ -8327,7 +8455,9 @@ $('codigo51InstrucoesDev811').addEventListener('click', async () => {
     'Válido por 48 horas.',
     'Acesse ' + new URL('./index.html?primeiro=1', location.href).href,
     'Informe seu usuário e o código, escolha sua nova senha e confirme.',
-    'Se utilizar o coletor, acesse ' + new URL('./coletor/', location.href).href + ' e escolha Primeiro acesso.',
+    'Se utilizar o coletor, acesse ' +
+      new URL('./coletor/', location.href).href +
+      ' e escolha Primeiro acesso.',
     'Não compartilhe este código.',
   ].join('\n');
   try {
@@ -8505,19 +8635,30 @@ function addHistDev2(rows) {
 function portalOpcoesHistoricoEntregas(pessoas, busca, selecionado) {
   const termo = portalNormalizarBusca(busca);
   const todos = !termo || (selecionado && pessoas.get(selecionado) === busca);
-  return [...pessoas].filter(([id, label]) =>
-    todos || portalNormalizarBusca(label).includes(termo) || portalNormalizarBusca(id).includes(termo)
-  ).sort((a,b) => a[1].localeCompare(b[1], 'pt-BR', {sensitivity:'base',numeric:true}));
+  return [...pessoas]
+    .filter(
+      ([id, label]) =>
+        todos ||
+        portalNormalizarBusca(label).includes(termo) ||
+        portalNormalizarBusca(id).includes(termo)
+    )
+    .sort((a, b) => a[1].localeCompare(b[1], 'pt-BR', { sensitivity: 'base', numeric: true }));
 }
 function podeAbrirHistDev2() {
-  return !!token && temAcao('consultar_entregas') && !busy && entAcesso !== false && !$('painelEntregas').hidden;
+  return (
+    !!token &&
+    temAcao('consultar_entregas') &&
+    !busy &&
+    entAcesso !== false &&
+    !$('painelEntregas').hidden
+  );
 }
 function fecharHistDev2() {
   $('entPessoasMenu').hidden = true;
-  $('entBuscaHistoricoDev2').setAttribute('aria-expanded','false');
+  $('entBuscaHistoricoDev2').setAttribute('aria-expanded', 'false');
   $('entBuscaHistoricoDev2').removeAttribute('aria-activedescendant');
-  $('entPessoasAlternar').setAttribute('aria-expanded','false');
-  $('entPessoasAlternar').setAttribute('aria-label','Abrir lista de entregadores');
+  $('entPessoasAlternar').setAttribute('aria-expanded', 'false');
+  $('entPessoasAlternar').setAttribute('aria-label', 'Abrir lista de entregadores');
 }
 function selecionarHistDev2(id) {
   if (!podeAbrirHistDev2() || (id && !histPeopleDev2.has(id))) return;
@@ -8527,77 +8668,115 @@ function selecionarHistDev2(id) {
   fecharHistDev2();
 }
 function renderHistDev2() {
-  const input = $('entBuscaHistoricoDev2'), lista = $('entPessoasDev2'), id = $('entId').value;
-  const opcoes = portalOpcoesHistoricoEntregas(histPeopleDev2,input.value,id);
+  const input = $('entBuscaHistoricoDev2'),
+    lista = $('entPessoasDev2'),
+    id = $('entId').value;
+  const opcoes = portalOpcoesHistoricoEntregas(histPeopleDev2, input.value, id);
   input.removeAttribute('aria-activedescendant');
   lista.replaceChildren();
   function opcao(chave, nome, chapa) {
     const item = document.createElement('div');
     item.id = 'entPessoaOpcao' + lista.children.length;
     item.className = 'ent-seletor-opcao';
-    item.setAttribute('role','option');
-    item.setAttribute('aria-selected',String(chave===id && (chave || !input.value.trim())));
-    const dados = document.createElement('span'), titulo = document.createElement('strong');
-    titulo.textContent = nome;dados.append(titulo);
-    if (chapa) {const sub = document.createElement('small');sub.textContent=chapa;dados.append(sub);}
+    item.setAttribute('role', 'option');
+    item.setAttribute('aria-selected', String(chave === id && (chave || !input.value.trim())));
+    const dados = document.createElement('span'),
+      titulo = document.createElement('strong');
+    titulo.textContent = nome;
+    dados.append(titulo);
+    if (chapa) {
+      const sub = document.createElement('small');
+      sub.textContent = chapa;
+      dados.append(sub);
+    }
     item.append(dados);
-    item.addEventListener('pointerdown',ev=>{if(ev.pointerType==='mouse')ev.preventDefault();});
-    item.addEventListener('click',()=>selecionarHistDev2(chave));
+    item.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'mouse') ev.preventDefault();
+    });
+    item.addEventListener('click', () => selecionarHistDev2(chave));
     lista.append(item);
   }
   opcao('', 'Todos os entregadores', 'Limpar seleção individual');
   for (const [chave, label] of opcoes) {
     const pos = label.lastIndexOf(' · ');
-    opcao(chave,pos<0?label:label.slice(0,pos),pos<0?'':'Chapa '+label.slice(pos+3));
+    opcao(
+      chave,
+      pos < 0 ? label : label.slice(0, pos),
+      pos < 0 ? '' : 'Chapa ' + label.slice(pos + 3)
+    );
   }
-  $('entPessoasAviso').textContent=opcoes.length
-    ? opcoes.length+' entregador(es) disponível(is)'
-    : histPeopleDev2.size?'Nenhum entregador encontrado.':'Nenhum entregador carregado. Consulte o histórico.';
+  $('entPessoasAviso').textContent = opcoes.length
+    ? opcoes.length + ' entregador(es) disponível(is)'
+    : histPeopleDev2.size
+      ? 'Nenhum entregador encontrado.'
+      : 'Nenhum entregador carregado. Consulte o histórico.';
 }
 function abrirHistDev2() {
   if (!podeAbrirHistDev2()) return false;
   renderHistDev2();
-  $('entPessoasMenu').hidden=false;
-  $('entBuscaHistoricoDev2').setAttribute('aria-expanded','true');
-  $('entPessoasAlternar').setAttribute('aria-expanded','true');
-  $('entPessoasAlternar').setAttribute('aria-label','Fechar lista de entregadores');
+  $('entPessoasMenu').hidden = false;
+  $('entBuscaHistoricoDev2').setAttribute('aria-expanded', 'true');
+  $('entPessoasAlternar').setAttribute('aria-expanded', 'true');
+  $('entPessoasAlternar').setAttribute('aria-label', 'Fechar lista de entregadores');
   return true;
 }
-$('entBuscaHistoricoDev2').addEventListener('focus',abrirHistDev2);
-$('entBuscaHistoricoDev2').addEventListener('click',()=>{if($('entPessoasMenu').hidden)abrirHistDev2();});
-$('entBuscaHistoricoDev2').addEventListener('input',()=>{
-  $('entId').value='';
+$('entBuscaHistoricoDev2').addEventListener('focus', abrirHistDev2);
+$('entBuscaHistoricoDev2').addEventListener('click', () => {
+  if ($('entPessoasMenu').hidden) abrirHistDev2();
+});
+$('entBuscaHistoricoDev2').addEventListener('input', () => {
+  $('entId').value = '';
   abrirHistDev2();
 });
-$('entPessoasAlternar').addEventListener('click',()=>{
-  if (!$('entPessoasMenu').hidden) {fecharHistDev2();return;}
+$('entPessoasAlternar').addEventListener('click', () => {
+  if (!$('entPessoasMenu').hidden) {
+    fecharHistDev2();
+    return;
+  }
   $('entBuscaHistoricoDev2').focus();
   abrirHistDev2();
 });
-$('entBuscaHistoricoDev2').addEventListener('keydown',ev=>{
-  const input=ev.currentTarget;
-  if(ev.key==='Escape'&&!$('entPessoasMenu').hidden){ev.preventDefault();ev.stopPropagation();fecharHistDev2();return;}
-  if(ev.key==='Tab'){fecharHistDev2();return;}
-  if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){
-    if($('entPessoasMenu').hidden&&!abrirHistDev2())return;
-    const itens=[...$('entPessoasDev2').children];
-    if(!itens.length)return;
+$('entBuscaHistoricoDev2').addEventListener('keydown', (ev) => {
+  const input = ev.currentTarget;
+  if (ev.key === 'Escape' && !$('entPessoasMenu').hidden) {
     ev.preventDefault();
-    const atual=itens.findIndex(i=>i.id===input.getAttribute('aria-activedescendant'));
-    const proximo=atual<0?(ev.key==='ArrowDown'?0:itens.length-1):Math.max(0,Math.min(itens.length-1,atual+(ev.key==='ArrowDown'?1:-1)));
-    for(const i of itens)i.classList.toggle('ent-opcao-foco',i===itens[proximo]);
-    input.setAttribute('aria-activedescendant',itens[proximo].id);
-    itens[proximo].scrollIntoView({block:'nearest'});
-  }else if(ev.key==='Enter'&&!$('entPessoasMenu').hidden&&input.hasAttribute('aria-activedescendant')){
+    ev.stopPropagation();
+    fecharHistDev2();
+    return;
+  }
+  if (ev.key === 'Tab') {
+    fecharHistDev2();
+    return;
+  }
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    if ($('entPessoasMenu').hidden && !abrirHistDev2()) return;
+    const itens = [...$('entPessoasDev2').children];
+    if (!itens.length) return;
+    ev.preventDefault();
+    const atual = itens.findIndex((i) => i.id === input.getAttribute('aria-activedescendant'));
+    const proximo =
+      atual < 0
+        ? ev.key === 'ArrowDown'
+          ? 0
+          : itens.length - 1
+        : Math.max(0, Math.min(itens.length - 1, atual + (ev.key === 'ArrowDown' ? 1 : -1)));
+    for (const i of itens) i.classList.toggle('ent-opcao-foco', i === itens[proximo]);
+    input.setAttribute('aria-activedescendant', itens[proximo].id);
+    itens[proximo].scrollIntoView({ block: 'nearest' });
+  } else if (
+    ev.key === 'Enter' &&
+    !$('entPessoasMenu').hidden &&
+    input.hasAttribute('aria-activedescendant')
+  ) {
     ev.preventDefault();
     $(input.getAttribute('aria-activedescendant'))?.click();
   }
 });
-document.addEventListener('pointerdown',ev=>{
-  if(!$('entPessoasMenu').hidden&&!$('entSeletorPessoa').contains(ev.target))fecharHistDev2();
+document.addEventListener('pointerdown', (ev) => {
+  if (!$('entPessoasMenu').hidden && !$('entSeletorPessoa').contains(ev.target)) fecharHistDev2();
 });
-$('entSeletorPessoa').addEventListener('focusout',ev=>{
-  if(ev.relatedTarget&&!$('entSeletorPessoa').contains(ev.relatedTarget))fecharHistDev2();
+$('entSeletorPessoa').addEventListener('focusout', (ev) => {
+  if (ev.relatedTarget && !$('entSeletorPessoa').contains(ev.relatedTarget)) fecharHistDev2();
 });
 function resolveHistDev2() {
   const q = $('entBuscaHistoricoDev2').value.trim();
@@ -8671,7 +8850,16 @@ async function dadosRelDev2(f) {
 }
 
 function renderPdfDev2(f, rows, sum) {
-  portalRenderizarRelatorioEntregas(f, rows, sum, $, document, devRelatorios, histPeopleDev2, entMoney);
+  portalRenderizarRelatorioEntregas(
+    f,
+    rows,
+    sum,
+    $,
+    document,
+    devRelatorios,
+    histPeopleDev2,
+    entMoney
+  );
 }
 async function geraPdfDev2(f) {
   if (busy || !token || !temAcao('emitir_relatorios') || !temAcao('consultar_entregas')) return;
@@ -8860,7 +9048,8 @@ function funcActionsDev3(a) {
   const f = document.createDocumentFragment();
   portalAcoesFuncionario(a, acCan54, acFuncionario54, podeSituacaoFunc, (acao) => {
     if (acao === 'editar') f.append(btnDev3('Editar cadastro', () => func48Edit(a)));
-    if (acao === 'habilitar') f.append(btnDev3('Habilitar acesso operacional', () => openConta46(null, a)));
+    if (acao === 'habilitar')
+      f.append(btnDev3('Habilitar acesso operacional', () => openConta46(null, a)));
     if (acao === 'codigo') f.append(btnDev3('Novo código', () => reemitir51(a)));
     if (acao === 'situacao') f.append(btnDev3('Alterar situação', () => editarLegadoDev3(a)));
   });
@@ -9216,7 +9405,8 @@ async function openComDev4(r, mode) {
         prepararWhatsDev8('com', o, active);
       }
     }
-    if (mode !== 'whatsapp' || whatsNumeroDev8(o.cliente?.telefone)) $('comDev4Msg').textContent = '';
+    if (mode !== 'whatsapp' || whatsNumeroDev8(o.cliente?.telefone))
+      $('comDev4Msg').textContent = '';
   } catch (e) {
     if (token === active && d.open) $('comDev4Msg').textContent = e.message;
   } finally {

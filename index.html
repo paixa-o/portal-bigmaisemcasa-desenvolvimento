@@ -214,87 +214,183 @@
           id="painelHome54"
         >
           <div class="home-area-principal">
-          <div class="painel-logo-setor">
-            <img alt="Logo do Setor - Bigmais em Casa" src="global/assets/logo-bigmais.png" />
-            <span>E-Commerce • Bigmais em Casa</span>
+            <div class="painel-logo-setor">
+              <img alt="Logo do Setor - Bigmais em Casa" src="global/assets/logo-bigmais.png" />
+              <span>E-Commerce • Bigmais em Casa</span>
+            </div>
+            <p hidden="" id="homeUsuario54"></p>
+            <p class="homeIntro54" id="aviso-home-dev">
+              Acesso conforme seu perfil e suas lojas autorizadas.
+            </p>
+            <nav
+              aria-label="Módulos do Portal"
+              class="gradeHome54 grade-modulos"
+              id="homeCards54"
+            ></nav>
+            <p class="nota homeIntro54">Acesso restrito à equipe autorizada.</p>
           </div>
-          <p hidden="" id="homeUsuario54"></p>
-          <p class="homeIntro54" id="aviso-home-dev">
-            Acesso conforme seu perfil e suas lojas autorizadas.
-          </p>
-          <nav
-            aria-label="Módulos do Portal"
-            class="gradeHome54 grade-modulos"
-            id="homeCards54"
-          ></nav>
-          <p class="nota homeIntro54">Acesso restrito à equipe autorizada.</p>
-          </div>
-          <aside id="homeAgendaPrevia" class="painel home-agenda-lateral" hidden aria-labelledby="homeAgendaTitulo">
+          <aside
+            id="homeAgendaPrevia"
+            class="painel home-agenda-lateral"
+            hidden
+            aria-labelledby="homeAgendaTitulo"
+          >
             <div class="home-agenda-cabecalho">
               <span class="home-agenda-icone" aria-hidden="true">
-                <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                  <rect x="3" y="5" width="18" height="16" rx="3"/>
-                  <path d="M16 3v4M8 3v4M3 10h18"/>
-                  <path d="M8 14h2M14 14h2M8 17h2M14 17h2"/>
+                <svg
+                  width="25"
+                  height="25"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  focusable="false"
+                >
+                  <rect x="3" y="5" width="18" height="16" rx="3" />
+                  <path d="M16 3v4M8 3v4M3 10h18" />
+                  <path d="M8 14h2M14 14h2M8 17h2M14 17h2" />
                 </svg>
               </span>
-              <div><h2 id="homeAgendaTitulo">Agenda</h2><small>Eventos e solicitações em andamento</small></div>
+              <div>
+                <h2 id="homeAgendaTitulo">Agenda</h2>
+                <small>Eventos e solicitações em andamento</small>
+              </div>
             </div>
             <div class="home-agenda-abas" role="group" aria-label="Informações da equipe">
               <button type="button" id="homeAbaAgenda" aria-pressed="true">Agenda</button>
-              <button type="button" id="homeAbaSolicitacoes" aria-pressed="false">Solicitações</button>
+              <button type="button" id="homeAbaSolicitacoes" aria-pressed="false">
+                Solicitações
+              </button>
             </div>
             <section id="homeAgendaBloco" class="home-agenda-bloco">
               <h3>Próximos eventos</h3>
               <div class="agenda-home-dia" id="homeAgendaDiaControles" hidden>
-                <button class="sec" id="homeAgendaDiaAnterior" type="button" aria-label="Dia anterior">‹</button>
-                <button class="sec" id="homeAgendaDiaTitulo" type="button" title="Alternar entre hoje e próximos eventos">Próximos 30 dias</button>
-                <button class="sec" id="homeAgendaDiaProximo" type="button" aria-label="Próximo dia">›</button>
+                <button
+                  class="sec"
+                  id="homeAgendaDiaAnterior"
+                  type="button"
+                  aria-label="Dia anterior"
+                >
+                  ‹
+                </button>
+                <button
+                  class="sec"
+                  id="homeAgendaDiaTitulo"
+                  type="button"
+                  title="Alternar entre hoje e próximos eventos"
+                >
+                  Próximos 30 dias
+                </button>
+                <button
+                  class="sec"
+                  id="homeAgendaDiaProximo"
+                  type="button"
+                  aria-label="Próximo dia"
+                >
+                  ›
+                </button>
               </div>
               <p id="homeAgendaMsg" class="nota" role="status"></p>
-              <div class="agenda-legenda" aria-label="Legenda de categorias"><span data-cor-registro="evento">Eventos</span><span data-cor-registro="ferias">Férias</span><span data-cor-registro="folga">Folgas</span></div>
+              <div class="agenda-legenda" aria-label="Legenda de categorias">
+                <span data-cor-registro="evento">Eventos</span
+                ><span data-cor-registro="ferias">Férias</span
+                ><span data-cor-registro="folga">Folgas</span>
+              </div>
               <div id="homeAgendaLista"></div>
               <div class="agenda-home-atalhos">
-                <button id="homeAgendaAbrir" class="sec home-agenda-link" type="button">Ver agenda completa ›</button>
-                <button id="homeAgendaNovo" class="agenda-novo-evento" type="button" hidden aria-label="Novo evento" title="Novo evento">+</button>
+                <button id="homeAgendaAbrir" class="sec home-agenda-link" type="button">
+                  Ver agenda completa ›
+                </button>
+                <button
+                  id="homeAgendaNovo"
+                  class="agenda-novo-evento"
+                  type="button"
+                  hidden
+                  aria-label="Novo evento"
+                  title="Novo evento"
+                >
+                  +
+                </button>
               </div>
             </section>
             <section id="homeSolicitacoesBloco" class="home-agenda-bloco" hidden>
               <h3>Solicitações em andamento</h3>
               <p id="homeSolicitacoesMsg" class="nota" role="status"></p>
               <div id="homeSolicitacoesLista"></div>
-              <button id="homeSolicitacoesAbrir" class="sec home-agenda-link" type="button">Ver solicitações ›</button>
+              <button id="homeSolicitacoesAbrir" class="sec home-agenda-link" type="button">
+                Ver solicitações ›
+              </button>
             </section>
           </aside>
         </section>
-        <section class="central-original-dev" id="painelAgendaReal" hidden aria-label="Agenda interna">
+        <section
+          class="central-original-dev"
+          id="painelAgendaReal"
+          hidden
+          aria-label="Agenda interna"
+        >
           <div class="painel secao-original-dev producao-topo-v615">
             <h2>Agenda interna</h2>
-            <p class="nota">Eventos compartilhados, férias e folgas da equipe vigente nas lojas habilitadas.</p>
+            <p class="nota">
+              Eventos compartilhados, férias e folgas da equipe vigente nas lojas habilitadas.
+            </p>
             <form id="agendaRealForm">
               <div class="agenda-real-filtros">
                 <label>Início<input type="date" id="agendaRealInicio" required /></label>
                 <label>Fim<input type="date" id="agendaRealFim" required /></label>
-                <label>Loja<select id="agendaRealLoja"><option value="">Todas as lojas habilitadas</option></select></label>
-                <label>Categoria<select id="agendaRealCategoria"><option value="todos">Todas</option><option value="evento">Eventos</option><option value="ferias">Férias</option><option value="folga">Folgas</option></select></label>
+                <label
+                  >Loja<select id="agendaRealLoja">
+                    <option value="">Todas as lojas habilitadas</option>
+                  </select></label
+                >
+                <label
+                  >Categoria<select id="agendaRealCategoria">
+                    <option value="todos">Todas</option>
+                    <option value="evento">Eventos</option>
+                    <option value="ferias">Férias</option>
+                    <option value="folga">Folgas</option>
+                  </select></label
+                >
               </div>
-              <div class="actions"><button type="submit">Consultar agenda</button><button class="sec" id="agendaRealNovo" type="button" hidden>+ Novo evento</button></div>
+              <div class="actions">
+                <button type="submit">Consultar agenda</button
+                ><button class="sec" id="agendaRealNovo" type="button" hidden>+ Novo evento</button>
+              </div>
             </form>
           </div>
           <div class="painel secao-original-dev">
             <p id="agendaRealMsg" role="status" aria-live="polite"></p>
             <div class="agenda-real-toolbar">
-              <button class="sec" id="agendaMesAnterior" type="button" aria-label="Mês anterior">‹</button>
+              <button class="sec" id="agendaMesAnterior" type="button" aria-label="Mês anterior">
+                ‹
+              </button>
               <h3 id="agendaMesTitulo" aria-live="polite">Calendário</h3>
-              <button class="sec" id="agendaMesProximo" type="button" aria-label="Próximo mês">›</button>
+              <button class="sec" id="agendaMesProximo" type="button" aria-label="Próximo mês">
+                ›
+              </button>
               <button class="sec" id="agendaMesHoje" type="button">Hoje</button>
             </div>
-            <div class="agenda-legenda" aria-label="Legenda de categorias"><span data-cor-registro="evento">Eventos</span><span data-cor-registro="ferias">Férias</span><span data-cor-registro="folga">Folgas</span></div>
-            <div id="agendaCalendario" class="agenda-calendario" aria-label="Calendário mensal"></div>
-            <p class="nota agenda-legenda"><span data-categoria="evento">Eventos</span><span data-categoria="ferias">Férias</span><span data-categoria="folga">Folgas</span></p>
+            <div class="agenda-legenda" aria-label="Legenda de categorias">
+              <span data-cor-registro="evento">Eventos</span
+              ><span data-cor-registro="ferias">Férias</span
+              ><span data-cor-registro="folga">Folgas</span>
+            </div>
+            <div
+              id="agendaCalendario"
+              class="agenda-calendario"
+              aria-label="Calendário mensal"
+            ></div>
+            <p class="nota agenda-legenda">
+              <span data-categoria="evento">Eventos</span><span data-categoria="ferias">Férias</span
+              ><span data-categoria="folga">Folgas</span>
+            </p>
             <div class="agenda-real-toolbar agenda-lista-toolbar">
               <h3 id="agendaListaTitulo">Eventos em lista</h3>
-              <button class="sec" id="agendaListaTodos" type="button" hidden>Ver todo o período</button>
+              <button class="sec" id="agendaListaTodos" type="button" hidden>
+                Ver todo o período
+              </button>
             </div>
             <p id="agendaRealResumo" class="nota"></p>
             <div id="agendaRealLista" class="tableWrap"></div>
@@ -305,36 +401,93 @@
             </div>
           </div>
         </section>
-        <section class="central-original-dev" id="painelColaboradoresReal" hidden aria-label="Gestão de colaboradores">
-          <p class="nota col-equipe-intro">Equipe do setor vinculada ao cadastro único de funcionários.</p>
+        <section
+          class="central-original-dev"
+          id="painelColaboradoresReal"
+          hidden
+          aria-label="Gestão de colaboradores"
+        >
+          <p class="nota col-equipe-intro">
+            Equipe do setor vinculada ao cadastro único de funcionários.
+          </p>
           <div class="col-equipe-indicadores" aria-label="Indicadores da equipe">
-            <div data-indicador="equipe"><span>Equipe ativa</span><strong id="colKpiAtivos">—</strong></div>
-            <div data-indicador="motoristas"><span>Motoristas da equipe</span><strong id="colKpiMotoristas">—</strong></div>
-            <div data-indicador="ferias"><span>Férias no mês</span><strong id="colKpiFerias">—</strong></div>
-            <div data-indicador="folgas"><span>Folgas no mês</span><strong id="colKpiFolgas">—</strong></div>
+            <div data-indicador="equipe">
+              <span>Equipe ativa</span><strong id="colKpiAtivos">—</strong>
+            </div>
+            <div data-indicador="motoristas">
+              <span>Motoristas da equipe</span><strong id="colKpiMotoristas">—</strong>
+            </div>
+            <div data-indicador="ferias">
+              <span>Férias no mês</span><strong id="colKpiFerias">—</strong>
+            </div>
+            <div data-indicador="folgas">
+              <span>Folgas no mês</span><strong id="colKpiFolgas">—</strong>
+            </div>
           </div>
           <div class="painel secao-original-dev col-equipe-painel">
-            <div class="col-equipe-cabecalho"><h2>Colaboradores do setor</h2><button class="sec" type="button" id="colRealAtualizar">Atualizar</button></div>
+            <div class="col-equipe-cabecalho">
+              <h2>Colaboradores do setor</h2>
+              <button class="sec" type="button" id="colRealAtualizar">Atualizar</button>
+            </div>
             <nav class="col-equipe-abas" aria-label="Gestão de colaboradores">
               <button type="button" data-col-aba="equipe" aria-pressed="true">Colaboradores</button>
-              <button class="sec" type="button" data-col-aba="ferias" aria-pressed="false">Férias</button>
-              <button class="sec" type="button" data-col-aba="folgas" aria-pressed="false">Folgas</button>
-              <button class="sec" type="button" data-col-aba="agenda" aria-pressed="false">Agenda</button>
-              <button class="sec" type="button" data-col-aba="pessoas" aria-pressed="false" hidden>Pessoas cadastradas</button>
+              <button class="sec" type="button" data-col-aba="ferias" aria-pressed="false">
+                Férias
+              </button>
+              <button class="sec" type="button" data-col-aba="folgas" aria-pressed="false">
+                Folgas
+              </button>
+              <button class="sec" type="button" data-col-aba="agenda" aria-pressed="false">
+                Agenda
+              </button>
+              <button class="sec" type="button" data-col-aba="pessoas" aria-pressed="false" hidden>
+                Pessoas cadastradas
+              </button>
             </nav>
             <div id="colRealFiltros" class="col-equipe-filtros">
-              <label>Buscar nome ou chapa<input id="colRealBusca" type="search" placeholder="Nome ou chapa" /></label>
+              <label
+                >Buscar nome ou chapa<input
+                  id="colRealBusca"
+                  type="search"
+                  placeholder="Nome ou chapa"
+              /></label>
               <label>Loja<select id="colRealFiltro"></select></label>
-              <label>Situação<select id="colRealSituacao"><option value="ativos">Ativos</option><option value="inativos">Não vigentes / inativos</option><option value="todos">Todos</option></select></label>
-              <label>Tipo de vínculo<select id="colRealTipoVinculo"><option value="">Todos</option><option value="setor">Equipe do setor</option><option value="motorista">Motorista</option><option value="ajudante">Ajudante</option><option value="usuario">Portal</option><option value="consulta">Consulta individual</option><option value="separacao">Separação</option></select></label>
+              <label
+                >Situação<select id="colRealSituacao">
+                  <option value="ativos">Ativos</option>
+                  <option value="inativos">Não vigentes / inativos</option>
+                  <option value="todos">Todos</option>
+                </select></label
+              >
+              <label
+                >Tipo de vínculo<select id="colRealTipoVinculo">
+                  <option value="">Todos</option>
+                  <option value="setor">Equipe do setor</option>
+                  <option value="motorista">Motorista</option>
+                  <option value="ajudante">Ajudante</option>
+                  <option value="usuario">Portal</option>
+                  <option value="consulta">Consulta individual</option>
+                  <option value="separacao">Separação</option>
+                </select></label
+              >
               <button type="button" id="colRealNovo" hidden>+ Novo colaborador</button>
             </div>
             <form id="colAgendaFiltros" class="col-agenda-filtros" hidden>
               <label>Início<input type="date" id="colAgendaInicio" required /></label>
               <label>Fim<input type="date" id="colAgendaFim" required /></label>
               <label>Loja<select id="colAgendaLoja"></select></label>
-              <label>Categoria<select id="colAgendaCategoria"><option value="todos">Todas</option><option value="evento">Eventos</option><option value="ferias">Férias</option><option value="folga">Folgas</option></select></label>
-              <div class="col-agenda-filtro-acoes"><button type="submit">Consultar</button><button type="button" class="sec" id="colAgendaNovo" hidden>+ Novo evento</button></div>
+              <label
+                >Categoria<select id="colAgendaCategoria">
+                  <option value="todos">Todas</option>
+                  <option value="evento">Eventos</option>
+                  <option value="ferias">Férias</option>
+                  <option value="folga">Folgas</option>
+                </select></label
+              >
+              <div class="col-agenda-filtro-acoes">
+                <button type="submit">Consultar</button
+                ><button type="button" class="sec" id="colAgendaNovo" hidden>+ Novo evento</button>
+              </div>
             </form>
             <p id="colRealResumo" class="nota"></p>
             <p id="colRealMsg" role="status" aria-live="polite"></p>
@@ -348,13 +501,18 @@
           </div>
           <div class="painel secao-original-dev" id="colRealVincular" hidden>
             <h3>Vincular funcionário existente ao setor</h3>
-            <p class="nota">Selecione apenas pessoas que realmente integram a equipe. Não cria nova conta nem altera permissões, cargos ou tarifas.</p>
+            <p class="nota">
+              Selecione apenas pessoas que realmente integram a equipe. Não cria nova conta nem
+              altera permissões, cargos ou tarifas.
+            </p>
             <form id="colRealForm">
               <div class="fields">
                 <label>Funcionário<select id="colRealPessoa" required></select></label>
                 <label>Loja do setor<select id="colRealLoja" required></select></label>
               </div>
-              <div class="actions"><button id="colRealSalvar" type="submit" disabled>Vincular à equipe</button></div>
+              <div class="actions">
+                <button id="colRealSalvar" type="submit" disabled>Vincular à equipe</button>
+              </div>
             </form>
           </div>
         </section>
@@ -768,16 +926,46 @@
                   <div id="entSeletorPessoa" class="ent-seletor-pessoa">
                     <input id="entId" type="hidden" />
                     <div class="ent-seletor-campo">
-                      <input autocomplete="off" id="entBuscaHistoricoDev2" maxlength="120"
-                        placeholder="Nome ou chapa" type="search" role="combobox"
-                        aria-autocomplete="list" aria-controls="entPessoasDev2" aria-expanded="false" />
-                      <button class="sec ent-seletor-seta" id="entPessoasAlternar" type="button"
-                        aria-label="Abrir lista de entregadores" aria-controls="entPessoasDev2" aria-expanded="false">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                      <input
+                        autocomplete="off"
+                        id="entBuscaHistoricoDev2"
+                        maxlength="120"
+                        placeholder="Nome ou chapa"
+                        type="search"
+                        role="combobox"
+                        aria-autocomplete="list"
+                        aria-controls="entPessoasDev2"
+                        aria-expanded="false"
+                      />
+                      <button
+                        class="sec ent-seletor-seta"
+                        id="entPessoasAlternar"
+                        type="button"
+                        aria-label="Abrir lista de entregadores"
+                        aria-controls="entPessoasDev2"
+                        aria-expanded="false"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="18"
+                          height="18"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="m6 9 6 6 6-6" />
+                        </svg>
                       </button>
                     </div>
                     <div id="entPessoasMenu" class="ent-seletor-menu" hidden>
-                      <div id="entPessoasDev2" role="listbox" aria-label="Entregadores disponíveis"></div>
+                      <div
+                        id="entPessoasDev2"
+                        role="listbox"
+                        aria-label="Entregadores disponíveis"
+                      ></div>
                       <p id="entPessoasAviso" class="nota" role="status"></p>
                     </div>
                   </div>
@@ -989,20 +1177,37 @@
             </div>
           </div>
           <nav id="centralNavegacao" aria-label="Áreas administrativas" class="actions" hidden>
-            <button class="sec" type="button" data-central-destino="funcLocalPainel" hidden>Funcionários das lojas</button>
-            <button class="sec" type="button" data-central-destino="acUsuariosDev3" hidden>Usuários e acessos</button>
-            <button class="sec" type="button" data-central-destino="func48Dialog" hidden>Funcionários sem acesso</button>
-            <button class="sec" type="button" data-central-destino="cargosFuncionaisAbrir" hidden>Cargos funcionais</button>
-            <button class="sec" type="button" data-central-destino="modelosDialog" hidden>Perfis e permissões</button>
-            <button class="sec" type="button" data-central-destino="painelCadastros" hidden>Lojas</button>
-            <button class="sec" type="button" data-central-destino="painelCadEntregadores" hidden>Entregadores e tarifas</button>
+            <button class="sec" type="button" data-central-destino="funcLocalPainel" hidden>
+              Funcionários das lojas
+            </button>
+            <button class="sec" type="button" data-central-destino="acUsuariosDev3" hidden>
+              Usuários e acessos
+            </button>
+            <button class="sec" type="button" data-central-destino="func48Dialog" hidden>
+              Funcionários sem acesso
+            </button>
+            <button class="sec" type="button" data-central-destino="cargosFuncionaisAbrir" hidden>
+              Cargos funcionais
+            </button>
+            <button class="sec" type="button" data-central-destino="modelosDialog" hidden>
+              Perfis e permissões
+            </button>
+            <button class="sec" type="button" data-central-destino="painelCadastros" hidden>
+              Lojas
+            </button>
+            <button class="sec" type="button" data-central-destino="painelCadEntregadores" hidden>
+              Entregadores e tarifas
+            </button>
           </nav>
           <section class="secao-original-dev" id="funcLocalPainel" hidden>
             <div class="cabecalho-secao-dev">
               <h2>Funcionários das lojas habilitadas</h2>
               <button class="sec" id="funcLocalAtualizar" type="button">Atualizar</button>
             </div>
-            <p class="nota">Edite cargo funcional e telefone dos funcionários autorizados. Contas superiores, tarifas, vínculos e acessos continuam protegidos.</p>
+            <p class="nota">
+              Edite cargo funcional e telefone dos funcionários autorizados. Contas superiores,
+              tarifas, vínculos e acessos continuam protegidos.
+            </p>
             <label for="funcLocalBusca">Buscar nome, chapa ou cargo</label>
             <input id="funcLocalBusca" type="search" autocomplete="off" />
             <p id="funcLocalMsg" role="status"></p>
@@ -1038,13 +1243,18 @@
             <div class="cabecalho-secao-dev">
               <h2>Funcionários e usuários — acesso operacional</h2>
               <div class="actions">
-                <button id="cargosFuncionaisAbrir" class="sec" type="button" hidden>Cargos funcionais</button>
+                <button id="cargosFuncionaisAbrir" class="sec" type="button" hidden>
+                  Cargos funcionais
+                </button>
                 <button id="acCriarConta46" type="button">+ Novo funcionário</button
                 ><button class="sec" id="acAtualizar" type="button" hidden>↻ Atualizar dados</button
                 ><button hidden="" id="acNovo" type="button">+ Vincular conta existente</button>
               </div>
             </div>
-            <p class="nota">O cargo define as atribuições profissionais; o perfil e as permissões individuais definem as ações autorizadas. As lojas habilitadas limitam a abrangência dessas ações.</p>
+            <p class="nota">
+              O cargo define as atribuições profissionais; o perfil e as permissões individuais
+              definem as ações autorizadas. As lojas habilitadas limitam a abrangência dessas ações.
+            </p>
             <div class="acSearch">
               <div>
                 <label for="acStatusDev">Situação</label
@@ -1062,7 +1272,9 @@
               </div>
               <div>
                 <label for="acCargoDev">Cargo funcional</label>
-                <select id="acCargoDev"><option value="">Todos os cargos</option></select>
+                <select id="acCargoDev">
+                  <option value="">Todos os cargos</option>
+                </select>
               </div>
               <div>
                 <label for="acBusca">Buscar nome, chapa ou usuário</label
@@ -1152,8 +1364,9 @@
               </button>
             </div>
             <p class="nota">
-              Funcionários podem existir sem acesso operacional, inclusive integrantes exclusivos do setor.
-              Motoristas e ajudantes podem consultar as próprias comissões com conta individual ativada.
+              Funcionários podem existir sem acesso operacional, inclusive integrantes exclusivos do
+              setor. Motoristas e ajudantes podem consultar as próprias comissões com conta
+              individual ativada.
             </p>
             <div class="acSearch">
               <div>
@@ -1175,7 +1388,9 @@
               </div>
               <div>
                 <label for="func48CargoDev">Cargo funcional</label>
-                <select id="func48CargoDev"><option value="">Todos os cargos</option></select>
+                <select id="func48CargoDev">
+                  <option value="">Todos os cargos</option>
+                </select>
               </div>
               <div>
                 <label for="func48Busca">Buscar nome ou chapa</label
@@ -1330,8 +1545,8 @@
               excluídos ou inativados.
             </p>
             <p class="nota">
-              Admin: perfil nativo protegido, com todas as permissões do catálogo vigente.
-              Os perfis personalizados não substituem a abrangência das lojas habilitadas.
+              Admin: perfil nativo protegido, com todas as permissões do catálogo vigente. Os perfis
+              personalizados não substituem a abrangência das lojas habilitadas.
             </p>
             <div class="campos2" id="modeloFiltros">
               <div>
@@ -1476,11 +1691,11 @@
                   <div class="campos2">
                     <div>
                       <label id="conta48CargoLabel" for="conta48Cargo">Cargo profissional *</label
-                      ><select id="conta48Cargo"><option value="">Selecione o cargo</option></select>
-                      <p class="nota" id="conta48CargoDescricao"></p><label
-                        id="conta604FuncaoLabel"
-                        for="conta604Funcao"
-                        hidden
+                      ><select id="conta48Cargo">
+                        <option value="">Selecione o cargo</option>
+                      </select>
+                      <p class="nota" id="conta48CargoDescricao"></p>
+                      <label id="conta604FuncaoLabel" for="conta604Funcao" hidden
                         >Função do entregador *</label
                       ><select id="conta604Funcao" hidden disabled>
                         <option value="">Selecione a função</option>
@@ -2656,8 +2871,9 @@
             >
           </form>
           <section hidden="" id="pdfResultado">
-            <a class="pdfDownload" download="" id="pdfLink" target="_self">Baixar PDF</a
-            ><div id="pdfAcompanhamentoCliente"></div><label for="pdfTexto">Mensagem para o cliente</label
+            <a class="pdfDownload" download="" id="pdfLink" target="_self">Baixar PDF</a>
+            <div id="pdfAcompanhamentoCliente"></div>
+            <label for="pdfTexto">Mensagem para o cliente</label
             ><textarea id="pdfTexto" readonly="" rows="6"></textarea>
             <div class="dialogAcoes">
               <button class="sec" id="pdfCopiar" type="button">Copiar mensagem</button>
@@ -2788,7 +3004,9 @@
                 <div class="lojas51" id="func50Lojas"></div>
               </fieldset>
               <label for="func48Cargo">Cargo profissional *</label
-              ><select id="func48Cargo" required=""><option value="">Selecione o cargo</option></select>
+              ><select id="func48Cargo" required="">
+                <option value="">Selecione o cargo</option>
+              </select>
               <p class="nota" id="func48CargoDescricao"></p>
               <p class="nota">
                 Cargo real na empresa. Não define as permissões do portal nem a atuação em entregas.
@@ -2988,8 +3206,19 @@
         <p id="codigo51Login"></p>
         <label for="codigo51Valor">Código (uso único)</label
         ><input autocomplete="off" id="codigo51Valor" readonly="" />
-        <p class="nota">No coletor, escolha Primeiro acesso e bipe o código abaixo. Entregue apenas ao funcionário.</p>
-        <svg id="codigo51Barras" xmlns="http://www.w3.org/2000/svg" width="100%" height="110" role="img" aria-label="Código de barras de primeiro acesso" hidden=""></svg>
+        <p class="nota">
+          No coletor, escolha Primeiro acesso e bipe o código abaixo. Entregue apenas ao
+          funcionário.
+        </p>
+        <svg
+          id="codigo51Barras"
+          xmlns="http://www.w3.org/2000/svg"
+          width="100%"
+          height="110"
+          role="img"
+          aria-label="Código de barras de primeiro acesso"
+          hidden=""
+        ></svg>
         <p aria-live="polite" class="nota" id="codigo51StatusDev7" role="status"></p>
       </div>
       <div class="dialogAcoes" data-rodape-fixo-dev23>
@@ -3219,29 +3448,52 @@
         ><button id="sessaoContinuar606" type="button">Continuar conectado</button>
       </div>
     </dialog>
-    <dialog id="cargosFuncionaisDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="cargoCatalogoTitulo">
+    <dialog
+      id="cargosFuncionaisDialog"
+      class="dialogAmplo modal-operacional-dev"
+      aria-labelledby="cargoCatalogoTitulo"
+    >
       <h2 id="cargoCatalogoTitulo">Cargos funcionais</h2>
-      <p class="nota">Cadastro central de cargos e atribuições profissionais. Não modifica permissões de acesso.</p>
+      <p class="nota">
+        Cadastro central de cargos e atribuições profissionais. Não modifica permissões de acesso.
+      </p>
       <form id="cargoCatalogoForm">
         <label for="cargoCatalogoFiltro">Situação</label>
-        <select id="cargoCatalogoFiltro"><option value="ativos">Ativos</option><option value="inativos">Inativos</option><option value="todos">Todos</option></select>
+        <select id="cargoCatalogoFiltro">
+          <option value="ativos">Ativos</option>
+          <option value="inativos">Inativos</option>
+          <option value="todos">Todos</option>
+        </select>
         <label for="cargoCatalogoSelecionado">Cargo cadastrado</label>
-        <select id="cargoCatalogoSelecionado"><option value="">Novo cargo</option></select>
+        <select id="cargoCatalogoSelecionado">
+          <option value="">Novo cargo</option>
+        </select>
         <label for="cargoCatalogoNome">Nome do cargo *</label>
         <input id="cargoCatalogoNome" maxlength="120" required />
         <label for="cargoCatalogoDescricao">Descrição e atribuições</label>
-        <textarea id="cargoCatalogoDescricao" maxlength="2000" rows="5" placeholder="Descreva as responsabilidades e atividades do cargo."></textarea>
+        <textarea
+          id="cargoCatalogoDescricao"
+          maxlength="2000"
+          rows="5"
+          placeholder="Descreva as responsabilidades e atividades do cargo."
+        ></textarea>
         <p id="cargoCatalogoVinculos" class="nota" role="status"></p>
         <div id="cargoCatalogoHistorico"></div>
         <p id="cargoCatalogoMsg" role="status" aria-live="polite"></p>
         <div class="dialogAcoes">
-          <button id="cargoCatalogoSituacao" class="sec" type="button" hidden>Inativar cargo</button>
+          <button id="cargoCatalogoSituacao" class="sec" type="button" hidden>
+            Inativar cargo
+          </button>
           <button id="cargoCatalogoFechar" class="sec" type="button">Fechar</button>
           <button id="cargoCatalogoSalvar" type="submit">Salvar cargo</button>
         </div>
       </form>
     </dialog>
-    <dialog id="funcLocalEditor" class="dialogAmplo modal-operacional-dev" aria-labelledby="funcLocalTitulo">
+    <dialog
+      id="funcLocalEditor"
+      class="dialogAmplo modal-operacional-dev"
+      aria-labelledby="funcLocalTitulo"
+    >
       <h2 id="funcLocalTitulo">Editar dados funcionais</h2>
       <p id="funcLocalNome" class="confirmRegistro"></p>
       <form id="funcLocalForm">
@@ -3258,21 +3510,38 @@
       </form>
     </dialog>
     <script src="global/js/administracao/funcionarios-locais.js?v=3"></script>
-    <dialog id="colEventoRapido" class="dialogAmplo modal-operacional-dev" aria-labelledby="colEventoRapidoTitulo">
+    <dialog
+      id="colEventoRapido"
+      class="dialogAmplo modal-operacional-dev"
+      aria-labelledby="colEventoRapidoTitulo"
+    >
       <h2 id="colEventoRapidoTitulo">Novo evento</h2>
       <p class="nota">Selecione o colaborador responsável pelo evento.</p>
       <p id="colEventoMsg" role="status" aria-live="polite"></p>
       <label for="colEventoPessoa">Colaborador<select id="colEventoPessoa"></select></label>
-      <div class="dialogAcoes"><button id="colEventoFechar" type="button" class="sec">Voltar</button><button id="colEventoAbrir" type="button">Continuar</button></div>
+      <div class="dialogAcoes">
+        <button id="colEventoFechar" type="button" class="sec">Voltar</button
+        ><button id="colEventoAbrir" type="button">Continuar</button>
+      </div>
     </dialog>
-    <dialog id="colFichaDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="colFichaTitulo">
+    <dialog
+      id="colFichaDialog"
+      class="dialogAmplo modal-operacional-dev"
+      aria-labelledby="colFichaTitulo"
+    >
       <h2 id="colFichaTitulo">Ficha do colaborador</h2>
       <div id="colFichaDados"></div>
       <nav id="colFichaAbas" class="col-ficha-abas" aria-label="Áreas da ficha">
         <button type="button" data-ficha-aba="resumo" aria-pressed="true">Resumo</button>
-        <button type="button" class="sec" data-ficha-aba="jornada" aria-pressed="false">Jornada de trabalho</button>
-        <button type="button" class="sec" data-ficha-aba="registros" aria-pressed="false">Registros e eventos</button>
-        <button type="button" class="sec" data-ficha-aba="historico" aria-pressed="false">Histórico do vínculo</button>
+        <button type="button" class="sec" data-ficha-aba="jornada" aria-pressed="false">
+          Jornada de trabalho
+        </button>
+        <button type="button" class="sec" data-ficha-aba="registros" aria-pressed="false">
+          Registros e eventos
+        </button>
+        <button type="button" class="sec" data-ficha-aba="historico" aria-pressed="false">
+          Histórico do vínculo
+        </button>
       </nav>
       <section id="colFichaResumo">
         <div id="colFichaResumoDados" aria-live="polite"></div>
@@ -3281,104 +3550,202 @@
       <section id="colFichaJornada" hidden></section>
       <section id="colFichaRegistros" hidden></section>
       <section id="colFichaHistorico" hidden></section>
-      <div class="dialogAcoes"><button class="sec" id="colFichaFechar" type="button">Fechar</button></div>
+      <div class="dialogAcoes">
+        <button class="sec" id="colFichaFechar" type="button">Fechar</button>
+      </div>
     </dialog>
-    <dialog id="colRealNovoDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="colNovoTitulo">
+    <dialog
+      id="colRealNovoDialog"
+      class="dialogAmplo modal-operacional-dev"
+      aria-labelledby="colNovoTitulo"
+    >
       <h2 id="colNovoTitulo">Novo colaborador</h2>
-      <p class="nota">Cadastro exclusivamente setorial. Se a pessoa já existir, utilize a opção Vincular funcionário existente.</p>
+      <p class="nota">
+        Cadastro exclusivamente setorial. Se a pessoa já existir, utilize a opção Vincular
+        funcionário existente.
+      </p>
       <form id="colRealNovoForm" autocomplete="off">
         <label>Nome completo *<input id="colNovoNome" required maxlength="160" /></label>
         <div class="fields">
           <label>Chapa *<input id="colNovoChapa" required maxlength="40" /></label>
           <label>CPF *<input id="colNovoCpf" required inputmode="numeric" maxlength="14" /></label>
-          <label>Telefone<input id="colNovoTelefone" type="tel" inputmode="tel" maxlength="15" /></label>
+          <label
+            >Telefone<input id="colNovoTelefone" type="tel" inputmode="tel" maxlength="15"
+          /></label>
           <label>Cargo funcional *<select id="colNovoCargo" required></select></label>
           <label>Loja do setor *<select id="colNovoLoja" required></select></label>
         </div>
         <p id="colNovoDescricao" class="nota"></p>
-        <p class="nota">Finalidade: integrante do setor. Não cria acesso ao portal, tarifas ou habilitação de separador.</p>
+        <p class="nota">
+          Finalidade: integrante do setor. Não cria acesso ao portal, tarifas ou habilitação de
+          separador.
+        </p>
         <p id="colNovoMsg" role="status" aria-live="polite"></p>
-        <div class="dialogAcoes"><button class="sec" id="colNovoCancelar" type="button">Cancelar</button><button type="submit">Salvar colaborador</button></div>
+        <div class="dialogAcoes">
+          <button class="sec" id="colNovoCancelar" type="button">Cancelar</button
+          ><button type="submit">Salvar colaborador</button>
+        </div>
       </form>
     </dialog>
-    <dialog id="colJornadaDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="colJornadaTitulo">
+    <dialog
+      id="colJornadaDialog"
+      class="dialogAmplo modal-operacional-dev"
+      aria-labelledby="colJornadaTitulo"
+    >
       <h2 id="colJornadaTitulo">Jornada de trabalho</h2>
       <p id="colJornadaNome" class="confirmRegistro"></p>
       <div id="colJornadaConteudo">
-      <p id="colJornadaMsg" role="status" aria-live="polite"></p>
-      <h3>Histórico de jornadas</h3>
-      <div id="colJornadaHistorico"></div>
-      <form id="colJornadaForm" hidden>
-        <h3>Nova jornada semanal</h3>
-        <p class="nota">Selecione os dias trabalhados. Intervalo opcional. A versão anterior é preservada. Nesta etapa, apenas jornadas diurnas e nova vigência posterior à última.</p>
-        <label>Vigência a partir de *<input type="date" id="colJornadaInicio" required /></label>
-        <div class="col-jornada-copiar">
-          <label>Copiar horários de<select id="colJornadaOrigem"></select></label>
-          <label>Aplicar a<select id="colJornadaDestino"><option value="uteis">Dias úteis</option><option value="marcados">Dias já marcados</option><option value="todos">Todos os dias</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option><option value="7">Domingo</option></select></label>
-          <button type="button" class="sec" id="colJornadaCopiar">Copiar horários</button>
-        </div>
-        <div class="col-jornada-resumo"><div><span>Dias trabalhados</span><strong id="colJornadaQtd">—</strong></div><div><span>Carga semanal líquida</span><strong id="colJornadaCarga">—</strong></div></div>
-        <div class="tableWrap col-jornada-tabela">
-          <table><thead><tr><th>Trabalha</th><th>Dia</th><th>Entrada</th><th>Almoço</th><th>Retorno</th><th>Saída</th><th>Horas líquidas</th></tr></thead><tbody id="colJornadaDias"></tbody></table>
-        </div>
-        <p id="colJornadaTotal" class="nota" role="status"></p>
-        <div class="dialogAcoes"><button type="submit">Salvar nova jornada</button></div>
-      </form>
+        <p id="colJornadaMsg" role="status" aria-live="polite"></p>
+        <h3>Histórico de jornadas</h3>
+        <div id="colJornadaHistorico"></div>
+        <form id="colJornadaForm" hidden>
+          <h3>Nova jornada semanal</h3>
+          <p class="nota">
+            Selecione os dias trabalhados. Intervalo opcional. A versão anterior é preservada. Nesta
+            etapa, apenas jornadas diurnas e nova vigência posterior à última.
+          </p>
+          <label>Vigência a partir de *<input type="date" id="colJornadaInicio" required /></label>
+          <div class="col-jornada-copiar">
+            <label>Copiar horários de<select id="colJornadaOrigem"></select></label>
+            <label
+              >Aplicar a<select id="colJornadaDestino">
+                <option value="uteis">Dias úteis</option>
+                <option value="marcados">Dias já marcados</option>
+                <option value="todos">Todos os dias</option>
+                <option value="1">Segunda</option>
+                <option value="2">Terça</option>
+                <option value="3">Quarta</option>
+                <option value="4">Quinta</option>
+                <option value="5">Sexta</option>
+                <option value="6">Sábado</option>
+                <option value="7">Domingo</option>
+              </select></label
+            >
+            <button type="button" class="sec" id="colJornadaCopiar">Copiar horários</button>
+          </div>
+          <div class="col-jornada-resumo">
+            <div><span>Dias trabalhados</span><strong id="colJornadaQtd">—</strong></div>
+            <div><span>Carga semanal líquida</span><strong id="colJornadaCarga">—</strong></div>
+          </div>
+          <div class="tableWrap col-jornada-tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th>Trabalha</th>
+                  <th>Dia</th>
+                  <th>Entrada</th>
+                  <th>Almoço</th>
+                  <th>Retorno</th>
+                  <th>Saída</th>
+                  <th>Horas líquidas</th>
+                </tr>
+              </thead>
+              <tbody id="colJornadaDias"></tbody>
+            </table>
+          </div>
+          <p id="colJornadaTotal" class="nota" role="status"></p>
+          <div class="dialogAcoes"><button type="submit">Salvar nova jornada</button></div>
+        </form>
       </div>
-      <div class="dialogAcoes"><button class="sec" id="colJornadaFechar" type="button">Fechar</button></div>
+      <div class="dialogAcoes">
+        <button class="sec" id="colJornadaFechar" type="button">Fechar</button>
+      </div>
     </dialog>
     <script src="global/js/administracao/jornadas-colaboradores.js?v=2"></script>
-    <dialog id="colRegistroDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="colRegistroTitulo">
+    <dialog
+      id="colRegistroDialog"
+      class="dialogAmplo modal-operacional-dev"
+      aria-labelledby="colRegistroTitulo"
+    >
       <h2 id="colRegistroTitulo">Registros e eventos</h2>
       <p id="colRegistroNome" class="confirmRegistro"></p>
       <div id="colRegistroConteudo">
-      <p id="colRegistroMsg" role="status" aria-live="polite"></p>
-      <div class="actions"><button type="button" id="colRegistroNovo" hidden>+ Novo registro</button><button type="button" class="sec" id="colRegistroNovoEvento" hidden>+ Novo evento</button></div>
-      <form id="colRegistroForm" hidden>
-        <h3 id="colRegistroFormTitulo">Novo registro</h3>
-        <p id="colRegistroEdicaoAviso" class="nota" hidden></p>
-        <div class="col-registro-classificacao">
-          <label>Categoria *<select id="colRegistroCategoria" required></select></label>
-          <label>Tipo *<select id="colRegistroTipo" required></select></label>
+        <p id="colRegistroMsg" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button type="button" id="colRegistroNovo" hidden>+ Novo registro</button
+          ><button type="button" class="sec" id="colRegistroNovoEvento" hidden>
+            + Novo evento
+          </button>
         </div>
-        <div class="fields">
-          <label>Data inicial *<input id="colRegistroData" type="date" required /></label>
-          <label>Data final<input id="colRegistroFim" type="date" /></label>
-        </div>
-        <div id="colRegistroEvento" hidden>
-          <label>Título *<input id="colRegistroTituloEvento" maxlength="120" /></label>
-          <div class="fields"><label>Início<input id="colRegistroHoraInicio" type="time" /></label><label>Término<input id="colRegistroHoraFim" type="time" /></label></div>
-          <label class="acCheck" id="colRegistroCompartilharWrap" hidden><input type="checkbox" id="colRegistroCompartilhar" checked /> Incluir na agenda interna do setor</label>
-          <div id="colRegistroRecorrencia" hidden class="fields">
-            <label>Frequência<select id="colRegistroFreq"></select></label>
-            <label id="colRegistroAteWrap" hidden>Repetir até (opcional)<input type="date" id="colRegistroAte" /></label>
+        <form id="colRegistroForm" hidden>
+          <h3 id="colRegistroFormTitulo">Novo registro</h3>
+          <p id="colRegistroEdicaoAviso" class="nota" hidden></p>
+          <div class="col-registro-classificacao">
+            <label>Categoria *<select id="colRegistroCategoria" required></select></label>
+            <label>Tipo *<select id="colRegistroTipo" required></select></label>
           </div>
-          <p class="nota">A regra de recorrência é salva e as ocorrências aparecem na Agenda interna conforme o período consultado.</p>
-        </div>
-        <label id="colRegistroObsWrap">Observação privada<textarea id="colRegistroObs" maxlength="500" rows="3"></textarea></label>
-        <div class="dialogAcoes"><button class="sec" id="colRegistroCancelarEdicao" type="button" hidden>Cancelar edição</button><button id="colRegistroSalvar" type="submit">Salvar registro</button></div>
-      </form>
-      <h3 id="colRegistroHistoricoTitulo">Histórico de registros autorizados</h3>
-      <div id="colRegistroHistorico"></div>
+          <div class="fields">
+            <label>Data inicial *<input id="colRegistroData" type="date" required /></label>
+            <label>Data final<input id="colRegistroFim" type="date" /></label>
+          </div>
+          <div id="colRegistroEvento" hidden>
+            <label>Título *<input id="colRegistroTituloEvento" maxlength="120" /></label>
+            <div class="fields">
+              <label>Início<input id="colRegistroHoraInicio" type="time" /></label
+              ><label>Término<input id="colRegistroHoraFim" type="time" /></label>
+            </div>
+            <label class="acCheck" id="colRegistroCompartilharWrap" hidden
+              ><input type="checkbox" id="colRegistroCompartilhar" checked /> Incluir na agenda
+              interna do setor</label
+            >
+            <div id="colRegistroRecorrencia" hidden class="fields">
+              <label>Frequência<select id="colRegistroFreq"></select></label>
+              <label id="colRegistroAteWrap" hidden
+                >Repetir até (opcional)<input type="date" id="colRegistroAte"
+              /></label>
+            </div>
+            <p class="nota">
+              A regra de recorrência é salva e as ocorrências aparecem na Agenda interna conforme o
+              período consultado.
+            </p>
+          </div>
+          <label id="colRegistroObsWrap"
+            >Observação privada<textarea id="colRegistroObs" maxlength="500" rows="3"></textarea>
+          </label>
+          <div class="dialogAcoes">
+            <button class="sec" id="colRegistroCancelarEdicao" type="button" hidden>
+              Cancelar edição</button
+            ><button id="colRegistroSalvar" type="submit">Salvar registro</button>
+          </div>
+        </form>
+        <h3 id="colRegistroHistoricoTitulo">Histórico de registros autorizados</h3>
+        <div id="colRegistroHistorico"></div>
       </div>
-      <div class="dialogAcoes"><button class="sec" type="button" id="colRegistroFechar">Fechar</button></div>
+      <div class="dialogAcoes">
+        <button class="sec" type="button" id="colRegistroFechar">Fechar</button>
+      </div>
     </dialog>
     <script src="global/js/administracao/registros-colaboradores.js?v=10"></script>
     <script src="global/js/administracao/equipe-colaboradores.js?v=11"></script>
-    <dialog id="agendaEditarDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="agendaEditarCabecalho">
+    <dialog
+      id="agendaEditarDialog"
+      class="dialogAmplo modal-operacional-dev"
+      aria-labelledby="agendaEditarCabecalho"
+    >
       <h2 id="agendaEditarCabecalho">Gerenciar evento</h2>
       <p class="confirmRegistro" id="agendaEditarNome"></p>
       <form id="agendaEditarForm">
         <input type="hidden" id="agendaEditarAcao" value="editar" />
-        <label id="agendaEditarEscopoWrap">Aplicar a<select id="agendaEditarEscopo"></select></label>
+        <label id="agendaEditarEscopoWrap"
+          >Aplicar a<select id="agendaEditarEscopo"></select
+        ></label>
         <p class="nota" id="agendaEditarAviso"></p>
         <div id="agendaEditarCampos">
           <label>Título<input id="agendaEditarTitulo" maxlength="120" required /></label>
-          <div class="fields"><label>Início<input type="time" id="agendaEditarInicio" /></label><label>Término<input type="time" id="agendaEditarFim" /></label></div>
-          <p class="nota">Esta edição altera título e horários da ocorrência ou da série futura. A data e a frequência original são mantidas.</p>
+          <div class="fields">
+            <label>Início<input type="time" id="agendaEditarInicio" /></label
+            ><label>Término<input type="time" id="agendaEditarFim" /></label>
+          </div>
+          <p class="nota">
+            Esta edição altera título e horários da ocorrência ou da série futura. A data e a
+            frequência original são mantidas.
+          </p>
         </div>
         <p id="agendaEditarMsg" role="status" aria-live="polite"></p>
-        <div class="dialogAcoes"><button class="sec" type="button" id="agendaEditarFechar">Voltar</button><button type="submit" id="agendaEditarConfirmar">Salvar alterações</button></div>
+        <div class="dialogAcoes">
+          <button class="sec" type="button" id="agendaEditarFechar">Voltar</button
+          ><button type="submit" id="agendaEditarConfirmar">Salvar alterações</button>
+        </div>
       </form>
     </dialog>
     <script src="global/js/administracao/agenda-real.js?v=12-desempenho"></script>
