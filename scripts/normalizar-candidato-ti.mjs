@@ -1,3 +1,4 @@
+// Terceira rodada: seletor de atributo CSS aceita aspas opcionais.
 // Segunda rodada: contratos estáticos toleram espaços e quebras, sem remover asserções.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';

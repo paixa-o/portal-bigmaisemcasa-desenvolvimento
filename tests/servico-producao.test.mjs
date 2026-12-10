@@ -97,6 +97,6 @@ test('importação CSV possui ações legíveis e campos nativos padronizados',(
  assert.match(js,/producao-importar-campos/);
  assert.match(js,/producao-importar-acoes/);
  assert.match(css,/#previaProducaoV1 button:disabled\s*\{[^}]*color\s*:\s*#526071\s*!important/);
- assert.match(css,/input\[type="file"\]::file-selector-button/);
+ assert.match(css,/input\[\s*type\s*=\s*(?:"file"|'file'|file)\s*\]::file-selector-button/);
  assert.match(js,/analisarServidor\.disabled = v;/);
 });
