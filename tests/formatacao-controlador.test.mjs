@@ -342,3 +342,11 @@ test('ficha integrada preserva o contêiner e não abre diálogos filhos para co
  assert.match(js,/registros\.abrir\(fichaPessoa,categoria,false,\$\('colFichaRegistros'\),ficha\)/);
  assert.doesNotMatch(js,/fecharFicha\(\);(?:jornadas|registros)\.abrir/);
 });
+
+test('seletor de estorno preserva contexto ao abrir formulário filho',()=>{
+ const js=readFileSync(new URL('../global/js/portal-supabase.js',import.meta.url),'utf8');
+ const s=js.slice(js.indexOf('function voltarEstornoDev6()'),js.indexOf("$('estForm').addEventListener('submit'"));
+ assert.match(s,/clearEstSession\(\)/);assert.doesNotMatch(s,/abrirSeletorEstDev6\(\)/);
+ const p=js.slice(js.indexOf('async function consultaEstDev6()'),js.indexOf("$('escolherEstFecharDev6').onclick"));
+ assert.match(p,/askEst\(r, true\)/);assert.doesNotMatch(p,/escolherEstDev6'\)\.close\(\)/);
+});

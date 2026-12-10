@@ -219,3 +219,9 @@ Executar em DEV, com dados de teste autorizados. Registrar commit efetivamente p
 
 ### Complemento — ficha integrada e jornada
 - Validar abertura da ficha, troca entre Resumo/Jornada/Registros/Histórico, edição e exclusão sem fechamento da ficha, retorno à listagem com filtros, e perda de autorização/logout limpando dados. Verificar cópia de horários para dias úteis, marcados, todos e dia individual; confirmação de sobrescrita; jornada continua exigindo validação e nova vigência. Em agenda, validar cadastro rápido independente. A revisão das janelas existentes deve incluir fluxos de confirmação, cancelamento e gravação, sem substituir limpezas deliberadas de sessão.
+
+### Revisão de navegação entre janelas
+- Ficha, jornada e registros: incorporados à janela principal; salvar/atualizar sem fechar o contêiner. Novo evento rápido segue independente. Registros e eventos passam a ser acessados pela ficha, sem duplicar a aba principal de colaboradores.
+- Solicitações: seletor de devoluções elegíveis permanece aberto sob o formulário de estorno; cancelar/ESC mantém busca e página; criação confirmada ou resultado incerto atualiza a lista antes de nova tentativa.
+- Perfis personalizados: atualização preserva busca, situação e página da listagem.
+- Revisão estática de fluxos de diálogo no controlador central, funcionários locais, cargos, produção, coletor, cálculo de horas, consulta pública e motorista. Fechamentos de sessão, troca explícita de módulo e limpeza por revogação de autorização não foram suprimidos. Homologação manual de cada encadeamento continua necessária.

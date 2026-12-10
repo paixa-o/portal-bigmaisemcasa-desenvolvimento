@@ -315,7 +315,6 @@
             <div class="col-equipe-cabecalho"><h2>Colaboradores do setor</h2><button class="sec" type="button" id="colRealAtualizar">Atualizar</button></div>
             <nav class="col-equipe-abas" aria-label="Gestão de colaboradores">
               <button type="button" data-col-aba="equipe" aria-pressed="true">Colaboradores</button>
-              <button class="sec" type="button" data-col-aba="registros" aria-pressed="false">Registros e eventos</button>
               <button class="sec" type="button" data-col-aba="ferias" aria-pressed="false">Férias</button>
               <button class="sec" type="button" data-col-aba="folgas" aria-pressed="false">Folgas</button>
               <button class="sec" type="button" data-col-aba="agenda" aria-pressed="false">Agenda</button>
@@ -3320,6 +3319,7 @@
       <p id="colRegistroNome" class="confirmRegistro"></p>
       <div id="colRegistroConteudo">
       <p id="colRegistroMsg" role="status" aria-live="polite"></p>
+      <div class="actions"><button type="button" id="colRegistroNovo" hidden>+ Novo registro</button><button type="button" class="sec" id="colRegistroNovoEvento" hidden>+ Novo evento</button></div>
       <form id="colRegistroForm" hidden>
         <h3 id="colRegistroFormTitulo">Novo registro</h3>
         <p id="colRegistroEdicaoAviso" class="nota" hidden></p>
@@ -3349,7 +3349,7 @@
       </div>
       <div class="dialogAcoes"><button class="sec" type="button" id="colRegistroFechar">Fechar</button></div>
     </dialog>
-    <script src="global/js/administracao/registros-colaboradores.js?v=8"></script>
+    <script src="global/js/administracao/registros-colaboradores.js?v=9"></script>
     <script src="global/js/administracao/equipe-colaboradores.js?v=8"></script>
     <dialog id="agendaEditarDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="agendaEditarCabecalho">
       <h2 id="agendaEditarCabecalho">Gerenciar evento</h2>
@@ -3370,7 +3370,7 @@
     <script src="global/js/administracao/agenda-real.js?v=9"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=4"></script>
     <script src="horas/integrado.js?v=v6.0.16"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-col-layout1"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-ficha2"></script>
     <script src="global/js/administracao/navegacao-central.js?v=2"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>

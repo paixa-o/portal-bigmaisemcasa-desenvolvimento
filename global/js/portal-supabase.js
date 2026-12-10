@@ -1865,18 +1865,16 @@ async function askEst(r, origem = false) {
     setBusy(false);
   }
 }
-$('estCancelar').addEventListener('click', () => {
-  if (!busy) {
-    clearEstSession();
-    if (estOrigemDev6) {
-      estOrigemDev6 = false;
-      abrirSeletorEstDev6();
-    }
-  }
-});
+function voltarEstornoDev6() {
+  if (busy) return;
+  clearEstSession();
+  estOrigemDev6 = false;
+  // O seletor permanece aberto por baixo; não recriar nem limpar sua busca.
+}
+$('estCancelar').addEventListener('click', voltarEstornoDev6);
 $('estorno').addEventListener('cancel', (e) => {
   e.preventDefault();
-  if (!busy) clearEstSession();
+  voltarEstornoDev6();
 });
 $('estForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -1896,7 +1894,8 @@ $('estForm').addEventListener('submit', async (e) => {
   }
   const r = estSelected.r,
     activeToken = token,
-    editar = estSelected.editar === true;
+    editar = estSelected.editar === true,
+    veioDoSeletor = estOrigemDev6 && $('escolherEstDev6').open;
   if (editar) {
     if (
       r.status === 'Aguardando Financeiro' &&
@@ -1958,6 +1957,7 @@ $('estForm').addEventListener('submit', async (e) => {
     }
     return;
   }
+  let atualizarSeletor = false;
   setBusy(true);
   $('estMsg').textContent = 'Criando estorno...';
   try {
@@ -1972,6 +1972,8 @@ $('estForm').addEventListener('submit', async (e) => {
     )
       throw Error('Resposta inesperada.');
     clearEstSession();
+    atualizarSeletor = veioDoSeletor;
+    estOrigemDev6 = false;
     await refreshAfterWrite(
       r.loja,
       'EST',
@@ -1989,6 +1991,8 @@ $('estForm').addEventListener('submit', async (e) => {
         'Dados rejeitados pelo servidor. Confira NF, SEQ, forma de pagamento e valores.';
     } else {
       clearEstSession();
+      atualizarSeletor = veioDoSeletor;
+      estOrigemDev6 = false;
       if (e.status === 401) {
         clearSession();
         msg('Sessão inválida. Entre novamente e confira o estorno antes de repetir.', true);
@@ -2012,6 +2016,8 @@ $('estForm').addEventListener('submit', async (e) => {
   } finally {
     setBusy(false);
   }
+  if (atualizarSeletor && token === activeToken && temAcao('criar_estorno') && $('escolherEstDev6').open)
+    await consultaEstDev6();
 });
 
 // Integracao com servidor Google: nunca envia chave elevada ao navegador.
@@ -3829,7 +3835,7 @@ async function excluirModeloDev88(r) {
     setBusy(false);
   }
   if (ok && token === active) {
-    await modelOpen();
+    await modelOpen(true);
     if (token === active) acMessage('Perfil excluído.', false, 'modelosMsg');
   }
 }
@@ -5251,7 +5257,7 @@ function modelSetDefault() {
 function modelEdit(r = null) {
   if (busy || !acCan54('gerenciar_perfis') || !modelData || (r && !r.acoes.every(acGrant54)))
     return;
-  modelClose('modelosDialog');
+  // A lista é uma seção da página e permanece montada sob o editor.
   modelCtx = { row: r };
   modelUncertain = false;
   $('modeloNome').value = r?.nome || '';
@@ -5368,7 +5374,6 @@ $('modeloForm').addEventListener('submit', async (e) => {
     if (token !== active || modelCtx !== ctx) return;
     portalValidarGravacaoPerfil(data, params, modelUuid);
     done = true;
-    modelClear();
   } catch (e) {
     if (token === active && ctx === modelCtx) {
       modelUncertain = !['22023', '23505', '42501', '23514'].includes(e.code);
@@ -5390,9 +5395,12 @@ $('modeloForm').addEventListener('submit', async (e) => {
     setBusy(false);
   }
   if (done && token === active) {
-    await acLoad();
-    await modelOpen();
-    acMessage('Perfil salvo e contas vinculadas sincronizadas.', false, 'modelosMsg');
+    modelBack();
+    await acLoadBaseDev3(true);
+    if (token === active && acCan54('gerenciar_perfis')) {
+      await modelOpen(true);
+      acMessage('Perfil salvo e contas vinculadas sincronizadas.', false, 'modelosMsg');
+    }
   }
 });
 async function modelStartApply(r) {
@@ -9413,8 +9421,6 @@ async function consultaEstDev6() {
       b.textContent = 'Selecionar';
       b.onclick = () => {
         if (busy) return;
-        estOrigemDev6 = true;
-        $('escolherEstDev6').close();
         askEst(r, true);
       };
       tr.insertCell().append(b);
