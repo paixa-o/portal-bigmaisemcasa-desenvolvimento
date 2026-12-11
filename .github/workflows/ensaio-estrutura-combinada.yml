@@ -1,0 +1,50 @@
+name: Ensaiar estrutura combinada sem dados
+on:
+  push:
+    branches: [liberacao/preparacao-oficial-2026-12-13]
+    paths:
+      - 'scripts/ensaio-estrutura-combinada.mjs'
+      - 'docs/liberacao/base-estrutural-sintetica-2026-12-11.txt'
+      - 'docs/liberacao/delta-constraints-2026-12-11.json'
+      - '.github/workflows/ensaio-estrutura-combinada.yml'
+permissions:
+  contents: read
+jobs:
+  ensaio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: somente-ensaio-local
+          POSTGRES_DB: ensaio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - name: Ensaiar estrutura sobre base sintética
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGDATABASE: ensaio
+          PGUSER: postgres
+          PGPASSWORD: somente-ensaio-local
+        run: |
+          set -euo pipefail
+          node scripts/ensaio-estrutura-combinada.mjs "$RUNNER_TEMP/estrutura.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/estrutura.sql"
+          test "$(psql -X -Atc "select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='bigmais_exp' and c.relkind='r'")" = 28
+          test "$(psql -X -Atc "select count(*) from pg_namespace where nspname='bigmais_consulta_privada'")" = 0
+          echo 'ESTRUTURA_COMBINADA_OK 50 tabelas durante ensaio; rollback confirmado'

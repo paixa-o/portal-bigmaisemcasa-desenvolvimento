@@ -1,0 +1,27 @@
+{
+  "tabelas": 28,
+  "colunas": 199,
+  "restricoes": 94,
+  "indices": 57,
+  "omitida": "estorno_valores_ck (depende da função de moeda não instalada)",
+  "alteracoes": [
+    {
+      "tabela": "acessos_auth_exp",
+      "nome": "acessos_auth_exp_acoes_check",
+      "antes": "CHECK (((cardinality(acoes) >= 0) AND (cardinality(acoes) <= 31) AND (acoes <@ (((ARRAY['consultar'::text, 'criar_dev_trc'::text, 'editar_dev_trc'::text, 'criar_estorno'::text, 'encaminhar_financeiro'::text, 'concluir_estorno'::text, 'consultar_entregas'::text, 'criar_entregas'::text, 'editar_entregas'::text, 'excluir_entregas'::text, 'fechar_competencias'::text, 'gerenciar_usuarios'::text] || ARRAY['consultar_lojas'::text, 'cadastrar_lojas'::text, 'editar_lojas'::text, 'consultar_entregadores'::text, 'cadastrar_entregadores'::text, 'editar_entregadores'::text, 'inativar_entregadores'::text, 'alterar_tarifas'::text]) || ARRAY['concluir_dev_trc'::text, 'cancelar_solicitacoes'::text, 'reabrir_solicitacoes'::text, 'cancelar_estorno_financeiro'::text, 'emitir_relatorios'::text]) || ARRAY['consultar_usuarios'::text, 'cadastrar_usuarios'::text, 'editar_usuarios'::text, 'inativar_usuarios'::text, 'redefinir_senhas'::text, 'gerenciar_perfis'::text]))))",
+      "depois": "CHECK ((((cardinality(acoes) >= 0) AND (cardinality(acoes) <= 57)) AND (acoes <@ bigmais_exp.acoes_perfil_base_exp('admin'::text))))"
+    },
+    {
+      "tabela": "competencias_entregas",
+      "nome": "competencias_entregas_mes_check",
+      "antes": "CHECK (((mes >= '2000-01-01'::date) AND (mes <= '2100-12-01'::date) AND (EXTRACT(day FROM mes) = (1)::numeric)))",
+      "depois": "CHECK ((((mes >= '2000-01-01'::date) AND (mes <= '2100-12-01'::date)) AND (EXTRACT(day FROM mes) = (1)::numeric)))"
+    },
+    {
+      "tabela": "modelos_perfil_exp",
+      "nome": "exp54_modelo_acoes_ck",
+      "antes": "CHECK (((cardinality(acoes) >= 0) AND (cardinality(acoes) <= 31)))",
+      "depois": "CHECK (((cardinality(acoes) >= 0) AND (cardinality(acoes) <= 57)))"
+    }
+  ]
+}
