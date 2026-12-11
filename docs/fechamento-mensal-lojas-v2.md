@@ -4,3 +4,6 @@ Alteração solicitada para DEV. Duas tabelas privadas com RLS e sem acesso dire
 
 Ensaio transacional no DEV: diagnóstico de dezembro identificou dois lançamentos sem chapa; teste adicional com dois lançamentos sintéticos em mês vazio comprovou fechamento local/global, bloqueio de origem e destino, reabertura, justificativa e revisão, histórico, relatório parcial, negação de acesso e rollback. Conferido que não restaram registros nem tabelas do ensaio. O arquivo de teste .txt é executável somente dentro de transação revertida com as definições instaladas; não executar no oficial. A migração deve ser aplicada apenas em DEV após essa verificação. Homologação visual e com perfis delegados continua necessária. A preparação oficial anterior fica desatualizada com este delta e deverá ser reconciliada antes de publicação; não publicar diretamente.
 
+
+## Aplicação DEV
+Migração 20261211193038 aplicada com sucesso; hash Git e tamanho coincidem exatamente com o arquivo rastreado. Verificação pós-aplicação: duas tabelas com RLS, execução anônima negada, 42 lançamentos e duas inconsistências no resumo de dezembro; nenhum registro sintético persistiu. As nove migrações intermediárias foram acrescentadas ao inventário por hash, sem presumir correspondência com arquivos. Interface segue para validação automatizada e homologação visual.

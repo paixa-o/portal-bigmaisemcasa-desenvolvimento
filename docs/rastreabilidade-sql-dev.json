@@ -6,11 +6,11 @@
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
     "arquivos": 72,
-    "migracoes": 96,
-    "arquivosComCorrespondencia": 55,
-    "arquivosExatos": 55,
-    "arquivosSemCorrespondencia": 17,
-    "migracoesSemCorrespondencia": 41
+    "migracoes": 106,
+    "arquivosComCorrespondencia": 56,
+    "arquivosExatos": 56,
+    "arquivosSemCorrespondencia": 16,
+    "migracoesSemCorrespondencia": 50
   },
   "arquivos": [
     {
@@ -592,12 +592,20 @@
     {
       "arquivo": "supabase/entregas/fechamento-mensal-lojas-v2.sql",
       "categoria": "migracao",
-      "aplicacao": "preparada-dev",
+      "aplicacao": "aplicada-dev",
       "gitBlob": "b761c6e71731d0476e6c7c4a9205fcd9413c091d",
       "bytes": 31860,
-      "correspondencias": [],
-      "candidatosPorNome": [],
-      "situacao": "sem-correspondencia"
+      "correspondencias": [
+        {
+          "versao": "20261211193038",
+          "nome": "fechamento_mensal_lojas_v2",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "fechamento_mensal_lojas_v2"
+      ],
+      "situacao": "correspondencia-exata"
     },
     {
       "arquivo": "supabase/producao/autorizar-previa-v1.sql",
@@ -1987,6 +1995,96 @@
       "sha256": "42bb070d53535c7a93e5e24c80f9c58d4cd8e74ae2df30397aa48e65062ed2f0",
       "git_blob": "94b55fb3be85edd251d7e67821809058677ba777",
       "git_blob_lf": "94b55fb3be85edd251d7e67821809058677ba777"
+    },
+    {
+      "version": "20261211092007",
+      "name": "producao_dev_regularizar_un_ajustada",
+      "comandos": 1,
+      "bytes": 577,
+      "sha256": "bf345fe651cc6c37929e21d047ba7328dae6ef91f2b145e11f2d788fd0318764",
+      "git_blob": "7be889485a2e3d661a6dd3c9a6dc498192938586",
+      "git_blob_lf": "7be889485a2e3d661a6dd3c9a6dc498192938586"
+    },
+    {
+      "version": "20261211095621",
+      "name": "producao_dev_timeout_importacao_lote",
+      "comandos": 1,
+      "bytes": 157,
+      "sha256": "a099e8ac3bfce445d4abf0c2dfeeeff180895aadc9da5e37a44e8083fbb09b46",
+      "git_blob": "07a187135757761b593ea2d85c0cfc9b30ab2be0",
+      "git_blob_lf": "07a187135757761b593ea2d85c0cfc9b30ab2be0"
+    },
+    {
+      "version": "20261211100353",
+      "name": "producao_dev_timeout_consultas_departamentos",
+      "comandos": 1,
+      "bytes": 247,
+      "sha256": "ed031a7047b6ba26f7597e957e845f5aa7feadba9a7e61673b5c937c82f65305",
+      "git_blob": "c8ea10314d59d33f2679a444517bc3d1eedc634b",
+      "git_blob_lf": "c8ea10314d59d33f2679a444517bc3d1eedc634b"
+    },
+    {
+      "version": "20261211101345",
+      "name": "producao_dev_consulta_janela_tres_dias",
+      "comandos": 1,
+      "bytes": 895,
+      "sha256": "fb21a84ed477cd896202653b996565d0ddd53744b743a77899329076078a05cb",
+      "git_blob": "744868ada21c763086a744294cdb91f77836a3c8",
+      "git_blob_lf": "744868ada21c763086a744294cdb91f77836a3c8"
+    },
+    {
+      "version": "20261211135604",
+      "name": "producao_dev_diagnostico_operacional_admin",
+      "comandos": 1,
+      "bytes": 3350,
+      "sha256": "7d769bfb422033ce93353d5ae631ecd91a063e60dc281746c221f78c90b6ab11",
+      "git_blob": "a31ea95eadca5167c199e409c2c9c1679e73e55b",
+      "git_blob_lf": "a31ea95eadca5167c199e409c2c9c1679e73e55b"
+    },
+    {
+      "version": "20261211153038",
+      "name": "producao_dev_monitoramento_agregado_admin",
+      "comandos": 1,
+      "bytes": 2084,
+      "sha256": "37358baf9fb00f890c70d554c8cb4e48b1b0260f36cc009ae985c32713171c8e",
+      "git_blob": "fb0a7743799dd89c32d1780316bb2ccf0aa22ffd",
+      "git_blob_lf": "fb0a7743799dd89c32d1780316bb2ccf0aa22ffd"
+    },
+    {
+      "version": "20261211165917",
+      "name": "producao_dev_validar_lojas_distintas_lote",
+      "comandos": 1,
+      "bytes": 541,
+      "sha256": "9824a1dc8fb3011ec29c933f10e85b8c5e4aad9ece2f282e5d34192f21a911a8",
+      "git_blob": "9ad0913e4e3cc57abd5e73578fcf6b9b619780dc",
+      "git_blob_lf": "9ad0913e4e3cc57abd5e73578fcf6b9b619780dc"
+    },
+    {
+      "version": "20261211183120",
+      "name": "producao_dev_monitor_coletores_v1",
+      "comandos": 1,
+      "bytes": 3970,
+      "sha256": "b0709230a6bc28c6144ea8bcb3ab6d957883293ae21b12de4036e549f8601384",
+      "git_blob": "0af4d36653b801a57b4f4eb2eeff860d8a91f37d",
+      "git_blob_lf": "0af4d36653b801a57b4f4eb2eeff860d8a91f37d"
+    },
+    {
+      "version": "20261211183405",
+      "name": "producao_dev_monitor_coletor_parenteses_jsonb",
+      "comandos": 1,
+      "bytes": 544,
+      "sha256": "850611f0865b407e409b3d8e7ecf130f0c376e2e80879e544a1802ebd8c8fa05",
+      "git_blob": "0ee6abe68d0e826bf1bbcf4101ab864ef5924d51",
+      "git_blob_lf": "0ee6abe68d0e826bf1bbcf4101ab864ef5924d51"
+    },
+    {
+      "version": "20261211193038",
+      "name": "fechamento_mensal_lojas_v2",
+      "comandos": 1,
+      "bytes": 31860,
+      "sha256": "0cd0f22a1aac5f4c9aebff033a2d017af8e7a4f10eace1b254aba22ec6520cf9",
+      "git_blob": "b761c6e71731d0476e6c7c4a9205fcd9413c091d",
+      "git_blob_lf": "b761c6e71731d0476e6c7c4a9205fcd9413c091d"
     }
   ]
 }
