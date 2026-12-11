@@ -1,9 +1,8 @@
 {
   "tabelas": 28,
   "colunas": 199,
-  "restricoes": 94,
+  "restricoes": 95,
   "indices": 57,
-  "omitida": "estorno_valores_ck (depende da função de moeda não instalada)",
   "alteracoes": [
     {
       "tabela": "acessos_auth_exp",
@@ -23,5 +22,15 @@
       "antes": "CHECK (((cardinality(acoes) >= 0) AND (cardinality(acoes) <= 31)))",
       "depois": "CHECK (((cardinality(acoes) >= 0) AND (cardinality(acoes) <= 57)))"
     }
-  ]
+  ],
+  "funcoes_auxiliares": [
+    "moeda_centavos_exp",
+    "normalizar_codigo_produto_exp"
+  ],
+  "verificacao_oficial": {
+    "data": "2026-12-11",
+    "modo": "somente leitura",
+    "incompatibilidades": 0,
+    "restricoes": 3
+  }
 }
