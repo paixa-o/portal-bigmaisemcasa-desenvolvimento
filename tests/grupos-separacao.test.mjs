@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {grupoSeparacao,chaveGrupoSeparacao,catalogoGruposSeparacao,codigosGrupoSeparacao,dadosRemocaoGrupo} from '../producao/grupos-separacao.mjs';
+import {grupoSeparacao,chaveGrupoSeparacao,catalogoGruposSeparacao,catalogoFiltroGruposSeparacao,chaveFiltroGrupoSeparacao,codigosGrupoSeparacao,dadosRemocaoGrupo} from '../producao/grupos-separacao.mjs';
 import {gerarMapasProducao} from '../producao/mapas-producao.mjs';
 import {diagnosticarDesignacao} from '../producao/departamentos-ui.mjs';
 const geral={chave:'geral',nome:'Geral',revisao:'0'},balcao={chave:'00000000-0000-4000-8000-000000000001',nome:'Balcão e fatiados',revisao:'1'};
@@ -27,4 +27,21 @@ test('exclusão lógica libera vínculos e preserva identidade e revisão',()=>{
  assert.deepEqual(dadosRemocaoGrupo(grupo),{id:'g',loja:'A',departamento:'PERECIVEIS',nome:'Balcão',ativo:false,revisao:'2',skus:[]});
  assert.deepEqual(grupo.skus,['0010765']);
  assert.equal(grupo.ativo,true);
+});
+
+test('filtro mostra apenas grupos personalizados e reúne revisões sem modificar os mapas',()=>{
+ const a={...item,grupo_separacao:geral};
+ const b={...item,grupo_separacao:{chave:'anterior',nome:'Designação anterior',revisao:'0'}};
+ const c={...item,grupo_separacao:balcao};
+ const d={...item,grupo_separacao:{...balcao,nome:'Fatiados',revisao:'10'}};
+ assert.deepEqual(catalogoFiltroGruposSeparacao([a,b]),[]);
+ const opcoes=catalogoFiltroGruposSeparacao([a,b,d,c]);
+ assert.equal(opcoes.length,1);
+ assert.equal(opcoes[0].chave,balcao.chave);
+ assert.equal(opcoes[0].nome,'PERECIVEIS — Fatiados');
+ assert.equal(chaveFiltroGrupoSeparacao(a),null);
+ assert.equal(chaveFiltroGrupoSeparacao(b),null);
+ assert.equal(chaveFiltroGrupoSeparacao(c),chaveFiltroGrupoSeparacao(d));
+ assert.notEqual(chaveGrupoSeparacao(c),chaveGrupoSeparacao(d));
+ assert.equal(catalogoGruposSeparacao([a,b,c,d]).length,4);
 });

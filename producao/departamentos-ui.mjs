@@ -1,5 +1,5 @@
 import { gerarMapasProducao } from './mapas-producao.mjs?v=v6.0.17-grupos1';
-import { grupoSeparacao, chaveGrupoSeparacao, rotuloGrupoSeparacao, catalogoGruposSeparacao, criarJanelaGrupos } from './grupos-separacao.mjs?v=3';
+import { grupoSeparacao, chaveGrupoSeparacao, rotuloGrupoSeparacao, chaveFiltroGrupoSeparacao, catalogoFiltroGruposSeparacao, criarJanelaGrupos } from './grupos-separacao.mjs?v=4';
 
 // Explica as incompatibilidades sem alterar a regra de designação.
 export function diagnosticarDesignacao(itens) {
@@ -324,6 +324,8 @@ export function abrirDepartamentosProducao({
     opcoes,
     catalogo,
     formatarOpcao,
+    mensagemVazio = 'Nenhuma opção encontrada.',
+    mensagemSemCatalogo = mensagemVazio,
   }) {
     const box = el('details', undefined, 'producao-multi-filtro');
     const resumo = el('summary', titulo + ': todos');
@@ -381,7 +383,7 @@ export function abrirDepartamentosProducao({
       const op = visiveisBusca();
       lista.replaceChildren();
       if (!op.length)
-        lista.append(el('p', dados ? 'Nenhuma opção encontrada.' : 'Aguardando consulta.', 'nota'));
+        lista.append(el('p', dados ? (catalogo().length ? mensagemVazio : mensagemSemCatalogo) : 'Aguardando consulta.', 'nota'));
       for (const p of op) {
         const l = el('label', undefined, 'producao-multi-opcao'),
           cb = el('input');
@@ -450,10 +452,11 @@ export function abrirDepartamentosProducao({
   });
   const seletorGrupos = criarSeletorMultiplo({
     titulo:'Grupos de separação',
-    placeholder:'Departamento ou grupo',
+    placeholder:'Nome do grupo ou departamento',
     selecionados:gruposSelecionados,
-    opcoes:()=>catalogoGruposSeparacao(dados?.itens||[]),
-    catalogo:()=>catalogoGruposSeparacao(dados?.itens||[]),
+    opcoes:()=>catalogoFiltroGruposSeparacao(dados?.itens||[]),
+    catalogo:()=>catalogoFiltroGruposSeparacao(dados?.itens||[]),
+    mensagemSemCatalogo:'Nenhum grupo personalizado com itens na consulta atual.',
     formatarOpcao:p=>({titulo:p.nome,detalhe:[...p.lojas].join(' · '),termos:[p.nome,...p.lojas]}),
   });
   const fecharSeletoresFora = (ev) => {
@@ -864,7 +867,7 @@ export function abrirDepartamentosProducao({
         (!f.loja || i.loja_id === f.loja) &&
         (!f.rota || i.rota === f.rota) &&
         (!f.depto || i.departamento === f.depto) &&
-        (!gruposSelecionados.size || gruposSelecionados.has(chaveGrupoSeparacao(i))) &&
+        (!gruposSelecionados.size || gruposSelecionados.has(chaveFiltroGrupoSeparacao(i))) &&
         (!f.statusPedido ||
           (f.statusPedido === 'ELEGIVEIS'
             ? ['PAGAMENTO AUTORIZADO', 'EM SEPARACAO'].includes(i.status_origem)

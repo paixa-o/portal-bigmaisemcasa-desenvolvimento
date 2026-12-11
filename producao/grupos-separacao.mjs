@@ -24,6 +24,29 @@ export function catalogoGruposSeparacao(itens) {
   }
   return [...grupos.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
 }
+// O filtro operacional mostra somente grupos cadastrados, sem categorias automáticas.
+// A revisão continua sendo usada na designação e nos mapas, não na seleção visual.
+export function chaveFiltroGrupoSeparacao(i) {
+  const g=grupoSeparacao(i);
+  return g.chave==='geral'||g.chave==='anterior' ? null : g.chave;
+}
+export function catalogoFiltroGruposSeparacao(itens) {
+  const grupos=new Map();
+  for (const i of itens) {
+    if (!i.departamento) continue;
+    const chave=chaveFiltroGrupoSeparacao(i);
+    if (!chave) continue;
+    const g=grupoSeparacao(i);
+    if (!grupos.has(chave)) grupos.set(chave,{chave,nome:rotuloGrupoSeparacao(i),revisao:g.revisao,lojas:new Set()});
+    const opcao=grupos.get(chave);
+    if (BigInt(g.revisao)>BigInt(opcao.revisao)) {
+      opcao.nome=rotuloGrupoSeparacao(i);
+      opcao.revisao=g.revisao;
+    }
+    opcao.lojas.add(i.loja||i.loja_id);
+  }
+  return [...grupos.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+}
 export function codigosGrupoSeparacao(valor) {
   const skus=String(valor??'').split(/[\n,;\t ]+/).map(x=>x.trim()).filter(Boolean);
   if (skus.length>3000 || skus.some(x=>x.length>32)) throw Error('Use até 3.000 códigos de produto, com até 32 caracteres cada.');
