@@ -1,5 +1,5 @@
 // Fila persistente por usuário autenticado; sem armazenamento de credenciais.
-import { localizarBipe, estadoFisico, assinaturaFisica } from '../producao/coletor-ui.mjs?v=17';
+import { localizarBipe, estadoFisico, assinaturaFisica } from '../producao/coletor-ui.mjs?v=28-retomar';
 function cacheProduto(catalogo, loja, codigo, produto) {
   const n = { ...catalogo, [loja + '|' + codigo]: produto, [loja + '|' + produto.sku]: produto };
   if (produto.ean) n[loja + '|' + produto.ean] = produto;
@@ -167,7 +167,24 @@ function salvarDB(db, k, s) {
     t.onabort = t.onerror = () => no(t.error || Error('Não foi possível salvar no equipamento.'));
   });
 }
-export async function criarOffline({ uid, remoto, atual, notificar }) {
+// Retomada local não autentica no servidor: exige sessão da mesma aba já confirmada,
+// token ainda válido e uma designação conhecida. A sincronização revalida no servidor.
+export function permiteRetomadaOffline(s, identidade, now = Date.now()) {
+  return Boolean(s && identidade?.sub && identidade?.session_id &&
+    s.confirmado?.uid === identidade.sub && s.confirmado?.sid === identidade.session_id &&
+    Number.isSafeInteger(s.confirmado.em) && s.confirmado.em >= s.inicio && s.confirmado.em <= now &&
+    Number.isSafeInteger(s.expira) && s.expira > now &&
+    Number.isSafeInteger(s.inicio) && Number.isSafeInteger(s.atividade) &&
+    s.inicio <= s.atividade && s.atividade <= now &&
+    now < s.inicio + 12*3600000 && now < s.atividade + 3600000 &&
+    typeof s.designacao === 'string' && /^[1-9][0-9]{0,17}$/.test(s.designacao));
+}
+export function itensRetomadaOffline(s, id) {
+  if (!s?.carregado || !id) return [];
+  const g = projetar(s).filter(i => i.designacao_id === id);
+  return g.length && g.every(i => i.iniciado_coletor_em) ? g : [];
+}
+export async function criarOffline({ uid, remoto, atual, notificar, designacaoRetomada = '' }) {
   if (!navigator.locks || !globalThis.indexedDB)
     throw Error('Este navegador não suporta a fila offline segura.');
   let liberar, obteve;
@@ -187,6 +204,8 @@ export async function criarOffline({ uid, remoto, atual, notificar }) {
   try {
     db = await abrirDB();
     s = (await lerDB(db, uid)) || { base: [], fila: [], catalogo: {}, carregado: false };
+    if (designacaoRetomada && !itensRetomadaOffline(s, designacaoRetomada).length)
+      throw Error('Designação iniciada não disponível neste equipamento. Conecte à internet.');
   } catch (e) {
     db?.close();
     liberar();
@@ -194,7 +213,8 @@ export async function criarOffline({ uid, remoto, atual, notificar }) {
   }
   let fechado = false,
     sync = false,
-    rede = navigator.onLine,
+    rede = !designacaoRetomada && navigator.onLine,
+    restricaoLocal = designacaoRetomada,
     erro = '',
     serie = Promise.resolve(),
     timer = null,
@@ -214,7 +234,7 @@ export async function criarOffline({ uid, remoto, atual, notificar }) {
           rede,
           sync,
           erro: p.conflito ? mensagemConflito(p.conflito) : erro,
-          itens: s.carregado ? p.itens : null,
+          itens: s.carregado ? (restricaoLocal ? p.itens.filter(i=>i.designacao_id===restricaoLocal) : p.itens) : null,
         });
       } catch {}
   }
@@ -258,6 +278,7 @@ export async function criarOffline({ uid, remoto, atual, notificar }) {
     }
     sync = true;
     erro = '';
+    let baseConfirmada = false;
     aviso();
     try {
       while (vivo()) {
@@ -266,7 +287,10 @@ export async function criarOffline({ uid, remoto, atual, notificar }) {
           rs = await listar();
         if (!e) {
           await serial(async () => {
-            if (s === anterior) await persistir({ ...s, base: rs, carregado: true });
+            if (s === anterior) {
+              await persistir({ ...s, base: rs, carregado: true });
+              baseConfirmada = true;
+            }
           });
           break;
         }
@@ -274,7 +298,10 @@ export async function criarOffline({ uid, remoto, atual, notificar }) {
         if (estado === 'conflito') {
           erro = mensagemConflito(e);
           await serial(async () => {
-            if (s.fila[0]?.id === e.id) await persistir({ ...s, base: rs, carregado: true });
+            if (s.fila[0]?.id === e.id) {
+              await persistir({ ...s, base: rs, carregado: true });
+              baseConfirmada = true;
+            }
           });
           break;
         }
@@ -316,6 +343,7 @@ export async function criarOffline({ uid, remoto, atual, notificar }) {
         await serial(async () => {
           if (s.fila[0]?.id !== e.id) throw Error('Fila alterada.');
           await persistir({ ...s, base: depois, fila: s.fila.slice(1), carregado: true });
+          baseConfirmada = true;
         });
       }
     } catch (e) {
@@ -325,6 +353,7 @@ export async function criarOffline({ uid, remoto, atual, notificar }) {
           ? 'Servidor não confirmou a sincronização. Registros locais preservados.'
           : 'Sem comunicação com o servidor. Registros locais preservados.';
     } finally {
+      if (baseConfirmada) restricaoLocal = '';
       sync = false;
       ultimo = Date.now();
       aviso();
@@ -347,13 +376,15 @@ export async function criarOffline({ uid, remoto, atual, notificar }) {
   window.addEventListener('offline', offline);
   async function request(op, dados) {
     if (!vivo()) throw Error('Sessão encerrada.');
+    if (restricaoLocal && op !== 'coletor_listar' && (op === 'coletor_abrir' || (dados?.designacao_id ?? dados?.registro?.designacao_id) !== restricaoLocal))
+      throw Error('Conecte à internet e valide a sessão para trocar de designação.');
     if (op === 'coletor_listar') {
       if (!s.carregado) {
         const rs = await listar();
         await serial(() => persistir({ ...s, base: rs, carregado: true }));
       }
       if (Date.now() - ultimo > 1500) agendar();
-      return { modo: 'DEPARTAMENTOS', homologacao: true, itens: projetar(s) };
+      return { modo: 'DEPARTAMENTOS', homologacao: true, itens: restricaoLocal ? itensRetomadaOffline(s, restricaoLocal) : projetar(s) };
     }
     if (op === 'coletor_abrir') {
       if (!navigator.onLine) throw Error('Conecte à internet para iniciar uma nova designação.');
@@ -446,7 +477,7 @@ export async function criarOffline({ uid, remoto, atual, notificar }) {
   }
   // Novo login online deve atualizar a lista; fila não enviada jamais é descartada.
   try {
-    if (!s.fila.length) {
+    if (!restricaoLocal && !s.fila.length) {
       const rs = await listar();
       await persistir({ ...s, base: rs, carregado: true });
     }

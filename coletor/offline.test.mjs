@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { preparar, aplicar, reconciliar, projetarFila } from './offline.mjs';
+import { preparar, aplicar, reconciliar, projetarFila, permiteRetomadaOffline, itensRetomadaOffline } from './offline.mjs';
 import { referenciaPrecoPedido, gruposColetor, localizarBipe, mascaraPesoDigitado, formatarPesoExistente, situacaoQuantidade, focarCampoBipe, referenciaUnidadesPeso, totalUnidadesPeso, textoReferenciaUnidadesPeso, criarFeedbackLeitura } from '../producao/coletor-ui.mjs';
 const criarItem = (id, extra = {}) => ({
   designacao_id: '10',
@@ -262,4 +262,20 @@ test('ausência de suporte ou bloqueio de áudio/vibração não interrompe a le
  const g=criarFeedbackLeitura({AudioContext:class {state='suspended';resume(){return Promise.reject(Error('sem gesto'));}close(){return Promise.reject(Error('fechado'));}}});
  assert.equal(await g.preparar(),false);
  g.emitir(true);g.fechar();await Promise.resolve();
+});
+
+test('retomada offline exige identidade previamente confirmada, validade e designação',()=>{
+  const now=1800000000000, identidade={sub:'u',session_id:'s'};
+  const s={inicio:now-10000,atividade:now-1000,expira:now+1000,confirmado:{uid:'u',sid:'s',em:now-2000},designacao:'10'};
+  assert.equal(permiteRetomadaOffline(s,identidade,now),true);
+  for(const patch of [{confirmado:null},{confirmado:{uid:'outro',sid:'s',em:now-2000}},{expira:now},{designacao:''},{atividade:now-3600000},{inicio:now-12*3600000}]) assert.equal(permiteRetomadaOffline({...s,...patch},identidade,now),false);
+  assert.equal(permiteRetomadaOffline(s,{sub:'u',session_id:'outra'},now),false);
+});
+test('retomada local mostra apenas designação iniciada e preserva fila',()=>{
+  const estado={carregado:true,base:[...base,criarItem('3',{designacao_id:'11',iniciado_coletor_em:null})],fila:[e1]};
+  assert.equal(itensRetomadaOffline(estado,'10').length,2);
+  assert.equal(itensRetomadaOffline(estado,'10')[0].quantidade_separada,'2');
+  assert.equal(itensRetomadaOffline(estado,'11').length,0);
+  assert.equal(itensRetomadaOffline({...estado,carregado:false},'10').length,0);
+  assert.equal(estado.fila.length,1);
 });

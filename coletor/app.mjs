@@ -1,5 +1,5 @@
 import { abrirColetor } from '../producao/coletor-ui.mjs?v=28-retomar';
-import { criarOffline } from './offline.mjs?v=8';
+import { criarOffline, permiteRetomadaOffline } from './offline.mjs?v=9-retomar';
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co',
   KEY = 'sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk',
   $ = (id) => document.getElementById(id);
@@ -83,7 +83,7 @@ async function api(path, body, token, signal) {
   return d;
 }
 function prazo(s) {
-  return Math.min(s.inicio + TTL, s.atividade + INATIVO);
+  return Math.min(s.inicio + TTL, s.atividade + INATIVO, s.retomadaOffline ? s.expira : Infinity);
 }
 // Sessão restrita à aba, separada da sessão do portal. Nunca guarda senha.
 const CHAVE_SESSAO = 'bigmais:coletor:dev:session:v1';
@@ -99,6 +99,7 @@ function validarSessaoGuardada(raw, now = Date.now()) {
       v.expira > c.exp * 1000 || v.expira > now + TTL) return null;
   return {token:v.token,refresh:v.refresh,login:v.login,tipo:v.tipo,expira:v.expira,
     inicio:v.inicio,atividade:v.atividade,
+    confirmado: v.confirmado?.uid === c.sub && v.confirmado?.sid === c.session_id && Number.isSafeInteger(v.confirmado?.em) && v.confirmado.em >= v.inicio && v.confirmado.em <= now ? v.confirmado : null,
     designacao: typeof v.designacao === 'string' && /^[1-9][0-9]{0,17}$/.test(v.designacao) ? v.designacao : ''};
 }
 function salvarSessao(s = sessao) {
@@ -272,7 +273,11 @@ $('ativacao').addEventListener('submit', async (e) => {
     $('ativacaoContinuar').disabled = false;
   }
 });
-async function abrirSessao(s) {
+async function abrirSessao(s, retomarLocal = false) {
+  const identidade = claims(s.token);
+  if (retomarLocal && (!navigator.locks || !globalThis.indexedDB ||
+      !permiteRetomadaOffline(s, identidade))) throw Error('Conecte à internet para validar sua sessão.');
+  s.retomadaOffline = retomarLocal;
   sessao = s;
   const g = ++geracao;
   salvarSessao(s);
@@ -302,11 +307,23 @@ async function abrirSessao(s) {
       throw e;
     }
     if (!atual() || r.homologacao !== true) throw Error('Operação não confirmada.');
+    if (op === 'coletor_listar' && r.modo === 'DEPARTAMENTOS' && Array.isArray(r.itens)) {
+      const c = claims(s.token);
+      s.confirmado = {uid:c.sub,sid:c.session_id,em:Date.now()};
+      s.retomadaOffline = false;
+      salvarSessao(s);
+      agendar();
+      msg('');
+    }
     return r;
   };
-  const acesso = await remoto('coletor_listar', {}, AbortSignal.timeout(10000));
-  if (acesso.modo !== 'DEPARTAMENTOS' || !Array.isArray(acesso.itens))
-    throw Error('Acesso ao coletor não confirmado.');
+  if (!retomarLocal) {
+    const acesso = await remoto('coletor_listar', {}, AbortSignal.timeout(10000));
+    if (acesso.modo !== 'DEPARTAMENTOS' || !Array.isArray(acesso.itens))
+      throw Error('Acesso ao coletor não confirmado.');
+  } else {
+    msg('Retomada local: designação já iniciada. Aguardando revalidação na internet.');
+  }
   let atualizarLocal = null;
   if (!navigator.locks || !globalThis.indexedDB) {
     const c = $('conexao');
@@ -318,7 +335,8 @@ async function abrirSessao(s) {
     return;
   }
   offline = await criarOffline({
-    uid: claims(s.token).sub,
+    uid: identidade.sub,
+    designacaoRetomada: retomarLocal ? s.designacao : '',
     remoto,
     atual,
     notificar: (e) => {
@@ -357,13 +375,21 @@ async function restaurarSessao() {
   $('retomarSessao').disabled = true;
   msg('Restaurando sessão…');
   try {
-    await abrirSessao(s);
+    if (!navigator.onLine && !permiteRetomadaOffline(s, claims(s.token))) {
+      $('retomarSessao').hidden = false;
+      msg('Sem internet. Conecte para validar a sessão. Registros locais preservados.');
+      return;
+    }
+    await abrirSessao(s, !navigator.onLine);
   } catch (e) {
     if (sessao === s) {
       const definitivo = [400,401,403].includes(e.status) || /Identidade/.test(e.message || '');
       encerrar(definitivo ? 'Sessão indisponível. Entre novamente.' :
         'Conexão indisponível. Seus registros estão preservados. Retome quando houver internet.',
         false, !definitivo);
+    } else if (!sessao && lerSessaoGuardada()) {
+      $('retomarSessao').hidden = false;
+      msg('Retomada local indisponível. Conecte à internet. Registros preservados.');
     }
   } finally {
     ocupado = false;

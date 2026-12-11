@@ -9,3 +9,7 @@
 ## Segunda etapa: filtros de navegação
 
 Salva no registro da sessão por aba, ao recarregar ou ocultar a página, somente valores de navegação autorizados: abas e filtros de Colaboradores; período, categoria, loja e dia da Agenda; seleção rápida, loja, rota, departamento e status de Separação; filtros de loja/tipo/status de Solicitações; datas e loja de Entregas quando disponíveis. Não guarda pesquisas livres, formulários de gravação, dados de pessoas ou resultados. Opções restauradas são conferidas com o catálogo autorizado; o servidor continua responsável pela autorização. A paginação retorna à primeira página. Painel geral de produção, calculadora, fichas internas, seleção de separador e rascunhos não retomam detalhes/estado ainda. F5 offline exige reconexão para revalidar o coletor, preservando a fila local.
+
+## Terceira etapa: F5 offline
+
+A retomada local na mesma aba é limitada à designação previamente iniciada, identidade confirmada online e token ainda válido. Não cria autenticação offline nem abre novas designações. A fila IndexedDB permanece por usuário e a reconciliação revalida o servidor antes de enviar registros. Se a sessão expirar, o cache faltar ou o navegador não suportar armazenamento seguro, aguarda conexão; registros pendentes permanecem. Cache estático do PWA atualizado, incluindo dependências reais dos módulos. F5 normal exige que a versão atualizada tenha sido instalada online; recarga forçada que ignore o service worker pode não funcionar offline. Teste físico no coletor pendente.
