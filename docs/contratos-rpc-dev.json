@@ -6,6 +6,26 @@
   "catalogoPublico": 109,
   "referencias": [
     {
+      "arquivo": "entregas/motorista/motorista.js",
+      "nome": "bigmais_exp_minhas_entregas_dev812",
+      "papel": "anon",
+      "assinaturas": [
+        "p_nome text, p_chapa text, p_sessao text, p_inicio date, p_fim date, p_limite integer, p_cursor_data date, p_cursor_id text"
+      ],
+      "existe": true,
+      "grant": true
+    },
+    {
+      "arquivo": "entregas/motorista/motorista.js",
+      "nome": "bigmais_exp_nomes_entregadores_dev812",
+      "papel": "anon",
+      "assinaturas": [
+        ""
+      ],
+      "existe": true,
+      "grant": true
+    },
+    {
       "arquivo": "global/js/portal-supabase.js",
       "nome": "bigmais_exp_admin_aplicar_modelo",
       "papel": "auth",
@@ -51,6 +71,36 @@
       "papel": "auth",
       "assinaturas": [
         "p_tipo text, p_codigo text"
+      ],
+      "existe": true,
+      "grant": true
+    },
+    {
+      "arquivo": "global/js/portal-supabase.js",
+      "nome": "bigmais_exp_competencia_acao_v2",
+      "papel": "auth",
+      "assinaturas": [
+        "p_mes date, p_loja text, p_acao text, p_revisao text, p_justificativa text"
+      ],
+      "existe": true,
+      "grant": true
+    },
+    {
+      "arquivo": "global/js/portal-supabase.js",
+      "nome": "bigmais_exp_competencia_relatorio_v2",
+      "papel": "auth",
+      "assinaturas": [
+        "p_mes date, p_loja text"
+      ],
+      "existe": true,
+      "grant": true
+    },
+    {
+      "arquivo": "global/js/portal-supabase.js",
+      "nome": "bigmais_exp_competencia_resumo_v2",
+      "papel": "auth",
+      "assinaturas": [
+        "p_mes date, p_loja text"
       ],
       "existe": true,
       "grant": true
@@ -187,6 +237,16 @@
     },
     {
       "arquivo": "global/js/portal-supabase.js",
+      "nome": "bigmais_exp_emitir_consulta_cliente",
+      "papel": "auth",
+      "assinaturas": [
+        "p_protocolo text"
+      ],
+      "existe": true,
+      "grant": true
+    },
+    {
+      "arquivo": "global/js/portal-supabase.js",
       "nome": "bigmais_exp_encaminhar_financeiro",
       "papel": "auth",
       "assinaturas": [
@@ -241,16 +301,6 @@
       "papel": "auth",
       "assinaturas": [
         "p_inicio date, p_fim date, p_loja text, p_entregador_id text"
-      ],
-      "existe": true,
-      "grant": true
-    },
-    {
-      "arquivo": "global/js/portal-supabase.js",
-      "nome": "bigmais_exp_fechar_competencia",
-      "papel": "auth",
-      "assinaturas": [
-        "p_mes date, p_revisao text"
       ],
       "existe": true,
       "grant": true
@@ -427,16 +477,6 @@
     },
     {
       "arquivo": "global/js/portal-supabase.js",
-      "nome": "bigmais_exp_resumo_competencia",
-      "papel": "auth",
-      "assinaturas": [
-        "p_mes date"
-      ],
-      "existe": true,
-      "grant": true
-    },
-    {
-      "arquivo": "global/js/portal-supabase.js",
       "nome": "bigmais_exp_salvar_entregador",
       "papel": "auth",
       "assinaturas": [
@@ -507,16 +547,6 @@
     },
     {
       "arquivo": "global/js/portal-supabase.js",
-      "nome": "bigmais_exp_status_competencia",
-      "papel": "auth",
-      "assinaturas": [
-        "p_mes date"
-      ],
-      "existe": true,
-      "grant": true
-    },
-    {
-      "arquivo": "global/js/portal-supabase.js",
       "nome": "bigmais_exp_usuarios_importados_dev89",
       "papel": "auth",
       "assinaturas": [
@@ -536,81 +566,11 @@
       "grant": true
     },
     {
-      "arquivo": "entregas/motorista/motorista.js",
-      "nome": "bigmais_exp_minhas_entregas_dev812",
-      "papel": "anon",
-      "assinaturas": [
-        "p_nome text, p_chapa text, p_sessao text, p_inicio date, p_fim date, p_limite integer, p_cursor_data date, p_cursor_id text"
-      ],
-      "existe": true,
-      "grant": true
-    },
-    {
-      "arquivo": "entregas/motorista/motorista.js",
-      "nome": "bigmais_exp_nomes_entregadores_dev812",
-      "papel": "anon",
-      "assinaturas": [
-        ""
-      ],
-      "existe": true,
-      "grant": true
-    },
-    {
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
       "nome": "bigmais_exp_producao_coletor_v1",
       "papel": "service",
       "assinaturas": [
         "p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb"
-      ],
-      "existe": true,
-      "grant": true
-    },
-    {
-      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
-      "nome": "bigmais_exp_producao_contexto_v1",
-      "papel": "auth",
-      "assinaturas": [
-        ""
-      ],
-      "existe": true,
-      "grant": true
-    },
-    {
-      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
-      "nome": "bigmais_exp_producao_departamentos_v1",
-      "papel": "service",
-      "assinaturas": [
-        "p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb"
-      ],
-      "existe": true,
-      "grant": true
-    },
-    {
-      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
-      "nome": "bigmais_exp_producao_homologar_v1",
-      "papel": "service",
-      "assinaturas": [
-        "p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb"
-      ],
-      "existe": true,
-      "grant": true
-    },
-    {
-      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
-      "nome": "bigmais_exp_producao_lotes_homologacao_v1",
-      "papel": "service",
-      "assinaturas": [
-        "p_auth_id uuid, p_session_id uuid"
-      ],
-      "existe": true,
-      "grant": true
-    },
-    {
-      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
-      "nome": "bigmais_exp_producao_painel_v1",
-      "papel": "service",
-      "assinaturas": [
-        "p_auth_id uuid, p_session_id uuid, p_filtros jsonb, p_pedido_pk text"
       ],
       "existe": true,
       "grant": true
@@ -628,6 +588,16 @@
     },
     {
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_contexto_v1",
+      "papel": "auth",
+      "assinaturas": [
+        ""
+      ],
+      "existe": true,
+      "grant": true
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
       "nome": "bigmais_exp_producao_contexto_v2",
       "papel": "service",
       "assinaturas": [
@@ -636,6 +606,16 @@
       "existe": true,
       "grant": true,
       "situacao": "instalada DEV; acesso service_role; delegação depende da ativação do catálogo"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_departamentos_v1",
+      "papel": "service",
+      "assinaturas": [
+        "p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb"
+      ],
+      "existe": true,
+      "grant": true
     },
     {
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
@@ -650,6 +630,16 @@
     },
     {
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_homologar_v1",
+      "papel": "service",
+      "assinaturas": [
+        "p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb"
+      ],
+      "existe": true,
+      "grant": true
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
       "nome": "bigmais_exp_producao_homologar_v2",
       "papel": "service",
       "assinaturas": [
@@ -658,6 +648,16 @@
       "existe": true,
       "grant": true,
       "situacao": "instalada DEV; execução service_role; Edge v16 e catálogo completo-v2 ativos"
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_lotes_homologacao_v1",
+      "papel": "service",
+      "assinaturas": [
+        "p_auth_id uuid, p_session_id uuid"
+      ],
+      "existe": true,
+      "grant": true
     },
     {
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
@@ -672,6 +672,16 @@
     },
     {
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
+      "nome": "bigmais_exp_producao_painel_v1",
+      "papel": "service",
+      "assinaturas": [
+        "p_auth_id uuid, p_session_id uuid, p_filtros jsonb, p_pedido_pk text"
+      ],
+      "existe": true,
+      "grant": true
+    },
+    {
+      "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
       "nome": "bigmais_exp_producao_painel_v2",
       "papel": "service",
       "assinaturas": [
@@ -680,16 +690,6 @@
       "existe": true,
       "grant": true,
       "situacao": "instalada DEV; acesso service_role; delegação depende da ativação do catálogo"
-    },
-    {
-      "arquivo": "global/js/portal-supabase.js",
-      "nome": "bigmais_exp_emitir_consulta_cliente",
-      "papel": "auth",
-      "assinaturas": [
-        "p_protocolo text"
-      ],
-      "existe": true,
-      "grant": true
     }
   ],
   "nomesDistintos": 66,
