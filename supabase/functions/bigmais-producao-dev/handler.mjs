@@ -112,7 +112,7 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    const inicial=await ctx();
    if(v2&&d.op==='contexto')return reply({ok:true,...inicial});
    if(v2&&d.op==='consulta_area'){
-    const r=await api('/rest/v1/rpc/bigmais_exp_producao_consulta_v2',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_area:area});
+    const r=await api('/rest/v1/rpc/bigmais_exp_producao_consulta_v2',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_area:area},65000);
     if(r?.homologacao!==true||r.modo!=='DEPARTAMENTOS'||r.area!==area||!Array.isArray(r.itens)||!Array.isArray(r.designacoes)||!Array.isArray(r.colaboradores)||!Array.isArray(r.habilitacoes))falhar(409,'Consulta não confirmada.');
     return reply({ok:true,...r});
    }
@@ -120,7 +120,7 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    if(['departamentos','designar','cancelar_designacao','complementar_designacao','conferir_retirada','habilitar_separador'].includes(d.op)){
     if(Object.keys(d).some(k=>!['op','dados'].includes(k))||!d.dados||typeof d.dados!=='object'||Array.isArray(d.dados)||JSON.stringify(d.dados).length>60000)falhar(400,'Requisição inválida.');
     const op={departamentos:'listar',designar:'designar',cancelar_designacao:'cancelar',complementar_designacao:'complementar',conferir_retirada:'conferir_retirada',habilitar_separador:'habilitar_separador'}[d.op];
-    const r=await api(v2?'/rest/v1/rpc/bigmais_exp_producao_mutacao_v2':'/rest/v1/rpc/bigmais_exp_producao_departamentos_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_operacao:op,p_dados:d.dados});
+    const r=await api(v2?'/rest/v1/rpc/bigmais_exp_producao_mutacao_v2':'/rest/v1/rpc/bigmais_exp_producao_departamentos_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_operacao:op,p_dados:d.dados},op==='listar'?65000:15000);
     if(r?.homologacao!==true||r.modo!=={listar:'DEPARTAMENTOS',designar:'DESIGNACAO',cancelar:'CANCELAMENTO',complementar:'COMPLEMENTO',conferir_retirada:'RETIRADA',habilitar_separador:'HABILITACAO',iniciar:'EXECUCAO',concluir:'EXECUCAO'}[op])falhar(409,'Operação não confirmada.');
     return reply({ok:true,...r});
    }

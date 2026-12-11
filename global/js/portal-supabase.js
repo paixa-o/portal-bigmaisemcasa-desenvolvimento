@@ -7418,7 +7418,7 @@ async function abrirPreviaProducaoV1(modo = null) {
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPainelProducao(opcoes);
     } else {
-      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-status-elegiveis1');
+      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-consulta-volume2');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirDepartamentosProducao({
         ...opcoes,

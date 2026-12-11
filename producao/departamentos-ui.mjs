@@ -1607,7 +1607,7 @@ export function abrirDepartamentosProducao({
       throw Error('Operação não autorizada para esta área.');
     const c = new AbortController();
     controller = c;
-    const timer = setTimeout(() => c.abort(), 30000);
+    const timer = setTimeout(() => c.abort(), op === 'departamentos' ? 90000 : 30000);
     try {
       const r = await validarServidor({ op, dados: d }, c.signal);
       if (!vivo(g)) return null;

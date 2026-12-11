@@ -1,0 +1,3 @@
+## 11/12/2026 — consulta de produção com lote real
+
+Lote 24 concluído: 914 pedidos / 20.749 itens. A consulta integral por departamento atingiu o timeout da API. ANALYZE nas tabelas de produção realizado. Timeout de 55s exclusivamente nas RPCs de departamentos v1 e consulta v2; Edge 65s para leitura, navegador 90s para leitura. Demais chamadas Edge e navegador inalteradas. Permissões verificadas (somente service_role). Nenhum pedido removido, nenhum filtro modificado. A paginação no servidor é melhoria estrutural pendente. Teste EXPLAIN ANALYZE em leitura integral levou aproximadamente 27s, sem gravar dados; validação pelo navegador ainda necessária.
