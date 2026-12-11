@@ -20,7 +20,7 @@ self.addEventListener('install', (e) =>
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.addAll(ASSETS))
+      .then((c) => c.addAll(ASSETS.map(p => new Request(new URL(p, self.registration.scope), { cache: 'reload' }))))
   )
 );
 self.addEventListener('activate', (e) =>
