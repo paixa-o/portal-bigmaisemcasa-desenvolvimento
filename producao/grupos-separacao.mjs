@@ -48,7 +48,7 @@ export function criarJanelaGrupos({host,consultar,obterItens,aoSalvar,atual}) {
   const bot=(txt,fn)=>{const e=el('button',txt);e.type='button';e.className='sec';e.onclick=fn;return e;};
   const dialog=el('dialog'),form=el('form'),titulo=el('h3','Grupos de separação'),msg=el('p');
   msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');
-  const lista=el('select'),loja=el('select'),depto=el('input'),nome=el('input'),ativo=el('input'),busca=el('input'),codigos=el('textarea'),produtos=el('div');
+  const loja=el('select'),depto=el('input'),nome=el('input'),ativo=el('input'),busca=el('input'),codigos=el('textarea'),produtos=el('div');
   depto.maxLength=120;depto.autocomplete='off';depto.placeholder='Digite ou selecione o departamento';nome.maxLength=80;
   const departamentos=el('div'),opcoesDepto=el('div');
   const abrirDepto=bot('Selecionar departamento',()=>{
@@ -96,35 +96,95 @@ export function criarJanelaGrupos({host,consultar,obterItens,aoSalvar,atual}) {
   const label=(txt,c)=>{const l=el('label',txt);l.append(c);return l;};
   const aviso=el('p','O grupo vale para a loja selecionada. Produtos não vinculados ficam em Geral. Inativar preserva os vínculos; excluir desativa o grupo e libera os códigos, mantendo o histórico.','nota');
   produtos.className='producao-multi-lista';produtos.style.maxHeight='240px';produtos.style.overflowY='auto';
-  let dados=null,edicao=null,busy=false,seq=0;
-  const sair=bot('Fechar',()=>{if(!busy)dialog.close();}),salvar=bot('Salvar grupo',()=>gravar()),novo=bot('Novo grupo',()=>editar(null));
-  salvar.className='';form.addEventListener('submit',ev=>{ev.preventDefault();gravar();});
-  const acoes=el('div');acoes.className='actions';acoes.append(sair,salvar);
-  const gerenciar=el('div'),situacao=el('p');
-  const alternar=bot('Inativar grupo',()=>gravar('alternar'));
-  const excluir=bot('Excluir grupo',()=>gravar('excluir'));
-  gerenciar.className='actions';
-  gerenciar.style.flexWrap='wrap';
-  gerenciar.append(alternar,excluir);
-  const instrucao=el('p','Selecione um grupo cadastrado para editar ou clique em Novo grupo.');
+  let dados=null,edicao=null,busy=false,seq=0,modo='lista',pagina=0;
+  const lista=el('section'),editor=el('section'),registros=el('div');
+  const filtro=el('select'),pesquisa=el('input'),paginacao=el('div'),resumo=el('p');
+  filtro.append(new Option('Todos os grupos','todos'),new Option('Ativos','ativos'),new Option('Inativos','inativos'));
+  pesquisa.type='search';pesquisa.placeholder='Nome, departamento ou loja';
+  const sair=bot('Fechar',()=>{if(!busy)dialog.close();});
+  const salvar=bot('Salvar grupo',()=>gravar());
+  const novo=bot('+ Novo grupo',()=>editar(null));
+  const voltar=bot('Cancelar',()=>mostrarLista());
+  const anterior=bot('Anterior',()=>{if(pagina>0){pagina--;renderLista();}});
+  const seguinte=bot('Próxima',()=>{pagina++;renderLista();});
+  const topo=el('div'),filtros=el('div'),acoes=el('div'),rodape=el('div');
+  const situacao=el('h4');
+  const flex=e=>{e.style.display='flex';e.style.flexWrap='wrap';e.style.gap='8px';e.style.alignItems='center';};
+  flex(topo);flex(filtros);flex(paginacao);flex(acoes);flex(rodape);
+  topo.style.justifyContent='space-between';
+  topo.append(el('strong','Grupos cadastrados'),novo);
+  novo.className='';
+  filtros.append(label('Situação',filtro),label('Pesquisar grupos',pesquisa));
+  paginacao.append(anterior,resumo,seguinte);
+  lista.append(topo,filtros,registros,paginacao);
+  registros.style.marginTop='12px';
+  salvar.className='';
+  acoes.className='actions';acoes.append(voltar,salvar);
+  rodape.className='actions';rodape.append(sair);
   const cb=label('Grupo ativo',ativo);cb.className='check';
-  form.append(titulo,aviso,label('Grupo cadastrado',lista),novo,instrucao,situacao,gerenciar,label('Loja',loja),label('Departamento de origem',depto),departamentos,label('Nome do grupo',nome),cb,
-    label('Códigos vinculados (um por linha ou separados por vírgula)',codigos),label('Pesquisar produtos da consulta atual',busca),produtos,msg,acoes);
+  editor.append(situacao,label('Loja',loja),label('Departamento de origem',depto),departamentos,label('Nome do grupo',nome),cb,
+    label('Códigos vinculados (um por linha ou separados por vírgula)',codigos),label('Pesquisar produtos da consulta atual',busca),produtos,acoes);
+  form.append(titulo,aviso,lista,editor,msg,rodape);
+  form.addEventListener('submit',ev=>{ev.preventDefault();if(modo==='editor')gravar();});
   dialog.append(form);host.append(dialog);
+  function mostrarModo(m){
+    modo=m;lista.style.display=m==='lista'?'':'none';
+    editor.style.display=m==='editor'?'':'none';
+    rodape.style.display=m==='lista'?'flex':'none';
+  }
   function travar(v){
     busy=v;
     for(const c of form.querySelectorAll('button,input,textarea,select'))c.disabled=v;
+    novo.disabled=v||!dados;
     loja.disabled=v||!!edicao;
     depto.disabled=v||!!edicao;
     abrirDepto.disabled=v||!!edicao;
-    alternar.disabled=v||!edicao;
-    excluir.disabled=v||!edicao||(!edicao.ativo&&!edicao.skus.length);
-    alternar.hidden=!edicao;
-    excluir.hidden=!edicao;
-    gerenciar.hidden=!edicao;
     departamentos.hidden=!!edicao;
     if(v||edicao)fecharDepartamentos();
+    if(!v&&modo==='lista')renderLista();
   }
+  function renderLista(){
+    registros.replaceChildren();
+    const termo=pesquisa.value.trim().toLocaleLowerCase('pt-BR');
+    const nomeLoja=g=>dados?.lojas.find(l=>l.id===g.loja)?.nome||g.loja;
+    const grupos=(dados?.grupos||[]).filter(g=>
+      (filtro.value==='todos'||(filtro.value==='ativos'?g.ativo:!g.ativo))&&
+      (!termo||[g.nome,g.departamento,nomeLoja(g)].some(x=>x.toLocaleLowerCase('pt-BR').includes(termo))));
+    const totalPaginas=Math.max(1,Math.ceil(grupos.length/10));
+    pagina=Math.min(pagina,totalPaginas-1);
+    anterior.disabled=busy||pagina===0;seguinte.disabled=busy||pagina+1>=totalPaginas;
+    paginacao.style.display=grupos.length>10?'flex':'none';
+    resumo.textContent='Página '+(pagina+1)+' de '+totalPaginas;
+    if(!dados)return;
+    if(!grupos.length){
+      registros.append(el('p',dados.grupos.length?'Nenhum grupo corresponde aos filtros.':'Nenhum grupo cadastrado. Clique em Novo grupo para começar.'));
+      return;
+    }
+    registros.append(el('p',grupos.length+' grupo(s) encontrado(s)'));
+    for(const g of grupos.slice(pagina*10,pagina*10+10)){
+      const card=el('section'),cab=el('div'),status=el('strong',g.ativo?'Ativo':'Inativo'),botoes=el('div');
+      card.style.border='1px solid currentColor';card.style.borderRadius='10px';card.style.padding='10px';card.style.marginBottom='8px';
+      flex(cab);cab.style.justifyContent='space-between';
+      cab.append(el('strong',g.nome),status);
+      const detalhes=el('p',nomeLoja(g)+' · '+g.departamento+' · '+g.skus.length+' produto(s)');
+      detalhes.style.margin='6px 0';
+      flex(botoes);
+      const editarBot=bot('Editar',()=>editar(g));
+      const alternar=bot(g.ativo?'Inativar':'Reativar',()=>gravar('alternar',g));
+      const excluir=bot('Excluir',()=>gravar('excluir',g));
+      editarBot.disabled=alternar.disabled=busy;
+      excluir.disabled=busy||(!g.ativo&&!g.skus.length);
+      if(!g.ativo&&!g.skus.length)excluir.title='Grupo inativo, sem vínculos a remover';
+      botoes.append(editarBot,alternar,excluir);
+      card.append(cab,detalhes,botoes);registros.append(card);
+    }
+  }
+  function mostrarLista(){
+    edicao=null;fecharDepartamentos();mostrarModo('lista');msg.textContent='';
+    travar(false);
+  }
+  filtro.addEventListener('change',()=>{pagina=0;renderLista();});
+  pesquisa.addEventListener('input',()=>{pagina=0;renderLista();});
   function renderProdutos(){
     if(!dados)return;
     if(!opcoesDepto.hidden)renderDepartamentos();
@@ -142,31 +202,21 @@ export function criarJanelaGrupos({host,consultar,obterItens,aoSalvar,atual}) {
     }
   }
   function editar(g){
-    edicao=g;lista.value=g?.id||'';loja.value=g?.loja||dados?.lojas[0]?.id||'';
+    if(busy||!dados)return;
+    edicao=g;loja.value=g?.loja||dados.lojas[0]?.id||'';
     depto.value=g?.departamento||'';nome.value=g?.nome||'';ativo.checked=g?.ativo??true;
     codigos.value=(g?.skus||[]).join('\n');busca.value='';
     fecharDepartamentos();
-    situacao.textContent=g?('Editando: '+g.nome+' · '+(g.ativo?'Ativo':'Inativo')+' · '+g.skus.length+' produto(s)'):'Novo cadastro';
-    alternar.textContent=g?.ativo?'Inativar grupo':'Reativar grupo';
+    situacao.textContent=g?'Editar grupo: '+g.nome:'Novo grupo';
     salvar.textContent=g?'Salvar alterações':'Salvar grupo';
-    msg.textContent='';
-    travar(false);renderProdutos();
+    msg.textContent='';mostrarModo('editor');travar(false);renderProdutos();
+    (g?nome:loja).focus();
   }
   function montar(d){
     dados=validarConfiguracaoGrupos(d);
-    lista.replaceChildren(new Option('Novo grupo',''));
-    for(const ativoGrupo of [true,false]){
-      const grupos=dados.grupos.filter(g=>g.ativo===ativoGrupo);
-      if(!grupos.length)continue;
-      const optgroup=el('optgroup');
-      optgroup.label=ativoGrupo?'Ativos':'Inativos / removidos';
-      for(const g of grupos)optgroup.append(new Option(g.nome+' · '+g.departamento+' · '+(dados.lojas.find(l=>l.id===g.loja)?.nome||g.loja)+' · '+g.skus.length+' produto(s)',g.id));
-      lista.append(optgroup);
-    }
     loja.replaceChildren(...dados.lojas.map(l=>new Option(l.nome,l.id)));
-    editar(null);
+    mostrarLista();
   }
-  lista.onchange=()=>editar(dados.grupos.find(g=>g.id===lista.value)||null);
   loja.addEventListener('change',()=>{
     if(!edicao){depto.value='';busca.value='';fecharDepartamentos();}
     renderProdutos();
@@ -179,18 +229,18 @@ export function criarJanelaGrupos({host,consultar,obterItens,aoSalvar,atual}) {
     renderProdutos();
   });
   for(const c of [busca,codigos])c.addEventListener('input',renderProdutos);
-  async function gravar(acao='salvar'){
+  async function gravar(acao='salvar',alvo=edicao){
     if(busy||!dados||!atual())return;
     try{
       let payload,confirmacao;
       if(acao==='excluir'||acao==='alternar'){
-        if(!edicao)return;
+        if(!alvo)return;
         if(acao==='excluir'){
-          payload=dadosRemocaoGrupo(edicao);
-          confirmacao='Excluir "'+edicao.nome+'"? O grupo ficará inativo e seus '+edicao.skus.length+' vínculo(s) serão removidos. Produtos ainda não designados voltarão a Geral e poderão ser vinculados a outro grupo. O histórico será preservado. Alterações não salvas serão descartadas.';
+          payload=dadosRemocaoGrupo(alvo);
+          confirmacao='Excluir "'+alvo.nome+'"? O grupo ficará inativo e seus '+alvo.skus.length+' vínculo(s) serão removidos. Produtos ainda não designados voltarão a Geral e poderão ser vinculados a outro grupo. O histórico será preservado.';
         }else{
-          payload={...dadosRemocaoGrupo(edicao),ativo:!edicao.ativo,skus:[...edicao.skus]};
-          confirmacao=(edicao.ativo?'Inativar':'Reativar')+' "'+edicao.nome+'"? Os vínculos serão mantidos e as designações anteriores preservadas. Alterações não salvas serão descartadas.';
+          payload={...dadosRemocaoGrupo(alvo),ativo:!alvo.ativo,skus:[...alvo.skus]};
+          confirmacao=(alvo.ativo?'Inativar':'Reativar')+' "'+alvo.nome+'"? Os vínculos serão mantidos e as designações anteriores preservadas.';
         }
       }else{
         const skus=codigosGrupoSeparacao(codigos.value);
@@ -202,12 +252,12 @@ export function criarJanelaGrupos({host,consultar,obterItens,aoSalvar,atual}) {
       travar(true);msg.textContent='Salvando…';const g=++seq;
       const r=await consultar('salvar',payload);
       if(g!==seq||!atual())return;
-      validarConfiguracaoGrupos(r);travar(false);dialog.close();aoSalvar();
+      montar(r);msg.textContent=acao==='excluir'?'Grupo excluído; histórico preservado.':'Alterações salvas.';aoSalvar();
     }catch(e){if(atual()){msg.textContent=e.message||'Grupo não confirmado; feche e consulte novamente.';travar(false);}}
   }
-  dialog.addEventListener('cancel',ev=>{ev.preventDefault();if(!busy)dialog.close();});
-  return {async abrir(){if(busy||!atual()||dialog.open)return;dados=null;dialog.showModal();travar(true);msg.textContent='Consultando grupos…';const g=++seq;
+  dialog.addEventListener('cancel',ev=>{ev.preventDefault();if(!busy){if(modo==='editor')mostrarLista();else dialog.close();}});
+  return {async abrir(){if(busy||!atual()||dialog.open)return;dados=null;edicao=null;pagina=0;filtro.value='todos';pesquisa.value='';mostrarModo('lista');renderLista();dialog.showModal();travar(true);msg.textContent='Consultando grupos…';const g=++seq;
     try{const r=await consultar('listar',{});if(g!==seq||!atual()||!dialog.open)return;montar(r);msg.textContent='';}
-    catch(e){if(g===seq&&atual()){msg.textContent=e.message||'Configuração indisponível.';travar(false);salvar.disabled=true;novo.disabled=true;lista.disabled=true;alternar.disabled=true;excluir.disabled=true;abrirDepto.disabled=true;}}
+    catch(e){if(g===seq&&atual()){msg.textContent=e.message||'Configuração indisponível.';travar(false);salvar.disabled=true;novo.disabled=true;abrirDepto.disabled=true;}}
   },fechar(){seq++;if(dialog.open)dialog.close();dialog.remove();}};
 }
