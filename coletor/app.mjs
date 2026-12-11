@@ -1,5 +1,5 @@
-import { abrirColetor } from '../producao/coletor-ui.mjs?v=28-retomar';
-import { criarOffline, permiteRetomadaOffline } from './offline.mjs?v=9-retomar';
+import { abrirColetor } from '../producao/coletor-ui.mjs?v=29-revalidar';
+import { criarOffline, permiteRetomadaOffline } from './offline.mjs?v=10-revalidar';
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co',
   KEY = 'sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk',
   $ = (id) => document.getElementById(id);

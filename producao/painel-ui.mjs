@@ -1,5 +1,5 @@
 // Painel inicial: leitura apenas. Regras de produção e distribuição de tarefas ainda não definidas.
-export function abrirPainelProducao({ autorizar, validarServidor, atual, onClose, host }) {
+export function abrirPainelProducao({ autorizar, validarServidor, atual, onClose, host, navegacaoInicial = null }) {
   const el = (tag, text, cls) => {
     const e = document.createElement(tag);
     if (text !== undefined) e.textContent = text;
@@ -297,11 +297,22 @@ export function abrirPainelProducao({ autorizar, validarServidor, atual, onClose
         ...(fixos || Object.fromEntries(Object.entries(fs).map(([k, v]) => [k, v.value.trim()]))),
         offset: String(offset),
       };
+      const retomar = navegacaoInicial;
+      if (retomar) {
+        navegacaoInicial = null;
+        for (const k of ['inicio','fim']) if (retomar[k] === '' || /^\d{4}-\d{2}-\d{2}$/.test(retomar[k] || ''))
+          f[k] = fs[k].value = retomar[k];
+        for (const k of ['loja','modalidade']) if ([...fs[k].options].some(o=>o.value===retomar[k]))
+          f[k] = fs[k].value = retomar[k];
+        for (const k of ['status','turno']) if (typeof retomar[k] === 'string') f[k]=retomar[k];
+      }
       if (f.inicio && f.fim && f.inicio > f.fim) throw Error('Confira o período previsto.');
       const r = await executar({ op: 'painel', filtros: f }, g);
       if (!r) return;
       filtrosAplicados = f;
       render(r);
+      if (retomar) for (const k of ['status','turno'])
+        if ([...fs[k].options].some(o=>o.value===f[k])) fs[k].value=f[k];
       info.textContent = 'Consulta concluída.';
     } catch (e) {
       if (vivo(g)) {
@@ -397,6 +408,7 @@ export function abrirPainelProducao({ autorizar, validarServidor, atual, onClose
     carregar(0);
   });
   encerrar.podeNavegar = () => !ocupado;
+  encerrar.estadoNavegacao = () => ({aba:'painel',...Object.fromEntries(['loja','status','modalidade','turno','inicio','fim'].map(k=>[k,fs[k].value]))});
   carregar();
   return encerrar;
 }

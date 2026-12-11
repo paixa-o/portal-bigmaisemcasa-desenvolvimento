@@ -494,9 +494,19 @@
     el.addEventListener(evento, fn);
   }
   window.bigmaisHorasIntegrado = {
-    abrir() {
+    abrir(retomar = null) {
+      if (retomar) {
+        for (const [id,k] of [['hora-entrada','entrada'],['hora-saida-almoco','saidaAlmoco'],['hora-volta-almoco','voltaAlmoco'],['hora-saida-real','saidaReal']])
+          if (retomar[k]==='' || /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(retomar[k] || '')) doc.getElementById(id).value=retomar[k];
+        if (['60','90','120','manual'].includes(retomar.intervalo)) intervaloAtalhoSelecionado=retomar.intervalo==='manual'?null:Number(retomar.intervalo);
+      }
       atualizarBotoesAtalhoAlmoco(intervaloAtalhoSelecionado);
       calcularHoras();
+    },
+    estadoNavegacao() {
+      return {entrada:doc.getElementById('hora-entrada').value,saidaAlmoco:doc.getElementById('hora-saida-almoco').value,
+        voltaAlmoco:doc.getElementById('hora-volta-almoco').value,saidaReal:doc.getElementById('hora-saida-real').value,
+        intervalo:intervaloAtalhoSelecionado===null?'manual':String(intervaloAtalhoSelecionado)};
     },
     reset() {
       doc.getElementById('hora-entrada').value = '07:00';

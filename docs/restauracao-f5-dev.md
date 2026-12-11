@@ -13,3 +13,7 @@ Salva no registro da sessão por aba, ao recarregar ou ocultar a página, soment
 ## Terceira etapa: F5 offline
 
 A retomada local na mesma aba é limitada à designação previamente iniciada, identidade confirmada online e token ainda válido. Não cria autenticação offline nem abre novas designações. A fila IndexedDB permanece por usuário e a reconciliação revalida o servidor antes de enviar registros. Se a sessão expirar, o cache faltar ou o navegador não suportar armazenamento seguro, aguarda conexão; registros pendentes permanecem. Cache estático do PWA atualizado, incluindo dependências reais dos módulos. F5 normal exige que a versão atualizada tenha sido instalada online; recarga forçada que ignore o service worker pode não funcionar offline. Teste físico no coletor pendente.
+
+## Quarta etapa: telas secundárias
+
+O painel de pedidos recupera filtros de data, loja, status, modalidade e turno; a calculadora integrada recupera apenas os horários e intervalo; Colaboradores recupera os filtros da agenda interna e a referência da ficha aberta, reconsultando a pessoa somente se ainda constar da equipe autorizada e respeitando as permissões da aba. Não persiste conteúdo de fichas, ocorrências, CPF, senha, pesquisas livres, arquivos ou formulários de gravação. O coletor volta à lista quando a designação deixa de estar disponível após sincronização. Formulários não confirmados continuam sem recuperação automática; segurança e evitar gravações duplicadas prevalecem.

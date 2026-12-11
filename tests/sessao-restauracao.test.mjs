@@ -67,3 +67,9 @@ test('estado de navegação exclui rascunhos, dados de pessoas e chaves de outro
   equal(s.navegacao,{inicio:v.inicio,fim:v.fim,loja:v.loja,categoria:v.categoria,dia:v.dia});
   assert.equal(call(novo,'portalNormalizarNavegacao','home',v),null);
 });
+
+test('navegação secundária guarda referências e horários, não conteúdo de ficha',()=>{
+ const f=call(novo,'portalNormalizarNavegacao','colaboradores',{fichaId:'42',fichaAba:'resumo',nome:'teste',cpf:'000',agendaInicio:'2026-12-01'});
+ equal(f,{fichaId:'42',fichaAba:'resumo',agendaInicio:'2026-12-01'});
+ equal(call(novo,'portalNormalizarNavegacao','horas',{entrada:'07:00',intervalo:'90',nome:'teste'}),{entrada:'07:00',intervalo:'90'});
+});

@@ -959,7 +959,7 @@ function portalCriarEquipeColaboradores({
     consultarAgendaLista();
   };
   $('colAgendaNovo').onclick = () => abrirNovoEvento();
-  function selecionarAba(k) {
+  function selecionarAba(k, retomar = null) {
     if (!dados || ocupado() || emCurso) return;
     const b = painel.querySelector('[data-col-aba="' + k + '"]');
     if (!b || b.hidden) return;
@@ -981,9 +981,18 @@ function portalCriarEquipeColaboradores({
         for (const l of dados.lojas) $('colAgendaLoja').add(new Option(l.rotulo, l.id));
         $('colAgendaLoja').value = filtro.value;
       }
+      if (retomar) {
+        try {
+          const f = portalValidarFiltroAgenda({inicio:retomar.agendaInicio,fim:retomar.agendaFim,
+            loja:retomar.agendaLoja || '',categoria:retomar.agendaCategoria},contexto());
+          $('colAgendaInicio').value=f.p_inicio;
+          $('colAgendaFim').value=f.p_fim;
+          $('colAgendaLoja').value=f.p_loja || '';
+          $('colAgendaCategoria').value=f.p_categoria;
+        } catch {}
+      }
       render();
-      consultarAgendaLista();
-      return;
+      return consultarAgendaLista();
     }
     render();
   }
@@ -1159,8 +1168,18 @@ function portalCriarEquipeColaboradores({
       definirOcupado(false);
       sync();
     }
-    if (retomar && vigente(t,g) && dados && ['equipe','ferias','folgas','agenda','pessoas','registros'].includes(retomar.aba))
-      selecionarAba(retomar.aba);
+    if (retomar && vigente(t,g) && dados) {
+      if (['equipe','ferias','folgas','agenda','pessoas','registros'].includes(retomar.aba))
+        await selecionarAba(retomar.aba, retomar);
+      if (vigente(t,g) && !ocupado() && !emCurso) {
+        const p = dados.equipe.find(x=>x.id===retomar.fichaId);
+        let k = retomar.fichaAba;
+        if (!['resumo','jornada','registros','historico'].includes(k) ||
+            (k==='jornada' && !jornadas.podeConsultar()) || (k==='registros' && !registros.podeConsultar()) ||
+            (k==='historico' && !dados.pode_vincular)) k='resumo';
+        if (p) abrirFicha(p,k);
+      }
+    }
   }
 
   $('colRealAtualizar').onclick = () =>
@@ -1494,7 +1513,9 @@ function portalCriarEquipeColaboradores({
     carregar,
     limpar,
     sync,
-    estadoNavegacao: () => dados ? {aba,situacao:$('colRealSituacao').value,loja:filtro.value,vinculo:$('colRealTipoVinculo').value} : null,
+    estadoNavegacao: () => dados ? {aba,situacao:$('colRealSituacao').value,loja:filtro.value,vinculo:$('colRealTipoVinculo').value,
+      ...(aba==='agenda' ? {agendaInicio:$('colAgendaInicio').value,agendaFim:$('colAgendaFim').value,agendaLoja:$('colAgendaLoja').value,agendaCategoria:$('colAgendaCategoria').value} : {}),
+      ...(ficha.open && fichaPessoa ? {fichaId:fichaPessoa.id,fichaAba} : {})} : null,
     abrirNovoEvento,
     atualizarAgenda: () => {
       if (aba === 'agenda') return consultarAgendaLista();

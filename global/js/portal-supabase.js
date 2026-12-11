@@ -567,6 +567,8 @@ function guardarNavegacaoDev83() {
     nav = gestaoAgendaReal.estadoNavegacao();
   else if (m === 'producao' && !$('painelProducao').hidden)
     nav = previaProducaoFecharV1?.estadoNavegacao?.();
+  else if (m === 'horas' && !$('painelHorasIntegrado').hidden)
+    nav = window.bigmaisHorasIntegrado?.estadoNavegacao?.();
   const limpo = portalNormalizarNavegacao(m, nav);
   if (limpo) { sessaoDev83.navegacao = limpo; salvarSessaoDev83(); }
 }
@@ -1017,7 +1019,7 @@ async function restaurarSessaoDev83() {
   else if (v.modulo === 'min' && minDisponivel48) $('tabMinhas48').click();
   else if (v.modulo === 'producao' && producaoAbasPermitidas().length)
     await abrirPreviaProducaoV1(portalNormalizarAbaProducao(v.producaoAba), v.navegacao);
-  else if (v.modulo === 'horas') abrirHorasPortalDev83();
+  else if (v.modulo === 'horas') abrirHorasPortalDev83(v.navegacao);
   else if (v.modulo === 'colaboradores' && temAcao('consultar_colaboradores')) {
     setModule('colaboradores');
     await gestaoEquipeColaboradores.carregar('ativos', v.navegacao);
@@ -7454,9 +7456,9 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
         pilotoReal: contexto.piloto_real === true,
       });
     } else if (modo === 'painel') {
-      const m = await import('../../producao/painel-ui.mjs?v=v6.0.17-previsaohoje1');
+      const m = await import('../../producao/painel-ui.mjs?v=v6.0.17-retomar6');
       if (!atual()) return;
-      previaProducaoFecharV1 = m.abrirPainelProducao(opcoes);
+      previaProducaoFecharV1 = m.abrirPainelProducao({...opcoes, navegacaoInicial: navegacao?.aba === 'painel' ? navegacao : null});
     } else {
       const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-retomar-filtros4');
       if (!atual()) return;
@@ -7515,7 +7517,7 @@ async function abrirColetorDev() {
     !$('portal').hidden;
   host.textContent = 'Abrindo coletor de teste…';
   try {
-    const m = await import('../../producao/coletor-ui.mjs?v=28-retomar');
+    const m = await import('../../producao/coletor-ui.mjs?v=29-revalidar');
     if (!atual()) return;
     fecharColetorUI = m.abrirColetor({
       host,
@@ -10181,10 +10183,10 @@ function fecharHorasPortal() {
   p.hidden = true;
   window.bigmaisHorasIntegrado?.reset();
 }
-function abrirHorasPortalDev83() {
+function abrirHorasPortalDev83(navegacao = null) {
   if (!token || busy || $('portal').hidden || !window.bigmaisHorasIntegrado) return false;
   setModule('horas');
-  window.bigmaisHorasIntegrado.abrir();
+  window.bigmaisHorasIntegrado.abrir(navegacao);
   return true;
 }
 document.addEventListener('click', (e) => {

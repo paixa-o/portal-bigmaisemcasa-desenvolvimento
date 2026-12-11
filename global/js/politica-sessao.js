@@ -85,9 +85,10 @@ function portalNormalizarNavegacao(modulo, v) {
   const campos = {
     sol: ['loja','tipo','status'],
     ent: ['inicio','fim','loja'],
-    colaboradores: ['aba','situacao','loja','vinculo'],
+    colaboradores: ['aba','situacao','loja','vinculo','fichaId','fichaAba','agendaInicio','agendaFim','agendaLoja','agendaCategoria'],
     agenda: ['inicio','fim','loja','categoria','dia'],
-    producao: ['aba','loja','rota','depto','statusPedido','situacao','periodo']
+    producao: ['aba','loja','rota','depto','statusPedido','situacao','periodo','status','modalidade','turno','inicio','fim'],
+    horas: ['entrada','saidaAlmoco','voltaAlmoco','saidaReal','intervalo']
   }[modulo];
   if (!Array.isArray(campos)) return null;
   return Object.fromEntries(campos.filter(k => typeof v[k] === 'string' &&

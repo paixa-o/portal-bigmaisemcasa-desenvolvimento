@@ -1603,6 +1603,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
         root.contains(document.activeElement) || document.activeElement === document.body;
       itens = rows;
       listaValida = true;
+      if (designacao && !daDesignacao().length) voltarDesignacoes();
       renderEscolha();
       render();
       // A sincronização não deve selecionar um código que está sendo digitado.
