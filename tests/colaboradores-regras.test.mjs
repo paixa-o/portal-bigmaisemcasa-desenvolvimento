@@ -224,7 +224,7 @@ test('pessoas cadastradas: filtros de nome, chapa, loja e cargo e paginação de
  assert.equal(call("portalFiltrarPessoasCadastradas(pessoas,'00001','','')")[0].id,'1');
  assert.equal(call("portalFiltrarPessoasCadastradas(pessoas,'','05','cargo:Ajudante')").length,11);
  assert.equal(call("portalFiltrarPessoasCadastradas(pessoas,'','','sem-cargo')")[0].id,'22');
- assert.deepEqual([0,1,2,99].map(p=>call('portalPaginaPessoasCadastradas(pessoas,'+p+').itens.length),[10,10,3,3]);
+ assert.deepEqual([0,1,2,99].map(p=>call(`portalPaginaPessoasCadastradas(pessoas,${p}).itens.length`)),[10,10,3,3]);
  assert.equal(call("portalPaginaPessoasCadastradas([],4)").pagina,0);
  assert.equal(call("portalPaginaPessoasCadastradas(pessoas.slice(0,10),1)").pagina,0);
  assert.match(src,/totalPaginavel\(\)/);
