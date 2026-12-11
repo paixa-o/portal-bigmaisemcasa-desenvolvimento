@@ -4,7 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 export function preparar(v1,v4){
- assert.ok(v1.includes('create schema if not exists bigmais_consulta_privada;')&&v4.includes('create trigger registrar_evento_solicitacao_dev'));
+ assert.ok(v1.includes('create schema if not exists bigmais_consulta_privada;')&&v4.includes('create trigger registrar_evento_solicitacao_dev'),'Base de acompanhamento não reconhecida');
  assert.ok(v4.includes("if basica then")&&v4.includes("if n>20")&&v4.includes("if n>300"));
  const a=v1.indexOf('create function bigmais_consulta_privada.consultar('),z=v1.indexOf('create function public.bigmais_exp_consultar_cliente(',a);
  assert.ok(a>0&&z>a);

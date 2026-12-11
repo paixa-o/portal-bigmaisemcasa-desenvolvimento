@@ -22,5 +22,5 @@ test('acompanhamento conserva última definição, fecha grants diretos e sempre
  assert.ok(out.includes('create trigger registrar_evento_solicitacao_dev'));
  assert.ok(out.includes('REVOKE ALL ON ALL TABLES'));
  assert.ok(out.trim().endsWith('ROLLBACK;'));
- assert.throws(()=>preparar('',''),/false/);
+ assert.throws(()=>preparar('',''),/Base de acompanhamento não reconhecida/);
 });
