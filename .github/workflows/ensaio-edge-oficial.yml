@@ -1,0 +1,23 @@
+name: Ensaiar serviços oficiais sem implantação
+on:
+  push:
+    branches: [liberacao/preparacao-oficial-2026-12-13]
+    paths:
+      - 'scripts/preparar-edge-oficial.mjs'
+      - 'scripts/preparar-edge-oficial.test.mjs'
+      - '.github/workflows/ensaio-edge-oficial.yml'
+permissions:
+  contents: read
+jobs:
+  ensaio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test scripts/preparar-edge-oficial.test.mjs
+      - run: npm test
