@@ -46,7 +46,7 @@ test('controlador principal delega todas as chamadas HTTP fetch diretas',()=>{
   assert.equal((controller.match(/\bfetch\s*\(/g)||[]).length,0);
 });
 
-test('produção inicia previsão no dia de Brasília, mas permite limpar as datas',()=>{
+test('produção inicia previsão no dia de Brasília; separação oferece janela operacional',()=>{
   for(const modulo of ['painel-ui','departamentos-ui']){
     const src=readFileSync(new URL('../producao/'+modulo+'.mjs',import.meta.url),'utf8');
     const trecho=src.match(/function dataPrevisaoHoje\(agora = new Date\(\)\) \{[\s\S]*?\n  \}/)?.[0];
@@ -54,8 +54,21 @@ test('produção inicia previsão no dia de Brasília, mas permite limpar as dat
     const calc=vm.runInNewContext(trecho+'\ndataPrevisaoHoje');
     assert.equal(calc(new Date('2026-12-10T01:59:59Z')),'2026-12-09');
     assert.equal(calc(new Date('2026-12-10T03:00:00Z')),'2026-12-10');
-    assert.match(src,/const hoje = dataPrevisaoHoje\(\);\s*fs\.inicio\.value = hoje;\s*fs\.fim\.value = hoje;/);
-    assert.match(src,/const limpar = bot\('Limpar filtros',[\s\S]*?fs\.inicio\.value = '';\s*fs\.fim\.value = '';/);
+    if(modulo==='painel-ui'){
+      assert.match(src,/const hoje = dataPrevisaoHoje\(\);\s*fs\.inicio\.value = hoje;\s*fs\.fim\.value = hoje;/);
+      assert.match(src,/const limpar = bot\('Limpar filtros',[\s\S]*?fs\.inicio\.value = '';\s*fs\.fim\.value = '';/);
+    }else{
+      assert.match(src,/let periodoSelecionado = 'hoje'/);
+      assert.match(src,/const limpar = bot\('Limpar filtros',[\s\S]*?periodoSelecionado = 'todos'/);
+      const fn=src.match(/export function periodoPrevisaoProducao\([\s\S]*?\n\}/)[0].replace('export ','');
+      const periodo=vm.runInNewContext(fn+'\nperiodoPrevisaoProducao');
+      const normal=(...args)=>JSON.parse(JSON.stringify(periodo(...args)));
+      assert.deepEqual(normal('2026-12-11'),{inicio:'2026-12-11',fim:'2026-12-11'});
+      assert.deepEqual(normal('2026-12-11','ontem'),{inicio:'2026-12-10',fim:'2026-12-10'});
+      assert.deepEqual(normal('2026-12-11','amanha'),{inicio:'2026-12-12',fim:'2026-12-12'});
+      assert.deepEqual(normal('2026-12-31','todos'),{inicio:'2026-12-30',fim:'2027-01-01'});
+      assert.deepEqual(normal('2027-01-01','todos'),{inicio:'2026-12-31',fim:'2027-01-02'});
+    }
   }
 });
 

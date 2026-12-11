@@ -80,6 +80,20 @@ function elegivelMapaProducao(i) {
   );
 }
 
+// Intervalo civil de Brasília; UTC aqui serve apenas para somar dias ao calendário ISO.
+export function periodoPrevisaoProducao(hoje, escolha = 'hoje') {
+  const deslocar = (dias) => {
+    const d = new Date(hoje + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + dias);
+    return d.toISOString().slice(0, 10);
+  };
+  const ontem = deslocar(-1), amanha = deslocar(1);
+  if (escolha === 'ontem') return { inicio: ontem, fim: ontem };
+  if (escolha === 'amanha') return { inicio: amanha, fim: amanha };
+  if (escolha === 'todos') return { inicio: ontem, fim: amanha };
+  return { inicio: hoje, fim: hoje };
+}
+
 // Interface provisória de homologação: nenhuma tarefa é enviada ao coletor.
 export function abrirDepartamentosProducao({
   validarServidor,
@@ -200,8 +214,6 @@ export function abrirDepartamentosProducao({
   ]);
   sit.value = 'PENDENTE';
   campo('separador', 'Separador', 'select');
-  campo('inicio', 'Previsão inicial (opcional)', 'date');
-  campo('fim', 'Previsão final (opcional)', 'date');
   function dataPrevisaoHoje(agora = new Date()) {
     const partes = Object.fromEntries(
       new Intl.DateTimeFormat('pt-BR', {
@@ -215,10 +227,46 @@ export function abrirDepartamentosProducao({
     );
     return partes.year + '-' + partes.month + '-' + partes.day;
   }
-  // Inicia no dia operacional; limpar filtros continua permitindo todos os períodos.
-  const hoje = dataPrevisaoHoje();
-  fs.inicio.value = hoje;
-  fs.fim.value = hoje;
+  let periodoSelecionado = 'hoje';
+  const periodoBox = el('div', undefined, 'producao-periodo-rapido');
+  const periodoTitulo = el('span', 'Previsão de entrega / retirada');
+  periodoTitulo.id = 'producaoPeriodoTitulo';
+  const periodoAcoes = el('div', undefined, 'producao-periodo-opcoes');
+  periodoAcoes.setAttribute('role', 'group');
+  periodoAcoes.setAttribute('aria-labelledby', periodoTitulo.id);
+  const botoesPeriodo = [
+    ['ontem', 'Ontem'],
+    ['hoje', 'Hoje'],
+    ['amanha', 'Amanhã'],
+    ['todos', 'Todos os 3 dias'],
+  ].map(([chave, rotulo]) => {
+    const b = bot('', () => {
+      if (ocupado || encerrado) return;
+      periodoSelecionado = chave;
+      atualizarPeriodo();
+      selecionados.clear();
+      pendente = null;
+      limparMapa();
+      renderPedidos();
+      render();
+    });
+    periodoAcoes.append(b);
+    return { chave, rotulo, b };
+  });
+  function atualizarPeriodo() {
+    const hoje = dataPrevisaoHoje();
+    for (const { chave, rotulo, b } of botoesPeriodo) {
+      const { inicio, fim } = periodoPrevisaoProducao(hoje, chave);
+      const ativo = chave === periodoSelecionado;
+      b.textContent = rotulo + ' · ' + data(inicio).slice(0, 5) +
+        (inicio !== fim ? '–' + data(fim).slice(0, 5) : '');
+      b.setAttribute('aria-pressed', String(ativo));
+      b.classList.toggle('sec', !ativo);
+    }
+  }
+  atualizarPeriodo();
+  periodoBox.append(periodoTitulo, periodoAcoes);
+  filtros.append(periodoBox);
   campo('busca', 'Pedido, SKU ou produto', 'search');
   // Um componente compacto para as duas seleções múltiplas.
   function criarSeletorMultiplo({
@@ -360,8 +408,8 @@ export function abrirDepartamentosProducao({
   const limpar = bot('Limpar filtros', () => {
     for (const f of Object.values(fs)) f.value = '';
     statusPedido.value = 'ELEGIVEIS';
-    fs.inicio.value = '';
-    fs.fim.value = '';
+    periodoSelecionado = 'todos';
+    atualizarPeriodo();
     sit.value = 'PENDENTE';
     pedidosSelecionados.clear();
     seletorPedidos.busca.value = '';
@@ -674,7 +722,10 @@ export function abrirDepartamentosProducao({
   }
   function visiveis(ignorarSituacao = false, ignorarPedidos = false, ignorarProdutos = false) {
     if (!dados) return [];
-    const f = Object.fromEntries(Object.entries(fs).map(([k, v]) => [k, v.value.trim()]));
+    const f = {
+      ...Object.fromEntries(Object.entries(fs).map(([k, v]) => [k, v.value.trim()])),
+      ...periodoPrevisaoProducao(dataPrevisaoHoje(), periodoSelecionado),
+    };
     const busca = abaAtual === 'mapas' ? '' : f.busca.toLocaleLowerCase('pt-BR');
     return dados.itens.filter(
       (i) =>
@@ -1623,6 +1674,7 @@ export function abrirDepartamentosProducao({
     const g = ++geracao;
     travar(true);
     mensagem('Consultando itens…');
+    atualizarPeriodo();
     limparMapa();
     try {
       const r = await request('departamentos', {}, g);
@@ -1800,8 +1852,7 @@ export function abrirDepartamentosProducao({
     limparMapa();
     if (!dados || !tipo.value) return;
     try {
-      if (fs.inicio.value && fs.fim.value && fs.inicio.value > fs.fim.value)
-        throw Error('Confira o período.');
+
       const rows = visiveis().filter(elegivelMapaProducao);
       if (!rows.length) throw Error('Nenhum item elegível nos filtros atuais.');
       const m = gerarMapasProducao(
@@ -1827,10 +1878,8 @@ export function abrirDepartamentosProducao({
         if (!grupos.has(k)) grupos.set(k, []);
         grupos.get(k).push(i);
       }
-      const periodo =
-          (fs.inicio.value ? data(fs.inicio.value) : 'Todas') +
-          ' até ' +
-          (fs.fim.value ? data(fs.fim.value) : 'Todas'),
+      const { inicio, fim } = periodoPrevisaoProducao(dataPrevisaoHoje(), periodoSelecionado);
+      const periodo = inicio === fim ? data(inicio) : data(inicio) + ' até ' + data(fim),
         gerado = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
       for (const entries of grupos.values()) {
         const g = entries[0],

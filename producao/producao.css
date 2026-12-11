@@ -1035,3 +1035,30 @@
     }
   }
 }
+
+/* Atalhos do período operacional de três dias. */
+#painelProducao .producao-periodo-rapido {
+  grid-column: span 2;
+  min-width: 0;
+}
+#painelProducao .producao-periodo-opcoes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 5px;
+}
+#painelProducao .producao-periodo-opcoes button {
+  min-width: 0;
+  padding: 8px 6px;
+  margin: 0;
+  min-height: 44px;
+  white-space: normal;
+  font-size: 12px;
+  line-height: 1.35;
+}
+@media (max-width: 720px) {
+  #painelProducao .producao-periodo-opcoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  #painelProducao .producao-periodo-rapido { grid-column: span 1; }
+}

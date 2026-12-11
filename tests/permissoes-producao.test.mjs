@@ -78,13 +78,15 @@ test('mapas e relatórios não implicam acesso a pedidos ou importação', () =>
   assert.equal(p.podeExecutar('previa',['loja-a']),false);
 });
 
-test('painel e separação iniciam no dia atual e permitem consultar qualquer período',()=>{
-  for(const nome of ['painel-ui.mjs','departamentos-ui.mjs']){
-    const fonte=readFileSync(new URL('../producao/'+nome,import.meta.url),'utf8');
-    assert.match(fonte,/const hoje = dataPrevisaoHoje\(\);\s*fs\.inicio\.value = hoje;\s*fs\.fim\.value = hoje;/);
-    assert.match(fonte,/const limpar = bot\('Limpar filtros',/);
-    assert.match(fonte,/campo\('inicio', 'Previsão inicial \(opcional\)', 'date'\)/);
-    assert.match(fonte,/campo\('fim', 'Previsão final \(opcional\)', 'date'\)/);
-    assert.match(fonte,/fs\.inicio\.value = '';\s*fs\.fim\.value = '';/);
-  }
+test('painel mantém calendário; separação usa atalhos de previsão dos três dias',()=>{
+  const painel=readFileSync(new URL('../producao/painel-ui.mjs',import.meta.url),'utf8');
+  assert.match(painel,/campo\('inicio', 'Previsão inicial \(opcional\)', 'date'\)/);
+  assert.match(painel,/campo\('fim', 'Previsão final \(opcional\)', 'date'\)/);
+  assert.match(painel,/fs\.inicio\.value = '';\s*fs\.fim\.value = '';/);
+  const fonte=readFileSync(new URL('../producao/departamentos-ui.mjs',import.meta.url),'utf8');
+  assert.match(fonte,/let periodoSelecionado = 'hoje'/);
+  assert.match(fonte,/const limpar = bot\('Limpar filtros',[\s\S]*?periodoSelecionado = 'todos'/);
+  assert.doesNotMatch(fonte,/campo\('(inicio|fim)',/);
+  for(const rotulo of ['Ontem','Hoje','Amanhã','Todos os 3 dias']) assert.ok(fonte.includes(rotulo));
+  assert.match(fonte,/aria-pressed/);
 });
