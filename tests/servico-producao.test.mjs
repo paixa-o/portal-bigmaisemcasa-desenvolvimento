@@ -126,3 +126,13 @@ test('importação CSV possui ações legíveis e campos nativos padronizados',(
  assert.equal(rows.length,2950);
  assert.match(src,/somenteLeitura \|\| abaAtual !== 'departamentos'/);
  });
+
+test('monitoramento exibe apenas nomes permitidos e métricas numéricas',()=>{
+ const src=readFileSync(new URL('../producao/departamentos-ui.mjs',import.meta.url),'utf8');
+ const trecho=src.match(/export function linhasMonitoramentoServidor\([\s\S]*?\n\}/)[0].replace('export ','');
+ const linhas=vm.runInNewContext(trecho+'\nlinhasMonitoramentoServidor');
+ const v={operacoes:[{operacao:'bigmais_exp_producao_coletor_v1',chamadas:10,media_ms:30,max_ms:500,query:'texto privado'},{operacao:'nao_permitida',chamadas:1,media_ms:1,max_ms:1},{operacao:'bigmais_exp_producao_painel_v2',chamadas:1,media_ms:-1,max_ms:1}]};
+ const r=linhas(v);
+ assert.equal(r.length,1);assert.equal(r[0][0],'Coletor');assert.equal(r[0][1],'10');assert.equal(r[0].length,4);assert.ok(!JSON.stringify(r).includes('texto privado'));
+ assert.equal(linhas(null).length,0);
+});

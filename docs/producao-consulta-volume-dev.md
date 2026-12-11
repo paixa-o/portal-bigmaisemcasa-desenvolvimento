@@ -63,3 +63,47 @@ NOTIFY pgrst, 'reload schema';
 ## Monitoramento local da consulta — revisão 8
 
 O diagnóstico administrativo informa horário da última consulta confirmada, duração ponta a ponta e contagem de falhas desde a abertura desta área; não persiste nem transmite dados de telemetria. A mensagem de falha indica como tentar novamente e o diagnóstico anterior é ocultado quando não há dados atuais. Central global de logs de importação/coletores e identificação remota da versão dos equipamentos ainda pendentes; fila offline não é observável pelo servidor até sincronização. Nenhuma mudança no banco nesta etapa.
+
+## Monitoramento agregado do servidor — revisão 9
+
+A RPC administrativa já autorizada agora devolve somente nomes de operações de produção de uma lista fixa, contagem de chamadas, média ponderada e máximo de execução SQL em pg_stat_statements, filtrados pelo banco atual, service_role e chamadas de topo. Não devolve texto SQL, parâmetros, usuários, tokens, clientes ou identificadores de equipamentos. Estatísticas acumuladas desde 04/12/2026, incluem ensaios; não medem falhas de rede, filas offline, nem percentis. Caso a extensão ou permissão esteja indisponível, o diagnóstico é omitido sem impedir a consulta. Conferido no DEV: coletor 1133 chamadas, média 30,55 ms; departamentos 133, média 128,87 ms; gravação 2, média 10907,30 ms. ACL preservada. Três consultas sensíveis rejeitaram identidade inexistente com 42501. A central global de erros e telemetria por equipamento permanece pendente. Nenhum dado operacional alterado.
+
+Patch incremental DEV `producao_dev_monitoramento_agregado_admin` (não executar no oficial sem ensaio):
+
+```sql
+DO $patch$
+DECLARE f text; old_rule text := $old$  END IF;
+  RETURN v_result;
+ ELSIF p_operacao='designar' THEN$old$; new_rule text := $new$    -- Estatísticas agregadas de operações permitidas; nunca devolver texto SQL.
+    BEGIN
+      v_result := jsonb_set(v_result, '{diagnostico,monitoramento_servidor}',
+        (WITH medidas AS (
+          SELECT substring(s.query FROM '(bigmais_exp_producao_(?:departamentos_v1|consulta_v2|coletor_v1|homologar_v2|painel_v2|mutacao_v2|historico_v2))') operacao,
+            s.calls,s.total_exec_time,s.max_exec_time
+          FROM extensions.pg_stat_statements s
+          WHERE s.dbid=(SELECT oid FROM pg_catalog.pg_database WHERE datname=current_database())
+            AND s.userid=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname='service_role')
+            AND s.toplevel AND s.query ILIKE '%bigmais_exp_producao_%'
+        ), agrupado AS (
+          SELECT operacao,sum(calls) chamadas,
+            round((sum(total_exec_time)/nullif(sum(calls),0))::numeric,2) media_ms,
+            round(max(max_exec_time)::numeric,2) max_ms
+          FROM medidas WHERE operacao IS NOT NULL AND calls>0 GROUP BY operacao
+        )
+        SELECT jsonb_build_object('desde',(SELECT stats_reset FROM extensions.pg_stat_statements_info),
+          'operacoes',(SELECT coalesce(jsonb_agg(to_jsonb(a) ORDER BY a.operacao),'[]'::jsonb) FROM agrupado a))),
+        true);
+    EXCEPTION WHEN undefined_table OR undefined_column OR insufficient_privilege THEN
+      -- A indisponibilidade do diagnóstico não impede separar pedidos.
+      NULL;
+    END;
+  END IF;
+  RETURN v_result;
+ ELSIF p_operacao='designar' THEN$new$;
+BEGIN
+ SELECT pg_get_functiondef('public.bigmais_exp_producao_departamentos_v1(uuid,uuid,text,jsonb)'::regprocedure) INTO STRICT f;
+ IF strpos(f,'pedidos_diag AS MATERIALIZED')=0 OR strpos(f,'monitoramento_servidor')>0 OR (length(f)-length(replace(f,old_rule,'')))/length(old_rule)<>1 THEN RAISE EXCEPTION 'Unexpected deployed definition'; END IF;
+ EXECUTE replace(f,old_rule,new_rule);
+END $patch$;
+NOTIFY pgrst, 'reload schema';
+```

@@ -82,6 +82,25 @@ function elegivelMapaProducao(i) {
 
 // Intervalo civil de Brasília; UTC aqui serve apenas para somar dias ao calendário ISO.
 // Paginação apenas da tabela: seleção múltipla, indicadores e mapas mantêm o conjunto completo.
+// O painel só conhece operações autorizadas e números agregados; nunca texto SQL.
+export function linhasMonitoramentoServidor(m) {
+  const rotulos = {
+    bigmais_exp_producao_departamentos_v1:'Separação / gestão',
+    bigmais_exp_producao_consulta_v2:'Consulta por área',
+    bigmais_exp_producao_coletor_v1:'Coletor',
+    bigmais_exp_producao_homologar_v2:'Gravação de importação',
+    bigmais_exp_producao_painel_v2:'Painel de pedidos',
+    bigmais_exp_producao_mutacao_v2:'Alterações de designações',
+    bigmais_exp_producao_historico_v2:'Histórico de importações'
+  };
+  if (!Array.isArray(m?.operacoes)) return [];
+  return m.operacoes.filter(x=>x && Object.hasOwn(rotulos,x.operacao) &&
+    Number.isSafeInteger(x.chamadas) && x.chamadas>0 &&
+    [x.media_ms,x.max_ms].every(n=>Number.isFinite(n)&&n>=0))
+    .map(x=>[rotulos[x.operacao],String(x.chamadas),
+      (x.media_ms/1000).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3})+' s',
+      (x.max_ms/1000).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3})+' s']);
+}
 export function paginaItensProducao(rows, pagina, tamanho = 100) {
   const paginas = Math.max(1, Math.ceil(rows.length / tamanho));
   const atual = Math.min(paginas - 1, Math.max(0, Number.isInteger(pagina) ? pagina : 0));
@@ -610,8 +629,19 @@ export function abrirDepartamentosProducao({
         ['Última consulta confirmada',new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Sao_Paulo'}).format(new Date(ultimaConsulta.em))],
         ['Tempo total de resposta (rede + servidor)',(ultimaConsulta.ms/1000).toFixed(2)+' s'],
         ['Falhas de consulta nesta abertura',String(falhasConsulta)],
-        ['Versão da interface','diagnostico8']
+        ['Versão da interface','diagnostico9']
       ]),el('p','Medição local da consulta de produção; não representa latência isolada do banco nem de outros equipamentos.','nota'));
+    const m = d.monitoramento_servidor;
+    const linhasServidor = linhasMonitoramentoServidor(m);
+    diagnosticoCorpo.append(el('h4','Monitoramento acumulado do servidor DEV'));
+    if (linhasServidor.length) {
+      const desde = Number.isFinite(Date.parse(m.desde))
+        ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(m.desde))
+        : 'período não informado';
+      diagnosticoCorpo.append(el('p','Estatísticas acumuladas desde '+desde+'.','nota'),
+        table(['Operação','Chamadas','Tempo médio SQL','Maior tempo SQL'],linhasServidor),
+        el('p','Inclui testes e operações anteriores. Não mede falhas de rede, tempos do navegador nem registros offline não enviados. Os tempos máximos não representam o desempenho atual.','nota'));
+    } else diagnosticoCorpo.append(el('p','Estatísticas do servidor indisponíveis nesta consulta.','nota'));
     diagnosticoCorpo.append(el('p','Última importação com pedidos disponíveis: lote '+(lot?.lote||'—')+' · '+horario,'nota'),
       el('p','Janela de três dias: '+d.janela_pedidos+' pedidos / '+d.janela_itens+' linhas. Indicadores independentes dos filtros da tela.','nota'),
       el('h4','Pedidos anteriores à janela com status não finalizado no CRM'),
