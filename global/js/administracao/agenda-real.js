@@ -421,7 +421,7 @@ function portalCriarAgendaReal({ post, sessao, contexto, podeAcessar, ocupado, d
     );
     sync();
   }
-  async function consultar() {
+  async function consultar(diaRestaurado = '') {
     if (!podeAcessar() || painel.hidden || ocupado() || emCurso) return;
     let f;
     try {
@@ -472,6 +472,8 @@ function portalCriarAgendaReal({ post, sessao, contexto, podeAcessar, ocupado, d
       select.replaceChildren(new Option('Todas as lojas habilitadas', ''));
       for (const l of dados.lojas) select.add(new Option(l.rotulo, l.id));
       select.value = f.p_loja || '';
+      if (portalDataAgendaValida(diaRestaurado) && diaRestaurado >= f.p_inicio && diaRestaurado <= f.p_fim)
+        diaSelecionado = diaRestaurado;
       $('agendaRealMsg').textContent = '';
       render();
     } catch (err) {
@@ -482,14 +484,28 @@ function portalCriarAgendaReal({ post, sessao, contexto, podeAcessar, ocupado, d
       sync();
     }
   }
-  function abrir(categoria = 'todos') {
+  function abrir(categoria = 'todos', retomar = null) {
     limpar();
     if (['todos', 'evento', 'ferias', 'folga'].includes(categoria))
       $('agendaRealCategoria').value = categoria;
     const p = portalMesAgenda(portalPeriodoAgendaReal().inicio);
     $('agendaRealInicio').value = p.inicio;
     $('agendaRealFim').value = p.fim;
-    consultar();
+    if (retomar) {
+      try {
+        const f = portalValidarFiltroAgenda(retomar, contexto());
+        $('agendaRealInicio').value = f.p_inicio;
+        $('agendaRealFim').value = f.p_fim;
+        $('agendaRealCategoria').value = f.p_categoria;
+        const loja = contexto().lojas.find(l=>l.id===f.p_loja);
+        if (loja) {
+          $('agendaRealLoja').add(new Option(loja.rotulo,loja.id));
+          $('agendaRealLoja').value=loja.id;
+        }
+        return consultar(retomar.dia);
+      } catch {}
+    }
+    return consultar();
   }
   form.onsubmit = (e) => {
     e.preventDefault();
@@ -676,6 +692,8 @@ function portalCriarAgendaReal({ post, sessao, contexto, podeAcessar, ocupado, d
     limpar,
     sync,
     consultar,
+    estadoNavegacao: () => dados ? {inicio:$('agendaRealInicio').value,fim:$('agendaRealFim').value,
+      loja:$('agendaRealLoja').value,categoria:$('agendaRealCategoria').value,dia:diaSelecionado} : null,
     abrirEditorExterno: (i, acao, origem) => abrirEditor(i, acao, origem),
   };
 }

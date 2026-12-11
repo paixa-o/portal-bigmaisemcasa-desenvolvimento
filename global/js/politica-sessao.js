@@ -79,6 +79,20 @@ function portalLerUidEventos(jwt) {
 }
 
 // Restauração local: dados do navegador não são prova de autenticação.
+// Somente filtros de navegação, sem dados de clientes, pessoas, formulários ou resultados.
+function portalNormalizarNavegacao(modulo, v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const campos = {
+    sol: ['loja','tipo','status'],
+    ent: ['inicio','fim','loja'],
+    colaboradores: ['aba','situacao','loja','vinculo'],
+    agenda: ['inicio','fim','loja','categoria','dia'],
+    producao: ['aba','loja','rota','depto','statusPedido','situacao','periodo']
+  }[modulo];
+  if (!Array.isArray(campos)) return null;
+  return Object.fromEntries(campos.filter(k => typeof v[k] === 'string' &&
+    v[k].length <= 120 && !/[\u0000-\u001f]/.test(v[k])).map(k => [k,v[k]]));
+}
 function portalRestaurarDadosSessao(raw, now, normalizarAba) {
   const v = JSON.parse(raw);
   if (
@@ -115,6 +129,8 @@ function portalRestaurarDadosSessao(raw, now, normalizarAba) {
   };
   if (v.modulo === 'coletor' && typeof v.coletorDesignacao === 'string' && /^[1-9][0-9]{0,17}$/.test(v.coletorDesignacao))
     s.coletorDesignacao = v.coletorDesignacao;
+  const nav = portalNormalizarNavegacao(v.modulo, v.navegacao);
+  if (nav) s.navegacao = nav;
   return portalPrazoSessao(s) <= now ? null : s;
 }
 

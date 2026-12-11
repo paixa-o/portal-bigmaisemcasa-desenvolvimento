@@ -60,3 +60,10 @@ test('colaboradores e agenda mantêm o módulo sem alterar a política de prazos
   const s=call(novo,'portalRestaurarDadosSessao',JSON.stringify({...base,modulo:'coletor',coletorDesignacao:'42'}),now,aba);
   assert.equal(s.coletorDesignacao,'42');
 });
+
+test('estado de navegação exclui rascunhos, dados de pessoas e chaves de outros módulos',()=>{
+  const v={aba:'agenda',loja:'loja-9',inicio:'2026-12-01',fim:'2026-12-31',categoria:'todos',dia:'2026-12-11',senha:'x',busca:'nome',pedido:'123'};
+  const s=call(novo,'portalRestaurarDadosSessao',JSON.stringify({...base,modulo:'agenda',navegacao:v}),now,aba);
+  equal(s.navegacao,{inicio:v.inicio,fim:v.fim,loja:v.loja,categoria:v.categoria,dia:v.dia});
+  assert.equal(call(novo,'portalNormalizarNavegacao','home',v),null);
+});

@@ -1125,7 +1125,7 @@ function portalCriarEquipeColaboradores({
     render();
   }
 
-  async function carregar(situacao = 'ativos') {
+  async function carregar(situacao = 'ativos', retomar = null) {
     if (!podeAcessar() || painel.hidden || ocupado() || emCurso) return;
     limpar();
     assinatura = escopo();
@@ -1143,6 +1143,13 @@ function portalCriarEquipeColaboradores({
       if (!vigente(t, g)) return;
       $('colRealSituacao').value = typeof situacao === 'string' ? situacao : 'ativos';
       montar(data);
+      if (retomar) {
+        for (const [id,k] of [['colRealSituacao','situacao'],['colRealFiltro','loja'],['colRealTipoVinculo','vinculo']]) {
+          const f = $(id);
+          if ([...f.options].some(o=>o.value===retomar[k])) f.value=retomar[k];
+        }
+        render();
+      }
       mensagem.textContent = '';
       carregarDescansos(t, g);
     } catch (err) {
@@ -1152,6 +1159,8 @@ function portalCriarEquipeColaboradores({
       definirOcupado(false);
       sync();
     }
+    if (retomar && vigente(t,g) && dados && ['equipe','ferias','folgas','agenda','pessoas','registros'].includes(retomar.aba))
+      selecionarAba(retomar.aba);
   }
 
   $('colRealAtualizar').onclick = () =>
@@ -1485,6 +1494,7 @@ function portalCriarEquipeColaboradores({
     carregar,
     limpar,
     sync,
+    estadoNavegacao: () => dados ? {aba,situacao:$('colRealSituacao').value,loja:filtro.value,vinculo:$('colRealTipoVinculo').value} : null,
     abrirNovoEvento,
     atualizarAgenda: () => {
       if (aba === 'agenda') return consultarAgendaLista();

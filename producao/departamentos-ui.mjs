@@ -101,6 +101,7 @@ export function abrirDepartamentosProducao({
   onClose,
   host,
   abaInicial = 'departamentos',
+  navegacaoInicial = null,
   somenteLeitura = false,
   operacoesDelegadas = [],
 }) {
@@ -1711,6 +1712,15 @@ export function abrirDepartamentosProducao({
             ]
           : r.colaboradores.map((x) => [x.id, x.nome])
       );
+      if (navegacaoInicial) {
+        for (const k of ['loja','rota','depto','statusPedido','situacao'])
+          if ([...fs[k].options].some(o=>o.value===navegacaoInicial[k])) fs[k].value=navegacaoInicial[k];
+        if (['ontem','hoje','amanha','todos'].includes(navegacaoInicial.periodo)) {
+          periodoSelecionado=navegacaoInicial.periodo;
+          atualizarPeriodo();
+        }
+        navegacaoInicial=null;
+      }
       renderPedidos();
       render();
       mensagem('Consulta concluída.');
@@ -2044,6 +2054,8 @@ export function abrirDepartamentosProducao({
   }
   mostrarAba(abaInicial);
   encerrar.mostrarAba = mostrarAba;
+  encerrar.estadoNavegacao = () => dados ? {aba:abaAtual,periodo:periodoSelecionado,
+    ...Object.fromEntries(['loja','rota','depto','statusPedido','situacao'].map(k=>[k,fs[k].value]))} : null;
   encerrar.podeNavegar = () => !ocupado;
   carregar();
   return encerrar;

@@ -546,11 +546,34 @@ function lerSessaoDev83() {
 }
 function guardarModuloDev83(m) {
   if (!sessaoDev83 || !token) return;
-  sessaoDev83.modulo = portalModuloSessao(m);
+  const modulo = portalModuloSessao(m);
+  if (sessaoDev83.modulo !== modulo) delete sessaoDev83.navegacao;
+  sessaoDev83.modulo = modulo;
   if (m !== 'producao') delete sessaoDev83.producaoAba;
   if (m !== 'coletor') delete sessaoDev83.coletorDesignacao;
   salvarSessaoDev83();
 }
+function guardarNavegacaoDev83() {
+  if (!sessaoDev83 || !token) return;
+  const m = sessaoDev83.modulo;
+  let nav;
+  if (m === 'sol' && !$('painelSolicitacoes').hidden)
+    nav = {loja:$('loja').value,tipo:$('tipo').value,status:$('status').value};
+  else if (m === 'ent' && !$('painelEntregas').hidden)
+    nav = {inicio:$('entInicio').value,fim:$('entFim').value,loja:$('entLoja').value};
+  else if (m === 'colaboradores' && !$('painelColaboradoresReal').hidden)
+    nav = gestaoEquipeColaboradores.estadoNavegacao();
+  else if (m === 'agenda' && !$('painelAgendaReal').hidden)
+    nav = gestaoAgendaReal.estadoNavegacao();
+  else if (m === 'producao' && !$('painelProducao').hidden)
+    nav = previaProducaoFecharV1?.estadoNavegacao?.();
+  const limpo = portalNormalizarNavegacao(m, nav);
+  if (limpo) { sessaoDev83.navegacao = limpo; salvarSessaoDev83(); }
+}
+window.addEventListener('pagehide', guardarNavegacaoDev83);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') guardarNavegacaoDev83();
+});
 function guardarAbaProducaoDev83(m) {
   if (!sessaoDev83 || !token || sessaoDev83.modulo !== 'producao') return;
   sessaoDev83.producaoAba = portalNormalizarAbaProducao(m);
@@ -977,20 +1000,30 @@ async function restaurarSessaoDev83() {
     setBusy(false);
   }
   if (!ok || v.tipo !== 'interno' || !token || minMode) return;
-  if (v.modulo === 'sol' && temAcao('consultar')) $('tabSolicitacoes').click();
-  else if (v.modulo === 'ent' && temAcao('consultar_entregas')) $('tabEntregas').click();
+  if (v.modulo === 'sol' && temAcao('consultar')) {
+    for (const id of ['loja','tipo','status'])
+      if ([...$(id).options].some(o=>o.value===v.navegacao?.[id])) $(id).value=v.navegacao[id];
+    $('tabSolicitacoes').click();
+  } else if (v.modulo === 'ent' && temAcao('consultar_entregas')) {
+    for (const [id,k] of [['entInicio','inicio'],['entFim','fim']])
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v.navegacao?.[k] || '')) $(id).value=v.navegacao[k];
+    // A lista de lojas é reconstruída pela consulta autorizada; não inventar opções.
+    if (v.navegacao?.loja && [...$('entLoja').options].some(o=>o.value===v.navegacao.loja))
+      $('entLoja').value=v.navegacao.loja;
+    $('tabEntregas').click();
+  }
   else if (v.modulo === 'ac' && (acAdmin() || cadAdmin() || funcLocalPermitido()))
     $('tabAcessos').click();
   else if (v.modulo === 'min' && minDisponivel48) $('tabMinhas48').click();
   else if (v.modulo === 'producao' && producaoAbasPermitidas().length)
-    await abrirPreviaProducaoV1(portalNormalizarAbaProducao(v.producaoAba));
+    await abrirPreviaProducaoV1(portalNormalizarAbaProducao(v.producaoAba), v.navegacao);
   else if (v.modulo === 'horas') abrirHorasPortalDev83();
   else if (v.modulo === 'colaboradores' && temAcao('consultar_colaboradores')) {
     setModule('colaboradores');
-    await gestaoEquipeColaboradores.carregar();
+    await gestaoEquipeColaboradores.carregar('ativos', v.navegacao);
   } else if (v.modulo === 'agenda' && temAcao('consultar_agenda')) {
     setModule('agenda');
-    gestaoAgendaReal.abrir();
+    gestaoAgendaReal.abrir('todos', v.navegacao);
   } else if (v.modulo === 'coletor') await abrirColetorDev();
 }
 $('filtros').addEventListener('submit', (e) => {
@@ -7320,7 +7353,7 @@ function fecharPreviaProducaoV1() {
   $('producaoConteudo615').replaceChildren();
   $('producaoStatus615').textContent = '';
 }
-async function abrirPreviaProducaoV1(modo = null) {
+async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
   const abas = producaoAbasPermitidas();
   if (busy || !abas.length || previaProducaoAbrindoV1) return;
   if (!abas.includes(modo)) modo = abas[0];
@@ -7425,11 +7458,12 @@ async function abrirPreviaProducaoV1(modo = null) {
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPainelProducao(opcoes);
     } else {
-      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-periodo-rapido3');
+      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-retomar-filtros4');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirDepartamentosProducao({
         ...opcoes,
         abaInicial: modo,
+        navegacaoInicial: navegacao?.aba === modo ? navegacao : null,
         somenteLeitura: delegado,
         operacoesDelegadas,
       });
