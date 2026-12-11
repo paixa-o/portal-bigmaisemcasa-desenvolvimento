@@ -1,9 +1,13 @@
-name: Ensaiar reconciliação de identidade
+name: Ensaiar reconciliação de identidade e permissões
 on:
   push:
     branches: [liberacao/preparacao-oficial-2026-12-13]
     paths:
       - 'scripts/preparar-identidade-oficial.mjs'
+      - 'scripts/preparar-permissoes-oficial.mjs'
+      - 'scripts/preparar-permissoes-oficial.test.mjs'
+      - 'scripts/fixtures-permissoes-oficial.json'
+      - 'scripts/ensaio-permissoes-oficial.mjs'
       - 'scripts/preparar-identidade-oficial.test.mjs'
       - 'scripts/fixtures-identidade-oficial.json'
       - 'scripts/ensaio-identidade-oficial.mjs'
@@ -35,6 +39,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test scripts/preparar-identidade-oficial.test.mjs
+      - run: node --test scripts/preparar-permissoes-oficial.test.mjs
       - run: npm test
       - name: Validar login e identidade em PostgreSQL descartável
         env:
@@ -49,3 +54,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/identidade.sql"
           test "$(psql -X -Atc "select count(*) from pg_namespace where nspname='bigmais_exp'")" = 0
           echo 'IDENTIDADE_SQL_OK nove logins, quatro identidades e rollback'
+          node scripts/ensaio-permissoes-oficial.mjs "$RUNNER_TEMP/permissoes.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/permissoes.sql"
+          test "$(psql -X -Atc "select count(*) from pg_namespace where nspname='bigmais_exp'")" = 0
+          echo 'PERMISSOES_SQL_OK quinze cenários e rollback'
