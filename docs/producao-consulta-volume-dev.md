@@ -191,3 +191,11 @@ BEGIN
 END $patch$;
 NOTIFY pgrst, 'reload schema';
 ```
+
+### Correção da validação JSONB — revisão 39
+
+O ensaio SQL direto detectou precedência de operadores no trecho de remoção de chaves. A migração incremental `producao_dev_monitor_coletor_parenteses_jsonb` foi aplicada imediatamente apenas no DEV. A expressão corrigida `((p_dados->'monitor')-ARRAY['equipamento','revisao','pendentes','falha'])` foi executada com amostra sintética: campos, revisão e falha validados como verdadeiros. EXPLAIN do INSERT confirmou resolução de conflito pela chave de sessão. Identidade inexistente rejeitada; tabela com RLS e sem grants diretos. Sem amostras reais ainda. A correção deve seguir a migração inicial na ordem de liberação.
+
+### Comparativo de catálogo atualizado — 11/12/2026
+
+Consulta somente leitura aos dois catálogos. DEV / oficial / só DEV / divergentes comuns: tabelas 48/28/20/0; colunas 427/199/228/0; índices 104/57/47/0; triggers 31/23/8/0; funções 212/120/92/18; constraints 214/95/119/3. Nenhum objeto exclusivo do oficial nesses seis recortes. Hashes de funções incluem definição e EXECUTE dos três papéis; tabelas incluem flags RLS e teste agregado de privilégios, não equivalem a auditoria completa de grants. A tabela adicional do monitor integra o futuro delta. Não executar o histórico DEV no oficial. CI da revisão 39: 360/360 testes aprovados, publicação concluída. Delta SQL integral, restauração em ambiente isolado e pacote oficial ainda não validados. Nenhuma mudança no oficial.
