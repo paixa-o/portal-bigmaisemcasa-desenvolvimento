@@ -1,0 +1,20 @@
+
+DO $test$ DECLARE u uuid; a text:='ensaio-'||gen_random_uuid()::text; c text:='TESTE'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)); cpf_teste text; loja text; lojaid text; x bigmais_exp.entregadores%ROWTYPE; linha text:='ensaio-'||gen_random_uuid()::text; linha2 text:='ensaio-'||gen_random_uuid()::text; m date:='2099-09-01'; mf date:='2099-08-01'; r jsonb; BEGIN
+ SELECT auth_id INTO u FROM bigmais_exp.acessos_auth_exp WHERE ativo AND perfil='admin' AND ARRAY['editar_entregadores','editar_usuarios','consultar_entregadores','consultar_entregas','fechar_competencias','gerenciar_usuarios']::text[] <@ acoes LIMIT 1;
+ IF u IS NULL THEN RAISE EXCEPTION 'Admin de ensaio indisponível'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',u::text,true);
+ SELECT id,'Loja '||numero||' - '||nome INTO lojaid,loja FROM bigmais_exp.lojas ORDER BY id LIMIT 1;
+ SELECT i::text INTO cpf_teste FROM generate_series(90000000000::bigint,90000001000::bigint) i WHERE NOT EXISTS(SELECT 1 FROM bigmais_exp.entregadores e WHERE regexp_replace(e.cpf,'[^0-9]','','g')=i::text) LIMIT 1;
+ IF cpf_teste IS NULL THEN RAISE EXCEPTION 'Identificador sintético indisponível'; END IF;
+ IF EXISTS(SELECT 1 FROM bigmais_exp.lancamentos_entregas WHERE data>=mf AND data<m+interval '1 month') OR EXISTS(SELECT 1 FROM bigmais_exp.competencias_entregas WHERE mes IN(m,mf)) OR EXISTS(SELECT 1 FROM bigmais_exp.competencias_entregas_lojas_v1 WHERE mes IN(m,mf)) THEN RAISE EXCEPTION 'Meses de ensaio ocupados'; END IF;
+ INSERT INTO bigmais_exp.entregadores(id,nome,chapa,funcao,tarifa,status,cargo_profissional,lojas_funcionais,tarifa_motorista,atua_motorista,atua_ajudante) VALUES(a,'Pessoa sintética',NULL,'Motorista',1,'Ativo','Motorista',ARRAY[lojaid],1,true,false) RETURNING * INTO x;
+ INSERT INTO bigmais_exp.lancamentos_entregas(id,data,loja,entregador_id,entregador_nome,entregador_chapa,funcao,tarifa_unitaria,quantidade,valor_comissao) VALUES(linha,m,loja,a,'Pessoa sintética',' ','Motorista',1,2,2),(linha2,mf,loja,a,'Pessoa sintética',NULL,'Motorista',1,3,3);
+ INSERT INTO bigmais_exp.competencias_entregas_lojas_v1(mes,loja_id,loja,fechado_por,total_lancamentos,total_comissao,revisao) VALUES(mf,lojaid,loja,'ensaio',1,3,repeat('a',32));
+ BEGIN PERFORM bigmais_exp.validar_chapa_inicial_v1(a,(SELECT upper(btrim(e.chapa)) FROM bigmais_exp.entregadores e WHERE e.id<>a AND e.chapa ~ '^[A-Z0-9]{1,40}$' LIMIT 1),NULL); RAISE EXCEPTION 'Duplicidade aceita'; EXCEPTION WHEN unique_violation THEN NULL; END;
+ r:=public.bigmais_exp_editar_funcionario608(NULL,a,md5(to_jsonb(x)::text),c,cpf_teste,'','Motorista',ARRAY[lojaid],'1','','Pessoa sintética','',NULL);
+ IF r->>'sucesso'<>'true' OR (SELECT entregador_chapa FROM bigmais_exp.lancamentos_entregas WHERE id=linha) IS DISTINCT FROM c OR (SELECT entregador_chapa FROM bigmais_exp.lancamentos_entregas WHERE id=linha2) IS NOT NULL THEN RAISE EXCEPTION 'Fluxo de funcionário ou fechamento local'; END IF;
+ SELECT * INTO x FROM bigmais_exp.entregadores WHERE id=a;
+ PERFORM public.bigmais_exp_editar_funcionario608(NULL,a,md5(to_jsonb(x)::text),c,cpf_teste,'','Motorista',ARRAY[lojaid],'1','','Pessoa sintética','',NULL);
+ IF (SELECT count(*) FROM bigmais_exp.auditoria WHERE acao='sincronizarChapaEntrega' AND referencia=linha)<>1 THEN RAISE EXCEPTION 'Auditoria duplicada'; END IF;
+END $test$;
+SET CONSTRAINTS ALL IMMEDIATE;

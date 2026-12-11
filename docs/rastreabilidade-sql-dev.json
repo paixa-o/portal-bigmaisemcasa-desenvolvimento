@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 72,
-    "migracoes": 106,
-    "arquivosComCorrespondencia": 56,
-    "arquivosExatos": 56,
+    "arquivos": 73,
+    "migracoes": 107,
+    "arquivosComCorrespondencia": 57,
+    "arquivosExatos": 57,
     "arquivosSemCorrespondencia": 16,
     "migracoesSemCorrespondencia": 50
   },
@@ -604,6 +604,24 @@
       ],
       "candidatosPorNome": [
         "fechamento_mensal_lojas_v2"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/entregas/sincronizar-chapa-entregas-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "5a88ede4d20c39112668de7a4df4449014236f6f",
+      "bytes": 13029,
+      "correspondencias": [
+        {
+          "versao": "20261211194157",
+          "nome": "sincronizar_chapa_entregas_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "sincronizar_chapa_entregas_v1"
       ],
       "situacao": "correspondencia-exata"
     },
@@ -2085,6 +2103,15 @@
       "sha256": "0cd0f22a1aac5f4c9aebff033a2d017af8e7a4f10eace1b254aba22ec6520cf9",
       "git_blob": "b761c6e71731d0476e6c7c4a9205fcd9413c091d",
       "git_blob_lf": "b761c6e71731d0476e6c7c4a9205fcd9413c091d"
+    },
+    {
+      "version": "20261211194157",
+      "name": "sincronizar_chapa_entregas_v1",
+      "comandos": 1,
+      "bytes": 13029,
+      "sha256": "df87e8d02f4dba8877a05bb5e220d717ab5d96b6f635402133ccd5a11f5db301",
+      "git_blob": "5a88ede4d20c39112668de7a4df4449014236f6f",
+      "git_blob_lf": "5a88ede4d20c39112668de7a4df4449014236f6f"
     }
   ]
 }

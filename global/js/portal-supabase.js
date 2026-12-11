@@ -4115,7 +4115,7 @@ function cadOpen(row = null, t = 'lojas') {
     }
     if (row) {
       input.value = row[k] ?? '';
-      if ((cadTipo === 'lojas' && ['numero', 'nome'].includes(k)) || k === 'chapa')
+      if ((cadTipo === 'lojas' && ['numero', 'nome'].includes(k)) || (k === 'chapa' && String(row.chapa ?? '').trim()))
         input.readOnly = true;
       if (!cadFieldCanEdit(cadTipo, k)) {
         if (kind === 'select') input.disabled = true;
@@ -4129,7 +4129,7 @@ function cadOpen(row = null, t = 'lojas') {
   $('cadNota').textContent =
     cadTipo === 'lojas'
       ? 'Número e nome são fixos após o cadastro para preservar referências.'
-      : 'Chapa fixa após o cadastro. Alterar a tarifa não recalcula comissões antigas. Inativar revoga o acesso individual; reativar não o restabelece.';
+      : 'A chapa já cadastrada é fixa. Preencher uma chapa ausente atualiza os lançamentos sem chapa das competências abertas autorizadas. Se houver conta vinculada, use a gestão de funcionários. Alterar a tarifa não recalcula comissões antigas. Inativar revoga o acesso individual; reativar não o restabelece.';
   $('cadDialog').showModal();
   syncCad();
 }
@@ -6214,7 +6214,7 @@ function func48Edit(a) {
   $('func48Pessoa').textContent = a.nome;
   $('func48NomeCompleto').value = a.nome;
   $('func48Chapa').value = a.chapa || '';
-  $('func48Chapa').readOnly = !!a.entregador_id && !!a.chapa;
+  $('func48Chapa').readOnly = !!a.entregador_id && !!String(a.chapa ?? '').trim();
   gestaoCargos.preencher('func48Cargo', a.cargo || '');
   $('func50Cpf').value = a.cpf || '';
   $('func50Tel').value = a.telefone || '';

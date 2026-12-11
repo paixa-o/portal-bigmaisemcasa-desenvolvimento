@@ -1,0 +1,21 @@
+
+DO $test$ DECLARE u uuid; a text:='ensaio-'||gen_random_uuid()::text; c text:='TESTE'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)); loja text; x bigmais_exp.entregadores%ROWTYPE; linha text:='ensaio-'||gen_random_uuid()::text; linha2 text:='ensaio-'||gen_random_uuid()::text; linha3 text:='ensaio-'||gen_random_uuid()::text; m date:='2099-11-01'; mf date:='2099-10-01'; r jsonb; antes jsonb; depois jsonb; BEGIN
+ SELECT auth_id INTO u FROM bigmais_exp.acessos_auth_exp WHERE ativo AND perfil='admin' AND ARRAY['editar_entregadores','editar_usuarios','consultar_entregadores','consultar_entregas','fechar_competencias','gerenciar_usuarios']::text[] <@ acoes LIMIT 1;
+ IF u IS NULL THEN RAISE EXCEPTION 'Administrador de ensaio indisponível'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',u::text,true);
+ SELECT 'Loja '||numero||' - '||nome INTO loja FROM bigmais_exp.lojas ORDER BY id LIMIT 1;
+ IF EXISTS(SELECT 1 FROM bigmais_exp.lancamentos_entregas WHERE data>=mf AND data<m+interval '1 month') OR EXISTS(SELECT 1 FROM bigmais_exp.competencias_entregas WHERE mes IN(m,mf)) THEN RAISE EXCEPTION 'Meses de ensaio ocupados'; END IF;
+ INSERT INTO bigmais_exp.entregadores(id,nome,chapa,funcao,tarifa,status,tarifa_motorista,atua_motorista,atua_ajudante) VALUES(a,'Pessoa sintética',NULL,'Motorista',1,'Ativo',1,true,false) RETURNING * INTO x;
+ INSERT INTO bigmais_exp.lancamentos_entregas(id,data,loja,entregador_id,entregador_nome,entregador_chapa,funcao,tarifa_unitaria,quantidade,valor_comissao) VALUES(linha,m,loja,a,'Pessoa sintética',NULL,'Motorista',1,2,2),(linha2,m,loja,a,'Pessoa sintética','HISTORICA','Motorista',1,3,3),(linha3,mf,loja,a,'Pessoa sintética',NULL,'Motorista',1,4,4);
+ -- Simula fechamento legado com chapa ausente para verificar preservação histórica.
+ INSERT INTO bigmais_exp.competencias_entregas(mes,fechado_por,total_lancamentos,total_comissao,revisao) VALUES(mf,'ensaio',1,4,repeat('a',32));
+ SELECT to_jsonb(t)-'entregador_chapa' INTO antes FROM bigmais_exp.lancamentos_entregas t WHERE id=linha;
+ r:=public.bigmais_exp_salvar_entregador(NULL,a,md5(to_jsonb(x)::text),'Pessoa sintética',c,'Motorista','1','','','Ativo');
+ IF r->>'chapa' IS DISTINCT FROM c OR (SELECT entregador_chapa FROM bigmais_exp.lancamentos_entregas WHERE id=linha) IS DISTINCT FROM c THEN RAISE EXCEPTION 'Sincronização não ocorreu'; END IF;
+ SELECT to_jsonb(t)-'entregador_chapa' INTO depois FROM bigmais_exp.lancamentos_entregas t WHERE id=linha;
+ IF antes IS DISTINCT FROM depois OR (SELECT entregador_chapa FROM bigmais_exp.lancamentos_entregas WHERE id=linha2) IS DISTINCT FROM 'HISTORICA' OR (SELECT entregador_chapa FROM bigmais_exp.lancamentos_entregas WHERE id=linha3) IS NOT NULL THEN RAISE EXCEPTION 'Registro histórico alterado'; END IF;
+ IF (SELECT count(*) FROM bigmais_exp.auditoria WHERE acao='sincronizarChapaEntrega' AND referencia=linha)<>1 THEN RAISE EXCEPTION 'Auditoria ausente'; END IF;
+ SELECT * INTO x FROM bigmais_exp.entregadores WHERE id=a;
+ BEGIN PERFORM public.bigmais_exp_salvar_entregador(NULL,a,md5(to_jsonb(x)::text),'Pessoa sintética',c||'X','Motorista','1','','','Ativo'); RAISE EXCEPTION 'Chapa existente alterada'; EXCEPTION WHEN check_violation THEN NULL; END;
+ IF has_function_privilege('authenticated','bigmais_exp.sincronizar_chapa_entregas_v1()','EXECUTE') OR has_function_privilege('anon','bigmais_exp.validar_chapa_inicial_v1(text,text,uuid)','EXECUTE') THEN RAISE EXCEPTION 'Grant indevido'; END IF;
+END $test$;

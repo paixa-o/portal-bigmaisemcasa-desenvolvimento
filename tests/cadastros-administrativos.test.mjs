@@ -67,3 +67,11 @@ test('validação de cadastros conserva dados, erros e regras de formato', () =>
     igual(resultado(() => call(novo, 'portalValidarCadastros', rows, tipo)), resultado(() => call(antigo, 'cadValidate', rows, tipo)));
   }
 });
+
+
+test('preenchimento inicial da chapa no cadastro mantém as chapas existentes fixas',()=>{
+ const p=readFileSync(new URL('../global/js/portal-supabase.js',import.meta.url),'utf8');
+ assert.ok(p.includes("(k === 'chapa' && String(row.chapa ?? '').trim())"));
+ assert.ok(p.includes("!!a.entregador_id && !!String(a.chapa ?? '').trim()"));
+ assert.ok(p.includes("cadFieldCanEdit(cadTipo, k)"));
+});
