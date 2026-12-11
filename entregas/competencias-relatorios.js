@@ -283,3 +283,29 @@ function portalExibirCompetencia(d, mes, admin, obter, entInt, entMoney, mensage
   );
   return portalCompetenciaPronta(d, admin);
 }
+
+
+// Contrato v2: o servidor autoriza cada abrangência e informa as inconsistências.
+function portalValidarFechamentoMensal(d, mes, loja) {
+  if (!d || d.mes !== mes || d.loja !== loja ||
+      !['fechada','global','parcial','podeFechar','podeReabrir'].every(k=>typeof d[k]==='boolean') ||
+      !['totalLancamentos','totalMotoristas','totalComissao','totalInconsistencias'].every(k=>portalValidarNumeroEntrega(d[k],k!=='totalComissao')) ||
+      !Array.isArray(d.inconsistencias) || !Array.isArray(d.historico) ||
+      d.inconsistencias.length>100 || d.historico.length>100 ||
+      d.inconsistencias.length>Number(d.totalInconsistencias) ||
+      (d.podeFechar && (d.fechada || d.parcial || d.integra!==true || Number(d.totalInconsistencias)>0 || !/^[a-f0-9]{32}$/.test(d.revisao??''))) ||
+      (d.podeReabrir && (!d.fechada || (loja!==null && d.global) || !/^[a-f0-9]{32}$/.test(d.revisaoFechamento??''))) ||
+      d.inconsistencias.some(x=>!x || typeof x.id!=='string' || typeof x.loja!=='string' || (loja!==null && x.loja!==loja) || !/^\d{4}-\d{2}-\d{2}$/.test(x.data??'') || !x.data.startsWith(mes.slice(0,7)) || !Array.isArray(x.motivos) || !x.motivos.length || x.motivos.some(m=>typeof m!=='string')) ||
+      d.historico.some(x=>!x || !['fechar','reabrir'].includes(x.acao) || (loja!==null && x.loja!==null && x.loja!==loja) || !Number.isFinite(Date.parse(x.ocorrido_em)) || typeof x.ator!=='string')) throw Error('Resposta de fechamento inválida.');
+  return d;
+}
+function portalSituacaoRelatorioMensal(d, mes, loja) {
+  if (!d || d.mes!==mes || d.loja!==loja || !['Aberta','Fechada','Parcialmente fechada'].includes(d.situacao) ||
+      !Number.isInteger(d.lojas) || !Number.isInteger(d.fechadas) || d.lojas<1 || d.fechadas<0 || d.fechadas>d.lojas ||
+      d.situacao!==(d.fechadas===0?'Aberta':d.fechadas===d.lojas?'Fechada':'Parcialmente fechada') ||
+      !Number.isFinite(Date.parse(d.consultadoEm))) throw Error('Situação do fechamento não confirmada.');
+  return d.situacao+' · '+d.fechadas+'/'+d.lojas+' lojas fechadas · consultado em '+new Date(d.consultadoEm).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+}
+function portalIdentificarRelatorioMensal(res, situacao) {
+  return {...res, assunto:res.assunto+' — '+situacao.split(' · ')[0],corpo:res.corpo.replace('Olá,','Olá,\n\nSituação da competência: '+situacao+'\nRelatório para conferência; não representa pagamento.'),resumo:[...res.resumo,['SITUAÇÃO DA COMPETÊNCIA',situacao]]};
+}

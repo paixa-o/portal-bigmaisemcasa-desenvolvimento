@@ -872,7 +872,7 @@
               <button class="sec legado-dev2" hidden="" id="rh57" type="button">
                 Exportar Excel RH</button
               ><button class="sec legado-dev2" hidden="" id="entCompetencia" type="button">
-                Competências
+                Fechamento mensal
               </button>
             </div>
           </div>
@@ -1086,16 +1086,16 @@
               </div>
             </dialog>
             <details class="rh-fechamento-original" hidden="" id="rh-fechamento">
-              <summary>Fechamento de competência (Admin)</summary>
+              <summary>Fechamento mensal de entregas</summary>
               <p class="note" id="rh-fechamento-status" role="status"></p>
               <button class="acao-risco-dev" hidden="" id="rh-fechar-competencia" type="button">
-                Conferir competência
+                Conferir fechamento
               </button>
             </details>
           </section>
           <section class="painel secao-original-dev" hidden="" id="compConsultaDev2">
-            <h2>Competências de entregas</h2>
-            <button class="sec" id="compVerDev2" type="button">Conferir competência</button>
+            <h2>Fechamento mensal de entregas</h2>
+            <button class="sec" id="compVerDev2" type="button">Conferir fechamento</button>
           </section>
           <section hidden="" id="relatorio">
             <h2>Prévia do relatório do setor — comissões</h2>
@@ -2131,10 +2131,9 @@
         id="entCompDialog"
         data-modal-layout-dev24
       >
-        <h2 id="entCompTitulo">Competências de entregas</h2>
+        <h2 id="entCompTitulo">Fechamento mensal de entregas</h2>
         <p>
-          O fechamento é global para todas as lojas e não efetua pagamentos. Não há reabertura pelo
-          portal.
+          Escolha o mês e a loja. O fechamento bloqueia lançamentos, edições e exclusões; não efetua pagamentos. A reabertura é exclusiva do administrador, com justificativa.
         </p>
         <div data-modal-body-dev24>
           <form id="entCompForm">
@@ -2144,27 +2143,33 @@
                 ><input id="entCompMes" max="2100-12" min="2000-01" required="" type="month" />
               </div>
               <div>
-                <label> </label
-                ><button id="entCompConsultar" type="submit">Conferir competência</button>
+                <label for="entCompLoja">Abrangência *</label>
+                <select id="entCompLoja"></select>
               </div>
             </div>
+            <div class="actions"><button id="entCompConsultar" type="submit">Conferir fechamento</button></div>
           </form>
           <p class="confirmRegistro" hidden="" id="entCompEstado"></p>
           <div class="campos2 entFechResumo" hidden="" id="entCompResumo">
             <div class="painel">
-              <small>Lançamentos — todas as lojas</small><strong id="entCompTotal">—</strong>
+              <small>Lançamentos</small><strong id="entCompTotal">—</strong>
             </div>
             <div class="painel">
-              <small>Entregas — todas as lojas (motoristas)</small
+              <small>Entregas (motoristas)</small
               ><strong id="entCompQtd">—</strong>
             </div>
             <div class="painel">
-              <small>Comissões — todas as lojas</small><strong id="entCompValor">—</strong>
+              <small>Comissões</small><strong id="entCompValor">—</strong>
             </div>
           </div>
+          <section id="entCompProblemasWrap" hidden>
+            <h3>Inconsistências</h3><p id="entCompProblemasResumo" class="nota"></p>
+            <div class="tableWrap" id="entCompProblemas"></div>
+          </section>
+          <details id="entCompHistoricoWrap" hidden><summary>Histórico de fechamentos e reaberturas</summary><div class="tableWrap" id="entCompHistorico"></div></details>
+          <label id="entCompMotivoWrap" hidden>Justificativa da reabertura (10 a 500 caracteres)<textarea id="entCompMotivo" maxlength="500" rows="3"></textarea></label>
           <label class="check" hidden="" id="entCompAceiteWrap"
-            ><input id="entCompAceite" type="checkbox" />Confirmo o fechamento global e o bloqueio
-            de novas alterações neste mês.</label
+            ><input id="entCompAceite" type="checkbox" />Confirmo o fechamento e o bloqueio de alterações no mês e abrangência selecionados.</label
           >
           <p aria-live="polite" id="entCompMsg" role="status"></p>
         </div>
@@ -2172,7 +2177,7 @@
           <button class="sec" id="entCompCancelar" type="button">Fechar janela</button
           ><button class="perigo" disabled="" hidden="" id="entCompFechar" type="button">
             Fechar competência
-          </button>
+          </button><button class="perigo" id="entCompReabrir" hidden disabled type="button">Reabrir competência</button>
         </div>
       </dialog>
       <dialog
@@ -3388,7 +3393,7 @@
     <script src="solicitacoes/operacoes-documentos.js?v=1"></script>
     <script src="solicitacoes/comprovantes.js?v=3"></script>
     <script src="entregas/regras-operacionais.js?v=2"></script>
-    <script src="entregas/competencias-relatorios.js?v=3"></script>
+    <script src="entregas/competencias-relatorios.js?v=4-fechamento"></script>
     <script src="solicitacoes/comunicacoes.js?v=v6.0.17-consulta5"></script>
     <dialog
       aria-labelledby="escolherEstTituloDev6"
@@ -3754,7 +3759,7 @@
     <script src="global/js/administracao/agenda-real.js?v=13-retomar"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=4"></script>
     <script src="horas/integrado.js?v=v6.0.17-retomar"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-atalho1"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-fechamento1"></script>
     <script src="global/js/administracao/navegacao-central.js?v=2"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>

@@ -3000,14 +3000,18 @@ function syncEnt31() {
   $('entCompConsultar').disabled = busy;
   $('entCompCancelar').disabled = busy;
   $('entCompAceite').disabled = busy;
-  const can =
-    ent31Admin() &&
-    !!entCompCtx?.ready &&
-    !entCompCtx?.uncertain &&
-    entCompCtx.mes === $('entCompMes').value + '-01';
-  $('entCompFechar').hidden = !ent31Admin();
+  $('entCompLoja').disabled = busy;
+  $('entCompMotivo').disabled = busy;
+  const ctx = entCompCtx;
+  const valido = !!ctx && !ctx.uncertain && ctx.mes === $('entCompMes').value + '-01' && ctx.loja === ($('entCompLoja').value || null);
+  const can = valido && ctx.ready && temAcao('fechar_competencias');
+  const reopen = valido && ctx.reopen && temAcao('fechar_competencias') && permissions?.perfil === 'admin';
+  $('entCompFechar').hidden = !temAcao('fechar_competencias');
   $('entCompFechar').disabled = busy || !can || !$('entCompAceite').checked;
   $('entCompAceiteWrap').hidden = !can;
+  $('entCompMotivoWrap').hidden = !reopen;
+  $('entCompReabrir').hidden = !reopen;
+  $('entCompReabrir').disabled = busy || !reopen || $('entCompMotivo').value.trim().length < 10;
 }
 function clearEntDelete() {
   entDeleteCtx = null;
@@ -3027,6 +3031,11 @@ function resetEntCompResult() {
   $('entCompEstado').textContent = '';
   $('entCompResumo').hidden = true;
   $('entCompAceite').checked = false;
+  $('entCompMotivo').value = '';
+  $('entCompProblemasWrap').hidden = true;
+  $('entCompHistoricoWrap').hidden = true;
+  $('entCompProblemas').replaceChildren();
+  $('entCompHistorico').replaceChildren();
   for (const k of ['entCompTotal', 'entCompQtd', 'entCompValor']) $(k).textContent = '—';
   ent31Msg('entCompMsg');
 }
@@ -3154,113 +3163,112 @@ $('entExConfirmar').addEventListener('click', async () => {
       );
   }
 });
-function displayEntComp(d, mes, admin) {
-  return portalExibirCompetencia(d, mes, admin, $, entInt, entMoney, ent31Msg);
+function exibirFechamentoMensal(d, ctx) {
+  portalValidarFechamentoMensal(d, ctx.mes, ctx.loja);
+  $('entCompEstado').hidden = false;
+  $('entCompEstado').textContent = ctx.mes.slice(0,7).split('-').reverse().join('/')+' · '+(d.global?'Fechada globalmente':d.fechada?'Fechada':d.parcial?'Fechamentos por loja':'Aberta');
+  $('entCompResumo').hidden = false;
+  $('entCompTotal').textContent = entInt.format(Number(d.totalLancamentos));
+  $('entCompQtd').textContent = entInt.format(Number(d.totalMotoristas));
+  $('entCompValor').textContent = entMoney.format(Number(d.totalComissao));
+  function linha(container, titulo, detalhe, acao) {
+    const item = document.createElement('div');
+    item.className = 'painel secao-original-dev';
+    const strong = document.createElement('strong');
+    strong.textContent = titulo;
+    const info = document.createElement('p');
+    info.textContent = detalhe;
+    item.append(strong, info);
+    if (acao) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sec'; b.textContent = 'Abrir lançamento';
+      b.onclick = acao; item.append(b);
+    }
+    container.append(item);
+  }
+  $('entCompProblemas').replaceChildren();
+  $('entCompProblemasWrap').hidden = !Number(d.totalInconsistencias);
+  $('entCompProblemasResumo').textContent = d.totalInconsistencias+' lançamento(s) com inconsistência. '+(d.inconsistencias.length<Number(d.totalInconsistencias)?'Exibindo os primeiros '+d.inconsistencias.length+'.':'');
+  for (const x of d.inconsistencias) {
+    linha($('entCompProblemas'),(x.nome||'Entregador sem nome')+' · '+x.data.split('-').reverse().join('/')+' · '+x.loja,
+      x.motivos.join(' · '),
+      !d.fechada && entFilters && podeLoja('editar_entregas',x.loja) ? () => {
+        if (busy || !token || entCompCtx !== ctx || !podeLoja('editar_entregas',x.loja)) return;
+        clearEntComp(); syncEnt31(); openEntEditor({id:x.id,loja:x.loja});
+      } : null);
+  }
+  $('entCompHistorico').replaceChildren();
+  $('entCompHistoricoWrap').hidden = !d.historico.length;
+  for (const x of d.historico) linha($('entCompHistorico'),(x.acao==='fechar'?'Fechamento':'Reabertura')+' · '+(x.loja||'Todas as lojas'),
+    new Date(x.ocorrido_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' · '+x.ator+(x.justificativa?' · '+x.justificativa:''));
+  ctx.ready = d.podeFechar;
+  ctx.reopen = d.podeReabrir;
+  ctx.revisao = d.revisao;
+  ctx.revisaoFechamento = d.revisaoFechamento;
+  const texto = d.fechada ? (d.integra===false?'Fechamento com divergência; solicite conferência administrativa.':d.global&&ctx.loja?'Fechamento global. Para reabrir, selecione Todas as lojas.':'Competência fechada. Alterações bloqueadas.') :
+    d.parcial ? 'Há fechamentos por loja neste mês. Selecione a loja para concluir ou reabrir individualmente.' :
+    Number(d.totalInconsistencias)>0 ? 'Corrija os lançamentos indicados antes de fechar.' :
+    Number(d.totalLancamentos)===0 ? 'Nenhum lançamento nesta competência.' :
+    d.podeFechar ? 'Confira os totais antes de confirmar o fechamento.' : 'Consulta disponível; fechamento não autorizado.';
+  ent31Msg('entCompMsg',texto,Number(d.totalInconsistencias)>0 || d.integra===false);
 }
 $('entCompetencia').addEventListener('click', () => {
   if (busy || !token || entAcesso !== true) return;
   clearEntComp();
-  $('entCompMes').value = ($('entInicio').value || '2026-11').slice(0, 7);
+  $('entCompMes').value = ($('entInicio').value || hoje59()).slice(0,7);
+  const lojas = entLojas.filter(l=>podeLoja('consultar_entregas',l));
+  const global = permissions?.perfil === 'admin' || permissions?.escopo_global === true;
+  $('entCompLoja').replaceChildren(...(global?[new Option('Todas as lojas — global','')]:[]),...lojas.map(l=>new Option(l,l)));
+  const preferida = $('entLoja').value;
+  if (lojas.includes(preferida)) $('entCompLoja').value = preferida;
+  if (!$('entCompLoja').options.length) return;
   $('entCompDialog').showModal();
   syncEnt31();
 });
-$('entCompMes').addEventListener('input', () => {
-  resetEntCompResult();
-  syncEnt31();
-});
+for (const id of ['entCompMes','entCompLoja']) $(id).addEventListener('input', () => {resetEntCompResult();syncEnt31();});
 $('entCompAceite').addEventListener('change', syncEnt31);
+$('entCompMotivo').addEventListener('input', syncEnt31);
 function cancelEntComp() {
   if (busy) return;
   clearEntComp();
   syncEnt31();
 }
 $('entCompCancelar').addEventListener('click', cancelEntComp);
-$('entCompDialog').addEventListener('cancel', (e) => {
-  e.preventDefault();
-  cancelEntComp();
-});
+$('entCompDialog').addEventListener('cancel', (e) => {e.preventDefault();cancelEntComp();});
 $('entCompForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (busy || !token || entAcesso !== true) return;
+  if (busy || !token || entAcesso !== true || !$('entCompLoja').options.length) return;
   const m = $('entCompMes').value;
-  if (!entMonthValid(m)) {
-    ent31Msg('entCompMsg', 'Informe uma competência válida.', true);
-    return;
-  }
+  if (!entMonthValid(m)) {ent31Msg('entCompMsg','Informe um mês válido.',true);return;}
   resetEntCompResult();
-  const active = token,
-    admin = ent31Admin(),
-    mes = m + '-01',
-    ctx = { mes, ready: false, uncertain: false };
-  entCompCtx = ctx;
-  setBusy(true);
-  ent31Msg('entCompMsg', 'Consultando competência...');
+  const active = token, ctx = {mes:m+'-01',loja:$('entCompLoja').value||null,ready:false,reopen:false,uncertain:false};
+  entCompCtx = ctx;setBusy(true);ent31Msg('entCompMsg','Consultando fechamento...');
   try {
-    const { data: d } = await post(
-      '/rest/v1/rpc/' +
-        (admin ? 'bigmais_exp_resumo_competencia' : 'bigmais_exp_status_competencia'),
-      { p_mes: mes },
-      true
-    );
-    if (token !== active || ctx !== entCompCtx) return;
-    ctx.ready = displayEntComp(d, mes, admin);
-    ctx.revisao = d.revisao;
-  } catch (e) {
-    if (token === active && ctx === entCompCtx && !ent31SessionError(e))
-      ent31Msg('entCompMsg', ent31Error(e), true);
-  } finally {
-    setBusy(false);
-  }
+    const {data:d} = await post('/rest/v1/rpc/bigmais_exp_competencia_resumo_v2',{p_mes:ctx.mes,p_loja:ctx.loja},true);
+    if (token===active && ctx===entCompCtx) exibirFechamentoMensal(d,ctx);
+  } catch(e) {
+    if (token===active && ctx===entCompCtx && !ent31SessionError(e)) ent31Msg('entCompMsg',ent31Error(e),true);
+  } finally {setBusy(false);}
 });
-$('entCompFechar').addEventListener('click', async () => {
-  const ctx = entCompCtx,
-    active = token;
-  if (
-    busy ||
-    !active ||
-    !ent31Admin() ||
-    !ctx?.ready ||
-    ctx.uncertain ||
-    !$('entCompAceite').checked ||
-    ctx.mes !== $('entCompMes').value + '-01'
-  )
-    return;
-  ctx.ready = false;
-  setBusy(true);
-  ent31Msg('entCompMsg', 'Fechando competência global...');
+async function alterarFechamentoMensal(acao) {
+  const ctx=entCompCtx,active=token,reabrir=acao==='reabrir',motivo=$('entCompMotivo').value.trim();
+  if (busy || !active || !ctx || ctx.uncertain || !temAcao('fechar_competencias') ||
+      ctx.mes!==$('entCompMes').value+'-01' || ctx.loja!==($('entCompLoja').value||null) ||
+      (reabrir?(!ctx.reopen||permissions?.perfil!=='admin'||motivo.length<10||motivo.length>500):(!ctx.ready||!$('entCompAceite').checked))) return;
+  if (reabrir && !window.confirm('Reabrir '+ctx.mes.slice(0,7)+' · '+(ctx.loja||'Todas as lojas')+'? Alterações voltarão a ser permitidas.')) return;
+  ctx.ready=false;ctx.reopen=false;setBusy(true);
+  ent31Msg('entCompMsg',reabrir?'Reabrindo competência...':'Fechando competência...');
   try {
-    const { data: d } = await post(
-      '/rest/v1/rpc/bigmais_exp_fechar_competencia',
-      { p_mes: ctx.mes, p_revisao: ctx.revisao },
-      true
-    );
-    if (token !== active || ctx !== entCompCtx) return;
-    portalValidarResultadoFechamento(d);
-    displayEntComp(d, ctx.mes, true);
-    ent31Msg(
-      'entCompMsg',
-      d.integra
-        ? 'Competência fechada e conferida. Nenhum pagamento efetuado.'
-        : 'Fechamento registrado, mas a integridade precisa ser conferida.',
-      !d.integra
-    );
-  } catch (e) {
-    if (token !== active || ctx !== entCompCtx) return;
-    if (!ent31SessionError(e)) {
-      ctx.uncertain = true;
-      ent31Msg(
-        'entCompMsg',
-        ['42501', '40001', '23514', '22023'].includes(e.code)
-          ? ent31Error(e)
-          : 'Fechamento não confirmado. Consulte novamente a competência antes de repetir.',
-        true
-      );
-    }
-  } finally {
-    $('entCompAceite').checked = false;
-    setBusy(false);
-  }
-});
+    const {data:d}=await post('/rest/v1/rpc/bigmais_exp_competencia_acao_v2',{p_mes:ctx.mes,p_loja:ctx.loja,p_acao:acao,p_revisao:reabrir?ctx.revisaoFechamento:ctx.revisao,p_justificativa:reabrir?motivo:null},true);
+    if (token!==active||ctx!==entCompCtx) return;
+    if(d?.sucesso!==true||d.fechada===reabrir)throw Error('Operação não confirmada.');
+    $('entCompMotivo').value='';exibirFechamentoMensal(d,ctx);
+    ent31Msg('entCompMsg',reabrir?'Reabertura registrada no histórico.':'Fechamento confirmado. Nenhum pagamento efetuado.');
+  }catch(e){
+    if(token===active&&ctx===entCompCtx&&!ent31SessionError(e)){ctx.uncertain=true;ent31Msg('entCompMsg',ent31Error(e)+' Consulte novamente antes de repetir.',true);}
+  }finally{$('entCompAceite').checked=false;setBusy(false);}
+}
+$('entCompFechar').addEventListener('click',()=>alterarFechamentoMensal('fechar'));
+$('entCompReabrir').addEventListener('click',()=>alterarFechamentoMensal('reabrir'));
 
 // 033: consulta individual. Sem identificador de entregador no corpo da RPC.
 let minMode = false,
@@ -8208,7 +8216,12 @@ $('rh57').addEventListener('click', async () => {
       true
     );
     if (active !== token) return;
-    const bytes = rh57Montar(data, f),
+    const mes = f.p_inicio.slice(0,7)+'-01';
+    const {data:estado} = await post('/rest/v1/rpc/bigmais_exp_competencia_relatorio_v2',{p_mes:mes,p_loja:f.p_loja||null},true);
+    if(active!==token)return;
+    const situacao = portalSituacaoRelatorioMensal(estado,mes,f.p_loja||null);
+    const res = portalIdentificarRelatorioMensal(rh57Montar(data,f,true),situacao);
+    const bytes = devRH.excel(res),
       url = URL.createObjectURL(
         new Blob([bytes], {
           type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -8216,7 +8229,7 @@ $('rh57').addEventListener('click', async () => {
       );
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'Bigmais-RH-CONFERENCIA-' + f.p_inicio.slice(0, 7) + '.xlsx';
+    link.download = 'Bigmais-RH-CONFERENCIA-' + estado.situacao.toUpperCase().replaceAll(' ','-') + '-' + f.p_inicio.slice(0,7) + '.xlsx';
     document.body.append(link);
     link.click();
     link.remove();
@@ -8868,7 +8881,7 @@ function syncRelDev2() {
   for (const id of ['pdfSetorDev2', 'rh']) $(id).hidden = !ok;
   for (const id of ['pdf-gerar', 'pdf-carregar-pessoas-dev2', 'rh-excel', 'abrir-rh'])
     $(id).disabled = busy || !ok;
-  const comp = !!token && ent31Admin() && entAcesso === true;
+  const comp = !!token && temAcao('fechar_competencias') && temAcao('consultar_entregas') && entAcesso === true;
   $('compConsultaDev2').hidden = !(!!token && entAcesso === true && (!ok || !comp));
   $('compVerDev2').disabled = busy;
   $('rh-fechamento').hidden = !comp;
@@ -8981,7 +8994,11 @@ async function rhDev2(download) {
     const f = filtroRhDev2();
     const { d } = await dadosRelDev2(f);
     if (active !== token || $('painelEntregas').hidden) return;
-    const res = rh57Montar(d, f, true);
+    const {data:estado} = await post('/rest/v1/rpc/bigmais_exp_competencia_relatorio_v2',{p_mes:f.p_inicio,p_loja:f.p_loja},true);
+    if (active !== token || $('painelEntregas').hidden) return;
+    const situacao = portalSituacaoRelatorioMensal(estado,f.p_inicio,f.p_loja);
+    const res = portalIdentificarRelatorioMensal(rh57Montar(d, f, true),situacao);
+    $('rh-fechamento-status').textContent = situacao;
     rhPreviewDev2 = res;
     $('rh-copia-status-dev811').textContent = '';
     if (download) {
@@ -8993,7 +9010,7 @@ async function rhDev2(download) {
         ),
         a = document.createElement('a');
       a.href = url;
-      a.download = 'Bigmais-RH-CONFERENCIA-' + f.p_inicio.slice(0, 7) + '.xlsx';
+      a.download = 'Bigmais-RH-CONFERENCIA-' + estado.situacao.toUpperCase().replaceAll(' ','-') + '-' + f.p_inicio.slice(0, 7) + '.xlsx';
       document.body.append(a);
       a.click();
       a.remove();
@@ -9040,6 +9057,11 @@ for (const id of ['rh-mes', 'rh-loja'])
   });
 $('rh-fechar-competencia').onclick = () => {
   $('entCompetencia').click();
+  if ($('entCompDialog').open) {
+    if (entMonthValid($('rh-mes').value)) $('entCompMes').value=$('rh-mes').value;
+    const loja=$('rh-loja').value;
+    if ([...$('entCompLoja').options].some(o=>o.value===loja)) $('entCompLoja').value=loja;
+  }
 };
 $('compVerDev2').onclick = () => {
   $('entCompetencia').click();

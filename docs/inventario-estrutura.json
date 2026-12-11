@@ -517,6 +517,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/entregas/fechamento-mensal-lojas-v2.sql",
+      "categoria": "migracao",
+      "aplicacao": "preparada-dev"
+    },
+    {
       "arquivo": "supabase/producao/autorizar-previa-v1.sql",
       "categoria": "script-producao-modulo",
       "aplicacao": "nao-verificada"

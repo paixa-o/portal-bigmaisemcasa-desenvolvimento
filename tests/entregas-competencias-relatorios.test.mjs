@@ -63,3 +63,21 @@ test('relatórios preservam escopo, normalização, totais e chamadas de consoli
     igual(b,a);
   }
 });
+
+
+test('fechamento mensal v2 exige autorização, revisão e escopo coerentes',()=>{
+ const d={mes:'2026-12-01',loja:'Loja A',fechada:false,global:false,parcial:false,podeFechar:true,podeReabrir:false,integra:true,totalLancamentos:2,totalMotoristas:5,totalComissao:7,totalInconsistencias:0,inconsistencias:[],historico:[],revisao:'a'.repeat(32)};
+ const validar=vm.runInContext('portalValidarFechamentoMensal',novo);
+ assert.equal(validar(d,d.mes,d.loja),d);
+ for(const alteracao of [{parcial:true},{fechada:true},{totalInconsistencias:1},{revisao:null},{loja:'Loja B'}]) assert.throws(()=>validar({...d,...alteracao},d.mes,d.loja),/inválida/);
+ assert.throws(()=>validar({...d,podeFechar:false,podeReabrir:true,global:true,fechada:true,revisaoFechamento:'b'.repeat(32)},d.mes,d.loja));
+});
+test('situação do relatório não declara fechamento indevidamente',()=>{
+ const situacao=vm.runInContext('portalSituacaoRelatorioMensal',novo);
+ const d={mes:'2026-12-01',loja:null,situacao:'Parcialmente fechada',lojas:2,fechadas:1,consultadoEm:'2026-12-11T12:00:00Z'};
+ assert.match(situacao(d,d.mes,null),/^Parcialmente fechada/);
+ assert.throws(()=>situacao({...d,situacao:'Fechada'},d.mes,null));
+ const res=vm.runInContext('portalIdentificarRelatorioMensal',novo)({assunto:'Relatório',corpo:'Olá,\nTexto',resumo:[['Coluna']]},situacao(d,d.mes,null));
+ assert.match(res.corpo,/Situação da competência/);
+ assert.equal(res.resumo.at(-1)[0],'SITUAÇÃO DA COMPETÊNCIA');
+});

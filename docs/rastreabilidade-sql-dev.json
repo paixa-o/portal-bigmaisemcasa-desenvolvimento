@@ -5,11 +5,11 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 71,
+    "arquivos": 72,
     "migracoes": 96,
     "arquivosComCorrespondencia": 55,
     "arquivosExatos": 55,
-    "arquivosSemCorrespondencia": 16,
+    "arquivosSemCorrespondencia": 17,
     "migracoesSemCorrespondencia": 41
   },
   "arquivos": [
@@ -588,6 +588,16 @@
         "colaboradores_simplificar_escopo_v1"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/entregas/fechamento-mensal-lojas-v2.sql",
+      "categoria": "migracao",
+      "aplicacao": "preparada-dev",
+      "gitBlob": "b761c6e71731d0476e6c7c4a9205fcd9413c091d",
+      "bytes": 31860,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia"
     },
     {
       "arquivo": "supabase/producao/autorizar-previa-v1.sql",
