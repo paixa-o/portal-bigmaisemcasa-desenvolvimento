@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 73,
-    "migracoes": 107,
-    "arquivosComCorrespondencia": 57,
-    "arquivosExatos": 57,
+    "arquivos": 74,
+    "migracoes": 108,
+    "arquivosComCorrespondencia": 58,
+    "arquivosExatos": 58,
     "arquivosSemCorrespondencia": 16,
     "migracoesSemCorrespondencia": 50
   },
@@ -864,6 +864,24 @@
       ],
       "candidatosPorNome": [],
       "situacao": "conteudo-registrado"
+    },
+    {
+      "arquivo": "supabase/producao/grupos-separacao-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "035f6f86fa64714be81694da3bcac93a6f71b2cc",
+      "bytes": 75488,
+      "correspondencias": [
+        {
+          "versao": "20261211203427",
+          "nome": "producao_grupos_separacao_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "producao_grupos_separacao_v1"
+      ],
+      "situacao": "correspondencia-exata"
     },
     {
       "arquivo": "supabase/producao/habilitacao-separadores-v1.sql",
@@ -2112,6 +2130,15 @@
       "sha256": "df87e8d02f4dba8877a05bb5e220d717ab5d96b6f635402133ccd5a11f5db301",
       "git_blob": "5a88ede4d20c39112668de7a4df4449014236f6f",
       "git_blob_lf": "5a88ede4d20c39112668de7a4df4449014236f6f"
+    },
+    {
+      "version": "20261211203427",
+      "name": "producao_grupos_separacao_v1",
+      "comandos": 1,
+      "bytes": 75488,
+      "sha256": "d983cf702e40bb820c618e264a9d211a55dab27a96928b9710735289ad58f51d",
+      "git_blob": "035f6f86fa64714be81694da3bcac93a6f71b2cc",
+      "git_blob_lf": "035f6f86fa64714be81694da3bcac93a6f71b2cc"
     }
   ]
 }

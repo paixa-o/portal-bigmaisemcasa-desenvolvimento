@@ -136,6 +136,7 @@ jobs:
           producao/painel-ui.mjs
           producao/departamentos-ui.mjs
           producao/mapas-producao.mjs
+          producao/grupos-separacao.mjs
           producao/producao.css
           producao/coletor-ui.mjs
           coletor/index.html

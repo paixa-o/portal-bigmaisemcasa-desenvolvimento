@@ -1,4 +1,5 @@
-import { gerarMapasProducao } from './mapas-producao.mjs?v=v6.0.16-unidades1';
+import { gerarMapasProducao } from './mapas-producao.mjs?v=v6.0.17-grupos1';
+import { grupoSeparacao, chaveGrupoSeparacao, rotuloGrupoSeparacao, catalogoGruposSeparacao, criarJanelaGrupos } from './grupos-separacao.mjs?v=1';
 
 // Explica as incompatibilidades sem alterar a regra de designação.
 export function diagnosticarDesignacao(itens) {
@@ -7,17 +8,19 @@ export function diagnosticarDesignacao(itens) {
     ['loja_id', 'Loja', (i) => i.loja || i.loja_id],
     ['rota', 'Rota / Retirada', (i) => i.rota],
     ['departamento', 'Departamento', (i) => i.departamento],
+    ['grupo', 'Grupo de separação', (i) => grupoSeparacao(i).nome],
   ];
   const problemas = [];
   for (const [campo, rotulo, exibir] of campos) {
     const valores = new Map();
     let ausentes = 0;
     for (const i of itens) {
-      if (!i[campo]) {
+      const valor = campo === 'grupo' ? chaveGrupoSeparacao(i) : i[campo];
+      if (!valor) {
         ausentes++;
         continue;
       }
-      valores.set(i[campo], exibir(i));
+      valores.set(valor, exibir(i));
     }
     if (valores.size > 1) {
       const nomes = [...valores.values()].sort((a, b) =>
@@ -32,7 +35,7 @@ export function diagnosticarDesignacao(itens) {
   return problemas.length
     ? 'Não é possível salvar a designação. ' +
         problemas.join(' ') +
-        ' Cada designação deve conter uma única loja, uma única rota/retirada e um único departamento. Ajuste os filtros indicados e marque os pendentes visíveis novamente.'
+        ' Cada designação deve conter uma única loja, uma única rota/retirada, um departamento e um grupo de separação. Ajuste os filtros indicados e marque os pendentes visíveis novamente.'
     : '';
 }
 
@@ -144,6 +147,7 @@ export function abrirDepartamentosProducao({
   navegacaoInicial = null,
   somenteLeitura = false,
   operacoesDelegadas = [],
+  configurarGrupos = null,
 }) {
   const podeOperar = (op) => !somenteLeitura || operacoesDelegadas.includes(op);
   const el = (tag, text, cls) => {
@@ -190,11 +194,14 @@ export function abrirDepartamentosProducao({
     selecionados = new Set(),
     pedidosSelecionados = new Set(),
     produtosSelecionados = new Set(),
+    gruposSelecionados = new Set(),
     mapaAtual = null,
     pendente = null,
     limparImpressaoAtiva = null;
   const nav = el('div', undefined, 'producao-acoes-v615');
   nav.append(bot('Atualizar dados', () => carregar()));
+  let janelaGrupos = null;
+  if (configurarGrupos) nav.append(bot('Grupos de separação', () => janelaGrupos?.abrir()));
   const filtros = el('div', undefined, 'producao-filtros-v615'),
     fs = {};
 
@@ -441,8 +448,16 @@ export function abrirDepartamentosProducao({
       termos: [...p.termos],
     }),
   });
+  const seletorGrupos = criarSeletorMultiplo({
+    titulo:'Grupos de separação',
+    placeholder:'Departamento ou grupo',
+    selecionados:gruposSelecionados,
+    opcoes:()=>catalogoGruposSeparacao(dados?.itens||[]),
+    catalogo:()=>catalogoGruposSeparacao(dados?.itens||[]),
+    formatarOpcao:p=>({titulo:p.nome,detalhe:[...p.lojas].join(' · '),termos:[p.nome,...p.lojas]}),
+  });
   const fecharSeletoresFora = (ev) => {
-    for (const s of [seletorPedidos, seletorProdutos])
+    for (const s of [seletorPedidos, seletorProdutos, seletorGrupos])
       if (s.box.open && !s.box.contains(ev.target)) s.box.open = false;
   };
   document.addEventListener('pointerdown', fecharSeletoresFora);
@@ -456,6 +471,8 @@ export function abrirDepartamentosProducao({
     seletorPedidos.busca.value = '';
     produtosSelecionados.clear();
     seletorProdutos.busca.value = '';
+    gruposSelecionados.clear();
+    seletorGrupos.busca.value = '';
     selecionados.clear();
     pendente = null;
     limparMapa();
@@ -505,7 +522,7 @@ export function abrirDepartamentosProducao({
     salvar,
     el(
       'p',
-      'Cada designação reúne itens de uma única loja, rota/retirada e departamento. Pode incluir vários pedidos. Selecione esses filtros antes de marcar os pendentes visíveis para evitar uma seleção incompatível.',
+      'Cada designação reúne itens de uma única loja, rota/retirada, departamento e grupo de separação. Pode incluir vários pedidos. Selecione esses filtros antes de marcar os pendentes visíveis para evitar uma seleção incompatível.',
       'nota'
     )
   );
@@ -678,7 +695,7 @@ export function abrirDepartamentosProducao({
       ]), el('p','Indicadores de conferência. Nenhuma alteração automática de pedido, estoque ou preço.','nota'));
   }
   const filtroCard = el('div', undefined, 'painel secao-original-dev producao-filtros-card-v615');
-  filtros.append(seletorPedidos.box, seletorProdutos.box);
+  filtros.append(seletorPedidos.box, seletorProdutos.box, seletorGrupos.box);
   filtroCard.append(filtros, limpar);
   dlg.append(
     title,
@@ -697,6 +714,7 @@ export function abrirDepartamentosProducao({
     relatorio
   );
   host.replaceChildren(dlg);
+  if (configurarGrupos) janelaGrupos = criarJanelaGrupos({host:dlg,consultar:configurarGrupos,obterItens:()=>dados?.itens||[],aoSalvar:()=>{gruposSelecionados.clear();carregar();},atual:()=>!encerrado&&atual()});
   function mostrarAba(aba) {
     if (ocupado || encerrado) return false;
     const mudou = abaAtual !== aba;
@@ -752,6 +770,8 @@ export function abrirDepartamentosProducao({
     document.removeEventListener('pointerdown', fecharSeletoresFora);
     seletorPedidos.box.remove();
     seletorProdutos.box.remove();
+    seletorGrupos.box.remove();
+    janelaGrupos?.fechar();
     rel.replaceChildren();
     lista.replaceChildren();
     histRows.replaceChildren();
@@ -801,10 +821,12 @@ export function abrirDepartamentosProducao({
   }
   function atualizarResumoPedidos() {
     seletorPedidos.estado();
+    seletorGrupos.estado();
     if (abaAtual === 'mapas') seletorProdutos.estado();
   }
   function renderPedidos() {
     seletorPedidos.render();
+    seletorGrupos.render();
     if (abaAtual === 'mapas') seletorProdutos.render();
   }
   function alterarSelecaoMultipla(reconstruir = true, pedidosMudaram = false) {
@@ -814,10 +836,10 @@ export function abrirDepartamentosProducao({
     // A lista de produtos depende dos pedidos; preservar a busca de ambos.
     if (reconstruir) renderPedidos();
     else {
-      seletorPedidos.estado();
+      seletorPedidos.render();
+      seletorGrupos.estado();
       if (abaAtual === 'mapas') {
-        if (pedidosMudaram) seletorProdutos.render();
-        else seletorProdutos.estado();
+        seletorProdutos.render();
       }
     }
     render();
@@ -842,6 +864,7 @@ export function abrirDepartamentosProducao({
         (!f.loja || i.loja_id === f.loja) &&
         (!f.rota || i.rota === f.rota) &&
         (!f.depto || i.departamento === f.depto) &&
+        (!gruposSelecionados.size || gruposSelecionados.has(chaveGrupoSeparacao(i))) &&
         (!f.statusPedido ||
           (f.statusPedido === 'ELEGIVEIS'
             ? ['PAGAMENTO AUTORIZADO', 'EM SEPARACAO'].includes(i.status_origem)
@@ -1191,7 +1214,7 @@ export function abrirDepartamentosProducao({
       const card = el('article', undefined, 'painel producao-designacao-card');
       const topo = el('div', undefined, 'producao-designacao-topo');
       topo.append(
-        el('strong', '#' + d.id + ' · ' + d.departamento),
+        el('strong', '#' + d.id + ' · ' + d.departamento + (itens[0] ? ' — ' + grupoSeparacao(itens[0]).nome : '')),
         el('span', st, 'producao-designacao-status')
       );
       if (itens.some((i) => i.complemento_de))
@@ -1264,13 +1287,14 @@ export function abrirDepartamentosProducao({
   function contextoDesignacao(alvo) {
     const grupos = new Map();
     for (const i of alvo) {
-      const k = JSON.stringify([i.loja_id, i.rota, i.departamento]);
+      const k = JSON.stringify([i.loja_id, i.rota, i.departamento, chaveGrupoSeparacao(i)]);
       grupos.set(k, i);
     }
     if (grupos.size !== 1) return null;
     const i = grupos.values().next().value;
     if (!i.loja_id || !i.rota || !i.departamento) return null;
-    return { loja: i.loja_id, rotulo: i.loja, rota: i.rota, departamento: i.departamento };
+    const grupo = grupoSeparacao(i);
+    return { loja: i.loja_id, rotulo: i.loja, rota: i.rota, departamento: i.departamento, grupo };
   }
   function lojaParaColaboradores(alvo) {
     if (alvo.length) {
@@ -1320,7 +1344,7 @@ export function abrirDepartamentosProducao({
                 ' · ' +
                 ctx.rota +
                 ' · ' +
-                ctx.departamento +
+                ctx.departamento + ' — ' + ctx.grupo.nome +
                 ' · ' +
                 pessoas.length +
                 ' colaborador(es) disponível(is).'
@@ -1728,6 +1752,7 @@ export function abrirDepartamentosProducao({
         i.loja,
         i.rota || '—',
         i.departamento || 'Sem classificação',
+        grupoSeparacao(i).nome,
         i.sku,
         i.descricao,
         i.complemento_de ? qtdDesignada(i) + ' (complemento)' : qtd(i.qtd_origem, i.unidade),
@@ -1746,6 +1771,7 @@ export function abrirDepartamentosProducao({
               'Loja',
               'Rota',
               'Departamento',
+              'Grupo de separação',
               'SKU',
               'Descrição',
               'Quantidade',
@@ -1807,6 +1833,8 @@ export function abrirDepartamentosProducao({
         typeof r.revisao !== 'string'
       )
         throw Error('Lista inválida.');
+      if (r.itens.some(i=>!i.grupo_separacao)) throw Error('Classificação de grupos indisponível. Atualize o portal.');
+      for (const i of r.itens) grupoSeparacao(i);
       dados = r;
       ultimaConsulta = {em:Date.now(),ms:duracao};
       paginaItens=0;
@@ -1891,6 +1919,8 @@ export function abrirDepartamentosProducao({
       loja: ctx.loja,
       rota: ctx.rota,
       departamento: ctx.departamento,
+      grupo: ctx.grupo.chave,
+      revisao_grupo: ctx.grupo.revisao,
       itens,
     };
     const chave = JSON.stringify(p);
@@ -2008,7 +2038,7 @@ export function abrirDepartamentosProducao({
       for (const i of m[modelo]) {
         // Detalhado: prioridade ao pedido, mesmo quando vários departamentos são filtrados.
         const k = JSON.stringify(
-          modelo === 'analitico' ? [i.loja_id] : [i.loja_id, i.departamento]
+          modelo === 'analitico' ? [i.loja_id] : [i.loja_id, i.departamento, chaveGrupoSeparacao(i)]
         );
         if (!grupos.has(k)) grupos.set(k, []);
         grupos.get(k).push(i);
@@ -2020,7 +2050,7 @@ export function abrirDepartamentosProducao({
         const g = entries[0],
           bloco = el('section', undefined, 'producao-mapa-grupo');
         const departamento =
-          modelo === 'analitico' ? fs.depto.value || 'Departamentos selecionados' : g.departamento;
+          modelo === 'analitico' ? fs.depto.value || 'Departamentos selecionados' : rotuloGrupoSeparacao(g);
         const base = [
           ['h3', 'MAPA ' + nomes[modelo] + ' — ' + departamento],
           ['p', (labels.get(g.loja_id) || g.loja_id) + ' · Previsão: ' + periodo],
@@ -2052,7 +2082,7 @@ export function abrirDepartamentosProducao({
             i.sku,
             i.ean,
             i.descricao,
-            i.departamento,
+            rotuloGrupoSeparacao(i),
             qtd(i.quantidade, i.unidade),
             i.observacao,
           ]);
@@ -2077,7 +2107,7 @@ export function abrirDepartamentosProducao({
           );
         } else {
           const t = m.totais.filter(
-              (x) => x.loja_id === g.loja_id && x.departamento === g.departamento
+              (x) => x.loja_id === g.loja_id && x.departamento === g.departamento && chaveGrupoSeparacao(x)===chaveGrupoSeparacao(g)
             ),
             total = 'Total: ' + t.map((x) => qtd(x.quantidade, x.unidade)).join(' · ');
           if (modelo === 'consolidado') {

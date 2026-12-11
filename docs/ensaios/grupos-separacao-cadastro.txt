@@ -1,0 +1,25 @@
+
+DO $test$ DECLARE u uuid; s uuid; l text; r jsonb; g jsonb; payload jsonb; itens bigint[]; k uuid:=gen_random_uuid(); BEGIN
+ SELECT a.auth_id,ss.id INTO u,s FROM auth.sessions ss JOIN bigmais_exp.acessos_auth_exp a ON a.auth_id=ss.user_id WHERE a.ativo AND a.perfil='admin' AND 'gerenciar_usuarios'=ANY(a.acoes) AND (ss.not_after IS NULL OR ss.not_after>now()) LIMIT 1;
+ IF u IS NULL THEN RAISE EXCEPTION 'Sessão de ensaio indisponível'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',u::text,true);
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',u,'session_id',s,'role','authenticated')::text,true);
+ SELECT id INTO l FROM bigmais_exp.lojas ORDER BY id LIMIT 1;
+ r:=public.bigmais_exp_producao_grupos_v1('salvar',jsonb_build_object('loja',l,'departamento','PERECIVEIS','nome','Ensaio balcão','ativo',true,'revisao','0','skus',jsonb_build_array('000123')));
+ g:=r->'grupos'->0;
+ IF g->>'revisao'<>'1' OR g->>'nome'<>'Ensaio balcão' OR g->'skus'<>jsonb_build_array('000123') THEN RAISE EXCEPTION 'Cadastro'; END IF;
+ BEGIN PERFORM public.bigmais_exp_producao_grupos_v1('salvar',jsonb_build_object('loja',l,'departamento','PERECIVEIS','nome','Outro','ativo',true,'revisao','0','skus',jsonb_build_array('000123'))); RAISE EXCEPTION 'Conflito aceito'; EXCEPTION WHEN unique_violation THEN NULL; END;
+ payload:=g||jsonb_build_object('nome','Ensaio balcão editado','ativo',false);
+ r:=public.bigmais_exp_producao_grupos_v1('salvar',payload);
+ IF r->'grupos'->0->>'revisao'<>'2' OR (SELECT count(*) FROM bigmais_exp.producao_grupos_historico_v1)<>2 THEN RAISE EXCEPTION 'Revisão/histórico'; END IF;
+ BEGIN PERFORM public.bigmais_exp_producao_grupos_v1('salvar',payload); RAISE EXCEPTION 'Revisão antiga aceita'; EXCEPTION WHEN serialization_failure THEN NULL; END;
+ r:=public.bigmais_exp_producao_consulta_v2(u,s,'mapas');
+ IF jsonb_typeof(r->'itens') IS DISTINCT FROM 'array' OR EXISTS(SELECT 1 FROM jsonb_array_elements(r->'itens') elem WHERE NOT (elem ? 'grupo_separacao')) THEN RAISE EXCEPTION 'Projeção do mapa'; END IF;
+ r:=public.bigmais_exp_producao_departamentos_v1(u,s,'listar','{}');
+ IF jsonb_typeof(r->'itens') IS DISTINCT FROM 'array' OR EXISTS(SELECT 1 FROM jsonb_array_elements(r->'itens') elem WHERE NOT (elem ? 'grupo_separacao')) THEN RAISE EXCEPTION 'Projeção da separação'; END IF;
+ SELECT ARRAY[i.id] INTO itens FROM bigmais_exp.pedidos_itens i WHERE i.sku IS NOT NULL LIMIT 1;
+ IF itens IS NOT NULL THEN
+  PERFORM bigmais_exp.producao_validar_grupo_designacao_v1(itens,k,'geral','0');
+  BEGIN PERFORM bigmais_exp.producao_validar_grupo_designacao_v1(itens,k,'geral','99'); RAISE EXCEPTION 'Revisão antiga aceita'; EXCEPTION WHEN serialization_failure THEN NULL; END;
+ END IF;
+END $test$;

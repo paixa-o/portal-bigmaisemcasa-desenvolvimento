@@ -1,3 +1,4 @@
+import { grupoSeparacao, chaveGrupoSeparacao } from './grupos-separacao.mjs?v=1';
 // Unidades anunciadas: somente observações explícitas e inequívocas, nunca números avulsos.
 export function unidadesNaObservacao(observacao) {
   if (typeof observacao !== 'string') return null;
@@ -71,6 +72,7 @@ function gerarMapasProducao(linhas) {
       item_id: id,
       loja_id: loja,
       departamento,
+      ...(i.grupo_separacao ? {grupo_separacao:grupoSeparacao(i)} : {}),
       pedido_id: pedido,
       rota: i.modalidade === 'RETIRADA' ? 'RETIRADA' : txt(i.rota, 120),
       sku,
@@ -84,12 +86,13 @@ function gerarMapasProducao(linhas) {
       feito: i.situacao_separacao === 'SEPARADO',
     };
     analitico.push(row);
-    const key = JSON.stringify([loja, departamento, sku, unidade]);
+    const key = JSON.stringify([loja, departamento, chaveGrupoSeparacao(row), sku, unidade]);
     let g = grupos.get(key);
     if (!g) {
       g = {
         loja_id: loja,
         departamento,
+        ...(row.grupo_separacao ? {grupo_separacao:row.grupo_separacao} : {}),
         sku,
         ean: row.ean,
         descricao: row.descricao,
@@ -117,8 +120,8 @@ function gerarMapasProducao(linhas) {
       observacao: row.observacao,
       separador: row.separador,
     });
-    const tk = JSON.stringify([loja, departamento, unidade]);
-    const t = totais.get(tk) || { loja_id: loja, departamento, unidade, q: 0 };
+    const tk = JSON.stringify([loja, departamento, chaveGrupoSeparacao(row), unidade]);
+    const t = totais.get(tk) || { loja_id: loja, departamento, ...(row.grupo_separacao ? {grupo_separacao:row.grupo_separacao} : {}), unidade, q: 0 };
     t.q = soma(t.q, q);
     totais.set(tk, t);
   }
@@ -140,6 +143,7 @@ function gerarMapasProducao(linhas) {
     .map((g) => ({
       loja_id: g.loja_id,
       departamento: g.departamento,
+      ...(g.grupo_separacao ? {grupo_separacao:g.grupo_separacao} : {}),
       sku: g.sku,
       ean: g.ean,
       descricao: g.descricao,

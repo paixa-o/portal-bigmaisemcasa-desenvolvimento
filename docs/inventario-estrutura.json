@@ -602,6 +602,11 @@
       "aplicacao": "nao-verificada"
     },
     {
+      "arquivo": "supabase/producao/grupos-separacao-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/producao/habilitacao-separadores-v1.sql",
       "categoria": "script-producao-modulo",
       "aplicacao": "nao-verificada"

@@ -73,7 +73,7 @@ test('produção inicia previsão no dia de Brasília; separação oferece janel
 });
 
 test('seleção múltipla de produtos usa SKU exato e cruza pedidos por loja',()=>{
- const src=readFileSync(new URL('../producao/departamentos-ui.mjs',import.meta.url),'utf8').replace(/^import[^\n]+\n/,'').replace(/export function /g,'function ');
+ const src=readFileSync(new URL('../producao/departamentos-ui.mjs',import.meta.url),'utf8').replace(/^import[^\n]+\n/gm,'').replace(/export function /g,'function ');
  const ctx=vm.createContext({});vm.runInContext(src,ctx);
  const catalogo=vm.runInContext('catalogoProdutosProducao',ctx),filtro=vm.runInContext('correspondeSelecaoProducao',ctx),normalizar=vm.runInContext('normalizarBuscaProducao',ctx);
  const a={sku:'608',descricao:'Pão francês',ean:'123',loja_id:'9',pedido_id:'1'}, b={...a,pedido_id:'2'}, c={...a,sku:'0608',loja_id:'8'}, d={...a,sku:'551'};

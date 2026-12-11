@@ -1,0 +1,18 @@
+
+DO $teste$ DECLARE u uuid; l text; l2 text; g uuid; v jsonb; a jsonb; b jsonb; BEGIN
+ SELECT auth_id INTO u FROM bigmais_exp.acessos_auth_exp WHERE ativo AND perfil='admin' AND 'gerenciar_usuarios'=ANY(acoes) LIMIT 1;
+ SELECT id INTO l FROM bigmais_exp.lojas ORDER BY id LIMIT 1;
+ SELECT id INTO l2 FROM bigmais_exp.lojas WHERE id<>l ORDER BY id LIMIT 1;
+ IF u IS NULL OR l2 IS NULL THEN RAISE EXCEPTION 'Fixture indisponível'; END IF;
+ INSERT INTO bigmais_exp.producao_grupos_separacao_v1(loja_id,departamento,nome,atualizado_por) VALUES(l,'PERECIVEIS','Balcão e fatiados',u) RETURNING id INTO g;
+ INSERT INTO bigmais_exp.producao_grupos_produtos_v1 VALUES(g,l,'PERECIVEIS','0010765');
+ a:=bigmais_exp.producao_grupo_item_v1(l,'PERECIVEIS','0010765',NULL);
+ IF a->>'chave'<>g::text OR a->>'nome'<>'Balcão e fatiados' THEN RAISE EXCEPTION 'Classificação'; END IF;
+ IF bigmais_exp.producao_grupo_item_v1(l,'PERECIVEIS','10765',NULL)->>'chave'<>'geral' OR bigmais_exp.producao_grupo_item_v1(l2,'PERECIVEIS','0010765',NULL)->>'chave'<>'geral' OR bigmais_exp.producao_grupo_item_v1(l,'MERCEARIA','0010765',NULL)->>'chave'<>'geral' THEN RAISE EXCEPTION 'Escopo/identidade'; END IF;
+ BEGIN INSERT INTO bigmais_exp.producao_grupos_produtos_v1 VALUES(g,l,'PERECIVEIS','0010765'); RAISE EXCEPTION 'Duplicidade aceita'; EXCEPTION WHEN unique_violation THEN NULL; END;
+ UPDATE bigmais_exp.producao_grupos_separacao_v1 SET ativo=false WHERE id=g;
+ IF bigmais_exp.producao_grupo_item_v1(l,'PERECIVEIS','0010765',NULL)->>'chave'<>'geral' THEN RAISE EXCEPTION 'Inativação'; END IF;
+ IF bigmais_exp.producao_grupo_item_v1(l,'PERECIVEIS','0010765',-1)->>'chave'<>'anterior' THEN RAISE EXCEPTION 'Legado reclassificado'; END IF;
+ IF has_function_privilege('anon','public.bigmais_exp_producao_grupos_v1(text,jsonb)','EXECUTE') OR has_table_privilege('authenticated','bigmais_exp.producao_grupos_produtos_v1','INSERT') THEN RAISE EXCEPTION 'Grant indevido'; END IF;
+ BEGIN PERFORM public.bigmais_exp_producao_grupos_v1('listar','{}'); RAISE EXCEPTION 'Sem sessão aceito'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $teste$;
