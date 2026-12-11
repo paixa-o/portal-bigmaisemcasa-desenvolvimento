@@ -136,3 +136,14 @@ test('monitoramento exibe apenas nomes permitidos e métricas numéricas',()=>{
  assert.equal(r.length,1);assert.equal(r[0][0],'Coletor');assert.equal(r[0][1],'10');assert.equal(r[0].length,4);assert.ok(!JSON.stringify(r).includes('texto privado'));
  assert.equal(linhas(null).length,0);
 });
+
+test('prévia e confirmação reutilizam os mesmos arquivos codificados sem nova leitura',()=>{
+ const src=readFileSync(new URL('../producao/previa-ui.mjs',import.meta.url),'utf8');
+ assert.equal((src.match(/base64\(a\.bytes\)/g)||[]).length,1);
+ assert.equal((src.match(/base64\(b\.bytes\)/g)||[]).length,1);
+ assert.match(src,/op: 'previa', \.\.\.arquivosCodificados/);
+ assert.match(src,/pendente = \{\s*\.\.\.arquivosCodificados,/);
+ assert.match(src,/op: 'confirmar',\s*completo: p\.completo,\s*rotas: p\.rotas,/);
+ assert.match(src,/remoto\.hash_completo !== a\.hash/);
+ assert.match(src,/remoto\.hash_rotas !== b\.hash/);
+});

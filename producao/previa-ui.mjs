@@ -416,12 +416,14 @@ export function abrirPreviaProducao({
         return;
       }
       estado.textContent = 'Validando os arquivos no servidor experimental…';
+      // Codificar uma vez; a confirmação usa exatamente os mesmos bytes da prévia.
+      const arquivosCodificados = { completo: base64(a.bytes), rotas: base64(b.bytes) };
       controller = new AbortController();
       const timeout = setTimeout(() => controller?.abort(), 60000);
       let remoto;
       try {
         remoto = await validarServidor(
-          { op: 'previa', completo: base64(a.bytes), rotas: base64(b.bytes) },
+          { op: 'previa', ...arquivosCodificados },
           controller.signal
         );
       } finally {
@@ -448,8 +450,7 @@ export function abrirPreviaProducao({
         )
           throw Error('Autorização de homologação inválida.');
         pendente = {
-          completo: base64(a.bytes),
-          rotas: base64(b.bytes),
+          ...arquivosCodificados,
           revisao: remoto.revisao,
           prova: remoto.prova,
           expira_em: remoto.expira_em,

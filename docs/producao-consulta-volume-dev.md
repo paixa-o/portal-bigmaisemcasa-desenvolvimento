@@ -107,3 +107,19 @@ BEGIN
 END $patch$;
 NOTIFY pgrst, 'reload schema';
 ```
+
+## Importação — redução de trabalho repetido, 11/12/2026
+
+Lote 24: 914 pedidos, 20.749 linhas e 3.727 SKUs distintos; duas lojas. Catálogo tem índices por SKU, inclusive (sku,id); pedidos e itens têm índices únicos de identidade. Não removemos validações por linha, bloqueios, histórico, gatilhos nem transação atômica. Ensaio SQL somente leitura do subpasso de escopo com os 914 pedidos: 42,059 ms com IDs repetidos e 2,468 ms com DISTINCT. Não é benchmark da importação integral. Migração `producao_dev_validar_lojas_distintas_lote` aplicada somente no DEV; null continua na lista DISTINCT e é rejeitado pelo validador. Casos positivos (lojas autorizadas repetidas), negativos (loja inexistente, ausente, nula, loja existente fora do escopo), lote vazio e ACL interna verificados. No navegador, codificação base64 realizada uma vez por arquivo, reutilizada na confirmação, sem persistência nova. Hash, prova, validade, revisão e reenvio idempotente mantidos. Nova importação real não executada; tempo integral ainda precisa de medição comparável em ambiente isolado.
+
+Patch incremental DEV:
+
+```sql
+DO $patch$
+DECLARE f text; old_rule text := 'ARRAY(SELECT x->''pedido''->>''loja_id'' FROM jsonb_array_elements(p_lote) x)'; new_rule text := 'ARRAY(SELECT DISTINCT x->''pedido''->>''loja_id'' FROM jsonb_array_elements(p_lote) x)';
+BEGIN
+ SELECT pg_get_functiondef('bigmais_exp.producao_exigir_lote_v2(bigmais_exp.acessos_auth_exp,jsonb)'::regprocedure) INTO STRICT f;
+ IF (length(f)-length(replace(f,old_rule,'')))/length(old_rule)<>1 THEN RAISE EXCEPTION 'Unexpected definition'; END IF;
+ EXECUTE replace(f,old_rule,new_rule);
+END $patch$;
+```

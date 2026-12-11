@@ -7448,7 +7448,7 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
       },
     };
     if (modo === 'importacao') {
-      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-importar-visual1');
+      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-importacao-eficiente1');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPreviaProducao({
         ...opcoes,
