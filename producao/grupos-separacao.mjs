@@ -152,6 +152,7 @@ export function criarJanelaGrupos({host,consultar,obterItens,aoSalvar,atual}) {
       (!termo||[g.nome,g.departamento,nomeLoja(g)].some(x=>x.toLocaleLowerCase('pt-BR').includes(termo))));
     const totalPaginas=Math.max(1,Math.ceil(grupos.length/10));
     pagina=Math.min(pagina,totalPaginas-1);
+    anterior.dataset.indisponivel=String(pagina===0);seguinte.dataset.indisponivel=String(pagina+1>=totalPaginas);
     anterior.disabled=busy||pagina===0;seguinte.disabled=busy||pagina+1>=totalPaginas;
     paginacao.style.display=grupos.length>10?'flex':'none';
     resumo.textContent='Página '+(pagina+1)+' de '+totalPaginas;
@@ -173,6 +174,7 @@ export function criarJanelaGrupos({host,consultar,obterItens,aoSalvar,atual}) {
       const alternar=bot(g.ativo?'Inativar':'Reativar',()=>gravar('alternar',g));
       const excluir=bot('Excluir',()=>gravar('excluir',g));
       editarBot.disabled=alternar.disabled=busy;
+      excluir.dataset.indisponivel=String(!g.ativo&&!g.skus.length);
       excluir.disabled=busy||(!g.ativo&&!g.skus.length);
       if(!g.ativo&&!g.skus.length)excluir.title='Grupo inativo, sem vínculos a remover';
       botoes.append(editarBot,alternar,excluir);
@@ -236,6 +238,7 @@ export function criarJanelaGrupos({host,consultar,obterItens,aoSalvar,atual}) {
       if(acao==='excluir'||acao==='alternar'){
         if(!alvo)return;
         if(acao==='excluir'){
+          if(!alvo.ativo&&!alvo.skus.length)return;
           payload=dadosRemocaoGrupo(alvo);
           confirmacao='Excluir "'+alvo.nome+'"? O grupo ficará inativo e seus '+alvo.skus.length+' vínculo(s) serão removidos. Produtos ainda não designados voltarão a Geral e poderão ser vinculados a outro grupo. O histórico será preservado.';
         }else{
