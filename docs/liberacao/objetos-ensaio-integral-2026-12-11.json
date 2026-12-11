@@ -1,0 +1,62 @@
+{
+  "viewHash": "507838bb81d88a00b6de4b71528d58bc",
+  "gatilhos": [
+    {
+      "esquema": "bigmais_exp",
+      "tabela": "acessos_entregador_exp",
+      "nome": "sincronizar_lojas_vinculo_dev17",
+      "def": "CREATE TRIGGER sincronizar_lojas_vinculo_dev17 AFTER INSERT OR UPDATE OF entregador_id ON bigmais_exp.acessos_entregador_exp FOR EACH ROW EXECUTE FUNCTION bigmais_exp.sincronizar_lojas_funcionais_dev17()",
+      "estado": "O"
+    },
+    {
+      "esquema": "bigmais_exp",
+      "tabela": "cargos_funcionais",
+      "nome": "cargo_registrar_historico_v1",
+      "def": "CREATE TRIGGER cargo_registrar_historico_v1 AFTER INSERT OR UPDATE ON bigmais_exp.cargos_funcionais FOR EACH ROW EXECUTE FUNCTION bigmais_exp.cargo_registrar_historico_v1()",
+      "estado": "O"
+    },
+    {
+      "esquema": "bigmais_exp",
+      "tabela": "colaboradores_vinculos",
+      "nome": "colaborador_finalidade_v1",
+      "def": "CREATE CONSTRAINT TRIGGER colaborador_finalidade_v1 AFTER INSERT OR DELETE OR UPDATE ON bigmais_exp.colaboradores_vinculos DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION bigmais_exp.funcionario_validar_finalidade_gatilho_v1()",
+      "estado": "O"
+    },
+    {
+      "esquema": "bigmais_exp",
+      "tabela": "entregadores",
+      "nome": "funcionario_finalidade_v1",
+      "def": "CREATE CONSTRAINT TRIGGER funcionario_finalidade_v1 AFTER INSERT OR UPDATE ON bigmais_exp.entregadores DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION bigmais_exp.funcionario_validar_finalidade_gatilho_v1()",
+      "estado": "O"
+    },
+    {
+      "esquema": "bigmais_exp",
+      "tabela": "entregadores",
+      "nome": "sincronizar_lojas_funcionais_dev17",
+      "def": "CREATE TRIGGER sincronizar_lojas_funcionais_dev17 AFTER UPDATE OF lojas_funcionais, status ON bigmais_exp.entregadores FOR EACH ROW EXECUTE FUNCTION bigmais_exp.sincronizar_lojas_funcionais_dev17()",
+      "estado": "O"
+    },
+    {
+      "esquema": "bigmais_exp",
+      "tabela": "entregadores",
+      "nome": "vincular_cargo_funcional_v1",
+      "def": "CREATE TRIGGER vincular_cargo_funcional_v1 BEFORE INSERT OR UPDATE OF cargo_profissional, cargo_id ON bigmais_exp.entregadores FOR EACH ROW EXECUTE FUNCTION bigmais_exp.vincular_cargo_funcional_v1()",
+      "estado": "O"
+    },
+    {
+      "esquema": "bigmais_exp",
+      "tabela": "pedidos_itens",
+      "nome": "producao_reconciliar_origem_v1",
+      "def": "CREATE TRIGGER producao_reconciliar_origem_v1 AFTER UPDATE ON bigmais_exp.pedidos_itens FOR EACH ROW EXECUTE FUNCTION bigmais_exp.producao_reconciliar_origem_v1()",
+      "estado": "O"
+    },
+    {
+      "esquema": "bigmais_exp",
+      "tabela": "solicitacoes",
+      "nome": "registrar_evento_solicitacao_dev",
+      "def": "CREATE TRIGGER registrar_evento_solicitacao_dev AFTER INSERT OR DELETE OR UPDATE ON bigmais_exp.solicitacoes FOR EACH ROW EXECUTE FUNCTION bigmais_consulta_privada.registrar_evento_solicitacao()",
+      "estado": "O"
+    }
+  ],
+  "status": "BLOQUEADO"
+}
