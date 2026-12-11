@@ -224,6 +224,8 @@ export function abrirPreviaProducao({
     kpi('Linhas de produtos', s.itens);
     kpi('Pedidos elegíveis à separação', s.elegiveisProducao);
     kpi('Linhas em pedidos elegíveis', s.itensElegiveis);
+    if (s.ajustesUnRegularizados > 0)
+      kpi('Itens UN regularizados pelo ajuste do CRM', s.ajustesUnRegularizados);
     const tabela = el('table'),
       thead = el('thead'),
       tr = el('tr'),

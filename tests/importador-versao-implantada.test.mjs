@@ -74,3 +74,26 @@ test('conferência local pelo formulário não envia CSV ou cria autorização d
   fechar();
  }finally{globalThis.document=anterior;}
 });
+
+
+test('UN ajustada pelo CRM usa quantidade final inteira e conserva histórico; KG não muda',()=>{
+ const [original,rotas]=parCsv('9');
+ const [header,row]=original.split('\n');
+ const keys=header.split(';');
+ const fields=Object.fromEntries(keys.map((k,i)=>[k,row.split(';')[i]]));
+ const preparar=(patch)=>prepararImportacao(csv(keys,[{...fields,...patch}]),rotas);
+ const n=preparar({QTD:'3,000',QTD_ORIGINAL:'0,300',ITEM_AJUSTADO:'S',VALOR_ORIGINAL:'1,19',VALOR:'11,94'});
+ const item=n.pedidos[0].itens[0];
+ assert.equal(item.qtd_origem,'3.000');
+ assert.equal(item.qtd_original,'0.300');
+ assert.equal(item.valor_original,'1.19');
+ assert.equal(item.valor_origem,'11.94');
+ assert.equal(n.resumo.ajustesUnRegularizados,1);
+ for(const flag of ['N','']) assert.throws(()=>preparar({QTD:'3',QTD_ORIGINAL:'0,300',ITEM_AJUSTADO:flag}),/Quantidade fracionária/);
+ assert.throws(()=>preparar({QTD:'0,300',QTD_ORIGINAL:'0,300',ITEM_AJUSTADO:'S'}),/Quantidade fracionária/);
+ const kg=preparar({UN:'KG',QTD:'0,350',QTD_ORIGINAL:'0,300',ITEM_AJUSTADO:'S'});
+ assert.equal(kg.pedidos[0].itens[0].qtd_origem,'0.350');
+ assert.equal(kg.pedidos[0].itens[0].qtd_original,'0.300');
+ assert.equal(kg.resumo.ajustesUnRegularizados,undefined);
+ assert.equal(preparar({QTD:'2',QTD_ORIGINAL:'2',ITEM_AJUSTADO:'N'}).resumo.ajustesUnRegularizados,undefined);
+});

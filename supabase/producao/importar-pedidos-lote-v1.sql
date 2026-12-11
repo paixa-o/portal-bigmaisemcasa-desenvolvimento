@@ -1,6 +1,6 @@
 -- Produção: lote atômico, acessível exclusivamente ao proprietário postgres.
 -- Futuro endpoint deverá verificar identidade, escopo de loja e calcular hashes dos CSVs no servidor.
-CREATE FUNCTION bigmais_exp.importar_pedidos_lote_v1(p_hash_completo text,p_hash_rotas text,p_revisao bigint,p_ator text,p_lote jsonb)
+CREATE OR REPLACE FUNCTION bigmais_exp.importar_pedidos_lote_v1(p_hash_completo text,p_hash_rotas text,p_revisao bigint,p_ator text,p_lote jsonb)
 RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path TO '' AS $fn$
 DECLARE
  v_imp bigint; v_prev bigint; v_hash text; v_ja bigmais_exp.importacoes_pedidos%ROWTYPE;
@@ -62,7 +62,7 @@ BEGIN
    IF jsonb_typeof(v_item) IS DISTINCT FROM 'object' OR (v_item-ARRAY['chave_item','sku','ean','descricao','unidade','qtd_original','qtd_origem','preco_venda','valor_original','valor_origem','desconto','observacao','item_incluido','item_cortado','motivo_corte','item_ajustado','motivo_ajuste','categorias','marca','promocao','promocao_vinculada']::text[])<>'{}'::jsonb THEN RAISE EXCEPTION 'Campos de item não autorizados'; END IF;
    IF EXISTS(SELECT 1 FROM jsonb_each(v_item) x WHERE x.key=ANY(ARRAY['qtd_original','qtd_origem','preco_venda','valor_original','valor_origem','desconto']) AND x.value<>'null'::jsonb AND (jsonb_typeof(x.value)<>'string' OR x.value#>>'{}' !~ CASE WHEN x.key IN ('qtd_original','qtd_origem') THEN '^[0-9]{1,11}(\.[0-9]{1,3})?$' WHEN x.key='preco_venda' THEN '^[0-9]{1,10}(\.[0-9]{1,4})?$' ELSE '^[0-9]{1,12}(\.[0-9]{1,2})?$' END)) THEN RAISE EXCEPTION 'Quantidade ou valor de item inválido'; END IF;
    i:=jsonb_populate_record(NULL::bigmais_exp.pedidos_itens,v_item);
-   IF i.sku IS NULL OR i.sku !~ '^[0-9]{1,32}$' OR i.chave_item IS DISTINCT FROM 'sku:'||i.sku OR i.descricao IS NULL OR length(btrim(i.descricao))=0 OR i.unidade IS NULL OR i.unidade NOT IN ('UN','KG') OR i.qtd_origem IS NULL OR i.qtd_origem<0 OR (i.unidade='UN' AND (i.qtd_origem<>trunc(i.qtd_origem) OR i.qtd_original<>trunc(i.qtd_original))) THEN RAISE EXCEPTION 'Item inválido'; END IF;
+   IF i.sku IS NULL OR i.sku !~ '^[0-9]{1,32}$' OR i.chave_item IS DISTINCT FROM 'sku:'||i.sku OR i.descricao IS NULL OR length(btrim(i.descricao))=0 OR i.unidade IS NULL OR i.unidade NOT IN ('UN','KG') OR i.qtd_origem IS NULL OR i.qtd_origem<0 OR (i.unidade='UN' AND (i.qtd_origem<>trunc(i.qtd_origem) OR (i.qtd_original<>trunc(i.qtd_original) AND i.item_ajustado IS DISTINCT FROM true))) THEN RAISE EXCEPTION 'Item inválido'; END IF;
    SELECT count(*),min(p.id),min(p.departamento) INTO v_count,i.produto_id,i.departamento FROM bigmais_exp.produtos p WHERE p.sku=i.sku;
    IF v_count>1 THEN RAISE EXCEPTION 'SKU ambíguo no catálogo'; END IF;
    IF v_count=0 THEN v_sem_catalogo:=v_sem_catalogo+1; END IF;

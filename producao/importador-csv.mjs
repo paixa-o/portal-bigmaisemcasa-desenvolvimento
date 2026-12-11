@@ -228,6 +228,7 @@ function prepararImportacao(completo, rotas, lojasAutorizadas) {
     porStatus[header.status_origem] = (porStatus[header.status_origem] || 0) + 1;
     porLoja[d.LOJA] = (porLoja[d.LOJA] || 0) + 1;
   }
+  let ajustesUnRegularizados = 0;
   for (const r of C) {
     const d = r.d,
       key = chave(r, 'NUMERO_LOJA', 'PEDIDO_ID'),
@@ -249,11 +250,17 @@ function prepararImportacao(completo, rotas, lojasAutorizadas) {
     if (!['UN', 'KG'].includes(d.UN)) err(r, 'Unidade não reconhecida.');
     const qtd = decimal(r, 'QTD', ',', 3),
       original = decimal(r, 'QTD_ORIGINAL', ',', 3, true);
-    if (
-      d.UN === 'UN' &&
-      (!Number.isInteger(Number(qtd)) || (original !== null && !Number.isInteger(Number(original))))
-    )
-      err(r, 'Quantidade fracionária em unidade UN.');
+    if (d.UN === 'UN') {
+      // QTD final inteira prevalece somente com ajuste confirmado pelo CRM.
+      // QTD_ORIGINAL é preservada para auditoria; KG não muda.
+      if (!Number.isInteger(Number(qtd)))
+        err(r, 'Quantidade fracionária em unidade UN.');
+      if (original !== null && !Number.isInteger(Number(original))) {
+        if (d.ITEM_AJUSTADO !== 'S')
+          err(r, 'Quantidade fracionária em unidade UN.');
+        ajustesUnRegularizados++;
+      }
+    }
     if (p.itens.length && p.detalhes.status_pagamento !== (d.STATUS_PAGAMENTO || null))
       err(r, 'Status de pagamento divergente no pedido.');
     p.detalhes.status_pagamento = d.STATUS_PAGAMENTO || null;
@@ -306,6 +313,7 @@ function prepararImportacao(completo, rotas, lojasAutorizadas) {
       retiradas,
       elegiveisProducao: elegiveis,
       itensElegiveis,
+      ...(ajustesUnRegularizados ? { ajustesUnRegularizados } : {}),
     },
     pedidos,
   };
