@@ -1,4 +1,4 @@
-import { abrirColetor } from '../producao/coletor-ui.mjs?v=27-contraste';
+import { abrirColetor } from '../producao/coletor-ui.mjs?v=28-retomar';
 import { criarOffline } from './offline.mjs?v=8';
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co',
   KEY = 'sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk',
@@ -85,11 +85,43 @@ async function api(path, body, token, signal) {
 function prazo(s) {
   return Math.min(s.inicio + TTL, s.atividade + INATIVO);
 }
-function encerrar(texto = 'Sessão encerrada.', revogar = true) {
+// Sessão restrita à aba, separada da sessão do portal. Nunca guarda senha.
+const CHAVE_SESSAO = 'bigmais:coletor:dev:session:v1';
+function validarSessaoGuardada(raw, now = Date.now()) {
+  const v = JSON.parse(raw);
+  if (!v || !jwt(v.token) || !/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(v.login || '') ||
+      !['interno', 'entregador'].includes(v.tipo) ||
+      typeof v.refresh !== 'string' || v.refresh.length < 8 || v.refresh.length > 2048 || /\s/.test(v.refresh) ||
+      ![v.inicio, v.atividade, v.expira].every(Number.isSafeInteger) ||
+      v.inicio > v.atividade || v.atividade > now || prazo(v) <= now) return null;
+  const c = claims(v.token);
+  if (c?.role !== 'authenticated' || !c.sub || !c.session_id || !Number.isFinite(c.exp) ||
+      v.expira > c.exp * 1000 || v.expira > now + TTL) return null;
+  return {token:v.token,refresh:v.refresh,login:v.login,tipo:v.tipo,expira:v.expira,
+    inicio:v.inicio,atividade:v.atividade,
+    designacao: typeof v.designacao === 'string' && /^[1-9][0-9]{0,17}$/.test(v.designacao) ? v.designacao : ''};
+}
+function salvarSessao(s = sessao) {
+  if (s) try { sessionStorage.setItem(CHAVE_SESSAO, JSON.stringify(s)); } catch {}
+}
+function limparSessaoGuardada() {
+  try { sessionStorage.removeItem(CHAVE_SESSAO); } catch {}
+}
+function lerSessaoGuardada() {
+  try {
+    const v = validarSessaoGuardada(sessionStorage.getItem(CHAVE_SESSAO));
+    if (v) return v;
+  } catch {}
+  limparSessaoGuardada();
+  return null;
+}
+function encerrar(texto = 'Sessão encerrada.', revogar = true, preservar = false) {
   const anterior = sessao;
   geracao++;
   sessao = null;
   renovando = null;
+  if (!preservar) limparSessaoGuardada();
+  $('retomarSessao').hidden = !preservar;
   clearTimeout(timer);
   fechar?.();
   fechar = null;
@@ -139,6 +171,7 @@ async function tokenAtual(s, g) {
         });
         if (sessao !== s || g !== geracao) throw Error('Sessão encerrada.');
         Object.assign(s, authDados(d, s.login, s));
+        salvarSessao(s);
         return s.token;
       } catch (e) {
         if (sessao === s && [400, 401, 403].includes(e.status))
@@ -155,7 +188,7 @@ async function tokenAtual(s, g) {
   }
   return renovando;
 }
-// Só a navegação de retorno é guardada; código, senha e tokens nunca são persistidos.
+// Código de ativação e senha nunca são persistidos.
 const marcarRetornoColetor = () => {
   try {
     sessionStorage.setItem('bigmais:retorno-coletor', String(Date.now()));
@@ -239,6 +272,107 @@ $('ativacao').addEventListener('submit', async (e) => {
     $('ativacaoContinuar').disabled = false;
   }
 });
+async function abrirSessao(s) {
+  sessao = s;
+  const g = ++geracao;
+  salvarSessao(s);
+  $('retomarSessao').hidden = true;
+  $('acesso').hidden = true;
+  $('tarefas').hidden = false;
+  $('sair').hidden = false;
+  msg('');
+  agendar();
+  const atual = () => sessao === s && g === geracao;
+  const navegar = { designacaoInicial: s.designacao, aoMudarDesignacao: (id) => {
+    if (atual()) { s.designacao = id; salvarSessao(s); }
+  }};
+  const remoto = async (op, dados, signal) => {
+    const t = await tokenAtual(s, g);
+    if (!atual()) throw Error('Sessão indisponível.');
+    let r;
+    try {
+      r = await api('/functions/v1/bigmais-producao-dev', { op, dados }, t, signal);
+    } catch (e) {
+      if (atual() && op === 'coletor_listar' && [401, 403].includes(e.status)) {
+        const m =
+          'Acesso ao coletor não autorizado. Solicite a habilitação à gestão. Registros locais preservados.';
+        encerrar(m);
+        throw Error(m);
+      }
+      throw e;
+    }
+    if (!atual() || r.homologacao !== true) throw Error('Operação não confirmada.');
+    return r;
+  };
+  const acesso = await remoto('coletor_listar', {}, AbortSignal.timeout(10000));
+  if (acesso.modo !== 'DEPARTAMENTOS' || !Array.isArray(acesso.itens))
+    throw Error('Acesso ao coletor não confirmado.');
+  let atualizarLocal = null;
+  if (!navigator.locks || !globalThis.indexedDB) {
+    const c = $('conexao');
+    c.hidden = false;
+    c.classList.add('pendente');
+    c.textContent =
+      'Este navegador não suporta armazenamento offline seguro. Separação disponível somente com internet.';
+    fechar = abrirColetor({ host: $('tarefas'), atual, request: remoto, ...navegar });
+    return;
+  }
+  offline = await criarOffline({
+    uid: claims(s.token).sub,
+    remoto,
+    atual,
+    notificar: (e) => {
+      if (!atual()) return;
+      const c = $('conexao');
+      c.hidden = false;
+      c.textContent =
+        (e.erro || (!e.rede ? 'Sem conexão' : e.sync ? 'Sincronizando…' : 'Conectado')) +
+        ' · ' +
+        e.pendentes +
+        ' registro(s) aguardando envio';
+      c.classList.toggle('pendente', !e.rede || !!e.pendentes || !!e.erro);
+      if (e.itens) atualizarLocal?.(e.itens);
+    },
+  });
+  if (!atual()) {
+    offline.fechar();
+    offline = null;
+    return;
+  }
+  fechar = abrirColetor({
+    host: $('tarefas'),
+    atual,
+    request: offline.request,
+    ...navegar,
+    receberAtualizacao: (f) => (atualizarLocal = f),
+    modoOffline: true,
+  });
+}
+async function restaurarSessao() {
+  if (ocupado || sessao) return;
+  const s = lerSessaoGuardada();
+  if (!s) { $('retomarSessao').hidden = true; return; }
+  ocupado = true;
+  $('entrar').disabled = true;
+  $('retomarSessao').disabled = true;
+  msg('Restaurando sessão…');
+  try {
+    await abrirSessao(s);
+  } catch (e) {
+    if (sessao === s) {
+      const definitivo = [400,401,403].includes(e.status) || /Identidade/.test(e.message || '');
+      encerrar(definitivo ? 'Sessão indisponível. Entre novamente.' :
+        'Conexão indisponível. Seus registros estão preservados. Retome quando houver internet.',
+        false, !definitivo);
+    }
+  } finally {
+    ocupado = false;
+    $('entrar').disabled = false;
+    $('retomarSessao').disabled = false;
+  }
+}
+$('retomarSessao').addEventListener('click', restaurarSessao);
+window.addEventListener('online', restaurarSessao);
 $('login').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (ocupado || sessao) return;
@@ -249,6 +383,8 @@ $('login').addEventListener('submit', async (e) => {
     msg('Informe um usuário válido.');
     return;
   }
+  limparSessaoGuardada();
+  $('retomarSessao').hidden = true;
   ocupado = true;
   $('entrar').disabled = true;
   msg('Autenticando…');
@@ -260,74 +396,7 @@ $('login').addEventListener('submit', async (e) => {
     senha = '';
     const now = Date.now(),
       s = { ...authDados(d, login), inicio: now, atividade: now };
-    sessao = s;
-    const g = ++geracao;
-    $('acesso').hidden = true;
-    $('tarefas').hidden = false;
-    $('sair').hidden = false;
-    msg('');
-    agendar();
-    const atual = () => sessao === s && g === geracao;
-    const remoto = async (op, dados, signal) => {
-      const t = await tokenAtual(s, g);
-      if (!atual()) throw Error('Sessão indisponível.');
-      let r;
-      try {
-        r = await api('/functions/v1/bigmais-producao-dev', { op, dados }, t, signal);
-      } catch (e) {
-        if (atual() && op === 'coletor_listar' && [401, 403].includes(e.status)) {
-          const m =
-            'Acesso ao coletor não autorizado. Solicite a habilitação à gestão. Registros locais preservados.';
-          encerrar(m);
-          throw Error(m);
-        }
-        throw e;
-      }
-      if (!atual() || r.homologacao !== true) throw Error('Operação não confirmada.');
-      return r;
-    };
-    const acesso = await remoto('coletor_listar', {}, AbortSignal.timeout(10000));
-    if (acesso.modo !== 'DEPARTAMENTOS' || !Array.isArray(acesso.itens))
-      throw Error('Acesso ao coletor não confirmado.');
-    let atualizarLocal = null;
-    if (!navigator.locks || !globalThis.indexedDB) {
-      const c = $('conexao');
-      c.hidden = false;
-      c.classList.add('pendente');
-      c.textContent =
-        'Este navegador não suporta armazenamento offline seguro. Separação disponível somente com internet.';
-      fechar = abrirColetor({ host: $('tarefas'), atual, request: remoto });
-      return;
-    }
-    offline = await criarOffline({
-      uid: claims(s.token).sub,
-      remoto,
-      atual,
-      notificar: (e) => {
-        if (!atual()) return;
-        const c = $('conexao');
-        c.hidden = false;
-        c.textContent =
-          (e.erro || (!e.rede ? 'Sem conexão' : e.sync ? 'Sincronizando…' : 'Conectado')) +
-          ' · ' +
-          e.pendentes +
-          ' registro(s) aguardando envio';
-        c.classList.toggle('pendente', !e.rede || !!e.pendentes || !!e.erro);
-        if (e.itens) atualizarLocal?.(e.itens);
-      },
-    });
-    if (!atual()) {
-      offline.fechar();
-      offline = null;
-      return;
-    }
-    fechar = abrirColetor({
-      host: $('tarefas'),
-      atual,
-      request: offline.request,
-      receberAtualizacao: (f) => (atualizarLocal = f),
-      modoOffline: true,
-    });
+    await abrirSessao(s);
   } catch (e) {
     encerrar(e.message || 'Não foi possível entrar.', !!sessao);
   } finally {
@@ -356,6 +425,7 @@ for (const tipo of ['pointerdown', 'keydown', 'input'])
           return;
         }
         sessao.atividade = Date.now();
+        salvarSessao();
         agendar();
       }
     },
@@ -384,3 +454,5 @@ window.addEventListener('appinstalled', () => {
 });
 if ('serviceWorker' in navigator)
   navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+
+void restaurarSessao();

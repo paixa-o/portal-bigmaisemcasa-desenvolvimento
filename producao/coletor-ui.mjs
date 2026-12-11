@@ -389,7 +389,7 @@ export function criarFeedbackLeitura(ambiente = globalThis) {
     },
   };
 }
-export function abrirColetor({ host, atual, request, receberAtualizacao, modoOffline = false }) {
+export function abrirColetor({ host, atual, request, receberAtualizacao, modoOffline = false, designacaoInicial = '', aoMudarDesignacao }) {
   const el = (tag, t, cls) => {
     const e = document.createElement(tag);
     if (t != null) e.textContent = t;
@@ -452,7 +452,8 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     progresso = el('span'),
     abas = el('div', null, 'coletor-abas'),
     rodape = el('div', null, 'coletor-rodape');
-  let itens = [],
+  let retomarDesignacao = designacaoInicial,
+    itens = [],
     designacao = '',
     filtro = 'pendentes',
     filtroDesignacao = 'ativas',
@@ -492,6 +493,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     )
       ? 'concluidos'
       : 'pendentes';
+    aoMudarDesignacao?.(designacao);
     inicio.hidden = true;
     trabalho.hidden = false;
     render();
@@ -582,6 +584,8 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
   barra.append(bipeLinha, bipeMeta);
   function voltarDesignacoes(aposFinalizar = false) {
     designacao = '';
+    retomarDesignacao = '';
+    aoMudarDesignacao?.('');
     trabalho.hidden = true;
     inicio.hidden = false;
     busca.value = '';
@@ -1497,6 +1501,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     listaValida = true;
     if (designacao && !daDesignacao().length) {
       designacao = '';
+      aoMudarDesignacao?.('');
       trabalho.hidden = true;
       inicio.hidden = false;
     }
@@ -1511,7 +1516,21 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     travar(true);
     mensagem('Consultando tarefas…');
     try {
-      if (await ler()) mensagem('Tarefas atualizadas.');
+      if (await ler()) {
+        mensagem('Tarefas atualizadas.');
+        if (retomarDesignacao) {
+          const id = retomarDesignacao;
+          retomarDesignacao = '';
+          const g = itens.filter((i) => i.designacao_id === id);
+          // A retomada só navega; nunca inicia ou grava uma designação por conta própria.
+          if (g.length && (g[0].iniciado_coletor_em || g[0].finalizado_em)) {
+            designacao = id;
+            filtro = ['finalizadas', 'concluidas', 'sincronizacao'].includes(situacaoDesignacao(g)) ? 'concluidos' : 'pendentes';
+            inicio.hidden = true;
+            trabalho.hidden = false;
+          } else aoMudarDesignacao?.('');
+        }
+      }
     } catch (e) {
       if (vivo()) mensagem('Consulta indisponível. Atualize antes de operar.', true);
     } finally {

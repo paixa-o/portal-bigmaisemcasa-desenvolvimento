@@ -548,6 +548,7 @@ function guardarModuloDev83(m) {
   if (!sessaoDev83 || !token) return;
   sessaoDev83.modulo = portalModuloSessao(m);
   if (m !== 'producao') delete sessaoDev83.producaoAba;
+  if (m !== 'coletor') delete sessaoDev83.coletorDesignacao;
   salvarSessaoDev83();
 }
 function guardarAbaProducaoDev83(m) {
@@ -984,7 +985,13 @@ async function restaurarSessaoDev83() {
   else if (v.modulo === 'producao' && producaoAbasPermitidas().length)
     await abrirPreviaProducaoV1(portalNormalizarAbaProducao(v.producaoAba));
   else if (v.modulo === 'horas') abrirHorasPortalDev83();
-  else if (v.modulo === 'coletor') await abrirColetorDev();
+  else if (v.modulo === 'colaboradores' && temAcao('consultar_colaboradores')) {
+    setModule('colaboradores');
+    await gestaoEquipeColaboradores.carregar();
+  } else if (v.modulo === 'agenda' && temAcao('consultar_agenda')) {
+    setModule('agenda');
+    gestaoAgendaReal.abrir();
+  } else if (v.modulo === 'coletor') await abrirColetorDev();
 }
 $('filtros').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -2309,7 +2316,7 @@ function setModule(deliveries) {
   $('painelHorasIntegrado').hidden = deliveries !== 'horas';
   if (deliveries !== 'producao' && !$('painelProducao').hidden) fecharPreviaProducaoV1();
   $('painelProducao').hidden = deliveries !== 'producao' || !producaoAbasPermitidas().length;
-  guardarModuloDev83(['colaboradores', 'agenda'].includes(deliveries) ? 'home' : deliveries);
+  guardarModuloDev83(deliveries);
   if (deliveries !== true) limpaRelDev2();
   if (deliveries !== 'min') clearMinSession();
   $('painelHome54').hidden = deliveries !== 'home';
@@ -7474,11 +7481,17 @@ async function abrirColetorDev() {
     !$('portal').hidden;
   host.textContent = 'Abrindo coletor de teste…';
   try {
-    const m = await import('../../producao/coletor-ui.mjs?v=24-feedback');
+    const m = await import('../../producao/coletor-ui.mjs?v=28-retomar');
     if (!atual()) return;
     fecharColetorUI = m.abrirColetor({
       host,
       atual,
+      designacaoInicial: sessao.coletorDesignacao,
+      aoMudarDesignacao: (id) => {
+        if (!atual()) return;
+        sessao.coletorDesignacao = id;
+        salvarSessaoDev83();
+      },
       request: (op, dados, signal) =>
         portalSolicitarColetor(BASE, EDGE_PUBLIC_KEY, () => token, atual, op, dados, signal),
     });

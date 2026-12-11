@@ -51,3 +51,12 @@ test('renovação preserva identidade, rotação e erros definitivos',()=>{
     equal(resultado(()=>call(novo,'portalValidarRespostaRenovacao',base,d)),resultado(()=>call(antigo,'renovarAnterior',base,d)));
   }
 });
+
+test('colaboradores e agenda mantêm o módulo sem alterar a política de prazos',()=>{
+  for(const m of ['colaboradores','agenda']) {
+    assert.equal(call(novo,'portalModuloSessao',m),m);
+    assert.equal(call(novo,'portalRestaurarDadosSessao',JSON.stringify({...base,modulo:m}),now,aba).modulo,m);
+  }
+  const s=call(novo,'portalRestaurarDadosSessao',JSON.stringify({...base,modulo:'coletor',coletorDesignacao:'42'}),now,aba);
+  assert.equal(s.coletorDesignacao,'42');
+});

@@ -5,7 +5,9 @@
     key = 'sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk',
     money = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
     fmt = (v) => v.split('-').reverse().join('/');
-  let sessao = '',
+  const CHAVE_SESSAO = 'bigmais:minhas-entregas:dev:session:v1';
+  let expira = 0,
+    sessao = '',
     busy = false,
     epoch = 0,
     timer,
@@ -147,6 +149,9 @@
       $('lista').append(element('li', 'Nenhum lançamento encontrado.', 'vazio-msg'));
     filters = f;
     cursors = cs;
+    if (sessao && expira > Date.now()) try {
+      sessionStorage.setItem(CHAVE_SESSAO, JSON.stringify({sessao, expira, filters: f}));
+    } catch {}
     next = d.proximoCursor || null;
     $('resultado-inicio').value = f.p_inicio;
     $('resultado-fim').value = f.p_fim;
@@ -179,6 +184,8 @@
     render(d, f, cs);
   }
   function reset(message = '') {
+    try { sessionStorage.removeItem(CHAVE_SESSAO); } catch {}
+    expira = 0;
     ultimaAtualizacao6 = 0;
     $('statusMotorista6').textContent = '';
     epoch++;
@@ -232,6 +239,7 @@
           'Nome e chapa não confirmados ou limite de tentativas atingido. Confira os dados.'
         );
       sessao = a.sessao;
+      expira = Date.now() + 590000;
       timer = setTimeout(() => reset('Consulta expirada. Consulte novamente.'), 590000);
       render(a, f, [null]);
     } catch (err) {
@@ -302,7 +310,26 @@
     return refresh({ ...filters }, cursors.slice());
   }
   $('atualizarMotorista6').onclick = () => atualizarMotorista6(false);
-  window.addEventListener('pagehide', () => reset());
+  async function restaurarConsulta() {
+    let v;
+    try { v = JSON.parse(sessionStorage.getItem(CHAVE_SESSAO)); } catch {}
+    if (!v || !/^[a-f0-9]{64}$/.test(v.sessao || '') || !Number.isSafeInteger(v.expira) ||
+        v.expira <= Date.now() || v.expira > Date.now() + 590000 ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(v.filters?.p_inicio || '') ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(v.filters?.p_fim || '')) {
+      reset();
+      return nomes();
+    }
+    $('sim-inicio').value = v.filters.p_inicio;
+    $('sim-fim').value = v.filters.p_fim;
+    let f;
+    try { f = range('sim-inicio', 'sim-fim'); } catch { reset(); return nomes(); }
+    sessao = v.sessao;
+    expira = v.expira;
+    timer = setTimeout(() => reset('Consulta expirada. Consulte novamente.'), expira-Date.now());
+    await refresh(f, [null]);
+    if ($('painel').hidden) { reset('Não foi possível restaurar a consulta.'); await nomes(); }
+  }
   controls();
-  nomes();
+  void restaurarConsulta();
 })();
