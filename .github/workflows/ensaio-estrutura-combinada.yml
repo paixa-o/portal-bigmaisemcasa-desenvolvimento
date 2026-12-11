@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/ensaio-estrutura-combinada.mjs'
       - 'docs/liberacao/base-estrutural-sintetica-2026-12-11.txt'
+      - 'docs/liberacao/dependencias-finalidade-sintetica-2026-12-11.txt'
       - 'docs/liberacao/delta-constraints-2026-12-11.json'
       - '.github/workflows/ensaio-estrutura-combinada.yml'
 permissions:
