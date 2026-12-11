@@ -392,7 +392,9 @@ test('resumo de descansos ignora datas passadas e ciclos anteriores',()=>{
 test('agenda da equipe permanece na aba e reaproveita editor autorizado',()=>{
  const js=readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8');
  const a=readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8');
- const bloco=js.slice(js.indexOf('function selecionarAba(k)'),js.indexOf('function render()'));
+ const inicio=js.indexOf('function selecionarAba(k, retomar = null)');
+ assert.ok(inicio>=0);
+ const bloco=js.slice(inicio,js.indexOf('function render()',inicio));
  assert.doesNotMatch(bloco,/abrirAgenda\?\./);
  assert.match(bloco,/consultarAgendaLista\(\)/);
  assert.match(js,/portalTabelaAgendaReal\(/);
