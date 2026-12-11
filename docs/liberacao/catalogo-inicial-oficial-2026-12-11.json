@@ -1,0 +1,497 @@
+{
+  "data": "2026-12-11",
+  "status": "ENSAIO",
+  "existentes": [
+    {
+      "codigo": "alterar_tarifas",
+      "modulo": "Cadastros",
+      "descricao": "Alterar tarifas",
+      "escopo": "global",
+      "estado": "existente"
+    },
+    {
+      "codigo": "cadastrar_entregadores",
+      "modulo": "Cadastros",
+      "descricao": "Cadastrar entregadores",
+      "escopo": "global",
+      "estado": "existente"
+    },
+    {
+      "codigo": "cadastrar_lojas",
+      "modulo": "Cadastros",
+      "descricao": "Cadastrar lojas",
+      "escopo": "global",
+      "estado": "existente"
+    },
+    {
+      "codigo": "cadastrar_usuarios",
+      "modulo": "Administracao",
+      "descricao": "Cadastrar usuarios",
+      "escopo": "administrativo",
+      "estado": "existente"
+    },
+    {
+      "codigo": "cancelar_estorno_financeiro",
+      "modulo": "Financeiro",
+      "descricao": "Cancelar estornos no financeiro",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "cancelar_solicitacoes",
+      "modulo": "Solicitacoes",
+      "descricao": "Cancelar solicitacoes",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "concluir_dev_trc",
+      "modulo": "Solicitacoes",
+      "descricao": "Concluir devolucoes e trocas",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "concluir_estorno",
+      "modulo": "Financeiro",
+      "descricao": "Concluir estornos",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "consultar",
+      "modulo": "Solicitacoes",
+      "descricao": "Consultar solicitacoes",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "consultar_entregadores",
+      "modulo": "Cadastros",
+      "descricao": "Consultar entregadores",
+      "escopo": "global",
+      "estado": "existente"
+    },
+    {
+      "codigo": "consultar_entregas",
+      "modulo": "Entregas",
+      "descricao": "Consultar lancamentos",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "consultar_lojas",
+      "modulo": "Cadastros",
+      "descricao": "Consultar lojas",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "consultar_usuarios",
+      "modulo": "Administracao",
+      "descricao": "Consultar usuarios",
+      "escopo": "administrativo",
+      "estado": "existente"
+    },
+    {
+      "codigo": "criar_dev_trc",
+      "modulo": "Solicitacoes",
+      "descricao": "Criar devolucoes e trocas",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "criar_entregas",
+      "modulo": "Entregas",
+      "descricao": "Criar lancamentos",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "criar_estorno",
+      "modulo": "Financeiro",
+      "descricao": "Solicitar estornos",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "editar_dev_trc",
+      "modulo": "Solicitacoes",
+      "descricao": "Editar devolucoes e trocas",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "editar_entregadores",
+      "modulo": "Cadastros",
+      "descricao": "Editar entregadores",
+      "escopo": "global",
+      "estado": "existente"
+    },
+    {
+      "codigo": "editar_entregas",
+      "modulo": "Entregas",
+      "descricao": "Editar lancamentos",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "editar_lojas",
+      "modulo": "Cadastros",
+      "descricao": "Editar lojas",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "editar_usuarios",
+      "modulo": "Administracao",
+      "descricao": "Editar usuarios",
+      "escopo": "administrativo",
+      "estado": "existente"
+    },
+    {
+      "codigo": "emitir_relatorios",
+      "modulo": "Entregas",
+      "descricao": "Emitir relatorios",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "encaminhar_financeiro",
+      "modulo": "Financeiro",
+      "descricao": "Encaminhar ao financeiro",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "excluir_entregas",
+      "modulo": "Entregas",
+      "descricao": "Excluir lancamentos",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "fechar_competencias",
+      "modulo": "Entregas",
+      "descricao": "Fechar competencia global",
+      "escopo": "global",
+      "estado": "existente"
+    },
+    {
+      "codigo": "gerenciar_perfis",
+      "modulo": "Administracao",
+      "descricao": "Gerenciar perfis e permissoes",
+      "escopo": "administrativo",
+      "estado": "existente"
+    },
+    {
+      "codigo": "gerenciar_usuarios",
+      "modulo": "Administracao",
+      "descricao": "Gerenciamento administrativo legado",
+      "escopo": "administrativo",
+      "estado": "existente"
+    },
+    {
+      "codigo": "inativar_entregadores",
+      "modulo": "Cadastros",
+      "descricao": "Inativar entregadores",
+      "escopo": "global",
+      "estado": "existente"
+    },
+    {
+      "codigo": "inativar_usuarios",
+      "modulo": "Administracao",
+      "descricao": "Inativar usuarios",
+      "escopo": "administrativo",
+      "estado": "existente"
+    },
+    {
+      "codigo": "reabrir_solicitacoes",
+      "modulo": "Solicitacoes",
+      "descricao": "Reabrir solicitacoes",
+      "escopo": "loja",
+      "estado": "existente"
+    },
+    {
+      "codigo": "redefinir_senhas",
+      "modulo": "Administracao",
+      "descricao": "Redefinir senhas",
+      "escopo": "administrativo",
+      "estado": "existente"
+    }
+  ],
+  "novas": [
+    {
+      "codigo": "cadastrar_colaboradores",
+      "modulo": "Colaboradores",
+      "descricao": "Cadastrar colaboradores",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores"
+      ],
+      "sensivel": false
+    },
+    {
+      "codigo": "conferir_retiradas_producao",
+      "modulo": "Producao",
+      "descricao": "Conferir retiradas",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [],
+      "sensivel": false
+    },
+    {
+      "codigo": "consultar_advertencias",
+      "modulo": "Colaboradores",
+      "descricao": "Consultar medidas disciplinares",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores"
+      ],
+      "sensivel": true
+    },
+    {
+      "codigo": "consultar_agenda",
+      "modulo": "Agenda",
+      "descricao": "Consultar agenda operacional",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [],
+      "sensivel": false
+    },
+    {
+      "codigo": "consultar_atestados",
+      "modulo": "Colaboradores",
+      "descricao": "Consultar atestados",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores"
+      ],
+      "sensivel": true
+    },
+    {
+      "codigo": "consultar_auditoria_colaboradores",
+      "modulo": "Colaboradores",
+      "descricao": "Consultar auditoria funcional",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores"
+      ],
+      "sensivel": true
+    },
+    {
+      "codigo": "consultar_colaboradores",
+      "modulo": "Colaboradores",
+      "descricao": "Consultar colaboradores",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [],
+      "sensivel": false
+    },
+    {
+      "codigo": "consultar_designacoes_producao",
+      "modulo": "Producao",
+      "descricao": "Consultar designações",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [],
+      "sensivel": false
+    },
+    {
+      "codigo": "consultar_ferias_folgas",
+      "modulo": "Colaboradores",
+      "descricao": "Consultar férias e folgas",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores"
+      ],
+      "sensivel": false
+    },
+    {
+      "codigo": "consultar_jornadas",
+      "modulo": "Colaboradores",
+      "descricao": "Consultar jornadas",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores"
+      ],
+      "sensivel": false
+    },
+    {
+      "codigo": "consultar_pedidos_producao",
+      "modulo": "Producao",
+      "descricao": "Consultar pedidos",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [],
+      "sensivel": false
+    },
+    {
+      "codigo": "consultar_registros_funcionais",
+      "modulo": "Colaboradores",
+      "descricao": "Consultar registros funcionais",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores"
+      ],
+      "sensivel": true
+    },
+    {
+      "codigo": "consultar_relatorios_producao",
+      "modulo": "Producao",
+      "descricao": "Consultar relatórios",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [],
+      "sensivel": false
+    },
+    {
+      "codigo": "consultar_separacao_producao",
+      "modulo": "Producao",
+      "descricao": "Consultar separação",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [],
+      "sensivel": false
+    },
+    {
+      "codigo": "editar_colaboradores",
+      "modulo": "Colaboradores",
+      "descricao": "Editar dados funcionais",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores"
+      ],
+      "sensivel": false
+    },
+    {
+      "codigo": "emitir_mapas_producao",
+      "modulo": "Producao",
+      "descricao": "Emitir mapas de produção",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [],
+      "sensivel": false
+    },
+    {
+      "codigo": "gerenciar_designacoes_producao",
+      "modulo": "Producao",
+      "descricao": "Gerenciar designações",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [],
+      "sensivel": false
+    },
+    {
+      "codigo": "gerenciar_eventos",
+      "modulo": "Agenda",
+      "descricao": "Administrar eventos da equipe",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores",
+        "consultar_agenda"
+      ],
+      "sensivel": false
+    },
+    {
+      "codigo": "gerenciar_ferias_folgas",
+      "modulo": "Colaboradores",
+      "descricao": "Administrar férias e folgas",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores",
+        "consultar_ferias_folgas"
+      ],
+      "sensivel": false
+    },
+    {
+      "codigo": "gerenciar_jornadas",
+      "modulo": "Colaboradores",
+      "descricao": "Administrar jornadas",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores",
+        "consultar_jornadas"
+      ],
+      "sensivel": false
+    },
+    {
+      "codigo": "gerenciar_registros_funcionais",
+      "modulo": "Colaboradores",
+      "descricao": "Administrar registros funcionais",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores",
+        "consultar_registros_funcionais"
+      ],
+      "sensivel": true
+    },
+    {
+      "codigo": "importar_pedidos_producao",
+      "modulo": "Producao",
+      "descricao": "Importar pedidos",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [],
+      "sensivel": false
+    },
+    {
+      "codigo": "inativar_vinculo_colaborador",
+      "modulo": "Colaboradores",
+      "descricao": "Encerrar vínculo setorial, sem inativar a conta geral",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores"
+      ],
+      "sensivel": false
+    },
+    {
+      "codigo": "registrar_advertencias",
+      "modulo": "Colaboradores",
+      "descricao": "Registrar medidas disciplinares",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores",
+        "consultar_advertencias"
+      ],
+      "sensivel": true
+    },
+    {
+      "codigo": "registrar_atestados",
+      "modulo": "Colaboradores",
+      "descricao": "Registrar atestados",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores",
+        "consultar_atestados"
+      ],
+      "sensivel": true
+    },
+    {
+      "codigo": "vincular_colaboradores",
+      "modulo": "Colaboradores",
+      "descricao": "Vincular e desvincular do setor",
+      "escopo": "loja",
+      "estado": "existente",
+      "dependencias": [
+        "consultar_colaboradores"
+      ],
+      "sensivel": false
+    }
+  ]
+}
