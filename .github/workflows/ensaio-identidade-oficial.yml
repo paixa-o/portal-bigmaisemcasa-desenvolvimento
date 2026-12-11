@@ -4,6 +4,10 @@ on:
     branches: [liberacao/preparacao-oficial-2026-12-13]
     paths:
       - 'scripts/preparar-identidade-oficial.mjs'
+      - 'scripts/preparar-perfis-oficial.mjs'
+      - 'scripts/preparar-perfis-oficial.test.mjs'
+      - 'scripts/fixtures-perfis-oficial.json'
+      - 'scripts/ensaio-perfis-oficial.mjs'
       - 'scripts/preparar-permissoes-oficial.mjs'
       - 'scripts/preparar-permissoes-oficial.test.mjs'
       - 'scripts/fixtures-permissoes-oficial.json'
@@ -40,6 +44,7 @@ jobs:
           node-version: '22'
       - run: node --test scripts/preparar-identidade-oficial.test.mjs
       - run: node --test scripts/preparar-permissoes-oficial.test.mjs
+      - run: node --test scripts/preparar-perfis-oficial.test.mjs
       - run: npm test
       - name: Validar login e identidade em PostgreSQL descartável
         env:
@@ -58,3 +63,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/permissoes.sql"
           test "$(psql -X -Atc "select count(*) from pg_namespace where nspname='bigmais_exp'")" = 0
           echo 'PERMISSOES_SQL_OK quinze cenários e rollback'
+          node scripts/ensaio-perfis-oficial.mjs "$RUNNER_TEMP/perfis.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/perfis.sql"
+          test "$(psql -X -Atc "select count(*) from pg_namespace where nspname='bigmais_exp'")" = 0
+          echo 'PERFIS_SQL_OK escopo preservado e rollback'
