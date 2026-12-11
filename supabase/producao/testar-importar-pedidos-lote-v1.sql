@@ -19,10 +19,17 @@ BEGIN
  IF (r->>'inalterados')::int<>1 OR (SELECT count(*) FROM bigmais_exp.pedidos_historico)<>1 THEN RAISE EXCEPTION 'Lote igual com hash novo falhou'; END IF;
  c:=jsonb_set(c,'{0,pedido,status_origem}','"EM SEPARACAO"');
  c:=jsonb_set(c,'{0,itens,0,item_ajustado}','true');
+ c:=jsonb_set(c,'{0,itens,0,qtd_original}','"0.300"');
+ d:=jsonb_set(c,'{0,itens,0,item_ajustado}','false');
+ ok:=false;BEGIN PERFORM bigmais_exp.importar_pedidos_lote_v1(repeat('a',64),repeat('c',64),rev,'TESTE',d); EXCEPTION WHEN raise_exception THEN GET STACKED DIAGNOSTICS msg=MESSAGE_TEXT;ok:=msg='Item inválido';END;
+ IF NOT ok THEN RAISE EXCEPTION 'UN original fracionária sem ajuste aceita'; END IF;
+ d:=jsonb_set(c,'{0,itens,0,qtd_origem}','"0.300"');
+ ok:=false;BEGIN PERFORM bigmais_exp.importar_pedidos_lote_v1(repeat('a',64),repeat('d',64),rev,'TESTE',d); EXCEPTION WHEN raise_exception THEN GET STACKED DIAGNOSTICS msg=MESSAGE_TEXT;ok:=msg='Item inválido';END;
+ IF NOT ok THEN RAISE EXCEPTION 'UN final fracionária aceita'; END IF;
  c:=jsonb_set(c,'{0,itens,0,motivo_ajuste}','"Teste de ajuste"');
  c:=jsonb_set(c,'{0,itens}',(c#>'{0,itens}')||'[{"chave_item":"sku:99999999999999999999999999","sku":"99999999999999999999999999","descricao":"Produto fictício fora do catálogo","unidade":"KG","qtd_origem":"0.125","item_incluido":true}]'::jsonb);
  r:=bigmais_exp.importar_pedidos_lote_v1(repeat('e',64),repeat('f',64),rev,'TESTE',c);rev:=(r->>'importacao_id')::bigint;
- IF (r->>'alterados')::int<>1 OR (r->>'itens_sem_catalogo')::int<>1 OR (SELECT count(*) FROM bigmais_exp.pedidos_itens WHERE pedido_pk=pk)<>2 OR NOT EXISTS(SELECT 1 FROM bigmais_exp.pedidos_itens WHERE id=iid AND qtd_origem=1 AND item_ajustado) OR (SELECT count(*) FROM bigmais_exp.pedidos_historico)<>2 THEN RAISE EXCEPTION 'Reconciliação falhou'; END IF;
+ IF (r->>'alterados')::int<>1 OR (r->>'itens_sem_catalogo')::int<>1 OR (SELECT count(*) FROM bigmais_exp.pedidos_itens WHERE pedido_pk=pk)<>2 OR NOT EXISTS(SELECT 1 FROM bigmais_exp.pedidos_itens WHERE id=iid AND qtd_origem=1 AND qtd_original=0.300 AND item_ajustado) OR (SELECT count(*) FROM bigmais_exp.pedidos_historico)<>2 THEN RAISE EXCEPTION 'Reconciliação falhou'; END IF;
  ok:=false;BEGIN PERFORM bigmais_exp.importar_pedidos_lote_v1(repeat('1',64),repeat('2',64),a,'TESTE',c); EXCEPTION WHEN serialization_failure THEN ok:=true;END;
  IF NOT ok THEN RAISE EXCEPTION 'Revisão antiga não bloqueada'; END IF;
  d:=jsonb_set(c,'{0,itens}',jsonb_build_array(c#>'{0,itens,0}'));
