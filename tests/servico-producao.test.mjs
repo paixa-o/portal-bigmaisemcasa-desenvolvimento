@@ -170,3 +170,12 @@ test('monitor de coletores distingue informação antiga e fila desconhecida',()
  assert.equal(cache(a,'loja8','itens',calc),3);
  assert.equal(cache(b,'loja8','itens',calc),4);
  });
+
+ test('listas operacionais extensas são paginadas sem limitar a geração de mapas',()=>{
+ const src=readFileSync(new URL('../producao/departamentos-ui.mjs',import.meta.url),'utf8');
+ assert.match(src,/paginaItensProducao\(ds,paginaDesignacoes,10\)/);
+ assert.match(src,/paginaItensProducao\(rows,paginaAlteracoes,10\)/);
+ assert.match(src,/paginaItensProducao\(rows,paginaHabilitacoes,10\)/);
+ assert.match(src,/for \(const p of visiveisBusca\(\)\) selecionados.add\(p.chave\)/);
+ assert.match(src,/const rows = visiveis\(\)\.filter\(elegivelMapaProducao\)/);
+ });

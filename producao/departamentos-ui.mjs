@@ -57,10 +57,10 @@ export function catalogoProdutosProducao(itens) {
     const p = produtos.get(chave);
     for (const v of [i.descricao, i.ean, i.departamento]) if (v) p.termos.add(String(v));
   }
+  const porDescricao=new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true});
+  const porCodigo=new Intl.Collator('pt-BR',{numeric:true});
   return [...produtos.values()].sort(
-    (a, b) =>
-      a.descricao.localeCompare(b.descricao, 'pt-BR', { sensitivity: 'base', numeric: true }) ||
-      a.chave.localeCompare(b.chave, 'pt-BR', { numeric: true })
+    (a,b)=>porDescricao.compare(a.descricao,b.descricao)||porCodigo.compare(a.chave,b.chave)
   );
 }
 export function correspondeSelecaoProducao(
@@ -176,7 +176,8 @@ export function abrirDepartamentosProducao({
   };
   const data = (s) =>
     typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.split('-').reverse().join('/') : '—';
-  const qtd = (q, un) => Number(q).toLocaleString('pt-BR', { maximumFractionDigits: 3 }) + ' ' + un;
+  const formatoQuantidade=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:3});
+  const qtd = (q, un) => formatoQuantidade.format(Number(q)) + ' ' + un;
   const situacao = (s) =>
     ({
       PENDENTE: 'Pendente',
@@ -290,14 +291,11 @@ export function abrirDepartamentosProducao({
   sit.value = 'PENDENTE';
   campo('separador', 'Separador', 'select');
   function dataPrevisaoHoje(agora = new Date()) {
+    const formato=dataPrevisaoHoje.formato||(dataPrevisaoHoje.formato=new Intl.DateTimeFormat('pt-BR',{
+      timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',
+    }));
     const partes = Object.fromEntries(
-      new Intl.DateTimeFormat('pt-BR', {
-        timeZone: 'America/Sao_Paulo',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      })
-        .formatToParts(agora)
+      formato.formatToParts(agora)
         .map((p) => [p.type, p.value])
     );
     return partes.year + '-' + partes.month + '-' + partes.day;
@@ -671,7 +669,9 @@ export function abrirDepartamentosProducao({
   habilitacoesBusca.maxLength = 120;
   habilitacoesBusca.placeholder = 'Buscar colaborador ou loja';
   habilitacoesBusca.setAttribute('aria-label', 'Buscar colaborador ou loja');
-  habilitacoesBusca.addEventListener('input', renderHabilitacoes);
+  habilitacoesBusca.addEventListener('input',()=>{paginaHabilitacoes=0;renderHabilitacoes();});
+  habilitacoes.addEventListener('toggle',()=>{if(habilitacoes.open&&!habilitacoes.hidden&&!encerrado)renderHabilitacoes();});
+  alteracoes.addEventListener('toggle',()=>{if(alteracoes.open&&!alteracoes.hidden&&!encerrado)renderAlteracoes();});
   habilitacoes.append(
     habilitacoesTitulo,
     el(
@@ -683,6 +683,7 @@ export function abrirDepartamentosProducao({
     habilitacoesCorpo
   );
   let paginaItens = 0, assinaturaItens = '';
+  let paginaDesignacoes=0,paginaAlteracoes=0,paginaHabilitacoes=0;
   let ultimaConsulta = null, falhasConsulta = 0;
   let ultimaRenderizacao=0,maxRenderizacao=0,totalRenderizacoes=0;
   const metricasInterface=el('p',undefined,'nota');
@@ -712,7 +713,7 @@ export function abrirDepartamentosProducao({
         ['Última consulta confirmada',new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Sao_Paulo'}).format(new Date(ultimaConsulta.em))],
         ['Tempo total de resposta (rede + servidor)',(ultimaConsulta.ms/1000).toFixed(2)+' s'],
         ['Falhas de consulta nesta abertura',String(falhasConsulta)],
-        ['Versão da interface','otimizacao1']
+        ['Versão da interface','otimizacao2']
       ]),el('p','Medição local da consulta de produção; não representa latência isolada do banco nem de outros equipamentos.','nota'));
     const m = d.monitoramento_servidor;
     const linhasServidor = linhasMonitoramentoServidor(m);
@@ -889,6 +890,7 @@ export function abrirDepartamentosProducao({
   }
   function renderPedidos() {
     cancelarBusca();
+    paginaDesignacoes=0;paginaAlteracoes=0;paginaHabilitacoes=0;
     seletorPedidos.render();
     seletorGrupos.render();
     if (abaAtual === 'mapas') seletorProdutos.render();
@@ -1228,6 +1230,16 @@ export function abrirDepartamentosProducao({
     }
   }
 
+  function navegarLista(destino,pg,total,tamanho,ir){
+    if(total<=tamanho)return;
+    const nav=el('div',undefined,'campos2');
+    const ant=bot('Anterior',()=>{if(!ocupado&&pg.atual>0)ir(pg.atual-1);});
+    const prox=bot('Próxima',()=>{if(!ocupado&&pg.atual+1<pg.paginas)ir(pg.atual+1);});
+    ant.dataset.indisponivel=String(pg.atual===0);prox.dataset.indisponivel=String(pg.atual+1>=pg.paginas);
+    ant.disabled=ocupado||pg.atual===0;prox.disabled=ocupado||pg.atual+1>=pg.paginas;
+    nav.append(ant,prox);
+    destino.append(el('p','Exibindo '+(pg.atual*tamanho+1)+'–'+(pg.atual*tamanho+pg.itens.length)+' de '+total+' · Página '+(pg.atual+1)+' de '+pg.paginas,'nota'),nav);
+  }
   function renderDesignacoes() {
     const porId = new Map();
     for (const i of dados.itens) {
@@ -1243,7 +1255,8 @@ export function abrirDepartamentosProducao({
       histRows.append(el('p', 'Nenhuma designação nos filtros selecionados.', 'nota'));
       return;
     }
-    for (const d of ds) {
+    const pg=paginaItensProducao(ds,paginaDesignacoes,10);paginaDesignacoes=pg.atual;
+    for (const d of pg.itens) {
       const itens = porId.get(d.id) || [],
         ok = itens.filter((i) => i.situacao_separacao === 'SEPARADO').length,
         div = itens.filter((i) => i.situacao_separacao === 'DIVERGENCIA').length,
@@ -1332,6 +1345,7 @@ export function abrirDepartamentosProducao({
         );
       histRows.append(card);
     }
+    navegarLista(histRows,pg,ds.length,10,p=>{paginaDesignacoes=p;renderDesignacoes();});
   }
   function alvoDesignacao() {
     return visiveis().filter(
@@ -1653,6 +1667,8 @@ export function abrirDepartamentosProducao({
                 ? 'Incluído na origem'
                 : 'Ajustado na origem';
     alteracoesTitulo.textContent = 'Alterações de pedidos (' + rows.length + ')';
+    if(!alteracoes.open){alteracoesCorpo.replaceChildren();return;}
+    const pg=paginaItensProducao(rows,paginaAlteracoes,10);paginaAlteracoes=pg.atual;
     alteracoesCorpo.replaceChildren(
       rows.length
         ? table(
@@ -1669,7 +1685,7 @@ export function abrirDepartamentosProducao({
               'Retirada registrada',
               'Ação',
             ],
-            rows.map((i) => [
+            pg.itens.map((i) => [
               i.pedido_id,
               i.sku,
               i.descricao,
@@ -1690,6 +1706,7 @@ export function abrirDepartamentosProducao({
           )
         : el('p', 'Nenhuma alteração nos filtros atuais.', 'nota')
     );
+    navegarLista(alteracoesCorpo,pg,rows.length,10,p=>{paginaAlteracoes=p;renderAlteracoes();});
   }
   function renderHabilitacoes() {
     habilitacoesCorpo.replaceChildren();
@@ -1702,6 +1719,7 @@ export function abrirDepartamentosProducao({
       termo = habilitacoesBusca.value.trim().toLocaleLowerCase('pt-BR');
     habilitacoesTitulo.textContent =
       'Habilitação de separadores (' + total.filter((a) => a.ativo === true).length + ' ativos)';
+    if(!habilitacoes.open)return;
     const rows = total.filter((a) =>
       [a.nome, ...(Array.isArray(a.lojas) ? a.lojas : [])].some((x) =>
         String(x ?? '')
@@ -1715,10 +1733,11 @@ export function abrirDepartamentosProducao({
       );
       return;
     }
+    const pg=paginaItensProducao(rows,paginaHabilitacoes,10);paginaHabilitacoes=pg.atual;
     habilitacoesCorpo.append(
       table(
         ['Colaborador', 'Lojas autorizadas', 'Situação no coletor', 'Ação'],
-        rows.map((a) => {
+        pg.itens.map((a) => {
           const situacao = a.ativo
             ? 'Habilitado'
             : a.habilitado
@@ -1731,6 +1750,7 @@ export function abrirDepartamentosProducao({
         })
       )
     );
+    navegarLista(habilitacoesCorpo,pg,rows.length,10,p=>{paginaHabilitacoes=p;renderHabilitacoes();});
   }
   async function alterarHabilitacao(a) {
     if (ocupado || !atual() || !dados || !a?.id || (!a.habilitado && !a.elegivel)) return;
