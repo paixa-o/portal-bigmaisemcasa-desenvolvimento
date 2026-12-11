@@ -474,6 +474,11 @@
               >
               <button type="button" id="colRealNovo" hidden>+ Novo colaborador</button>
             </div>
+            <div id="colPessoasFiltros" class="col-equipe-filtros" hidden>
+              <label>Buscar nome ou chapa<input id="colPessoasBusca" type="search" placeholder="Nome ou chapa" /></label>
+              <label>Loja<select id="colPessoasLoja"></select></label>
+              <label>Cargo funcional<select id="colPessoasCargo"></select></label>
+            </div>
             <form id="colAgendaFiltros" class="col-agenda-filtros" hidden>
               <label>Início<input type="date" id="colAgendaInicio" required /></label>
               <label>Fim<input type="date" id="colAgendaFim" required /></label>
@@ -3725,7 +3730,7 @@
       </div>
     </dialog>
     <script src="global/js/administracao/registros-colaboradores.js?v=11-atalho"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=14-atalho"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=15-pessoas"></script>
     <dialog
       id="agendaEditarDialog"
       class="dialogAmplo modal-operacional-dev"

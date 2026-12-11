@@ -213,3 +213,20 @@ test('atalho do cabeçalho reutiliza RPC de equipe e formulário de registros',a
  assert.match(r,/form\.hidden = !criar \|\| !modoCadastroRapido/);
  assert.match(r,/p_pessoa: p\.id, p_dados: payload/);
 });
+
+
+test('pessoas cadastradas: filtros de nome, chapa, loja e cargo e paginação de dez', async()=>{
+ const {readFileSync}=await import('node:fs');const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8');
+ const pessoas=Array.from({length:23},(_,i)=>({id:String(i),nome:i===0?'João Teste':'Pessoa '+i,chapa:String(i).padStart(5,'0'),lojas:i%2?['09']:['05','09'],cargo:i===22?null:i%2?'Motorista':'Ajudante'}));
+ const call=(expr)=>JSON.parse(runInNewContext(src+'\nJSON.stringify('+expr+')',{pessoas}));
+ assert.equal(call("portalFiltrarPessoasCadastradas(pessoas,'joao','','')").length,1);
+ assert.equal(call("portalFiltrarPessoasCadastradas(pessoas,'00001','','')")[0].id,'1');
+ assert.equal(call("portalFiltrarPessoasCadastradas(pessoas,'','05','cargo:Ajudante')").length,11);
+ assert.equal(call("portalFiltrarPessoasCadastradas(pessoas,'','','sem-cargo')")[0].id,'22');
+ assert.deepEqual([0,1,2,99].map(p=>call('portalPaginaPessoasCadastradas(pessoas,'+p+').itens.length),[10,10,3,3]);
+ assert.equal(call("portalPaginaPessoasCadastradas([],4)").pagina,0);
+ assert.equal(call("portalPaginaPessoasCadastradas(pessoas.slice(0,10),1)").pagina,0);
+ assert.match(src,/totalPaginavel\(\)/);
+ assert.match(src,/aba === 'pessoas' \? 10 : aba === 'agenda' \? 20 : 15/);
+});

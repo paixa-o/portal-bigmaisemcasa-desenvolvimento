@@ -100,6 +100,23 @@ function portalValidarEquipeColaboradores(d, contexto) {
   return d;
 }
 
+// Filtros da lista autorizada de candidatos; nenhuma consulta ou permissão adicional.
+function portalFiltrarPessoasCadastradas(candidatos, busca, loja, cargo) {
+  const normal = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const termo = normal(busca);
+  return candidatos.filter((p) =>
+    (!loja || p.lojas.includes(loja)) &&
+    (!cargo || (p.cargo?.trim() ? 'cargo:' + p.cargo : 'sem-cargo') === cargo) &&
+    (!termo || normal(p.nome + ' ' + (p.chapa || '')).includes(termo))
+  );
+}
+function portalPaginaPessoasCadastradas(itens, pagina) {
+  const total = itens.length;
+  const paginas = Math.max(1, Math.ceil(total / 10));
+  const atual = Math.min(Math.max(0, pagina), paginas - 1);
+  return { pagina: atual, paginas, total, itens: itens.slice(atual * 10, (atual + 1) * 10) };
+}
+
 function portalPrepararColaboradorSetorial(campos, dados) {
   const nome = String(campos.nome || '').trim(),
     chapa = String(campos.chapa || '')
@@ -280,6 +297,10 @@ function portalCriarEquipeColaboradores({
     $('colAgendaFiltros').hidden = true;
     $('colAgendaLoja').replaceChildren();
     $('colRealBusca').value = '';
+    $('colPessoasBusca').value = '';
+    $('colPessoasLoja').replaceChildren();
+    $('colPessoasCargo').replaceChildren();
+    $('colPessoasFiltros').hidden = true;
     $('colRealTipoVinculo').value = '';
     for (const id of ['colKpiAtivos', 'colKpiMotoristas', 'colKpiFerias', 'colKpiFolgas'])
       $(id).textContent = '—';
@@ -318,6 +339,9 @@ function portalCriarEquipeColaboradores({
       'colRealFiltro',
       'colRealSituacao',
       'colRealBusca',
+      'colPessoasBusca',
+      'colPessoasLoja',
+      'colPessoasCargo',
       'colRealTipoVinculo',
       'colRealPessoa',
       'colRealLoja',
@@ -354,8 +378,8 @@ function portalCriarEquipeColaboradores({
     $('colRealAnterior').disabled = bloqueado || pagina === 0;
     $('colRealProxima').disabled =
       bloqueado ||
-      (pagina + 1) * (aba === 'agenda' ? 20 : 15) >=
-        (aba === 'agenda' ? agendaLista?.itens.length || 0 : filtrados().length);
+      (pagina + 1) * tamanhoPagina() >=
+        totalPaginavel();
     for (const el of $('colAgendaFiltros').querySelectorAll('input,select,button'))
       el.disabled = bloqueado || agendaConsultando;
     $('colAgendaNovo').hidden = !podeNovoEvento();
@@ -363,6 +387,14 @@ function portalCriarEquipeColaboradores({
     for (const b of $('colFichaAbas').querySelectorAll('button')) b.disabled = bloqueado;
     $('colFichaFechar').disabled = bloqueado;
   }
+
+  function pessoasFiltradas() {
+    return portalFiltrarPessoasCadastradas(dados?.candidatos || [], $('colPessoasBusca').value,
+      $('colPessoasLoja').value, $('colPessoasCargo').value);
+  }
+  const tamanhoPagina = () => aba === 'pessoas' ? 10 : aba === 'agenda' ? 20 : 15;
+  const totalPaginavel = () => aba === 'pessoas' ? pessoasFiltradas().length :
+    aba === 'agenda' ? agendaLista?.itens.length || 0 : filtrados().length;
 
   function filtrados() {
     return (dados?.equipe || []).filter((p) => {
@@ -1015,6 +1047,7 @@ function portalCriarEquipeColaboradores({
     lista.replaceChildren();
     indicadores();
     $('colAgendaFiltros').hidden = aba !== 'agenda';
+    $('colPessoasFiltros').hidden = aba !== 'pessoas';
     if (aba === 'agenda') {
       renderAgendaLista();
       return;
@@ -1022,12 +1055,22 @@ function portalCriarEquipeColaboradores({
     const descanso = ['ferias', 'folgas'].includes(aba);
     const candidatos = aba === 'pessoas';
     $('colRealFiltros').hidden = candidatos;
-    $('colRealPaginacao').hidden = candidatos || (descanso && descansos !== null);
+    $('colRealPaginacao').hidden = descanso && descansos !== null;
     if (candidatos) {
+      const resultado = portalPaginaPessoasCadastradas(pessoasFiltradas(), pagina);
+      pagina = resultado.pagina;
       $('colRealResumo').textContent =
-        dados.candidatos.length + ' funcionário(s) disponíveis para vinculação';
+        resultado.total + ' de ' + dados.candidatos.length + ' funcionário(s) disponíveis para vinculação';
+      $('colRealPagina').textContent = 'Página ' + (pagina + 1) + ' de ' + resultado.paginas +
+        ' · ' + resultado.total + ' registro(s)';
+      $('colRealPaginacao').hidden = resultado.total === 0;
+      if (!resultado.total) {
+        lista.textContent = 'Nenhum funcionário encontrado nos filtros selecionados.';
+        sync();
+        return;
+      }
       const [t, body] = tabela(['Nome / chapa', 'Cargo funcional', 'Ação']);
-      for (const p of dados.candidatos) {
+      for (const p of resultado.itens) {
         const tr = body.insertRow();
         tr.insertCell().textContent = p.nome + (p.chapa ? ' · ' + p.chapa : '');
         tr.insertCell().textContent = p.cargo || '—';
@@ -1129,6 +1172,13 @@ function portalCriarEquipeColaboradores({
     dados = portalValidarEquipeColaboradores(d, contexto());
     filtro.replaceChildren(new Option('Todas as lojas habilitadas', ''));
     for (const l of d.lojas) filtro.add(new Option(l.rotulo, l.id));
+    $('colPessoasLoja').replaceChildren(new Option('Todas as lojas habilitadas', ''));
+    for (const l of d.lojas) $('colPessoasLoja').add(new Option(l.rotulo, l.id));
+    const cargos = [...new Set(d.candidatos.map(p => p.cargo).filter(c => c?.trim()))]
+      .sort((a,b) => a.localeCompare(b,'pt-BR'));
+    $('colPessoasCargo').replaceChildren(new Option('Todos os cargos', ''));
+    for (const cargo of cargos) $('colPessoasCargo').add(new Option(cargo, 'cargo:' + cargo));
+    if (d.candidatos.some(p => !p.cargo?.trim())) $('colPessoasCargo').add(new Option('Sem cargo', 'sem-cargo'));
     pessoa.replaceChildren(new Option('Selecione um funcionário', ''));
     for (const p of d.candidatos)
       pessoa.add(
@@ -1144,6 +1194,11 @@ function portalCriarEquipeColaboradores({
         : '';
     selecionarPessoa();
     render();
+  }
+
+  function estadoPessoas() {
+    return {aba:'pessoas',pessoasBusca:$('colPessoasBusca').value,
+      pessoasLoja:$('colPessoasLoja').value,pessoasCargo:$('colPessoasCargo').value,pessoasPagina:pagina};
   }
 
   async function carregar(situacao = 'ativos', retomar = null) {
@@ -1169,6 +1224,13 @@ function portalCriarEquipeColaboradores({
           const f = $(id);
           if ([...f.options].some(o=>o.value===retomar[k])) f.value=retomar[k];
         }
+        if (retomar.aba === 'pessoas') {
+          $('colPessoasBusca').value = retomar.pessoasBusca || '';
+          for (const [id,k] of [['colPessoasLoja','pessoasLoja'],['colPessoasCargo','pessoasCargo']]) {
+            const campo = $(id);
+            if ([...campo.options].some(o => o.value === retomar[k])) campo.value = retomar[k];
+          }
+        }
         render();
       }
       mensagem.textContent = '';
@@ -1183,6 +1245,10 @@ function portalCriarEquipeColaboradores({
     if (retomar && vigente(t,g) && dados) {
       if (['equipe','ferias','folgas','agenda','pessoas','registros'].includes(retomar.aba))
         await selecionarAba(retomar.aba, retomar);
+      if (aba === 'pessoas' && vigente(t,g) && Number.isInteger(retomar.pessoasPagina)) {
+        pagina = retomar.pessoasPagina;
+        render();
+      }
       if (vigente(t,g) && !ocupado() && !emCurso) {
         const p = dados.equipe.find(x=>x.id===retomar.fichaId);
         let k = retomar.fichaAba;
@@ -1195,7 +1261,8 @@ function portalCriarEquipeColaboradores({
   }
 
   $('colRealAtualizar').onclick = () =>
-    aba === 'agenda' ? consultarAgendaLista() : carregar($('colRealSituacao').value);
+    aba === 'agenda' ? consultarAgendaLista() : aba === 'pessoas' ?
+      carregar($('colRealSituacao').value, estadoPessoas()) : carregar($('colRealSituacao').value);
   $('colRealSituacao').onchange = () => {
     if (dados) {
       pagina = 0;
@@ -1220,6 +1287,13 @@ function portalCriarEquipeColaboradores({
       render();
     }
   };
+  for (const id of ['colPessoasBusca','colPessoasLoja','colPessoasCargo']) {
+    $(id).addEventListener(id === 'colPessoasBusca' ? 'input' : 'change', () => {
+      if (!dados || aba !== 'pessoas') return;
+      pagina = 0;
+      render();
+    });
+  }
   pessoa.onchange = selecionarPessoa;
   loja.onchange = sync;
   $('colRealAnterior').onclick = () => {
@@ -1231,8 +1305,8 @@ function portalCriarEquipeColaboradores({
   $('colRealProxima').onclick = () => {
     if (
       dados &&
-      (pagina + 1) * (aba === 'agenda' ? 20 : 15) <
-        (aba === 'agenda' ? agendaLista?.itens.length || 0 : filtrados().length)
+      (pagina + 1) * tamanhoPagina() <
+        totalPaginavel()
     ) {
       pagina++;
       render();
@@ -1285,7 +1359,7 @@ function portalCriarEquipeColaboradores({
       definirOcupado(false);
       sync();
     }
-    if (atualizar && vigente(t, g)) await carregar();
+    if (atualizar && vigente(t, g)) await carregar($('colRealSituacao').value, estadoPessoas());
   };
   async function alterarVinculo(p, acao) {
     if (
@@ -1526,6 +1600,7 @@ function portalCriarEquipeColaboradores({
     limpar,
     sync,
     estadoNavegacao: () => dados ? {aba,situacao:$('colRealSituacao').value,loja:filtro.value,vinculo:$('colRealTipoVinculo').value,
+      ...(aba==='pessoas' ? estadoPessoas() : {}),
       ...(aba==='agenda' ? {agendaInicio:$('colAgendaInicio').value,agendaFim:$('colAgendaFim').value,agendaLoja:$('colAgendaLoja').value,agendaCategoria:$('colAgendaCategoria').value} : {}),
       ...(ficha.open && fichaPessoa ? {fichaId:fichaPessoa.id,fichaAba} : {})} : null,
     abrirNovoEvento,
