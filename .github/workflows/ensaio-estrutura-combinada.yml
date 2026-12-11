@@ -4,6 +4,9 @@ on:
     branches: [liberacao/preparacao-oficial-2026-12-13]
     paths:
       - 'scripts/ensaio-estrutura-combinada.mjs'
+      - 'scripts/preparar-dossie-delta.mjs'
+      - 'scripts/preparar-dossie-delta.test.mjs'
+      - 'docs/liberacao/manifesto-delta-funcoes-2026-12-11.json'
       - 'docs/liberacao/base-estrutural-sintetica-2026-12-11.txt'
       - 'docs/liberacao/dependencias-finalidade-sintetica-2026-12-11.txt'
       - 'docs/liberacao/delta-constraints-2026-12-11.json'
@@ -34,6 +37,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node --test scripts/preparar-dossie-delta.test.mjs
       - run: npm test
       - name: Ensaiar estrutura sobre base sintética
         env:
