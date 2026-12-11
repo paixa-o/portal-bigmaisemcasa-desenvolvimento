@@ -123,3 +123,71 @@ BEGIN
  EXECUTE replace(f,old_rule,new_rule);
 END $patch$;
 ```
+
+## Monitor individual de coletores — revisão 39 / diagnóstico 10
+
+O coletor independente reutiliza coletor_listar em vez de novo endpoint: no máximo uma amostra por 30 s por sessão no cliente. Identificador aleatório persistido no navegador, revisão inteira, contagem da fila ou null, indicação booleana de falha observada. Não envia nome, localização, produto, identificador de pedido ou credenciais no diagnóstico. Sessão e habilitação verificadas pelo RPC antes da amostra; servidor controla timestamp, valida campos e limita atualização a cada 10 s por sessão. Tabela privada RLS, sem grants diretos, uma linha por sessão existente com FK ON DELETE CASCADE. Administrador vê até 100 instalações distintas com comunicação nas últimas 24h, sem nome ou ID de sessão. Fila é última informada, não estado online em tempo real. Não cobre coletor integrado nem versões antigas; falhas offline só chegam após reconexão e podem ser perdidas se o navegador fechar antes de reportar. A migração incremental DEV não constitui delta oficial.
+
+```sql
+CREATE TABLE bigmais_exp.producao_coletores_monitor_v1 (
+ sessao_id uuid PRIMARY KEY REFERENCES auth.sessions(id) ON DELETE CASCADE,
+ equipamento uuid NOT NULL,
+ revisao integer NOT NULL CHECK (revisao BETWEEN 39 AND 9999),
+ pendentes integer CHECK (pendentes BETWEEN 0 AND 2000),
+ ultima_comunicacao timestamptz NOT NULL DEFAULT clock_timestamp(),
+ ultima_falha timestamptz
+);
+ALTER TABLE bigmais_exp.producao_coletores_monitor_v1 ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON bigmais_exp.producao_coletores_monitor_v1 FROM PUBLIC, anon, authenticated, service_role;
+DO $patch$
+DECLARE f text;
+ old1 text := $a$  IF p_dados<>'{}'::jsonb THEN RAISE EXCEPTION 'Campos inesperados';END IF;
+  WITH base AS ($a$;
+ new1 text := $b$  IF p_dados<>'{}'::jsonb THEN
+   IF (p_dados-ARRAY['monitor'])<>'{}'::jsonb OR jsonb_typeof(p_dados->'monitor') IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'Campos inesperados';END IF;
+   -- Telemetria opcional, separada da autorização e dos registros de separação.
+   IF (p_dados->'monitor'-ARRAY['equipamento','revisao','pendentes','falha'])='{}'::jsonb
+    AND coalesce(p_dados->'monitor'->>'equipamento','') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+    AND jsonb_typeof(p_dados->'monitor'->'revisao')='number'
+    AND coalesce(p_dados->'monitor'->>'revisao','') ~ '^[0-9]{2,4}$'
+    AND jsonb_typeof(p_dados->'monitor'->'falha')='boolean'
+    AND (p_dados->'monitor'->'pendentes'='null'::jsonb OR
+     (jsonb_typeof(p_dados->'monitor'->'pendentes')='number' AND coalesce(p_dados->'monitor'->>'pendentes','') ~ '^[0-9]{1,4}$'))
+    THEN
+    BEGIN
+     INSERT INTO bigmais_exp.producao_coletores_monitor_v1(sessao_id,equipamento,revisao,pendentes,ultima_comunicacao,ultima_falha)
+     SELECT p_session_id,(m->>'equipamento')::uuid,(m->>'revisao')::integer,(m->>'pendentes')::integer,clock_timestamp(),CASE WHEN (m->>'falha')::boolean THEN clock_timestamp() END
+     FROM (SELECT p_dados->'monitor' m) v
+     WHERE (m->>'revisao')::integer BETWEEN 39 AND 9999 AND ((m->>'pendentes') IS NULL OR (m->>'pendentes')::integer BETWEEN 0 AND 2000)
+     ON CONFLICT(sessao_id) DO UPDATE SET equipamento=excluded.equipamento,revisao=excluded.revisao,pendentes=excluded.pendentes,
+      ultima_comunicacao=excluded.ultima_comunicacao,ultima_falha=coalesce(excluded.ultima_falha,producao_coletores_monitor_v1.ultima_falha)
+     WHERE producao_coletores_monitor_v1.ultima_comunicacao<clock_timestamp()-interval '10 seconds';
+    EXCEPTION WHEN foreign_key_violation OR check_violation OR insufficient_privilege THEN NULL;
+    END;
+   END IF;
+  END IF;
+  WITH base AS ($b$;
+ old2 text := $c$  END IF;
+  RETURN v_result;
+ ELSIF p_operacao='designar' THEN$c$;
+ new2 text := $d$    v_result := jsonb_set(v_result,'{diagnostico,coletores}',
+     (SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.ultima_comunicacao DESC),'[]'::jsonb)
+      FROM (SELECT * FROM (
+       SELECT DISTINCT ON (equipamento) equipamento::text,revisao,pendentes,ultima_comunicacao,ultima_falha
+       FROM bigmais_exp.producao_coletores_monitor_v1
+       WHERE ultima_comunicacao >= clock_timestamp()-interval '24 hours'
+       ORDER BY equipamento,ultima_comunicacao DESC
+      ) u ORDER BY ultima_comunicacao DESC LIMIT 100) t),true);
+  END IF;
+  RETURN v_result;
+ ELSIF p_operacao='designar' THEN$d$;
+BEGIN
+ SELECT pg_get_functiondef('public.bigmais_exp_producao_coletor_v1(uuid,uuid,text,jsonb)'::regprocedure) INTO STRICT f;
+ IF (length(f)-length(replace(f,old1,'')))/length(old1)<>1 THEN RAISE EXCEPTION 'Unexpected collector definition'; END IF;
+ EXECUTE replace(f,old1,new1);
+ SELECT pg_get_functiondef('public.bigmais_exp_producao_departamentos_v1(uuid,uuid,text,jsonb)'::regprocedure) INTO STRICT f;
+ IF strpos(f,'monitoramento_servidor')=0 OR (length(f)-length(replace(f,old2,'')))/length(old2)<>1 THEN RAISE EXCEPTION 'Unexpected department definition'; END IF;
+ EXECUTE replace(f,old2,new2);
+END $patch$;
+NOTIFY pgrst, 'reload schema';
+```

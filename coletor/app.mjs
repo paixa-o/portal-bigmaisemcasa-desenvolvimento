@@ -274,6 +274,17 @@ $('ativacao').addEventListener('submit', async (e) => {
     $('ativacaoContinuar').disabled = false;
   }
 });
+// Identificador aleatório de instalação, sem nome, IP, chapa, token ou dados de pedidos.
+function equipamentoMonitor() {
+  try {
+    const k = 'bigmais:coletor:dev:equipamento:v1';
+    const anterior = localStorage.getItem(k);
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(anterior || '')) return anterior;
+    const id = crypto.randomUUID();
+    localStorage.setItem(k,id);
+    return id;
+  } catch { return null; }
+}
 async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
   const identidade = claims(s.token);
   if (retomarLocal && (!navigator.locks || !globalThis.indexedDB ||
@@ -293,12 +304,17 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
   const navegar = { designacaoInicial: s.designacao, aoMudarDesignacao: (id) => {
     if (atual()) { s.designacao = id; salvarSessao(s); mostrarAtualizacao(); }
   }};
+  const equipamento = equipamentoMonitor();
+  let ultimaMedicao = 0, pendentesMedidos = null, falhasMedidas = 0, falhasEnviadas = 0;
   const remoto = async (op, dados, signal) => {
     const t = await tokenAtual(s, g);
     if (!atual()) throw Error('Sessão indisponível.');
     let r;
+    const medir = equipamento && op === 'coletor_listar' && Date.now()-ultimaMedicao >= 30000;
+    const falhasSnapshot = falhasMedidas;
+    const enviado = medir ? {monitor:{equipamento,revisao:39,pendentes:pendentesMedidos,falha:falhasSnapshot>falhasEnviadas}} : dados;
     try {
-      r = await api('/functions/v1/bigmais-producao-dev', { op, dados }, t, signal);
+      r = await api('/functions/v1/bigmais-producao-dev', { op, dados:enviado }, t, signal);
     } catch (e) {
       if (atual() && op === 'coletor_listar' && [401, 403].includes(e.status)) {
         const m =
@@ -309,6 +325,7 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
       throw e;
     }
     if (!atual() || r.homologacao !== true) throw Error('Operação não confirmada.');
+    if (medir && r.modo==='DEPARTAMENTOS' && Array.isArray(r.itens)) { ultimaMedicao=Date.now(); falhasEnviadas=falhasSnapshot; }
     if (op === 'coletor_listar' && r.modo === 'DEPARTAMENTOS' && Array.isArray(r.itens)) {
       const c = claims(s.token);
       s.confirmado = {uid:c.sub,sid:c.session_id,em:Date.now()};
@@ -354,6 +371,8 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     atual,
     notificar: (e) => {
       if (!atual()) return;
+      pendentesMedidos = Number.isInteger(e.pendentes) && e.pendentes>=0 && e.pendentes<=2000 ? e.pendentes : null;
+      if (e.erro || !e.rede) falhasMedidas++;
       const c = $('conexao');
       c.hidden = false;
       c.textContent =

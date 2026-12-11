@@ -36,3 +36,7 @@ Nenhuma mudança de banco, configuração, Edge Function ou repositório oficial
 ## Atualização de referência — 10/12/2026
 
 O candidato funcional atual é a publicação DEV 262 (343/343 testes automatizados). A referência de 08/12 acima é histórica e não cobre as funcionalidades posteriores. Consulte [revisão atualizada e barreiras de liberação](liberacao/candidato-2026-12-10.md) para o comparativo de catálogo, segurança e rodada única de aceite. Todos os bloqueios de backup, delta ensaiado, aceite e publicação permanecem vigentes.
+
+## Atualização de preparação — 11/12/2026
+
+O responsável autorizou continuar no DEV e indicou a homologação funcional como pronta na conversa. A confirmação não é evidência individual de cada teste físico, e alterações posteriores exigem regressão dirigida. Publicação oficial não autorizada. Último CI anterior à revisão 39: 358/358, publicação DEV concluída. O monitor individual utiliza comunicação existente e não requer nova Edge Function, com novos testes previstos no CI. Backup restaurável, delta integral ensaiado e pacote oficial separado permanecem bloqueios verificáveis; listagem de branches DEV retorna vazia, não criar recursos cobrados sem autorização. Não confundir aprovação funcional relatada com aprovação de migração.

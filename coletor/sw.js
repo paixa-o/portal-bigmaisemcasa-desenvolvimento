@@ -1,9 +1,9 @@
 // Cache exclusivo dos arquivos estáticos do coletor; nunca cacheia chamadas de autenticação/API.
-const CACHE = 'bigmais-coletor-dev-static-39';
+const CACHE = 'bigmais-coletor-dev-static-40';
 const ASSETS = [
   './index.html',
   './manifest.json',
-  './app.mjs?v=38-atualizacao-segura',
+  './app.mjs?v=39-monitor',
   './estilo.css?v=13',
   '../global/css/foco-formularios.css?v=1',
   '../global/css/conforto-visual.css?v=2',

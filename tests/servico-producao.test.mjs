@@ -147,3 +147,13 @@ test('prévia e confirmação reutilizam os mesmos arquivos codificados sem nova
  assert.match(src,/remoto\.hash_completo !== a\.hash/);
  assert.match(src,/remoto\.hash_rotas !== b\.hash/);
 });
+
+test('monitor de coletores distingue informação antiga e fila desconhecida',()=>{
+ const src=readFileSync(new URL('../producao/departamentos-ui.mjs',import.meta.url),'utf8');
+ const trecho=src.match(/export function linhasMonitoramentoColetores\([\s\S]*?\n\}/)[0].replace('export ','');
+ const linhas=vm.runInNewContext(trecho+'\nlinhasMonitoramentoColetores');
+ const x={equipamento:'abcd1234-1234-4123-8123-123456789abc',revisao:39,pendentes:null,ultima_comunicacao:'2026-12-11T12:00:00Z',ultima_falha:null};
+ const r=linhas([x,{...x,revisao:0},{...x,pendentes:2001}],Date.parse('2026-12-11T12:03:00Z'));
+ assert.equal(r.length,1);assert.equal(r[0][0],'abcd1234');assert.equal(r[0][3],'Sem notícia recente');assert.equal(r[0][4],'Não informado');assert.equal(r[0][5],'Não reportada');
+ assert.equal(linhas([x],Date.parse('2026-12-11T12:01:00Z'))[0][3],'Comunicação recente');
+});
