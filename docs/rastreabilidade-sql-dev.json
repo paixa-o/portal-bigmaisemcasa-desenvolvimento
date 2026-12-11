@@ -7,10 +7,10 @@
   "resumo": {
     "arquivos": 71,
     "migracoes": 96,
-    "arquivosComCorrespondencia": 56,
-    "arquivosExatos": 52,
-    "arquivosSemCorrespondencia": 15,
-    "migracoesSemCorrespondencia": 40
+    "arquivosComCorrespondencia": 55,
+    "arquivosExatos": 55,
+    "arquivosSemCorrespondencia": 16,
+    "migracoesSemCorrespondencia": 41
   },
   "arquivos": [
     {
@@ -865,17 +865,12 @@
       "arquivo": "supabase/producao/importar-pedidos-lote-v1.sql",
       "categoria": "script-producao-modulo",
       "aplicacao": "nao-verificada",
-      "gitBlob": "d47cc3a2dd78c4856bc8dd91cd9be65f66e32aef",
-      "bytes": 14356,
-      "correspondencias": [
-        {
-          "versao": "20261207180137",
-          "nome": "producao_importar_pedidos_lote_v1",
-          "comparacao": "exata"
-        }
-      ],
+      "gitBlob": "471b3d79357f3f468c5f7c5be914ec7162076185",
+      "bytes": 14411,
+      "correspondencias": [],
       "candidatosPorNome": [],
-      "situacao": "conteudo-registrado"
+      "situacao": "sem-correspondencia-exata",
+      "nota": "Versão candidata atualizada para UN ajustada. Migração DEV incremental producao_dev_regularizar_un_ajustada aplicada separadamente; o arquivo integral não corresponde ao SQL histórico."
     },
     {
       "arquivo": "supabase/producao/importar-servidor-v1.sql",
@@ -1009,8 +1004,8 @@
       "arquivo": "supabase/producao/testar-importar-pedidos-lote-v1.sql",
       "categoria": "teste",
       "aplicacao": "nao-verificada",
-      "gitBlob": "a764e792bb06e41bde06592308b5affeb95810b9",
-      "bytes": 5865,
+      "gitBlob": "6468c0dc9837c992736d30eda81cc455e7a5e42b",
+      "bytes": 6638,
       "correspondencias": [],
       "candidatosPorNome": [],
       "situacao": "sem-correspondencia-exata"
