@@ -20,7 +20,7 @@
   <body>
     <header>
       <img src="../global/assets/logo-bigmais.png" alt="Bigmais em Casa" />
-      <div><strong>Coletor de Produção</strong><small>Desenvolvimento · Homologação</small></div>
+      <div><strong>Coletor de Produção</strong><small>Desenvolvimento · Homologação · revisão 38</small></div>
       <button id="sair" type="button" hidden>Sair</button>
     </header>
     <main>
@@ -69,12 +69,16 @@
       </section>
       <p id="status" role="status" aria-live="polite"></p>
       <p id="conexao" role="status" aria-live="polite" hidden></p>
+      <section id="atualizacaoColetor" class="painel" role="status" aria-live="polite" hidden>
+        <strong>Atualização do coletor</strong>
+        <p id="atualizacaoMensagem"></p>
+      </section>
       <section id="tarefas" hidden></section>
       <button id="instalar" type="button" class="sec" hidden>Instalar coletor</button>
       <p class="nota">
         Piloto real no desenvolvimento. Internet necessária para entrar e iniciar novas designações. Após F5, a designação iniciada pode ser retomada localmente durante a validade da sessão.
       </p>
     </main>
-    <script type="module" src="./app.mjs?v=37-contingencia"></script>
+    <script type="module" src="./app.mjs?v=38-atualizacao-segura"></script>
   </body>
 </html>

@@ -59,3 +59,7 @@ BEGIN
 END $patch$;
 NOTIFY pgrst, 'reload schema';
 ```
+
+## Monitoramento local da consulta — revisão 8
+
+O diagnóstico administrativo informa horário da última consulta confirmada, duração ponta a ponta e contagem de falhas desde a abertura desta área; não persiste nem transmite dados de telemetria. A mensagem de falha indica como tentar novamente e o diagnóstico anterior é ocultado quando não há dados atuais. Central global de logs de importação/coletores e identificação remota da versão dos equipamentos ainda pendentes; fila offline não é observável pelo servidor até sincronização. Nenhuma mudança no banco nesta etapa.

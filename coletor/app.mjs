@@ -135,6 +135,7 @@ function encerrar(texto = 'Sessão encerrada.', revogar = true, preservar = fals
   $('acesso').hidden = false;
   $('senha').value = '';
   msg(texto);
+  mostrarAtualizacao();
   if (revogar && anterior?.token)
     fetch(BASE + '/auth/v1/logout?scope=local', {
       method: 'POST',
@@ -281,6 +282,7 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
   sessao = s;
   const g = ++geracao;
   salvarSessao(s);
+  mostrarAtualizacao();
   $('retomarSessao').hidden = true;
   $('acesso').hidden = true;
   $('tarefas').hidden = false;
@@ -289,7 +291,7 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
   agendar();
   const atual = () => sessao === s && g === geracao && Date.now() < prazo(s);
   const navegar = { designacaoInicial: s.designacao, aoMudarDesignacao: (id) => {
-    if (atual()) { s.designacao = id; salvarSessao(s); }
+    if (atual()) { s.designacao = id; salvarSessao(s); mostrarAtualizacao(); }
   }};
   const remoto = async (op, dados, signal) => {
     const t = await tokenAtual(s, g);
@@ -361,6 +363,7 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
         ' registro(s) aguardando envio';
       c.classList.toggle('pendente', !e.rede || !!e.pendentes || !!e.erro);
       if (e.itens) atualizarLocal?.(e.itens);
+      mostrarAtualizacao();
     },
   });
   if (!atual()) {
@@ -489,7 +492,46 @@ window.addEventListener('appinstalled', () => {
   $('instalar').hidden = true;
   install = null;
 });
-if ('serviceWorker' in navigator)
-  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+// Uma versão nova fica em espera enquanto houver uma janela da versão anterior.
+// Nunca dispara reload, skipWaiting, logout ou limpeza de IndexedDB.
+let registroAtualizacao = null;
+function mostrarAtualizacao() {
+  const painel = $('atualizacaoColetor');
+  const esperando = Boolean(registroAtualizacao?.waiting && navigator.serviceWorker.controller);
+  painel.hidden = !esperando;
+  if (!esperando) return;
+  const n = offline?.pendentes();
+  const texto = !navigator.onLine
+    ? 'Nova versão disponível. Continue a separação e reconecte antes de atualizar.'
+    : sessao?.designacao
+      ? 'Nova versão disponível. Termine a separação antes de fechar o coletor.'
+      : n > 0
+        ? 'Nova versão disponível. Aguarde o envio dos registros pendentes.'
+        : sessao || ocupado
+          ? 'Nova versão disponível. Finalize as atividades, confira a fila e saia normalmente.'
+          : 'Nova versão disponível. Depois de confirmar que não há registros pendentes, feche todas as janelas do coletor e abra novamente com internet.';
+  $('atualizacaoMensagem').textContent = texto;
+}
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(reg => {
+    registroAtualizacao = reg;
+    const observar = worker => worker?.addEventListener('statechange', mostrarAtualizacao);
+    observar(reg.installing);
+    reg.addEventListener('updatefound', () => observar(reg.installing));
+    mostrarAtualizacao();
+    navigator.serviceWorker.addEventListener('controllerchange', mostrarAtualizacao);
+    window.addEventListener('online', () => { reg.update().catch(() => {}); mostrarAtualizacao(); });
+    window.addEventListener('offline', mostrarAtualizacao);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        reg.update().catch(() => {});
+        mostrarAtualizacao();
+      }
+    });
+  }).catch(() => {
+    $('atualizacaoColetor').hidden = false;
+    $('atualizacaoMensagem').textContent = 'Não foi possível verificar a instalação do coletor. Não limpe os dados do navegador; confira a conexão.';
+  });
+}
 
 void restaurarSessao();

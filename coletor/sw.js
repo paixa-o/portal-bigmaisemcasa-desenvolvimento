@@ -1,9 +1,9 @@
 // Cache exclusivo dos arquivos estáticos do coletor; nunca cacheia chamadas de autenticação/API.
-const CACHE = 'bigmais-coletor-dev-static-38';
+const CACHE = 'bigmais-coletor-dev-static-39';
 const ASSETS = [
   './index.html',
   './manifest.json',
-  './app.mjs?v=37-contingencia',
+  './app.mjs?v=38-atualizacao-segura',
   './estilo.css?v=13',
   '../global/css/foco-formularios.css?v=1',
   '../global/css/conforto-visual.css?v=2',
@@ -21,7 +21,6 @@ self.addEventListener('install', (e) =>
     caches
       .open(CACHE)
       .then((c) => c.addAll(ASSETS))
-      .then(() => self.skipWaiting())
   )
 );
 self.addEventListener('activate', (e) =>
@@ -45,10 +44,10 @@ self.addEventListener('fetch', (e) => {
     new URL(e.request.url).pathname.startsWith(new URL(self.registration.scope).pathname)
   ) {
     e.respondWith(
-      fetch(e.request, { cache: 'no-store' }).catch(() =>
-        caches
-          .open(CACHE)
-          .then((c) => c.match(new URL('./index.html', self.registration.scope).href))
+      // O HTML deve pertencer à mesma versão dos módulos em cache, mesmo durante F5.
+      caches.open(CACHE).then(async c =>
+        (await c.match(new URL('./index.html', self.registration.scope).href)) ||
+        fetch(e.request, { cache: 'no-store' })
       )
     );
     return;

@@ -21,3 +21,7 @@ O painel de pedidos recupera filtros de data, loja, status, modalidade e turno; 
 ## Quinta etapa: contingência e ensaio de recuperação
 
 A retomada do coletor também trata Wi-Fi conectado sem acesso ao servidor, exclusivamente para falhas de comunicação durante restauração de sessão válida previamente confirmada. Negativas de autorização não ativam contingência. A verificação local de prazo também é feita na função que controla operações, sem depender somente de timers. Ensaio automatizado com adaptadores em memória simula gravação offline, reinício do coletor, isolamento de usuários/designações e reconciliação após perda de resposta do servidor. Não utiliza pedidos, tokens ou banco reais; homologação no equipamento físico continua necessária.
+
+## Sexta etapa: atualização segura do PWA
+
+A revisão 38 do coletor mantém a versão ativa até que todas as janelas controladas sejam fechadas. O service worker não usa skipWaiting nem recarrega clientes; o HTML em cache corresponde à versão dos módulos. Uma atualização instalada em espera gera aviso contextual. O operador deve concluir a atividade e confirmar a fila sincronizada antes de fechar e reabrir online. O fechamento não descarta IndexedDB. Nenhuma telemetria de credenciais, dados de pedidos ou usuários. A transição a partir do service worker antigo ainda exige abertura online e verificação física; recarga forçada/limpeza manual de armazenamento não é protegida. Não há promessa de atualização automática em segundo plano.

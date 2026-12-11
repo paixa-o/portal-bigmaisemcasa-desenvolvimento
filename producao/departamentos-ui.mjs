@@ -585,6 +585,7 @@ export function abrirDepartamentosProducao({
     habilitacoesCorpo
   );
   let paginaItens = 0, assinaturaItens = '';
+  let ultimaConsulta = null, falhasConsulta = 0;
   const diagnostico = el('details', undefined, 'painel secao-original-dev producao-bloco-v615');
   diagnostico.hidden = true;
   const diagnosticoTitulo = el('summary', 'Diagnóstico operacional');
@@ -603,6 +604,14 @@ export function abrirDepartamentosProducao({
     const horario = lot?.concluido_em && Number.isFinite(Date.parse(lot.concluido_em))
       ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(lot.concluido_em))
       : 'Não informado';
+    if (ultimaConsulta) diagnosticoCorpo.append(
+      el('h4','Monitoramento desta sessão'),
+      table(['Indicador','Valor'],[
+        ['Última consulta confirmada',new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Sao_Paulo'}).format(new Date(ultimaConsulta.em))],
+        ['Tempo total de resposta (rede + servidor)',(ultimaConsulta.ms/1000).toFixed(2)+' s'],
+        ['Falhas de consulta nesta abertura',String(falhasConsulta)],
+        ['Versão da interface','diagnostico8']
+      ]),el('p','Medição local da consulta de produção; não representa latência isolada do banco nem de outros equipamentos.','nota'));
     diagnosticoCorpo.append(el('p','Última importação com pedidos disponíveis: lote '+(lot?.lote||'—')+' · '+horario,'nota'),
       el('p','Janela de três dias: '+d.janela_pedidos+' pedidos / '+d.janela_itens+' linhas. Indicadores independentes dos filtros da tela.','nota'),
       el('h4','Pedidos anteriores à janela com status não finalizado no CRM'),
@@ -1737,8 +1746,10 @@ export function abrirDepartamentosProducao({
     atualizarPeriodo();
     limparMapa();
     try {
+      const iniciou = performance.now();
       const r = await request('departamentos', {}, g);
       if (!r) return;
+      const duracao = Math.max(0,Math.round(performance.now()-iniciou));
       if (
         r.modo !== 'DEPARTAMENTOS' ||
         !Array.isArray(r.itens) ||
@@ -1748,6 +1759,7 @@ export function abrirDepartamentosProducao({
       )
         throw Error('Lista inválida.');
       dados = r;
+      ultimaConsulta = {em:Date.now(),ms:duracao};
       paginaItens=0;
       assinaturaItens='';
       selecionados.clear();
@@ -1788,7 +1800,10 @@ export function abrirDepartamentosProducao({
       return true;
     } catch (e) {
       if (vivo(g)) {
+        falhasConsulta++;
         dados = null;
+        diagnostico.hidden = true;
+        diagnosticoCorpo.replaceChildren();
         selecionados.clear();
         renderHabilitacoes();
         alteracoesCorpo.replaceChildren();
@@ -1798,7 +1813,7 @@ export function abrirDepartamentosProducao({
         histRows.replaceChildren();
         relatorioConteudo.replaceChildren();
         renderPedidos();
-        mensagem('Não foi possível consultar os itens.', true);
+        mensagem('Não foi possível consultar os itens. Confira a conexão e clique em Atualizar dados. Nenhuma alteração foi solicitada por esta consulta.', true);
       }
     } finally {
       if (vivo(g)) {
