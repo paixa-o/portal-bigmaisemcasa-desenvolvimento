@@ -113,3 +113,16 @@ test('importação CSV possui ações legíveis e campos nativos padronizados',(
  assert.match(css,/input\[\s*type\s*=\s*(?:"file"|'file'|file)\s*\]::file-selector-button/);
  assert.match(js,/analisarServidor\.disabled = v;/);
 });
+
+ test('paginação de produção limita a tabela sem perder o conjunto completo',()=>{
+ const src=readFileSync(new URL('../producao/departamentos-ui.mjs',import.meta.url),'utf8');
+ const trecho=src.match(/export function paginaItensProducao\([\s\S]*?\n\}/)[0].replace('export ','');
+ const paginar=vm.runInNewContext(trecho+'\npaginaItensProducao');
+ const rows=Array.from({length:2950},(_,i)=>i);
+ assert.equal(paginar(rows,0).itens.length,100);
+ assert.equal(paginar(rows,29).itens.length,50);
+ assert.equal(paginar(rows,100).atual,29);
+ assert.equal(paginar([],0).paginas,1);
+ assert.equal(rows.length,2950);
+ assert.match(src,/somenteLeitura \|\| abaAtual !== 'departamentos'/);
+ });

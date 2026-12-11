@@ -13,3 +13,49 @@ AND (NOT bigmais_exp.producao_piloto_real_ativo()
 ```
 
 A consulta compartilhada de itens de produção é limitada à previsão de ontem, hoje e amanhã, sem apagar histórico, alterar a importação, o painel geral de pedidos, ou o coletor. A lista auxiliar de designações mantém suas regras anteriores. A data inicial/final escolhida na interface continua filtrando localmente dentro dos três dias. Verificação da consulta real, sem gravar dados: 2.950 itens, 129 pedidos, 10 a 12/12/2026, nenhum item fora da janela. ACL preservada: RPCs acessíveis somente a service_role. A interface não requer nova publicação para a mudança do banco; teste autenticado no navegador pendente.
+
+## Diagnóstico administrativo e redução de renderização — 11/12/2026
+
+Consulta atual da janela (2.950 linhas): EXPLAIN ANALYZE 389,654 ms; candidata com materialização de identidades 414,365 ms; não aplicada por ausência de ganho. Medidas únicas, não benchmark de navegador. Diagnóstico agregado sem escopo (apenas ensaio administrativo no SQL, sem dados pessoais): 16,923 ms, 57 pedidos anteriores com status pendente (54 prontos para entrega, 3 disponíveis para retirada), 1 linha elegível sem catálogo e 1 sem departamento, nenhuma entrega elegível sem rota e nenhuma UN fracionária final. O status importado não comprova atraso físico. Migração `producao_dev_diagnostico_operacional_admin` adiciona agregados à RPC administrativa existente, com filtro de escopo de loja; mantém ACL de execução exclusivamente service_role, sem alteração em dados ou permissões. A tabela de separação renderiza até 100 linhas por página; totais, mapas e seleção em lote continuam usando o conjunto completo. Paginação no servidor ainda pendente e deve preservar esses contratos. O diagnóstico não é uma central global de erros nem altera os pedidos antigos.
+
+Patch incremental aplicado no DEV (não é delta oficial):
+
+```sql
+DO $patch$
+DECLARE f text; old_rule text := $old$  INTO v_result;
+  RETURN v_result;
+ ELSIF p_operacao='designar' THEN$old$; new_rule text := $new$  INTO v_result;
+  IF bigmais_exp.producao_piloto_real_ativo() THEN
+    v_result := v_result || jsonb_build_object('diagnostico',(WITH pedidos_diag AS MATERIALIZED (
+ SELECT p.id,p.loja_id,p.data_prevista,p.status_origem,p.modalidade,p.rota,p.ultima_importacao_id,imp.concluido_em
+ FROM bigmais_exp.pedidos p JOIN bigmais_exp.importacoes_pedidos imp ON imp.id=p.ultima_importacao_id AND imp.status='CONCLUIDA'
+ JOIN bigmais_exp.lojas l ON l.id=p.loja_id
+ JOIN bigmais_exp.acessos_auth_exp aa ON aa.auth_id=p_auth_id AND aa.ativo
+ WHERE p.arquivo_id IS NULL AND bigmais_exp.producao_lote_piloto_v1(imp.resumo,p.loja_id)
+ AND bigmais_exp.loja_no_escopo_exp(aa.perfil,aa.loja_id,aa.lojas_adicionais,'Loja '||l.numero||' - '||l.nome)
+), janela AS MATERIALIZED (
+ SELECT * FROM pedidos_diag WHERE data_prevista BETWEEN (now() AT TIME ZONE 'America/Sao_Paulo')::date-1 AND (now() AT TIME ZONE 'America/Sao_Paulo')::date+1
+), elegiveis AS MATERIALIZED (
+ SELECT * FROM janela WHERE status_origem IN ('PAGAMENTO AUTORIZADO','EM SEPARACAO')
+)
+SELECT jsonb_build_object(
+ 'ultima_importacao',(SELECT jsonb_build_object('lote',ultima_importacao_id::text,'concluido_em',concluido_em) FROM pedidos_diag ORDER BY ultima_importacao_id DESC LIMIT 1),
+ 'janela_pedidos',(SELECT count(*) FROM janela),
+ 'janela_itens',(SELECT count(*) FROM janela p JOIN bigmais_exp.pedidos_itens i ON i.pedido_pk=p.id),
+ 'anteriores',(SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.loja_id,t.status),'[]'::jsonb) FROM (SELECT loja_id,status_origem status,count(*) pedidos,min(data_prevista) mais_antigo FROM pedidos_diag WHERE data_prevista<(now() AT TIME ZONE 'America/Sao_Paulo')::date-1 AND status_origem IN ('PAGAMENTO AUTORIZADO','EM SEPARACAO','AGUARDANDO LIBERACAO','EM FATURAMENTO','PRONTO PARA ENTREGA','DISPONIVEL PARA RETIRADA') GROUP BY loja_id,status_origem) t),
+ 'sem_rota',(SELECT count(*) FROM elegiveis WHERE modalidade='ENTREGA' AND nullif(btrim(rota),'') IS NULL),
+ 'sem_previsao',(SELECT count(*) FROM pedidos_diag WHERE data_prevista IS NULL AND status_origem IN ('PAGAMENTO AUTORIZADO','EM SEPARACAO','AGUARDANDO LIBERACAO','EM FATURAMENTO','PRONTO PARA ENTREGA','DISPONIVEL PARA RETIRADA')),
+ 'itens_sem_departamento',(SELECT count(*) FROM elegiveis p JOIN bigmais_exp.pedidos_itens i ON i.pedido_pk=p.id WHERE i.item_cortado IS NOT TRUE AND i.qtd_origem>0 AND nullif(btrim(i.departamento),'') IS NULL),
+ 'itens_sem_catalogo',(SELECT count(*) FROM elegiveis p JOIN bigmais_exp.pedidos_itens i ON i.pedido_pk=p.id WHERE i.item_cortado IS NOT TRUE AND i.qtd_origem>0 AND i.produto_id IS NULL),
+ 'itens_un_fracionaria',(SELECT count(*) FROM elegiveis p JOIN bigmais_exp.pedidos_itens i ON i.pedido_pk=p.id WHERE i.item_cortado IS NOT TRUE AND i.unidade='UN' AND i.qtd_origem<>trunc(i.qtd_origem))
+)));
+  END IF;
+  RETURN v_result;
+ ELSIF p_operacao='designar' THEN$new$;
+BEGIN
+ SELECT pg_get_functiondef('public.bigmais_exp_producao_departamentos_v1(uuid,uuid,text,jsonb)'::regprocedure) INTO STRICT f;
+ IF (length(f)-length(replace(f,old_rule,'')))/length(old_rule)<>1 THEN RAISE EXCEPTION 'Unexpected deployed definition'; END IF;
+ EXECUTE replace(f,old_rule,new_rule);
+END $patch$;
+NOTIFY pgrst, 'reload schema';
+```

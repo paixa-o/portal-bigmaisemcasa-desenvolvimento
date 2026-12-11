@@ -81,6 +81,13 @@ function elegivelMapaProducao(i) {
 }
 
 // Intervalo civil de Brasília; UTC aqui serve apenas para somar dias ao calendário ISO.
+// Paginação apenas da tabela: seleção múltipla, indicadores e mapas mantêm o conjunto completo.
+export function paginaItensProducao(rows, pagina, tamanho = 100) {
+  const paginas = Math.max(1, Math.ceil(rows.length / tamanho));
+  const atual = Math.min(paginas - 1, Math.max(0, Number.isInteger(pagina) ? pagina : 0));
+  return { atual, paginas, itens: rows.slice(atual*tamanho, (atual+1)*tamanho) };
+}
+
 export function periodoPrevisaoProducao(hoje, escolha = 'hoje') {
   const deslocar = (dias) => {
     const d = new Date(hoje + 'T00:00:00Z');
@@ -577,6 +584,41 @@ export function abrirDepartamentosProducao({
     habilitacoesBusca,
     habilitacoesCorpo
   );
+  let paginaItens = 0, assinaturaItens = '';
+  const diagnostico = el('details', undefined, 'painel secao-original-dev producao-bloco-v615');
+  diagnostico.hidden = true;
+  const diagnosticoTitulo = el('summary', 'Diagnóstico operacional');
+  const diagnosticoCorpo = el('div');
+  diagnostico.append(diagnosticoTitulo, diagnosticoCorpo);
+  function renderDiagnostico() {
+    const d = dados?.diagnostico;
+    diagnostico.hidden = somenteLeitura || abaAtual !== 'departamentos' || !d ||
+      !Array.isArray(d.anteriores) || !['janela_pedidos','janela_itens','sem_rota','sem_previsao','itens_sem_departamento','itens_sem_catalogo','itens_un_fracionaria'].every(k=>Number.isSafeInteger(d[k])&&d[k]>=0);
+    diagnosticoCorpo.replaceChildren();
+    if (diagnostico.hidden) return;
+    const anteriores = d.anteriores.filter(x=>Number.isSafeInteger(x.pedidos)&&x.pedidos>0);
+    const total = anteriores.reduce((n,x)=>n+x.pedidos,0);
+    diagnosticoTitulo.textContent = 'Diagnóstico operacional · ' + total + ' pedido(s) anteriores para conferir';
+    const lot = d.ultima_importacao;
+    const horario = lot?.concluido_em && Number.isFinite(Date.parse(lot.concluido_em))
+      ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(lot.concluido_em))
+      : 'Não informado';
+    diagnosticoCorpo.append(el('p','Última importação com pedidos disponíveis: lote '+(lot?.lote||'—')+' · '+horario,'nota'),
+      el('p','Janela de três dias: '+d.janela_pedidos+' pedidos / '+d.janela_itens+' linhas. Indicadores independentes dos filtros da tela.','nota'),
+      el('h4','Pedidos anteriores à janela com status não finalizado no CRM'),
+      el('p','Conferir no CRM: o status importado pode estar desatualizado. Estes pedidos não entram automaticamente na separação.','nota'));
+    if (anteriores.length) diagnosticoCorpo.append(table(['Loja','Status importado','Pedidos','Mais antigo'],
+      anteriores.map(x=>[dados.itens.find(i=>i.loja_id===x.loja_id)?.loja || x.loja_id,x.status,String(x.pedidos),data(x.mais_antigo)])));
+    else diagnosticoCorpo.append(el('p','Nenhum pedido anterior com status pendente.'));
+    diagnosticoCorpo.append(el('h4','Integridade dos pedidos elegíveis na janela'),
+      table(['Verificação','Quantidade'],[
+        ['Entregas sem rota',String(d.sem_rota)],
+        ['Linhas sem departamento',String(d.itens_sem_departamento)],
+        ['Linhas sem catálogo',String(d.itens_sem_catalogo)],
+        ['Linhas UN com quantidade final fracionária',String(d.itens_un_fracionaria)],
+        ['Pedidos pendentes sem previsão (todos os períodos)',String(d.sem_previsao)]
+      ]), el('p','Indicadores de conferência. Nenhuma alteração automática de pedido, estoque ou preço.','nota'));
+  }
   const filtroCard = el('div', undefined, 'painel secao-original-dev producao-filtros-card-v615');
   filtros.append(seletorPedidos.box, seletorProdutos.box);
   filtroCard.append(filtros, limpar);
@@ -586,6 +628,7 @@ export function abrirDepartamentosProducao({
     nav,
     info,
     filtroCard,
+    diagnostico,
     indicadores,
     alteracoes,
     design,
@@ -1589,7 +1632,12 @@ export function abrirDepartamentosProducao({
     if (!dados || encerrado) return;
     renderHabilitacoes();
     renderAlteracoes();
+    renderDiagnostico();
     const rows = visiveis();
+    const assinatura = rows.map(i=>i.item_id+':'+(i.designacao_id||'')).join('|');
+    if (assinatura !== assinaturaItens) { assinaturaItens=assinatura; paginaItens=0; }
+    const pg = paginaItensProducao(rows,paginaItens);
+    paginaItens=pg.atual;
     indicadores.replaceChildren();
     for (const [t, n] of [
       ['Pedidos', new Set(rows.map((i) => i.loja_id + ':' + i.pedido_id)).size],
@@ -1602,7 +1650,7 @@ export function abrirDepartamentosProducao({
       indicadores.append(b);
     }
 
-    const linhas = rows.map((i) => {
+    const linhas = (abaAtual==='departamentos' ? pg.itens : []).map((i) => {
       const cb = el('input');
       cb.type = 'checkbox';
       cb.checked = selecionados.has(i.item_id);
@@ -1650,6 +1698,17 @@ export function abrirDepartamentosProducao({
           )
         : el('p', 'Nenhum item encontrado.')
     );
+    if (abaAtual==='departamentos' && rows.length>0) {
+      const ant=bot('Anterior',()=>{if (!ocupado&&paginaItens>0){paginaItens--;render();}});
+      const prox=bot('Próxima',()=>{if (!ocupado&&paginaItens+1<pg.paginas){paginaItens++;render();}});
+      ant.dataset.indisponivel=String(pg.atual===0);
+      prox.dataset.indisponivel=String(pg.atual+1>=pg.paginas);
+      ant.disabled=ocupado||pg.atual===0;
+      prox.disabled=ocupado||pg.atual+1>=pg.paginas;
+      const navPagina=el('div',undefined,'campos2');
+      navPagina.append(ant,prox);
+      lista.append(el('p','Exibindo '+(pg.atual*100+1)+'–'+(pg.atual*100+pg.itens.length)+' de '+rows.length+' linhas · Página '+(pg.atual+1)+' de '+pg.paginas,'nota'),navPagina);
+    }
     renderDesignacoes();
     estadoBotoes();
     if (abaAtual === 'relatorio') renderRelatorio();
@@ -1689,6 +1748,8 @@ export function abrirDepartamentosProducao({
       )
         throw Error('Lista inválida.');
       dados = r;
+      paginaItens=0;
+      assinaturaItens='';
       selecionados.clear();
       pendente = null;
       const unique = (k, label) =>
