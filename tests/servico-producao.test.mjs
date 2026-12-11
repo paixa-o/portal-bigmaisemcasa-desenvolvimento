@@ -157,3 +157,16 @@ test('monitor de coletores distingue informação antiga e fila desconhecida',()
  assert.equal(r.length,1);assert.equal(r[0][0],'abcd1234');assert.equal(r[0][3],'Sem notícia recente');assert.equal(r[0][4],'Não informado');assert.equal(r[0][5],'Não reportada');
  assert.equal(linhas([x],Date.parse('2026-12-11T12:01:00Z'))[0][3],'Comunicação recente');
 });
+
+ test('cache de produção reaproveita resultados e invalida ao trocar consulta ou filtros',()=>{
+ const src=readFileSync(new URL('../producao/departamentos-ui.mjs',import.meta.url),'utf8');
+ const trecho=src.match(/export function criarCacheProducao\([\s\S]*?\n\}/)[0].replace('export ','');
+ const criar=vm.runInNewContext(trecho+'\ncriarCacheProducao');
+ const cache=criar(),a={},b={};let chamadas=0;
+ const calc=()=>++chamadas;
+ assert.equal(cache(a,'loja9','itens',calc),1);
+ assert.equal(cache(a,'loja9','itens',calc),1);
+ assert.equal(cache(a,'loja9','pedidos',calc),2);
+ assert.equal(cache(a,'loja8','itens',calc),3);
+ assert.equal(cache(b,'loja8','itens',calc),4);
+ });

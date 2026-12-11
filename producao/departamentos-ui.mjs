@@ -124,6 +124,18 @@ export function paginaItensProducao(rows, pagina, tamanho = 100) {
   return { atual, paginas, itens: rows.slice(atual*tamanho, (atual+1)*tamanho) };
 }
 
+// Cache limitado à consulta e ao conjunto de filtros atual. Resultados são somente leitura.
+export function criarCacheProducao() {
+  let origem=null, assinatura=null;
+  const valores=new Map();
+  return (dados, chave, variante, calcular)=>{
+    if(origem!==dados||assinatura!==chave){
+      origem=dados;assinatura=chave;valores.clear();
+    }
+    if(!valores.has(variante))valores.set(variante,calcular());
+    return valores.get(variante);
+  };
+}
 export function periodoPrevisaoProducao(hoje, escolha = 'hoje') {
   const deslocar = (dias) => {
     const d = new Date(hoje + 'T00:00:00Z');
@@ -198,6 +210,9 @@ export function abrirDepartamentosProducao({
     mapaAtual = null,
     pendente = null,
     limparImpressaoAtiva = null;
+  const cacheFiltros=criarCacheProducao(),cacheGrupos=criarCacheProducao();
+  let timerBusca=0;
+  const cancelarBusca=()=>{clearTimeout(timerBusca);timerBusca=0;};
   const nav = el('div', undefined, 'producao-acoes-v615');
   nav.append(bot('Atualizar dados', () => carregar()));
   let janelaGrupos = null;
@@ -227,11 +242,23 @@ export function abrirDepartamentosProducao({
     filtros.append(l);
     fs[k] = f;
     f.addEventListener(type === 'search' ? 'input' : 'change', () => {
+      cancelarBusca();
       selecionados.clear();
       pendente = null;
       limparMapa();
-      renderPedidos();
-      render();
+      const aplicar=()=>{
+        timerBusca=0;
+        if(encerrado||ocupado||!atual())return;
+        renderPedidos();
+        render();
+      };
+      if(type==='search'){
+        // Evita ações sobre a tabela anterior enquanto a pesquisa está pendente.
+        for(const c of lista.querySelectorAll('input[type=checkbox],button'))c.disabled=true;
+        salvar.disabled=marc.disabled=desmarc.disabled=true;
+        imprimirRelatorio.disabled=true;
+        timerBusca=setTimeout(aplicar,250);
+      }else aplicar();
     });
     return f;
   }
@@ -328,6 +355,7 @@ export function abrirDepartamentosProducao({
     mensagemSemCatalogo = mensagemVazio,
   }) {
     const box = el('details', undefined, 'producao-multi-filtro');
+    let limite=100,timer=0;
     const resumo = el('summary', titulo + ': todos');
     const corpo = el('div', undefined, 'producao-multi-corpo');
     const label = el('label', 'Buscar ' + titulo.toLocaleLowerCase('pt-BR'));
@@ -350,12 +378,13 @@ export function abrirDepartamentosProducao({
     const lista = el('div', undefined, 'producao-multi-lista');
     lista.setAttribute('role', 'group');
     lista.setAttribute('aria-label', 'Selecionar ' + titulo.toLocaleLowerCase('pt-BR'));
+    const mais=bot('Mostrar mais opções',()=>{limite+=100;render();});
     const fechar = bot('Concluir seleção', () => {
       box.open = false;
       resumo.focus();
     });
     acoes.append(marcar, limpar);
-    corpo.append(label, acoes, status, lista, fechar);
+    corpo.append(label, acoes, status, lista, mais, fechar);
     box.append(resumo, corpo);
     function visiveisBusca() {
       const termo = normalizarBuscaProducao(busca.value);
@@ -364,27 +393,35 @@ export function abrirDepartamentosProducao({
           !termo || formatarOpcao(p).termos.some((v) => normalizarBuscaProducao(v).includes(termo))
       );
     }
-    function estado(op = visiveisBusca()) {
-      const disponiveis = new Set(catalogo().map((p) => p.chave));
-      const ausentes = [...selecionados].filter((k) => !disponiveis.has(k)).length;
+    function estado(op) {
       const n = selecionados.size;
       resumo.textContent = titulo + ': ' + (n ? n + ' selecionado(s)' : 'todos');
+      resumo.setAttribute('aria-disabled', String(ocupado || !dados));
+      if(!box.open)return;
+      op=op||visiveisBusca();
+      const disponiveis = new Set(catalogo().map((p) => p.chave));
+      const ausentes = [...selecionados].filter((k) => !disponiveis.has(k)).length;
       status.textContent = n
         ? n + ' selecionado(s).' + (ausentes ? ' ' + ausentes + ' fora dos filtros atuais.' : '')
         : 'Sem marcações: todos incluídos.';
       busca.disabled = ocupado || !dados;
       marcar.disabled = ocupado || !dados || !op.some((p) => !selecionados.has(p.chave));
       limpar.disabled = ocupado || !n;
-      resumo.setAttribute('aria-disabled', String(ocupado || !dados));
+      mais.disabled=ocupado||!dados;
       for (const cb of lista.querySelectorAll('input[type=checkbox]'))
         cb.disabled = ocupado || !dados;
     }
     function render() {
+      clearTimeout(timer);timer=0;
+      if(!box.open){lista.replaceChildren();estado();return;}
       const op = visiveisBusca();
       lista.replaceChildren();
+      mais.hidden=op.length<=limite;
+      mais.textContent='Mostrar mais opções ('+Math.min(limite,op.length)+' de '+op.length+')';
       if (!op.length)
         lista.append(el('p', dados ? (catalogo().length ? mensagemVazio : mensagemSemCatalogo) : 'Aguardando consulta.', 'nota'));
-      for (const p of op) {
+      const fragmento=document.createDocumentFragment();
+      for (const p of op.slice(0,limite)) {
         const l = el('label', undefined, 'producao-multi-opcao'),
           cb = el('input');
         cb.type = 'checkbox';
@@ -401,11 +438,15 @@ export function abrirDepartamentosProducao({
           alterarSelecaoMultipla(false, titulo === 'Pedidos');
         });
         l.append(cb, txt);
-        lista.append(l);
+        fragmento.append(l);
       }
+      lista.append(fragmento);
       estado(op);
     }
-    busca.addEventListener('input', render);
+    busca.addEventListener('input', ()=>{
+      clearTimeout(timer);limite=100;
+      timer=setTimeout(()=>{if(!encerrado&&atual())render();},250);
+    });
     resumo.addEventListener('click', (ev) => {
       if (ocupado || !dados) ev.preventDefault();
     });
@@ -413,7 +454,11 @@ export function abrirDepartamentosProducao({
       if (box.open) {
         for (const outro of dlg.querySelectorAll('.producao-multi-filtro[open]'))
           if (outro !== box) outro.open = false;
+        limite=100;render();
         busca.focus();
+      }else{
+        clearTimeout(timer);timer=0;
+        lista.replaceChildren();
       }
     });
     box.addEventListener('keydown', (ev) => {
@@ -424,7 +469,7 @@ export function abrirDepartamentosProducao({
         resumo.focus();
       }
     });
-    return { box, busca, render, estado };
+    return { box, busca, render, estado, cancelar:()=>clearTimeout(timer) };
   }
   const seletorPedidos = criarSeletorMultiplo({
     titulo: 'Pedidos',
@@ -454,8 +499,8 @@ export function abrirDepartamentosProducao({
     titulo:'Grupos de separação',
     placeholder:'Nome do grupo ou departamento',
     selecionados:gruposSelecionados,
-    opcoes:()=>catalogoFiltroGruposSeparacao(dados?.itens||[]),
-    catalogo:()=>catalogoFiltroGruposSeparacao(dados?.itens||[]),
+    opcoes:opcoesGrupos,
+    catalogo:opcoesGrupos,
     mensagemSemCatalogo:'Nenhum grupo personalizado com itens na consulta atual.',
     formatarOpcao:p=>({titulo:p.nome,detalhe:[...p.lojas].join(' · '),termos:[p.nome,...p.lojas]}),
   });
@@ -639,11 +684,14 @@ export function abrirDepartamentosProducao({
   );
   let paginaItens = 0, assinaturaItens = '';
   let ultimaConsulta = null, falhasConsulta = 0;
+  let ultimaRenderizacao=0,maxRenderizacao=0,totalRenderizacoes=0;
+  const metricasInterface=el('p',undefined,'nota');
   const diagnostico = el('details', undefined, 'painel secao-original-dev producao-bloco-v615');
   diagnostico.hidden = true;
   const diagnosticoTitulo = el('summary', 'Diagnóstico operacional');
   const diagnosticoCorpo = el('div');
-  diagnostico.append(diagnosticoTitulo, diagnosticoCorpo);
+  diagnostico.append(diagnosticoTitulo, metricasInterface, diagnosticoCorpo);
+  diagnostico.addEventListener('toggle',()=>{if(diagnostico.open&&!encerrado)renderDiagnostico();});
   function renderDiagnostico() {
     const d = dados?.diagnostico;
     diagnostico.hidden = somenteLeitura || abaAtual !== 'departamentos' || !d ||
@@ -653,6 +701,7 @@ export function abrirDepartamentosProducao({
     const anteriores = d.anteriores.filter(x=>Number.isSafeInteger(x.pedidos)&&x.pedidos>0);
     const total = anteriores.reduce((n,x)=>n+x.pedidos,0);
     diagnosticoTitulo.textContent = 'Diagnóstico operacional · ' + total + ' pedido(s) anteriores para conferir';
+    if(!diagnostico.open)return;
     const lot = d.ultima_importacao;
     const horario = lot?.concluido_em && Number.isFinite(Date.parse(lot.concluido_em))
       ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(lot.concluido_em))
@@ -663,7 +712,7 @@ export function abrirDepartamentosProducao({
         ['Última consulta confirmada',new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Sao_Paulo'}).format(new Date(ultimaConsulta.em))],
         ['Tempo total de resposta (rede + servidor)',(ultimaConsulta.ms/1000).toFixed(2)+' s'],
         ['Falhas de consulta nesta abertura',String(falhasConsulta)],
-        ['Versão da interface','diagnostico10']
+        ['Versão da interface','otimizacao1']
       ]),el('p','Medição local da consulta de produção; não representa latência isolada do banco nem de outros equipamentos.','nota'));
     const m = d.monitoramento_servidor;
     const linhasServidor = linhasMonitoramentoServidor(m);
@@ -756,12 +805,13 @@ export function abrirDepartamentosProducao({
       renderPedidos();
       render();
     }
-    if (rel) renderRelatorio();
     return true;
   }
   function encerrar() {
     if (encerrado) return;
     encerrado = true;
+    cancelarBusca();
+    for(const s of [seletorPedidos,seletorProdutos,seletorGrupos])s.cancelar();
     limparImpressaoAtiva?.();
     geracao++;
     controller?.abort();
@@ -814,13 +864,23 @@ export function abrirDepartamentosProducao({
         String(a.loja).localeCompare(String(b.loja), 'pt-BR')
     );
   }
+  function contextoFiltros(){
+    const f={
+      ...Object.fromEntries(Object.entries(fs).map(([k,v])=>[k,v.value.trim()])),
+      ...periodoPrevisaoProducao(dataPrevisaoHoje(),periodoSelecionado),
+    };
+    return {f,chave:JSON.stringify([abaAtual,f,[...pedidosSelecionados],[...produtosSelecionados],[...gruposSelecionados]])};
+  }
   function opcoesPedidos() {
-    return catalogoPedidos(
+    return cacheFiltros(dados,contextoFiltros().chave,'pedidos',()=>catalogoPedidos(
       visiveis(abaAtual === 'relatorio' || abaAtual === 'designacoes', true, true)
-    );
+    ));
   }
   function opcoesProdutos() {
-    return catalogoProdutosProducao(visiveis(false, false, true).filter(elegivelMapaProducao));
+    return cacheFiltros(dados,contextoFiltros().chave,'produtos',()=>catalogoProdutosProducao(visiveis(false, false, true).filter(elegivelMapaProducao)));
+  }
+  function opcoesGrupos(){
+    return cacheGrupos(dados,'consulta','grupos',()=>catalogoFiltroGruposSeparacao(dados?.itens||[]));
   }
   function atualizarResumoPedidos() {
     seletorPedidos.estado();
@@ -828,6 +888,7 @@ export function abrirDepartamentosProducao({
     if (abaAtual === 'mapas') seletorProdutos.estado();
   }
   function renderPedidos() {
+    cancelarBusca();
     seletorPedidos.render();
     seletorGrupos.render();
     if (abaAtual === 'mapas') seletorProdutos.render();
@@ -837,24 +898,14 @@ export function abrirDepartamentosProducao({
     pendente = null;
     limparMapa();
     // A lista de produtos depende dos pedidos; preservar a busca de ambos.
-    if (reconstruir) renderPedidos();
-    else {
-      seletorPedidos.render();
-      seletorGrupos.estado();
-      if (abaAtual === 'mapas') {
-        seletorProdutos.render();
-      }
-    }
+    renderPedidos();
     render();
   }
   function visiveis(ignorarSituacao = false, ignorarPedidos = false, ignorarProdutos = false) {
     if (!dados) return [];
-    const f = {
-      ...Object.fromEntries(Object.entries(fs).map(([k, v]) => [k, v.value.trim()])),
-      ...periodoPrevisaoProducao(dataPrevisaoHoje(), periodoSelecionado),
-    };
+    const {f,chave}=contextoFiltros();
     const busca = abaAtual === 'mapas' ? '' : f.busca.toLocaleLowerCase('pt-BR');
-    return dados.itens.filter(
+    return cacheFiltros(dados,chave,'itens:'+Number(ignorarSituacao)+Number(ignorarPedidos)+Number(ignorarProdutos),()=>dados.itens.filter(
       (i) =>
         (ignorarSituacao || !i.origem_superada) &&
         correspondeSelecaoProducao(
@@ -882,7 +933,7 @@ export function abrirDepartamentosProducao({
               .toLocaleLowerCase('pt-BR')
               .includes(busca)
           ))
-    );
+    ));
   }
   function table(headers, rows) {
     const w = el('div', undefined, 'table-scroll');
@@ -1261,7 +1312,7 @@ export function abrirDepartamentosProducao({
         if (final) card.append(el('p', 'Finalizada em ' + dt(final.finalizado_em), 'nota'));
         const a = el('div', undefined, 'producao-acoes-v615'),
           b = bot('Imprimir conferência', () => imprimirDesignacao(d.id));
-        b.dataset.indisponivel = String(!itensConferenciaDesignacao(d.id).length);
+        b.dataset.indisponivel = String(!linhasConferencia(itens).length);
         b.disabled = ocupado || b.dataset.indisponivel === 'true';
         a.append(b);
         if (
@@ -1358,6 +1409,9 @@ export function abrirDepartamentosProducao({
     return { ctx, pessoas };
   }
   function estadoBotoes() {
+    imprimir.disabled = ocupado || !mapaAtual;
+    imprimirRelatorio.disabled = ocupado || abaAtual!=='relatorio' || !dados || !linhasConferencia().length;
+    if(abaAtual!=='departamentos')return;
     const alvo = alvoDesignacao(),
       { ctx, pessoas } = atualizarColaboradores(alvo);
     selecao.textContent =
@@ -1374,8 +1428,6 @@ export function abrirDepartamentosProducao({
       alvo.length > 1000;
     marc.disabled = ocupado || !visiveis().some((i) => i.situacao_separacao === 'PENDENTE');
     desmarc.disabled = ocupado || !selecionados.size;
-    imprimir.disabled = ocupado || !mapaAtual;
-    imprimirRelatorio.disabled = ocupado || !dados || !linhasConferencia().length;
   }
   function travar(v) {
     ocupado = v;
@@ -1715,9 +1767,11 @@ export function abrirDepartamentosProducao({
   }
   function render() {
     if (!dados || encerrado) return;
-    renderHabilitacoes();
-    renderAlteracoes();
+    const iniciou=performance.now();
+    if(!habilitacoes.hidden)renderHabilitacoes();
+    if(!alteracoes.hidden)renderAlteracoes();
     renderDiagnostico();
+    if(!indicadores.hidden){
     const rows = visiveis();
     const assinatura = rows.map(i=>i.item_id+':'+(i.designacao_id||'')).join('|');
     if (assinatura !== assinaturaItens) { assinaturaItens=assinatura; paginaItens=0; }
@@ -1735,7 +1789,8 @@ export function abrirDepartamentosProducao({
       indicadores.append(b);
     }
 
-    const linhas = (abaAtual==='departamentos' ? pg.itens : []).map((i) => {
+    if(abaAtual==='departamentos'){
+    const linhas = pg.itens.map((i) => {
       const cb = el('input');
       cb.type = 'checkbox';
       cb.checked = selecionados.has(i.item_id);
@@ -1796,9 +1851,15 @@ export function abrirDepartamentosProducao({
       navPagina.append(ant,prox);
       lista.append(el('p','Exibindo '+(pg.atual*100+1)+'–'+(pg.atual*100+pg.itens.length)+' de '+rows.length+' linhas · Página '+(pg.atual+1)+' de '+pg.paginas,'nota'),navPagina);
     }
-    renderDesignacoes();
+    }
+    }
+    if(!hist.hidden)renderDesignacoes();
     estadoBotoes();
     if (abaAtual === 'relatorio') renderRelatorio();
+    ultimaRenderizacao=Math.round(performance.now()-iniciou);
+    maxRenderizacao=Math.max(maxRenderizacao,ultimaRenderizacao);
+    totalRenderizacoes++;
+    metricasInterface.textContent='Montagem da interface (JS/DOM): '+ultimaRenderizacao+' ms · maior '+maxRenderizacao+' ms · '+totalRenderizacoes+' atualizações · '+dados.itens.length+' linhas carregadas. Não inclui pintura da tela.';
   }
   async function request(op, d, g) {
     if (op !== 'departamentos' && !podeOperar(op))
@@ -1875,7 +1936,6 @@ export function abrirDepartamentosProducao({
         navegacaoInicial=null;
       }
       renderPedidos();
-      render();
       mensagem('Consulta concluída.');
       return true;
     } catch (e) {
