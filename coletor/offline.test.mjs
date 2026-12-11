@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { preparar, aplicar, reconciliar, projetarFila, permiteRetomadaOffline, itensRetomadaOffline } from './offline.mjs';
+import { preparar, aplicar, reconciliar, projetarFila, permiteRetomadaOffline, itensRetomadaOffline, criarOffline, falhaComunicacaoRetomavel } from './offline.mjs';
 import { referenciaPrecoPedido, gruposColetor, localizarBipe, mascaraPesoDigitado, formatarPesoExistente, situacaoQuantidade, focarCampoBipe, referenciaUnidadesPeso, totalUnidadesPeso, textoReferenciaUnidadesPeso, criarFeedbackLeitura } from '../producao/coletor-ui.mjs';
 const criarItem = (id, extra = {}) => ({
   designacao_id: '10',
@@ -278,4 +278,84 @@ test('retomada local mostra apenas designação iniciada e preserva fila',()=>{
   assert.equal(itensRetomadaOffline(estado,'11').length,0);
   assert.equal(itensRetomadaOffline({...estado,carregado:false},'10').length,0);
   assert.equal(estado.fila.length,1);
+});
+
+test('Wi-Fi sem acesso à API permite contingência apenas em falhas de comunicação',()=>{
+  for(const e of [new TypeError('fetch'),new DOMException('timeout','TimeoutError'),new DOMException('abort','AbortError'),{status:503}])
+    assert.equal(falhaComunicacaoRetomavel(e),true);
+  for(const e of [{status:400},{status:401},{status:403},{status:429},new Error('Identidade divergente'),new Error('Lista inválida')])
+    assert.equal(falhaComunicacaoRetomavel(e),false);
+});
+
+// Adaptador de APIs de navegador em memória: simula reinício da página sem tocar no banco real.
+test('ciclo offline: grava, fecha, reabre, restringe designação e sincroniza sem duplicar após resposta perdida', async()=>{
+  const armazenamento=new Map(), locks=new Set(), eventos=new EventTarget();
+  const navegador={onLine:true,locks:{async request(k,o,fn){
+    if(locks.has(k)) return fn(null);
+    locks.add(k);try{return await fn({name:k});}finally{locks.delete(k);}
+  }}};
+  const idb={open(){
+    const r={result:{close(){},transaction(){
+      const t={objectStore(){return {
+        get(k){const q={result:structuredClone(armazenamento.get(k))};queueMicrotask(()=>q.onsuccess());return q;},
+        put(v,k){const copia=structuredClone(v);queueMicrotask(()=>{armazenamento.set(k,copia);t.oncomplete();});}
+      };}};
+      return t;
+    }}};
+    queueMicrotask(()=>r.onsuccess());
+    return r;
+  }};
+  const antigos=new Map();
+  for(const [k,v] of Object.entries({navigator:navegador,indexedDB:idb,window:eventos})){
+    antigos.set(k,Object.getOwnPropertyDescriptor(globalThis,k));
+    Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});
+  }
+  const espera=async(fn)=>{
+    const limite=Date.now()+3000;
+    while(!fn()){if(Date.now()>=limite)throw Error('Tempo de teste excedido');await new Promise(r=>setTimeout(r,5));}
+  };
+  let servidor=[...base,criarItem('3',{designacao_id:'11',iniciado_coletor_em:null})],
+    chamadas=[],notificacoes=[],perderResposta=true,coletor=null;
+  const remoto=async(op,dados)=>{
+    if(!navegador.onLine)throw new TypeError('offline');
+    chamadas.push(op);
+    if(op==='coletor_listar')return {modo:'DEPARTAMENTOS',homologacao:true,itens:structuredClone(servidor)};
+    assert.equal(op,'coletor_baixar');
+    servidor=aplicar(servidor,preparar(servidor,op,dados,null,'servidor'));
+    if(perderResposta){perderResposta=false;throw new TypeError('resposta perdida');}
+    return {modo:'EXECUCAO',designacao_id:dados.designacao_id,item_id:dados.item_id};
+  };
+  const abrir=(uid,designacaoRetomada='')=>criarOffline({uid,remoto,designacaoRetomada,atual:()=>true,notificar:n=>notificacoes.push(n)});
+  const fechar=async()=>{coletor?.fechar();coletor=null;await espera(()=>locks.size===0);};
+  try{
+    coletor=await abrir('u1');
+    navegador.onLine=false;
+    eventos.dispatchEvent(new Event('offline'));
+    await coletor.request('coletor_baixar',{designacao_id:'10',item_id:'1',quantidade:'2',motivo:'',sugestao:''});
+    assert.equal(coletor.pendentes(),1);
+    await fechar();
+    await assert.rejects(abrir('u2','10'),/não disponível/);
+    await espera(()=>locks.size===0);
+    coletor=await abrir('u1','10');
+    let lista=await coletor.request('coletor_listar',{});
+    assert.equal(lista.itens.length,2);
+    assert.equal(lista.itens[0].quantidade_separada,'2');
+    await assert.rejects(coletor.request('coletor_abrir',{designacao_id:'11'}),/Conecte/);
+    await assert.rejects(coletor.request('coletor_baixar',{designacao_id:'11',item_id:'3',quantidade:'2'}),/Conecte/);
+    await coletor.request('coletor_baixar',{designacao_id:'10',item_id:'2',quantidade:'2',motivo:'',sugestao:''});
+    assert.equal(coletor.pendentes(),2);
+    navegador.onLine=true;
+    eventos.dispatchEvent(new Event('online'));
+    await espera(()=>notificacoes.some(n=>!n.sync&&n.erro?.includes('Sem comunicação')));
+    assert.equal(coletor.pendentes(),2);
+    eventos.dispatchEvent(new Event('online'));
+    await espera(()=>coletor.pendentes()===0&&notificacoes.some(n=>!n.sync&&n.pendentes===0&&n.rede));
+    assert.equal(chamadas.filter(op=>op==='coletor_baixar').length,2);
+    assert.equal(servidor.filter(i=>i.designacao_id==='10').every(i=>i.quantidade_separada==='2'),true);
+    lista=await coletor.request('coletor_listar',{});
+    assert.equal(lista.itens.length,3);
+  }finally{
+    await fechar();
+    for(const [k,d] of antigos)d?Object.defineProperty(globalThis,k,d):delete globalThis[k];
+  }
 });

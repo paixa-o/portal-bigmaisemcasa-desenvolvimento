@@ -179,6 +179,11 @@ export function permiteRetomadaOffline(s, identidade, now = Date.now()) {
     now < s.inicio + 12*3600000 && now < s.atividade + 3600000 &&
     typeof s.designacao === 'string' && /^[1-9][0-9]{0,17}$/.test(s.designacao));
 }
+// navigator.onLine pode indicar Wi-Fi conectado mesmo sem acesso à API.
+export function falhaComunicacaoRetomavel(e) {
+  return ['TypeError','AbortError','TimeoutError'].includes(e?.name) ||
+    [502,503,504].includes(e?.status);
+}
 export function itensRetomadaOffline(s, id) {
   if (!s?.carregado || !id) return [];
   const g = projetar(s).filter(i => i.designacao_id === id);

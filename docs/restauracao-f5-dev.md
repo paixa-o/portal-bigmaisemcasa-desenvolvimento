@@ -17,3 +17,7 @@ A retomada local na mesma aba é limitada à designação previamente iniciada, 
 ## Quarta etapa: telas secundárias
 
 O painel de pedidos recupera filtros de data, loja, status, modalidade e turno; a calculadora integrada recupera apenas os horários e intervalo; Colaboradores recupera os filtros da agenda interna e a referência da ficha aberta, reconsultando a pessoa somente se ainda constar da equipe autorizada e respeitando as permissões da aba. Não persiste conteúdo de fichas, ocorrências, CPF, senha, pesquisas livres, arquivos ou formulários de gravação. O coletor volta à lista quando a designação deixa de estar disponível após sincronização. Formulários não confirmados continuam sem recuperação automática; segurança e evitar gravações duplicadas prevalecem.
+
+## Quinta etapa: contingência e ensaio de recuperação
+
+A retomada do coletor também trata Wi-Fi conectado sem acesso ao servidor, exclusivamente para falhas de comunicação durante restauração de sessão válida previamente confirmada. Negativas de autorização não ativam contingência. A verificação local de prazo também é feita na função que controla operações, sem depender somente de timers. Ensaio automatizado com adaptadores em memória simula gravação offline, reinício do coletor, isolamento de usuários/designações e reconciliação após perda de resposta do servidor. Não utiliza pedidos, tokens ou banco reais; homologação no equipamento físico continua necessária.

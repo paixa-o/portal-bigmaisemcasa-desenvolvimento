@@ -1,5 +1,5 @@
 import { abrirColetor } from '../producao/coletor-ui.mjs?v=29-revalidar';
-import { criarOffline, permiteRetomadaOffline } from './offline.mjs?v=10-revalidar';
+import { criarOffline, permiteRetomadaOffline, falhaComunicacaoRetomavel } from './offline.mjs?v=11-contingencia';
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co',
   KEY = 'sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk',
   $ = (id) => document.getElementById(id);
@@ -175,7 +175,7 @@ async function tokenAtual(s, g) {
         salvarSessao(s);
         return s.token;
       } catch (e) {
-        if (sessao === s && [400, 401, 403].includes(e.status))
+        if (sessao === s && ([400, 401, 403].includes(e.status) || /Identidade/.test(e.message || '')))
           encerrar('Sessão indisponível. Entre novamente.');
         throw e;
       }
@@ -273,7 +273,7 @@ $('ativacao').addEventListener('submit', async (e) => {
     $('ativacaoContinuar').disabled = false;
   }
 });
-async function abrirSessao(s, retomarLocal = false) {
+async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
   const identidade = claims(s.token);
   if (retomarLocal && (!navigator.locks || !globalThis.indexedDB ||
       !permiteRetomadaOffline(s, identidade))) throw Error('Conecte à internet para validar sua sessão.');
@@ -287,7 +287,7 @@ async function abrirSessao(s, retomarLocal = false) {
   $('sair').hidden = false;
   msg('');
   agendar();
-  const atual = () => sessao === s && g === geracao;
+  const atual = () => sessao === s && g === geracao && Date.now() < prazo(s);
   const navegar = { designacaoInicial: s.designacao, aoMudarDesignacao: (id) => {
     if (atual()) { s.designacao = id; salvarSessao(s); }
   }};
@@ -318,12 +318,23 @@ async function abrirSessao(s, retomarLocal = false) {
     return r;
   };
   if (!retomarLocal) {
-    const acesso = await remoto('coletor_listar', {}, AbortSignal.timeout(10000));
-    if (acesso.modo !== 'DEPARTAMENTOS' || !Array.isArray(acesso.itens))
-      throw Error('Acesso ao coletor não confirmado.');
-  } else {
-    msg('Retomada local: designação já iniciada. Aguardando revalidação na internet.');
+    try {
+      const acesso = await remoto('coletor_listar', {}, AbortSignal.timeout(10000));
+      if (acesso.modo !== 'DEPARTAMENTOS' || !Array.isArray(acesso.itens))
+        throw Error('Acesso ao coletor não confirmado.');
+    } catch (e) {
+      // Apenas restauração da mesma aba; falhas de autenticação nunca autorizam contingência.
+      if (!permitirFallback || !atual() || !falhaComunicacaoRetomavel(e) ||
+          !navigator.locks || !globalThis.indexedDB || !permiteRetomadaOffline(s, claims(s.token)))
+        throw e;
+      retomarLocal = true;
+      s.retomadaOffline = true;
+      salvarSessao(s);
+      agendar();
+    }
   }
+  if (retomarLocal)
+    msg('Retomada local: designação já iniciada. Aguardando revalidação na internet.');
   let atualizarLocal = null;
   if (!navigator.locks || !globalThis.indexedDB) {
     const c = $('conexao');
@@ -380,7 +391,7 @@ async function restaurarSessao() {
       msg('Sem internet. Conecte para validar a sessão. Registros locais preservados.');
       return;
     }
-    await abrirSessao(s, !navigator.onLine);
+    await abrirSessao(s, !navigator.onLine, true);
   } catch (e) {
     if (sessao === s) {
       const definitivo = [400,401,403].includes(e.status) || /Identidade/.test(e.message || '');
