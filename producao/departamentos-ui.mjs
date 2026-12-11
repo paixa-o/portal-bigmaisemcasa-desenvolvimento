@@ -1,5 +1,5 @@
 import { gerarMapasProducao } from './mapas-producao.mjs?v=v6.0.17-grupos1';
-import { grupoSeparacao, chaveGrupoSeparacao, rotuloGrupoSeparacao, catalogoGruposSeparacao, criarJanelaGrupos } from './grupos-separacao.mjs?v=1';
+import { grupoSeparacao, chaveGrupoSeparacao, rotuloGrupoSeparacao, catalogoGruposSeparacao, criarJanelaGrupos } from './grupos-separacao.mjs?v=2';
 
 // Explica as incompatibilidades sem alterar a regra de designação.
 export function diagnosticarDesignacao(itens) {
