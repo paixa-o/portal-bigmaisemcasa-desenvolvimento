@@ -185,3 +185,31 @@ test('agrupamento visual de ocorrências não concede acesso disciplinar', async
  const resultado=runInNewContext(src+"\nJSON.stringify({categoria:portalCategoriaVisualRegistro('disciplinar'),cor:portalCorRegistro('advertencia_verbal'),tipos:portalTiposRegistroAutorizados(['gerenciar_registros_funcionais']).map(t=>t[0]),acao:portalAcaoRegistroReal('advertencia_verbal',false,true)})",{});
  const v=JSON.parse(resultado);assert.equal(v.categoria,'geral');assert.equal(v.cor,'disciplinar');assert.ok(v.tipos.includes('atraso'));assert.ok(!v.tipos.includes('advertencia_verbal'));assert.equal(v.acao,'registrar_advertencias');
 });
+
+test('atalho de registros e eventos exige a leitura e a escrita correspondentes', async()=>{
+ const {readFileSync}=await import('node:fs');const {runInNewContext}=await import('node:vm');
+ const s=readFileSync(new URL('../global/js/administracao/registros-colaboradores.js',import.meta.url),'utf8');
+ const call=(expr)=>JSON.parse(runInNewContext(s+'\nJSON.stringify('+expr+')',{}));
+ assert.deepEqual(call("portalModosRegistroRapido(['consultar_agenda'])"),[]);
+ assert.deepEqual(call("portalModosRegistroRapido(['gerenciar_eventos','consultar_agenda'])"),['evento']);
+ assert.deepEqual(call("portalModosRegistroRapido(['registrar_atestados','consultar_atestados'])"),['registro']);
+ assert.deepEqual(call("portalModosRegistroRapido(['gerenciar_eventos','consultar_agenda','gerenciar_registros_funcionais','consultar_registros_funcionais'])"),['registro','evento']);
+ assert.deepEqual(call("portalTiposCadastroRapido(['gerenciar_eventos','consultar_agenda','registrar_atestados','consultar_atestados'],'registro').map(t=>t[0])"),['atestado']);
+ assert.ok(call("portalTiposCadastroRapido(['gerenciar_eventos','consultar_agenda','registrar_atestados','consultar_atestados'],'evento').every(t=>t[2]==='evento')"));
+ assert.deepEqual(call("portalTiposCadastroRapido(['gerenciar_registros_funcionais'],'registro')"),[]);
+});
+test('atalho do cabeçalho reutiliza RPC de equipe e formulário de registros',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const h=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const e=readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8');
+ const r=readFileSync(new URL('../global/js/administracao/registros-colaboradores.js',import.meta.url),'utf8');
+ assert.match(h,/<h2>Acessos operacionais<\/h2>/);
+ assert.match(h,/<h2>Cadastros individuais<\/h2>/);
+ assert.match(h,/<h2>Colaboradores do setor<\/h2>/);
+ assert.match(h,/hidden id="colRegistroRapidoNovo"/);
+ assert.match(e,/atalho\.hidden = painel\.hidden \|\| !modosRapidos\(\)\.length/);
+ assert.match(e,/registros\.abrir\(p, modo === 'evento'/);
+ assert.match(e,/p\.situacao === 'Ativo' && p\.inicio <= d\.hoje/);
+ assert.match(r,/form\.hidden = !criar \|\| !modoCadastroRapido/);
+ assert.match(r,/p_pessoa: p\.id, p_dados: payload/);
+});

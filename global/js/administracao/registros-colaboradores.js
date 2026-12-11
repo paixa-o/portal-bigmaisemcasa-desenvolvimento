@@ -42,6 +42,24 @@ function portalTiposRegistroAutorizados(acoes) {
       (g === 'evento' && acoes.includes('gerenciar_eventos'))
   );
 }
+// O atalho exige leitura e escrita da categoria correspondente; o servidor valida novamente.
+function portalModosRegistroRapido(acoes) {
+  const tem = (a) => acoes.includes(a);
+  const registro = portalTiposRegistroReal.some(([t, , g]) =>
+    g !== 'evento' && tem(portalAcaoRegistroReal(t, false, true)) &&
+    tem(portalAcaoRegistroReal(t, false, false))
+  );
+  return [
+    ...(registro ? ['registro'] : []),
+    ...(tem('gerenciar_eventos') && tem('consultar_agenda') ? ['evento'] : []),
+  ];
+}
+function portalTiposCadastroRapido(acoes, modo) {
+  return portalTiposRegistroAutorizados(acoes).filter(([t, , g]) =>
+    modo === 'evento' ? g === 'evento' && acoes.includes('gerenciar_eventos') && acoes.includes('consultar_agenda') :
+    modo === 'registro' ? g !== 'evento' && acoes.includes(portalAcaoRegistroReal(t, false, false)) : true
+  );
+}
 const portalFrequenciasRegistroReal = [
   ['unica', 'Não se repete'],
   ['diaria', 'Diariamente'],
@@ -220,6 +238,7 @@ function portalCriarRegistrosReais({
     assinatura = '',
     edicao = null,
     modoEvento = false,
+    modoCadastroRapido = '',
     host = null,
     slot = null;
   const conteudo = $('colRegistroConteudo'),
@@ -250,6 +269,7 @@ function portalCriarRegistrosReais({
     assinatura = '';
     edicao = null;
     modoEvento = false;
+    modoCadastroRapido = '';
     $('colRegistroHistorico').hidden = false;
     $('colRegistroHistoricoTitulo').hidden = false;
     $('colRegistroNovo').hidden = true;
@@ -332,7 +352,7 @@ function portalCriarRegistrosReais({
   function montarTipos() {
     tipo.replaceChildren(new Option('Selecione o tipo', ''));
     if (dados)
-      for (const [t, n, g] of portalTiposRegistroAutorizados(dados.acoes))
+      for (const [t, n, g] of portalTiposCadastroRapido(dados.acoes, modoCadastroRapido))
         if (portalCategoriaVisualRegistro(g) === categoria.value) tipo.add(new Option(n, t));
     if (tipo.options.length === 2) tipo.selectedIndex = 1;
     tipo.disabled = !categoria.value;
@@ -436,9 +456,7 @@ function portalCriarRegistrosReais({
       p.textContent = 'Exibindo até 200 registros recentes.';
       hist.append(p);
     }
-    const permitidos = portalTiposRegistroAutorizados(dados.acoes).filter(
-      (x) => !modoEvento || x[2] === 'evento'
-    );
+    const permitidos = portalTiposCadastroRapido(dados.acoes, modoCadastroRapido);
     categoria.replaceChildren(new Option('Selecione a categoria', ''));
     for (const [g, n] of portalCategoriasRegistroReal)
       if (permitidos.some((t) => portalCategoriaVisualRegistro(t[2]) === g))
@@ -446,13 +464,13 @@ function portalCriarRegistrosReais({
     if (categoria.options.length === 2) categoria.selectedIndex = 1;
     montarTipos();
     const criar = dados.vigente && permitidos.length > 0;
-    $('colRegistroNovo').hidden = !criar || modoEvento;
+    $('colRegistroNovo').hidden = !criar || !!modoCadastroRapido;
     $('colRegistroNovoEvento').hidden =
       !criar ||
-      modoEvento ||
+      !!modoCadastroRapido ||
       !dados.acoes.includes('gerenciar_eventos') ||
       !permitidos.some((x) => x[2] === 'evento');
-    form.hidden = !criar || !modoEvento;
+    form.hidden = !criar || !modoCadastroRapido;
     $('colRegistroData').min = dados.inicio_vinculo;
     $('colRegistroData').value = dados.hoje;
     freq.replaceChildren(...portalFrequenciasRegistroReal.map(([k, n]) => new Option(n, k)));
@@ -585,7 +603,8 @@ function portalCriarRegistrosReais({
   async function abrir(p, categoriaInicial = '', rapido = false, destino = null, janela = null) {
     categoriaInicial = portalCategoriaVisualRegistro(categoriaInicial);
     if (!podeConsultar() || ocupado() || emCurso) return;
-    const manter = aberto() && pessoa?.id === p.id && host === janela && modoEvento === rapido;
+    const modo = rapido === true ? 'evento' : rapido === 'registro' ? 'registro' : '';
+    const manter = aberto() && pessoa?.id === p.id && host === janela && modoCadastroRapido === modo;
     if (!manter) {
       limpar();
       host = janela;
@@ -598,11 +617,12 @@ function portalCriarRegistrosReais({
       edicao = null;
     }
     pessoa = p;
-    modoEvento = rapido;
+    modoCadastroRapido = modo;
+    modoEvento = modo === 'evento';
     assinatura = escopo();
     $('colRegistroNome').textContent = p.nome;
-    $('colRegistroHistorico').hidden = modoEvento;
-    $('colRegistroHistoricoTitulo').hidden = modoEvento;
+    $('colRegistroHistorico').hidden = !!modoCadastroRapido;
+    $('colRegistroHistoricoTitulo').hidden = !!modoCadastroRapido;
     const t = sessao(),
       g = geracao;
     emCurso = true;
@@ -629,6 +649,8 @@ function portalCriarRegistrosReais({
             form.hidden = true;
             $('colRegistroMsg').textContent = 'Cadastro de evento não autorizado nesta loja.';
           } else $('colRegistroMsg').textContent = '';
+        } else if (modoCadastroRapido === 'registro' && form.hidden) {
+          $('colRegistroMsg').textContent = 'Cadastro de registro não autorizado nesta loja ou vínculo não vigente.';
         } else $('colRegistroMsg').textContent = '';
       }
     } catch (err) {
@@ -672,6 +694,7 @@ function portalCriarRegistrosReais({
       (!dados.acoes.includes('gerenciar_eventos') || !comp.checked || categoria.value !== 'evento')
     )
       return;
+    if (modoCadastroRapido && !portalTiposCadastroRapido(dados.acoes, modoCadastroRapido).some(([t]) => t === tipo.value)) return;
     let payload;
     try {
       payload = portalPrepararRegistroReal(
@@ -736,9 +759,10 @@ function portalCriarRegistrosReais({
       sync();
     }
     if (atualizar && vigente(t, g)) {
-      if (modoEvento) {
+      if (modoCadastroRapido) {
+        const modoSalvo = modoCadastroRapido;
         limpar();
-        aoSalvarEvento?.();
+        aoSalvarEvento?.(modoSalvo);
       } else {
         await abrir(p, '', false, slot, host);
         if (sessao() === t && aberto() && dados)

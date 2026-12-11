@@ -2346,6 +2346,7 @@ function setModule(deliveries) {
   $('painelColaboradoresReal').hidden =
     deliveries !== 'colaboradores' || !temAcao('consultar_colaboradores');
   if ($('painelColaboradoresReal').hidden) gestaoEquipeColaboradores.limpar();
+  else gestaoEquipeColaboradores.sync();
   if (deliveries !== 'coletor') fecharColetorDev();
   $('painelColetorDev').hidden = deliveries !== 'coletor';
   $('painelHorasIntegrado').hidden = deliveries !== 'horas';

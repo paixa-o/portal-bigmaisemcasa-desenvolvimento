@@ -220,7 +220,14 @@ function portalCriarEquipeColaboradores({
     podeAcessar,
     ocupado,
     definirOcupado,
-    aoSalvarEvento: atualizarAgenda,
+    aoSalvarEvento: (modo) => {
+      if (!painel.hidden && modo) mensagem.textContent = modo === 'evento' ? 'Evento salvo.' : 'Registro salvo.';
+      if (!painel.hidden && modo === 'registro' && dados) {
+        descansos = null;
+        carregarDescansos(sessao(), geracao);
+      }
+      atualizarAgenda?.();
+    },
   });
   let dados = null,
     geracao = 0,
@@ -233,6 +240,7 @@ function portalCriarEquipeColaboradores({
     agendaGeracao = 0,
     agendaConsultando = false,
     agendaErro = '';
+  let modoRapido = '';
   let dadosRapidos = null,
     geracaoRapida = 0,
     assinaturaRapida = '',
@@ -282,6 +290,7 @@ function portalCriarEquipeColaboradores({
     $('colRealSituacao').value = 'ativos';
     $('colRealVincular').hidden = true;
     $('colRealNovo').hidden = true;
+    $('colRegistroRapidoNovo').hidden = true;
     limparNovo();
     jornadas.limpar();
     registros.limpar();
@@ -294,6 +303,9 @@ function portalCriarEquipeColaboradores({
   function sync() {
     registros.sync();
     syncRapido();
+    const atalho = $('colRegistroRapidoNovo');
+    atalho.hidden = painel.hidden || !modosRapidos().length;
+    atalho.disabled = ocupado() || emCurso || consultaRapida;
     if (painel.hidden) return;
     jornadas.sync();
     if (!podeAcessar() || (dados && assinatura !== escopo())) {
@@ -1410,58 +1422,65 @@ function portalCriarEquipeColaboradores({
     }
     if (atualizar && vigente(t, g)) await carregar();
   };
+  function modosRapidos() {
+    return podeAcessar() && registros.podeConsultar()
+      ? portalModosRegistroRapido(contexto()?.acoes || [])
+      : [];
+  }
   function podeNovoEvento() {
-    return (
-      podeAcessar() &&
-      contexto()?.acoes?.includes('gerenciar_eventos') &&
-      contexto()?.acoes?.includes('consultar_agenda') &&
-      registros.podeConsultar()
-    );
+    return modosRapidos().includes('evento');
   }
   function fecharNovoEvento() {
     geracaoRapida++;
     dadosRapidos = null;
     assinaturaRapida = '';
     consultaRapida = false;
+    modoRapido = '';
     if (rapido.open) rapido.close();
     $('colEventoPessoa').replaceChildren();
+    $('colEventoModo').replaceChildren();
     $('colEventoMsg').textContent = '';
   }
   function syncRapido() {
     if (!rapido.open) return;
-    if (!podeNovoEvento() || assinaturaRapida !== escopo()) {
+    const modos = modosRapidos();
+    if (!modos.length || (modoRapido === 'evento' && !modos.includes('evento')) ||
+        assinaturaRapida !== escopo()) {
       fecharNovoEvento();
       return;
     }
     const bloqueado = ocupado() || consultaRapida;
+    $('colEventoModo').disabled = bloqueado;
     $('colEventoPessoa').disabled = bloqueado;
-    $('colEventoAbrir').disabled = bloqueado || !$('colEventoPessoa').value;
+    $('colEventoAbrir').disabled =
+      bloqueado || !$('colEventoPessoa').value || !modos.includes($('colEventoModo').value);
     $('colEventoFechar').disabled = false;
   }
-  async function abrirNovoEvento() {
-    if (!podeNovoEvento() || ocupado() || emCurso || consultaRapida) return;
+  async function abrirCadastroRapido(modo = '') {
+    const modos = modosRapidos();
+    if (!modos.length || (modo && !modos.includes(modo)) || (!modo && painel.hidden) ||
+        ocupado() || emCurso || consultaRapida) return;
     fecharNovoEvento();
+    modoRapido = modo;
     assinaturaRapida = escopo();
-    const t = sessao(),
-      g = geracaoRapida;
+    const t = sessao(), g = geracaoRapida;
+    const tipos = $('colEventoModo');
+    tipos.replaceChildren(...modos.filter((k) => !modo || k === modo).map((k) =>
+      new Option(k === 'evento' ? 'Evento na agenda' : 'Registro funcional', k)
+    ));
+    $('colEventoModoWrap').hidden = !!modo || tipos.options.length === 1;
+    $('colEventoRapidoTitulo').textContent = modo === 'evento' ? 'Novo evento' : 'Novo registro ou evento';
+    $('colEventoRapidoNota').textContent = 'Selecione o colaborador e continue para o cadastro.';
     consultaRapida = true;
     rapido.showModal();
     $('colEventoMsg').textContent = 'Consultando colaboradores...';
     syncRapido();
     try {
       const { data } = await post(
-        '/rest/v1/rpc/bigmais_exp_colaboradores_equipe_visual_v1',
-        {},
-        true
+        '/rest/v1/rpc/bigmais_exp_colaboradores_equipe_visual_v1', {}, true
       );
-      if (
-        t !== sessao() ||
-        g !== geracaoRapida ||
-        !rapido.open ||
-        !podeNovoEvento() ||
-        assinaturaRapida !== escopo()
-      )
-        return;
+      if (t !== sessao() || g !== geracaoRapida || !rapido.open ||
+          !modosRapidos().includes(tipos.value) || assinaturaRapida !== escopo()) return;
       const d = portalValidarEquipeColaboradores(data, contexto());
       dadosRapidos = d.equipe.filter(
         (p) => p.situacao === 'Ativo' && p.inicio <= d.hoje && (!p.fim || p.fim > d.hoje)
@@ -1469,16 +1488,9 @@ function portalCriarEquipeColaboradores({
       const select = $('colEventoPessoa');
       select.replaceChildren(new Option('Selecione um colaborador', ''));
       for (const p of dadosRapidos)
-        select.add(
-          new Option(
-            p.nome + ' · ' + (d.lojas.find((l) => l.id === p.loja)?.rotulo || p.loja),
-            p.id
-          )
-        );
+        select.add(new Option(p.nome + ' · ' + (d.lojas.find((l) => l.id === p.loja)?.rotulo || p.loja), p.id));
       if (dadosRapidos.length === 1) select.selectedIndex = 1;
-      $('colEventoMsg').textContent = dadosRapidos.length
-        ? ''
-        : 'Nenhum colaborador vigente nas lojas habilitadas.';
+      $('colEventoMsg').textContent = dadosRapidos.length ? '' : 'Nenhum colaborador vigente nas lojas habilitadas.';
     } catch (err) {
       if (g === geracaoRapida && rapido.open)
         $('colEventoMsg').textContent = err.message || 'Consulta indisponível.';
@@ -1489,6 +1501,11 @@ function portalCriarEquipeColaboradores({
       }
     }
   }
+  function abrirNovoEvento() {
+    return abrirCadastroRapido('evento');
+  }
+  $('colRegistroRapidoNovo').onclick = () => abrirCadastroRapido();
+  $('colEventoModo').onchange = syncRapido;
   $('colEventoPessoa').onchange = syncRapido;
   $('colEventoFechar').onclick = fecharNovoEvento;
   rapido.addEventListener('cancel', (ev) => {
@@ -1496,18 +1513,13 @@ function portalCriarEquipeColaboradores({
     fecharNovoEvento();
   });
   $('colEventoAbrir').onclick = () => {
-    if (
-      !podeNovoEvento() ||
-      ocupado() ||
-      consultaRapida ||
-      !rapido.open ||
-      assinaturaRapida !== escopo()
-    )
-      return;
+    const modo = $('colEventoModo').value;
+    if (!modosRapidos().includes(modo) || ocupado() || consultaRapida ||
+        !rapido.open || assinaturaRapida !== escopo()) return;
     const p = dadosRapidos?.find((x) => x.id === $('colEventoPessoa').value);
     if (!p) return;
     fecharNovoEvento();
-    registros.abrir(p, 'evento', true);
+    registros.abrir(p, modo === 'evento' ? 'evento' : '', modo === 'evento' ? true : 'registro');
   };
   return {
     carregar,

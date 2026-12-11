@@ -74,6 +74,8 @@
           + Cadastrar entregador</button
         ><button aria-pressed="false" class="btn-cabecalho-secundario" id="tabHome54" type="button">
           ← Início</button
+        ><button class="btn-cabecalho-primario" hidden id="colRegistroRapidoNovo" type="button">
+          + Registro ou evento</button
         ><button class="btn-cabecalho-primario" hidden="" id="novaSolicitacao" type="button">
           + Nova devolução / troca</button
         ><span class="est-atalho-dev6" hidden="" id="estMenuDev5"
@@ -1241,7 +1243,7 @@
           </div>
           <div class="painel secao-original-dev" id="acUsuariosDev3">
             <div class="cabecalho-secao-dev">
-              <h2>Funcionários e usuários — acesso operacional</h2>
+              <h2>Acessos operacionais</h2>
               <div class="actions">
                 <button id="cargosFuncionaisAbrir" class="sec" type="button" hidden>
                   Cargos funcionais
@@ -1358,7 +1360,7 @@
           </div>
           <div class="secao-original-dev" hidden="" id="func48Dialog">
             <div class="cabecalho-secao-dev">
-              <h2>Funcionários sem acesso operacional</h2>
+              <h2>Cadastros individuais</h2>
               <button class="acao-auxiliar-dev" id="func48Fechar" type="button">
                 ↻ Atualizar dados
               </button>
@@ -3516,7 +3518,8 @@
       aria-labelledby="colEventoRapidoTitulo"
     >
       <h2 id="colEventoRapidoTitulo">Novo evento</h2>
-      <p class="nota">Selecione o colaborador responsável pelo evento.</p>
+      <p class="nota" id="colEventoRapidoNota">Selecione o colaborador responsável pelo evento.</p>
+      <label id="colEventoModoWrap" hidden>O que deseja criar?<select id="colEventoModo"></select></label>
       <p id="colEventoMsg" role="status" aria-live="polite"></p>
       <label for="colEventoPessoa">Colaborador<select id="colEventoPessoa"></select></label>
       <div class="dialogAcoes">
@@ -3715,8 +3718,8 @@
         <button class="sec" type="button" id="colRegistroFechar">Fechar</button>
       </div>
     </dialog>
-    <script src="global/js/administracao/registros-colaboradores.js?v=10"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=13-retomar"></script>
+    <script src="global/js/administracao/registros-colaboradores.js?v=11-atalho"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=14-atalho"></script>
     <dialog
       id="agendaEditarDialog"
       class="dialogAmplo modal-operacional-dev"
@@ -3751,7 +3754,7 @@
     <script src="global/js/administracao/agenda-real.js?v=13-retomar"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=4"></script>
     <script src="horas/integrado.js?v=v6.0.17-retomar"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-monitor10"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-atalho1"></script>
     <script src="global/js/administracao/navegacao-central.js?v=2"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>
