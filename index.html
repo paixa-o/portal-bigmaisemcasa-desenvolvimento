@@ -43,7 +43,7 @@
     <link href="global/css/solicitacoes-responsivo.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/estrutura-modais.css?v=3" rel="stylesheet" />
     <link rel="stylesheet" href="global/css/foco-formularios.css?v=1" />
-    <link rel="stylesheet" href="global/css/conforto-visual.css?v=v6.0.17-vinculo2" />
+    <link rel="stylesheet" href="global/css/conforto-visual.css?v=v6.0.17-ferias1" />
   </head>
   <body data-inicializando>
     <div id="inicializacaoDev84" role="status" aria-live="polite">
@@ -480,6 +480,14 @@
               <label>Loja<select id="colPessoasLoja"></select></label>
               <label>Cargo funcional<select id="colPessoasCargo"></select></label>
             </div>
+            <form id="colFeriasFiltros" class="col-equipe-filtros col-ferias-filtros" hidden>
+              <label>Buscar nome ou chapa<input type="search" id="colFeriasBusca" placeholder="Nome ou chapa" /></label>
+              <label>Loja<select id="colFeriasLoja"></select></label>
+              <label>Confirmação<select id="colFeriasStatus"><option value="todos">Todas as férias</option><option value="marcadas">Marcadas</option><option value="pendentes">Não marcadas</option></select></label>
+              <label>De (opcional)<input type="date" id="colFeriasInicio" /></label>
+              <label>Até (opcional)<input type="date" id="colFeriasFim" /></label>
+              <div class="col-ferias-acoes"><button type="button" class="sec" id="colFeriasAtualizar">Atualizar férias</button><button type="button" id="colFeriasImprimir">Imprimir relatório geral</button></div>
+            </form>
             <form id="colAgendaFiltros" class="col-agenda-filtros" hidden>
               <label>Início<input type="date" id="colAgendaInicio" required /></label>
               <label>Fim<input type="date" id="colAgendaFim" required /></label>
@@ -3752,6 +3760,7 @@
               período consultado.
             </p>
           </div>
+          <label class="acCheck" id="colRegistroFeriasWrap" hidden><input type="checkbox" id="colRegistroFeriasMarcadas" /> Férias marcadas (período confirmado)</label>
           <label id="colRegistroObsWrap"
             >Observação privada<textarea id="colRegistroObs" maxlength="500" rows="3"></textarea>
           </label>
@@ -3762,14 +3771,15 @@
           </div>
         </form>
         <h3 id="colRegistroHistoricoTitulo">Histórico de registros autorizados</h3>
+        <button type="button" class="sec" id="colRegistroImprimirFerias" hidden>Imprimir relatório de férias do colaborador</button>
         <div id="colRegistroHistorico"></div>
       </div>
       <div class="dialogAcoes">
         <button class="sec" type="button" id="colRegistroFechar">Fechar</button>
       </div>
     </dialog>
-    <script src="global/js/administracao/registros-colaboradores.js?v=11-atalho"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=v6.0.17-vinculo2"></script>
+    <script src="global/js/administracao/registros-colaboradores.js?v=v6.0.17-ferias1"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=v6.0.17-ferias1"></script>
     <dialog
       id="agendaEditarDialog"
       class="dialogAmplo modal-operacional-dev"
