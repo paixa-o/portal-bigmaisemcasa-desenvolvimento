@@ -700,9 +700,29 @@
       "existe": true,
       "grant": true,
       "situacao": "instalada DEV; acesso service_role; delegação depende da ativação do catálogo"
+    },
+    {
+      "arquivo": "global/js/portal-supabase.js",
+      "nome": "bigmais_exp_motorista_rota_lista_v1",
+      "papel": "auth",
+      "assinaturas": [
+        "p_protocolos text[]"
+      ],
+      "existe": true,
+      "grant": true
+    },
+    {
+      "arquivo": "global/js/portal-supabase.js",
+      "nome": "bigmais_exp_motorista_rota_v1",
+      "papel": "auth",
+      "assinaturas": [
+        "p_protocolo text, p_ativo boolean"
+      ],
+      "existe": true,
+      "grant": true
     }
   ],
-  "nomesDistintos": 67,
+  "nomesDistintos": 69,
   "pendencias": [],
   "limites": "Não verifica parâmetros enviados, tipos de retorno, funções montadas por concatenação não literal, Edge Functions não versionadas nestes arquivos, autenticação efetiva ou autorização por loja. Grants por assinatura registrados como lista; não comprova seleção correta de overload. As referências v2 foram verificadas em 09/12; não estão implantadas. As evidências v1 permanecem da verificação anterior. Três RPCs de leitura v2 instaladas e grants verificados em 09/12. Outras três ainda candidatas. RPC de mutação instalada e grants verificados; importação e histórico v2 permanecem pendentes. RPCs de homologação e histórico v2 instaladas, com grants verificados; importador interno sem grants API. Homologação HTTP com CSV original pendente."
 }
