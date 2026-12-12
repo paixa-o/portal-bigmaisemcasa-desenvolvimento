@@ -129,6 +129,6 @@ test('sem acesso remove permissões e modelo sem eliminar o cadastro; quatro tip
   assert.equal(payload.p_acoes.length,0);
   assert.equal(payload.p_modelo_id,null);
   assert.equal(payload.p_auth_id,'conta-teste');
-  const seletor=ler('../index.html').match(/<select id="acTipo18" required>([\s\S]*?)<\/select>/)[1];
+  const seletor=ler('../index.html').match(/<select id="acTipo18" required>([\s\S]*?)<\/select\s*>/)[1];
   assert.deepEqual([...seletor.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),['nenhum','individual','operacional','admin']);
 });
