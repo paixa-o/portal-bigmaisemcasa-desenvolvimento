@@ -6,11 +6,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 const files=new Set(['/tests/producao-navegador.html','/tests/producao-navegador-fixture.mjs','/producao/departamentos-ui.mjs','/producao/mapas-producao.mjs','/producao/grupos-separacao.mjs']);
+// A página de ensaio é servida apenas em memória; não integra o inventário público.
+const html="<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><title>Ensaio isolado de Produção</title></head><body><main id=\"painelProducao\"></main><pre id=\"resultado\">PENDENTE</pre><script type=\"module\" src=\"/tests/producao-navegador-fixture.mjs\"></script></body></html>";
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1');
   if(!files.has(url.pathname)){res.writeHead(404);res.end();return;}
   try{
-    const bytes=await readFile(new URL('..'+url.pathname,import.meta.url));
+    const bytes=url.pathname==='/tests/producao-navegador.html'?html:await readFile(new URL('..'+url.pathname,import.meta.url));
     res.writeHead(200,{'Content-Type':url.pathname.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'none'; style-src 'unsafe-inline'"});
     res.end(bytes);
   }catch{res.writeHead(500);res.end();}

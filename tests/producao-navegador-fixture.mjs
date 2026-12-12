@@ -50,6 +50,11 @@ try{
   bot('Limpar filtros');
   check(indicador('Linhas de produtos')==='3000','Limpeza de filtros incorreta');
   check(encerrar.mostrarAba('mapas'),'Aba mapas indisponível');
+  const todosProdutos=await abrir('Produtos');
+  check(todosProdutos.querySelectorAll('input[type=checkbox]').length===100,'Carga inicial de produtos incorreta');
+  await marcar(todosProdutos);
+  check(indicador('Linhas de produtos')==='3000','Marcar todos os produtos limitou a seleção à primeira página');
+  bot('Voltar a todos',todosProdutos);await concluir(todosProdutos);
   const grupo=await abrir('Grupos de separação');
   check(grupo.querySelectorAll('input[type=checkbox]').length===1,'Filtro contém grupos automáticos');
   check(grupo.textContent.includes('Balcão e fatiados'),'Grupo personalizado ausente');
