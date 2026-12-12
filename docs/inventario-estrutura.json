@@ -527,6 +527,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/colaboradores/sem-acesso-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/colaboradores/simplificar-escopo-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"

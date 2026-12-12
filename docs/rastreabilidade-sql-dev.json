@@ -5,11 +5,11 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 79,
+    "arquivos": 80,
     "migracoes": 108,
     "arquivosComCorrespondencia": 58,
     "arquivosExatos": 58,
-    "arquivosSemCorrespondencia": 21,
+    "arquivosSemCorrespondencia": 22,
     "migracoesSemCorrespondencia": 50
   },
   "arquivos": [
@@ -600,6 +600,16 @@
         "colaboradores_registros_reais_v1"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/sem-acesso-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "9d98298180f057047bf474b6ffb4774bb368795a",
+      "bytes": 7865,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
     },
     {
       "arquivo": "supabase/colaboradores/simplificar-escopo-v1.sql",
