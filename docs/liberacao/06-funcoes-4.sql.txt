@@ -1,0 +1,609 @@
+-- RASCUNHO DE FUNÇÕES PARA REVISÃO. NÃO EXECUTAR NO OFICIAL.
+BEGIN;
+DO $guard$ BEGIN RAISE EXCEPTION 'Rascunho de migração ainda não liberado'; END $guard$;
+SET LOCAL check_function_bodies = false;
+SET LOCAL lock_timeout = '5s';
+-- Produção e coletor | 23 funções. Revisar dependências e autorização.
+-- NOVA | bigmais_exp.importar_pedidos_lote_v1(p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_ator text, p_lote jsonb)
+CREATE OR REPLACE FUNCTION bigmais_exp.importar_pedidos_lote_v1(p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_ator text, p_lote jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+ v_imp bigint; v_prev bigint; v_hash text; v_ja bigmais_exp.importacoes_pedidos%ROWTYPE;
+ v_p jsonb; v_item jsonb; v_pk bigint; v_n int; v_ni int:=0; v_novos int:=0; v_alterados int:=0; v_iguais int:=0; v_sem_catalogo int:=0;
+ h bigmais_exp.pedidos%ROWTYPE; old_h bigmais_exp.pedidos%ROWTYPE;
+ d bigmais_exp.pedidos_detalhes%ROWTYPE; old_d bigmais_exp.pedidos_detalhes%ROWTYPE;
+ i bigmais_exp.pedidos_itens%ROWTYPE; old_i bigmais_exp.pedidos_itens%ROWTYPE;
+ v_header jsonb; v_old_header jsonb; v_det jsonb; v_old_det jsonb; v_ih jsonb; v_old_ih jsonb; v_delta jsonb; v_item_delta jsonb; v_resumo jsonb;
+ v_new boolean; v_changed boolean; v_count int;
+BEGIN
+ IF current_user <> 'postgres' THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Importador interno não autorizado'; END IF;
+ IF p_hash_completo IS NULL OR p_hash_completo !~ '^[0-9a-f]{64}$' OR p_hash_rotas IS NULL OR p_hash_rotas !~ '^[0-9a-f]{64}$' OR p_revisao IS NULL OR p_revisao<0 OR p_ator IS NULL OR length(btrim(p_ator)) NOT BETWEEN 1 AND 120 THEN RAISE EXCEPTION 'Identificação do lote inválida'; END IF;
+ IF jsonb_typeof(p_lote) IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Lote inválido'; END IF;
+ v_n:=jsonb_array_length(p_lote);
+ IF v_n NOT BETWEEN 1 AND 2000 OR octet_length(p_lote::text)>30000000 THEN RAISE EXCEPTION 'Limite de lote excedido'; END IF;
+ v_hash:=encode(sha256(convert_to(p_lote::text,'UTF8')),'hex');
+ PERFORM pg_advisory_xact_lock(6192026,2);
+ LOCK TABLE bigmais_exp.importacoes_pedidos,bigmais_exp.pedidos,bigmais_exp.pedidos_detalhes,bigmais_exp.pedidos_itens,bigmais_exp.pedidos_historico IN SHARE ROW EXCLUSIVE MODE;
+ SELECT * INTO v_ja FROM bigmais_exp.importacoes_pedidos WHERE hash_completo=p_hash_completo AND hash_rotas=p_hash_rotas AND status='CONCLUIDA';
+ IF FOUND THEN
+  IF v_ja.resumo->>'hash_lote' IS DISTINCT FROM v_hash THEN RAISE EXCEPTION 'Par de arquivos já registrado com conteúdo diferente'; END IF;
+  RETURN v_ja.resumo||jsonb_build_object('importacao_id',v_ja.id,'reenvio',true);
+ END IF;
+ SELECT coalesce(max(id),0) INTO v_prev FROM bigmais_exp.importacoes_pedidos WHERE status='CONCLUIDA';
+ IF v_prev<>p_revisao THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Prévia desatualizada: revise o lote novamente'; END IF;
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_lote) x GROUP BY x->'pedido'->>'loja_id',x->'pedido'->>'pedido_id' HAVING count(*)>1) THEN RAISE EXCEPTION 'Pedido duplicado no lote'; END IF;
+ INSERT INTO bigmais_exp.importacoes_pedidos(hash_completo,hash_rotas,iniciado_por,status) VALUES(p_hash_completo,p_hash_rotas,btrim(p_ator),'PROCESSANDO') RETURNING id INTO v_imp;
+ FOR v_p IN SELECT value FROM jsonb_array_elements(p_lote) LOOP
+  IF jsonb_typeof(v_p) IS DISTINCT FROM 'object' OR (v_p - ARRAY['pedido','detalhes','itens']::text[]) <> '{}'::jsonb OR jsonb_typeof(v_p->'pedido') IS DISTINCT FROM 'object' OR jsonb_typeof(v_p->'detalhes') IS DISTINCT FROM 'object' OR jsonb_typeof(v_p->'itens') IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Estrutura de pedido inválida'; END IF;
+  IF ((v_p->'pedido') - ARRAY['loja_id','pedido_id','pedido_erp','data_pedido','data_prevista','status_origem','modalidade','rota','turno','hora_prevista_inicio','hora_prevista_fim','opcao_troca','nota_fiscal','data_nota_fiscal','valor_original','valor_origem','taxa_origem','desconto_promocao','desconto_cupom','desconto_total_produtos','desconto_frete','cashback']::text[])<>'{}'::jsonb OR ((v_p->'detalhes') - ARRAY['forma_pagamento','status_pagamento','motivo_cancelamento']::text[])<>'{}'::jsonb THEN RAISE EXCEPTION 'Campos de pedido não autorizados'; END IF;
+  IF jsonb_array_length(v_p->'itens') NOT BETWEEN 1 AND 1000 THEN RAISE EXCEPTION 'Quantidade de linhas inválida'; END IF;
+  v_ni:=v_ni+jsonb_array_length(v_p->'itens'); IF v_ni>50000 THEN RAISE EXCEPTION 'Limite de itens excedido'; END IF;
+  IF EXISTS(SELECT 1 FROM jsonb_array_elements(v_p->'itens') x GROUP BY x->>'sku' HAVING count(*)>1) THEN RAISE EXCEPTION 'SKU repetido no pedido; revisão necessária'; END IF;
+  IF EXISTS(SELECT 1 FROM jsonb_each(v_p->'pedido') x WHERE x.key=ANY(ARRAY['valor_original','valor_origem','taxa_origem','desconto_promocao','desconto_cupom','desconto_total_produtos','desconto_frete','cashback']::text[]) AND x.value<>'null'::jsonb AND (jsonb_typeof(x.value)<>'string' OR x.value#>>'{}' !~ '^[0-9]{1,12}(\.[0-9]{1,2})?$')) THEN RAISE EXCEPTION 'Valor monetário inválido'; END IF;
+  h:=jsonb_populate_record(NULL::bigmais_exp.pedidos,v_p->'pedido');
+  d:=jsonb_populate_record(NULL::bigmais_exp.pedidos_detalhes,v_p->'detalhes');
+  IF h.loja_id IS NULL OR h.pedido_id IS NULL OR h.pedido_id !~ '^[0-9]{1,24}$' OR h.data_pedido IS NULL OR h.data_prevista IS NULL OR h.status_origem IS NULL OR h.status_origem NOT IN ('ENTREGUE','CANCELADO','PAGAMENTO AUTORIZADO','PRONTO PARA ENTREGA','EM SEPARACAO','EM FATURAMENTO','DISPONIVEL PARA RETIRADA','AGUARDANDO LIBERACAO') OR h.modalidade IS NULL OR h.modalidade NOT IN ('ENTREGA','RETIRADA') THEN RAISE EXCEPTION 'Cabeçalho inválido'; END IF;
+  SELECT * INTO old_h FROM bigmais_exp.pedidos WHERE loja_id=h.loja_id AND pedido_id=h.pedido_id FOR UPDATE;
+  v_new:=NOT FOUND; v_header:=to_jsonb(h) - ARRAY['id','criado_em','atualizado_em','ultima_importacao_id','arquivo_id','arquivado_em']::text[];
+  v_old_header:=NULL;v_old_det:=NULL;v_item_delta:='[]'::jsonb;
+  v_det:=to_jsonb(d)-ARRAY['pedido_pk','nome_cliente']::text[];
+  IF v_new THEN
+   INSERT INTO bigmais_exp.pedidos(loja_id,pedido_id,pedido_erp,data_pedido,data_prevista,status_origem,modalidade,rota,turno,hora_prevista_inicio,hora_prevista_fim,opcao_troca,nota_fiscal,data_nota_fiscal,valor_original,valor_origem,taxa_origem,desconto_promocao,desconto_cupom,desconto_total_produtos,desconto_frete,cashback,ultima_importacao_id) VALUES(h.loja_id,h.pedido_id,h.pedido_erp,h.data_pedido,h.data_prevista,h.status_origem,h.modalidade,h.rota,h.turno,h.hora_prevista_inicio,h.hora_prevista_fim,h.opcao_troca,h.nota_fiscal,h.data_nota_fiscal,h.valor_original,h.valor_origem,h.taxa_origem,h.desconto_promocao,h.desconto_cupom,h.desconto_total_produtos,h.desconto_frete,h.cashback,v_imp) RETURNING id INTO v_pk;
+   INSERT INTO bigmais_exp.pedidos_detalhes(pedido_pk,forma_pagamento,status_pagamento,motivo_cancelamento) VALUES(v_pk,d.forma_pagamento,d.status_pagamento,d.motivo_cancelamento);
+   v_changed:=true;v_novos:=v_novos+1;
+  ELSE
+   v_pk:=old_h.id;
+   IF old_h.arquivo_id IS NOT NULL THEN RAISE EXCEPTION 'Pedido arquivado exige recuperação controlada'; END IF;
+   IF old_h.data_pedido IS DISTINCT FROM h.data_pedido OR (old_h.status_origem IN ('ENTREGUE','CANCELADO') AND old_h.status_origem<>h.status_origem) THEN RAISE EXCEPTION 'Identidade ou situação final divergente; revisão necessária'; END IF;
+   IF EXISTS(SELECT 1 FROM bigmais_exp.pedidos_itens t WHERE t.pedido_pk=v_pk AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(v_p->'itens') x WHERE x->>'chave_item'=t.chave_item)) THEN RAISE EXCEPTION 'Item ausente na reimportação; não será excluído automaticamente'; END IF;
+   v_old_header:=to_jsonb(old_h)-ARRAY['id','criado_em','atualizado_em','ultima_importacao_id','arquivo_id','arquivado_em']::text[];
+   SELECT * INTO old_d FROM bigmais_exp.pedidos_detalhes WHERE pedido_pk=v_pk;
+   IF FOUND THEN v_old_det:=to_jsonb(old_d)-ARRAY['pedido_pk','nome_cliente']::text[]; END IF;
+   v_changed:=v_header IS DISTINCT FROM v_old_header OR v_det IS DISTINCT FROM v_old_det;
+   IF v_header IS DISTINCT FROM v_old_header THEN UPDATE bigmais_exp.pedidos SET pedido_erp=h.pedido_erp,data_pedido=h.data_pedido,data_prevista=h.data_prevista,status_origem=h.status_origem,modalidade=h.modalidade,rota=h.rota,turno=h.turno,hora_prevista_inicio=h.hora_prevista_inicio,hora_prevista_fim=h.hora_prevista_fim,opcao_troca=h.opcao_troca,nota_fiscal=h.nota_fiscal,data_nota_fiscal=h.data_nota_fiscal,valor_original=h.valor_original,valor_origem=h.valor_origem,taxa_origem=h.taxa_origem,desconto_promocao=h.desconto_promocao,desconto_cupom=h.desconto_cupom,desconto_total_produtos=h.desconto_total_produtos,desconto_frete=h.desconto_frete,cashback=h.cashback WHERE id=v_pk; END IF;
+   IF v_det IS DISTINCT FROM v_old_det THEN INSERT INTO bigmais_exp.pedidos_detalhes(pedido_pk,forma_pagamento,status_pagamento,motivo_cancelamento) VALUES(v_pk,d.forma_pagamento,d.status_pagamento,d.motivo_cancelamento) ON CONFLICT(pedido_pk) DO UPDATE SET forma_pagamento=excluded.forma_pagamento,status_pagamento=excluded.status_pagamento,motivo_cancelamento=excluded.motivo_cancelamento; END IF;
+  END IF;
+  FOR v_item IN SELECT value FROM jsonb_array_elements(v_p->'itens') LOOP
+   IF jsonb_typeof(v_item) IS DISTINCT FROM 'object' OR (v_item-ARRAY['chave_item','sku','ean','descricao','unidade','qtd_original','qtd_origem','preco_venda','valor_original','valor_origem','desconto','observacao','item_incluido','item_cortado','motivo_corte','item_ajustado','motivo_ajuste','categorias','marca','promocao','promocao_vinculada']::text[])<>'{}'::jsonb THEN RAISE EXCEPTION 'Campos de item não autorizados'; END IF;
+   IF EXISTS(SELECT 1 FROM jsonb_each(v_item) x WHERE x.key=ANY(ARRAY['qtd_original','qtd_origem','preco_venda','valor_original','valor_origem','desconto']) AND x.value<>'null'::jsonb AND (jsonb_typeof(x.value)<>'string' OR x.value#>>'{}' !~ CASE WHEN x.key IN ('qtd_original','qtd_origem') THEN '^[0-9]{1,11}(\.[0-9]{1,3})?$' WHEN x.key='preco_venda' THEN '^[0-9]{1,10}(\.[0-9]{1,4})?$' ELSE '^[0-9]{1,12}(\.[0-9]{1,2})?$' END)) THEN RAISE EXCEPTION 'Quantidade ou valor de item inválido'; END IF;
+   i:=jsonb_populate_record(NULL::bigmais_exp.pedidos_itens,v_item);
+   IF i.sku IS NULL OR i.sku !~ '^[0-9]{1,32}$' OR i.chave_item IS DISTINCT FROM 'sku:'||i.sku OR i.descricao IS NULL OR length(btrim(i.descricao))=0 OR i.unidade IS NULL OR i.unidade NOT IN ('UN','KG') OR i.qtd_origem IS NULL OR i.qtd_origem<0 OR (i.unidade='UN' AND (i.qtd_origem<>trunc(i.qtd_origem) OR (i.qtd_original<>trunc(i.qtd_original) AND i.item_ajustado IS DISTINCT FROM true))) THEN RAISE EXCEPTION 'Item inválido'; END IF;
+   SELECT count(*),min(p.id),min(p.departamento) INTO v_count,i.produto_id,i.departamento FROM bigmais_exp.produtos p WHERE p.sku=i.sku;
+   IF v_count>1 THEN RAISE EXCEPTION 'SKU ambíguo no catálogo'; END IF;
+   IF v_count=0 THEN v_sem_catalogo:=v_sem_catalogo+1; END IF;
+   SELECT * INTO old_i FROM bigmais_exp.pedidos_itens WHERE pedido_pk=v_pk AND chave_item=i.chave_item FOR UPDATE;
+   v_ih:=to_jsonb(i) - ARRAY['id','pedido_pk','atualizado_em']::text[];
+   IF NOT FOUND THEN
+    INSERT INTO bigmais_exp.pedidos_itens(pedido_pk,produto_id,departamento,chave_item,sku,ean,descricao,unidade,qtd_original,qtd_origem,preco_venda,valor_original,valor_origem,desconto,observacao,item_incluido,item_cortado,motivo_corte,item_ajustado,motivo_ajuste,categorias,marca,promocao,promocao_vinculada) VALUES(v_pk,i.produto_id,i.departamento,i.chave_item,i.sku,i.ean,i.descricao,i.unidade,i.qtd_original,i.qtd_origem,i.preco_venda,i.valor_original,i.valor_origem,i.desconto,i.observacao,i.item_incluido,i.item_cortado,i.motivo_corte,i.item_ajustado,i.motivo_ajuste,i.categorias,i.marca,i.promocao,i.promocao_vinculada);
+    v_changed:=true;
+    v_item_delta:=v_item_delta||jsonb_build_array(jsonb_build_object('chave',i.chave_item,'tipo','ADICIONADO','qtd',i.qtd_origem,'cortado',i.item_cortado));
+   ELSE
+    v_old_ih:=to_jsonb(old_i)-ARRAY['id','pedido_pk','atualizado_em']::text[];
+    IF v_ih IS DISTINCT FROM v_old_ih THEN
+     UPDATE bigmais_exp.pedidos_itens SET produto_id=i.produto_id,departamento=i.departamento,sku=i.sku,ean=i.ean,descricao=i.descricao,unidade=i.unidade,qtd_original=i.qtd_original,qtd_origem=i.qtd_origem,preco_venda=i.preco_venda,valor_original=i.valor_original,valor_origem=i.valor_origem,desconto=i.desconto,observacao=i.observacao,item_incluido=i.item_incluido,item_cortado=i.item_cortado,motivo_corte=i.motivo_corte,item_ajustado=i.item_ajustado,motivo_ajuste=i.motivo_ajuste,categorias=i.categorias,marca=i.marca,promocao=i.promocao,promocao_vinculada=i.promocao_vinculada,atualizado_em=now() WHERE id=old_i.id;
+     v_changed:=true;
+     v_item_delta:=v_item_delta||jsonb_build_array(jsonb_build_object('chave',i.chave_item,'tipo','ALTERADO','qtd_anterior',old_i.qtd_origem,'qtd',i.qtd_origem,'cortado_anterior',old_i.item_cortado,'cortado',i.item_cortado,'campos',(SELECT coalesce(jsonb_agg(k ORDER BY k),'[]'::jsonb) FROM jsonb_object_keys(v_ih) k WHERE v_ih->k IS DISTINCT FROM v_old_ih->k)));
+    END IF;
+   END IF;
+  END LOOP;
+  UPDATE bigmais_exp.pedidos SET ultima_importacao_id=v_imp,atualizado_em=CASE WHEN v_changed THEN now() ELSE atualizado_em END WHERE id=v_pk;
+  IF v_changed THEN
+   v_delta:=jsonb_build_object('status_anterior',old_h.status_origem,'status_atual',h.status_origem,'campos_pedido',(SELECT coalesce(jsonb_agg(k ORDER BY k),'[]'::jsonb) FROM jsonb_object_keys(v_header) k WHERE v_header->k IS DISTINCT FROM v_old_header->k),'campos_detalhes',(SELECT coalesce(jsonb_agg(k ORDER BY k),'[]'::jsonb) FROM jsonb_object_keys(v_det) k WHERE v_det->k IS DISTINCT FROM v_old_det->k),'itens',v_item_delta);
+   INSERT INTO bigmais_exp.pedidos_historico(pedido_pk,importacao_id,tipo,alteracoes) VALUES(v_pk,v_imp,CASE WHEN v_new THEN 'CRIADO' ELSE 'ATUALIZADO' END,v_delta);
+   IF NOT v_new THEN v_alterados:=v_alterados+1; END IF;
+  ELSE v_iguais:=v_iguais+1; END IF;
+ END LOOP;
+ v_resumo:=jsonb_build_object('hash_lote',v_hash,'pedidos',v_n,'itens',v_ni,'novos',v_novos,'alterados',v_alterados,'inalterados',v_iguais,'itens_sem_catalogo',v_sem_catalogo);
+ UPDATE bigmais_exp.importacoes_pedidos SET status='CONCLUIDA',concluido_em=now(),resumo=v_resumo WHERE id=v_imp;
+ RETURN v_resumo||jsonb_build_object('importacao_id',v_imp,'reenvio',false);
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.importar_pedidos_lote_v1(p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_ator text, p_lote jsonb) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.producao_autorizar_escrita_v2(p_ator uuid, p_sessao uuid, p_operacao text)
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_autorizar_escrita_v2(p_ator uuid, p_sessao uuid, p_operacao text)
+ RETURNS bigmais_exp.acessos_auth_exp
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE a bigmais_exp.acessos_auth_exp%ROWTYPE; requisitos text[];
+BEGIN
+ requisitos:=CASE p_operacao
+ WHEN 'designar' THEN ARRAY['consultar_separacao_producao','consultar_designacoes_producao','gerenciar_designacoes_producao']
+ WHEN 'cancelar' THEN ARRAY['consultar_separacao_producao','consultar_designacoes_producao','gerenciar_designacoes_producao']
+ WHEN 'complementar' THEN ARRAY['consultar_separacao_producao','consultar_designacoes_producao','gerenciar_designacoes_producao']
+ WHEN 'conferir_retirada' THEN ARRAY['consultar_designacoes_producao','conferir_retiradas_producao']
+ WHEN 'importar' THEN ARRAY['importar_pedidos_producao']
+ ELSE NULL END;
+ IF requisitos IS NULL THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Operação não autorizada';END IF;
+ PERFORM 1 FROM auth.sessions s WHERE s.id=p_sessao AND s.user_id=p_ator AND (s.not_after IS NULL OR s.not_after>clock_timestamp()) FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Operação não autorizada';END IF;
+ SELECT x.* INTO a FROM bigmais_exp.acessos_auth_exp x WHERE x.auth_id=p_ator AND x.ativo FOR SHARE;
+ IF NOT FOUND OR NOT ((a.tipo_acesso='admin' AND a.perfil='admin' AND 'gerenciar_usuarios'=ANY(a.acoes)) OR
+ (a.tipo_acesso='operacional' AND a.perfil IN ('atendimento','financeiro') AND NOT ('gerenciar_usuarios'=ANY(a.acoes)) AND requisitos <@ a.acoes))
+ THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Operação não autorizada';END IF;
+ RETURN a;
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_autorizar_escrita_v2(p_ator uuid, p_sessao uuid, p_operacao text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | bigmais_exp.producao_designacao_piloto_v1(p_id bigint)
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_designacao_piloto_v1(p_id bigint)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$ SELECT EXISTS(SELECT 1 FROM bigmais_exp.producao_designacao_itens di WHERE di.designacao_id=p_id) AND NOT EXISTS(SELECT 1 FROM bigmais_exp.producao_designacao_itens di LEFT JOIN bigmais_exp.pedidos_itens i ON i.id=di.item_id LEFT JOIN bigmais_exp.pedidos p ON p.id=i.pedido_pk LEFT JOIN bigmais_exp.importacoes_pedidos imp ON imp.id=p.ultima_importacao_id WHERE di.designacao_id=p_id AND NOT coalesce(imp.status='CONCLUIDA' AND bigmais_exp.producao_lote_piloto_v1(imp.resumo,p.loja_id),false)) $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_designacao_piloto_v1(p_id bigint) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.producao_exigir_itens_v2(a bigmais_exp.acessos_auth_exp, p_itens bigint[], p_loja text)
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_exigir_itens_v2(a bigmais_exp.acessos_auth_exp, p_itens bigint[], p_loja text)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+BEGIN
+ PERFORM bigmais_exp.producao_exigir_lojas_v2(a,ARRAY[p_loja]);
+ IF coalesce(cardinality(p_itens),0) NOT BETWEEN 1 AND 1000 OR array_position(p_itens,NULL::bigint) IS NOT NULL OR
+ EXISTS(SELECT 1 FROM unnest(p_itens) x(id) LEFT JOIN bigmais_exp.pedidos_itens i ON i.id=x.id LEFT JOIN bigmais_exp.pedidos p ON p.id=i.pedido_pk
+ WHERE p.id IS NULL OR p.loja_id IS DISTINCT FROM p_loja)
+ THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Registro indisponível para esta operação';END IF;
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_exigir_itens_v2(a bigmais_exp.acessos_auth_exp, p_itens bigint[], p_loja text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.producao_exigir_lojas_v2(a bigmais_exp.acessos_auth_exp, p_lojas text[])
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_exigir_lojas_v2(a bigmais_exp.acessos_auth_exp, p_lojas text[])
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+BEGIN
+ IF coalesce(cardinality(p_lojas),0)=0 OR array_position(p_lojas,NULL::text) IS NOT NULL OR EXISTS(
+ SELECT 1 FROM unnest(p_lojas) x(id) LEFT JOIN bigmais_exp.lojas l ON l.id=x.id
+ WHERE l.id IS NULL OR NOT bigmais_exp.loja_no_escopo_exp(a.perfil,a.loja_id,a.lojas_adicionais,'Loja '||l.numero||' - '||l.nome))
+ THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Registro indisponível para esta operação';END IF;
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_exigir_lojas_v2(a bigmais_exp.acessos_auth_exp, p_lojas text[]) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.producao_exigir_lote_v2(a bigmais_exp.acessos_auth_exp, p_lote jsonb)
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_exigir_lote_v2(a bigmais_exp.acessos_auth_exp, p_lote jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+BEGIN
+ IF jsonb_typeof(p_lote) IS DISTINCT FROM 'array' OR octet_length(p_lote::text)>30000000 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Lote inválido';END IF;
+ IF jsonb_array_length(p_lote) NOT BETWEEN 1 AND 2000 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Lote inválido';END IF;
+ PERFORM bigmais_exp.producao_exigir_lojas_v2(a,ARRAY(SELECT DISTINCT x->'pedido'->>'loja_id' FROM jsonb_array_elements(p_lote) x));
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_exigir_lote_v2(a bigmais_exp.acessos_auth_exp, p_lote jsonb) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.producao_fixar_grupo_designacao_v1()
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_fixar_grupo_designacao_v1()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE v jsonb; anterior jsonb;
+BEGIN
+ -- Proteção inclusive para os caminhos antigos de designação e complemento.
+ PERFORM pg_advisory_xact_lock(6192026,2);
+ SELECT bigmais_exp.producao_grupo_item_v1(p.loja_id,i.departamento,i.sku,NEW.complemento_de) INTO STRICT v
+ FROM bigmais_exp.pedidos_itens i JOIN bigmais_exp.pedidos p ON p.id=i.pedido_pk WHERE i.id=NEW.item_id;
+ INSERT INTO bigmais_exp.producao_designacoes_grupos_v1(designacao_id,grupo) VALUES(NEW.designacao_id,v) ON CONFLICT(designacao_id) DO NOTHING;
+ SELECT grupo INTO STRICT anterior FROM bigmais_exp.producao_designacoes_grupos_v1 WHERE designacao_id=NEW.designacao_id;
+ IF anterior IS DISTINCT FROM v THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Uma designação deve conter um único grupo de separação'; END IF;
+ RETURN NEW;
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_fixar_grupo_designacao_v1() FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.producao_grupo_item_v1(p_loja text, p_depto text, p_sku text, p_designacao bigint)
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_grupo_item_v1(p_loja text, p_depto text, p_sku text, p_designacao bigint DEFAULT NULL::bigint)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+ SELECT CASE WHEN p_designacao IS NOT NULL THEN coalesce(
+ (SELECT d.grupo FROM bigmais_exp.producao_designacoes_grupos_v1 d WHERE d.designacao_id=p_designacao),
+ jsonb_build_object('chave','anterior','nome','Designação anterior','revisao','0'))
+ ELSE coalesce((SELECT jsonb_build_object('chave',g.id::text,'nome',g.nome,'revisao',g.revisao::text)
+ FROM bigmais_exp.producao_grupos_produtos_v1 i JOIN bigmais_exp.producao_grupos_separacao_v1 g ON g.id=i.grupo_id
+ WHERE i.loja_id=p_loja AND i.departamento=p_depto AND i.sku=p_sku AND g.ativo),
+ jsonb_build_object('chave','geral','nome','Geral','revisao','0')) END
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_grupo_item_v1(p_loja text, p_depto text, p_sku text, p_designacao bigint) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.producao_grupos_admin_v1()
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_grupos_admin_v1()
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE u uuid:=auth.uid(); s uuid;
+BEGIN
+ IF u IS NULL OR coalesce(auth.jwt()->>'session_id','') !~ '^[0-9a-fA-F-]{36}$' THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Acesso não autorizado'; END IF;
+ s:=(auth.jwt()->>'session_id')::uuid;
+ PERFORM bigmais_exp.producao_autorizar_escrita_v2(u,s,'designar');
+ IF NOT bigmais_exp.raiz54(u) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Configuração exclusiva do administrador'; END IF;
+ RETURN u;
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_grupos_admin_v1() FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | bigmais_exp.producao_lote_piloto_v1(r jsonb, loja text)
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_lote_piloto_v1(r jsonb, loja text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$ SELECT coalesce(r->>'origem'='PRODUCAO_OFICIAL_V1' AND jsonb_typeof(r->'lojas_piloto')='array' AND (r->'lojas_piloto') ? loja,false) $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_lote_piloto_v1(r jsonb, loja text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | bigmais_exp.producao_piloto_real_ativo()
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_piloto_real_ativo()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$ SELECT true $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_piloto_real_ativo() FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.producao_reconciliar_origem_v1()
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_reconciliar_origem_v1()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE antigos jsonb;novos jsonb;
+BEGIN
+ antigos:=to_jsonb(OLD)-ARRAY['atualizado_em','preco_venda','valor_original','valor_origem','desconto'];
+ novos:=to_jsonb(NEW)-ARRAY['atualizado_em','preco_venda','valor_original','valor_origem','desconto'];
+ IF antigos=novos THEN
+  UPDATE bigmais_exp.producao_designacao_itens SET revisao_origem=md5((to_jsonb(NEW)-'atualizado_em')::text)
+   WHERE item_id=NEW.id AND ativo AND revisao_origem=md5((to_jsonb(OLD)-'atualizado_em')::text);
+ ELSIF (antigos-ARRAY['qtd_origem','qtd_original','item_ajustado','motivo_ajuste'])=(novos-ARRAY['qtd_origem','qtd_original','item_ajustado','motivo_ajuste'])
+   AND NEW.qtd_origem>0 AND NEW.item_cortado IS NOT TRUE THEN
+  UPDATE bigmais_exp.producao_designacao_itens di SET quantidade=NEW.qtd_origem,revisao_origem=md5((to_jsonb(NEW)-'atualizado_em')::text)
+  FROM bigmais_exp.producao_designacoes d,bigmais_exp.pedidos p
+  WHERE di.item_id=NEW.id AND di.ativo AND di.designacao_id=d.id AND p.id=NEW.pedido_pk
+   AND d.situacao='RASCUNHO' AND d.iniciado_coletor_em IS NULL AND d.finalizado_em IS NULL AND di.iniciado_em IS NULL AND di.concluido_em IS NULL
+   AND NOT di.origem_superada AND di.complemento_de IS NULL AND di.revisao_origem=md5((to_jsonb(OLD)-'atualizado_em')::text)
+   AND p.status_origem IN ('PAGAMENTO AUTORIZADO','EM SEPARACAO') AND p.arquivo_id IS NULL AND p.loja_id=d.loja_id AND NEW.departamento=d.departamento
+   AND d.rota_retirada=CASE WHEN p.modalidade='RETIRADA' THEN 'RETIRADA' ELSE p.rota END;
+ END IF;
+ RETURN NEW;
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_reconciliar_origem_v1() FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.producao_validar_grupo_designacao_v1(p_itens bigint[], p_chave uuid, p_grupo text, p_revisao text)
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_validar_grupo_designacao_v1(p_itens bigint[], p_chave uuid, p_grupo text, p_revisao text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE v jsonb; n bigint;
+BEGIN
+ -- A mutação já detém o lock compartilhado com importação/configuração.
+ SELECT d.grupo INTO v FROM bigmais_exp.producao_designacoes x LEFT JOIN bigmais_exp.producao_designacoes_grupos_v1 d ON d.designacao_id=x.id WHERE x.chave_requisicao=p_chave;
+ IF FOUND THEN
+  IF v IS NOT NULL AND (coalesce(p_grupo,'geral') IS DISTINCT FROM v->>'chave' OR coalesce(p_revisao,'0') IS DISTINCT FROM v->>'revisao') THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Grupo da designação divergente'; END IF;
+  RETURN;
+ END IF;
+ SELECT count(DISTINCT g),min(g::text)::jsonb INTO n,v FROM (
+ SELECT bigmais_exp.producao_grupo_item_v1(p.loja_id,i.departamento,i.sku,NULL) g FROM bigmais_exp.pedidos_itens i JOIN bigmais_exp.pedidos p ON p.id=i.pedido_pk WHERE i.id=ANY(p_itens)) x;
+ IF n<>1 OR coalesce(p_grupo,'geral') IS DISTINCT FROM v->>'chave' OR coalesce(p_revisao,'0') IS DISTINCT FROM v->>'revisao' THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Grupos de separação alterados ou misturados. Atualize a lista'; END IF;
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.producao_validar_grupo_designacao_v1(p_itens bigint[], p_chave uuid, p_grupo text, p_revisao text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_producao_contexto_v1()
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_contexto_v1()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+ v_uid uuid:=auth.uid(); v_session text:=auth.jwt()->>'session_id'; v_lojas jsonb; v_rev bigint;
+BEGIN
+ IF v_uid IS NULL OR auth.jwt()->>'role' IS DISTINCT FROM 'authenticated' OR v_session IS NULL OR v_session !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN
+  RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Acesso à prévia indisponível';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM auth.sessions s WHERE s.id=v_session::uuid AND s.user_id=v_uid AND (s.not_after IS NULL OR s.not_after>now())) THEN
+  RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Acesso à prévia indisponível';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=v_uid AND a.ativo AND a.perfil='admin' AND 'gerenciar_usuarios'=ANY(a.acoes)) THEN
+  RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Acesso à prévia indisponível';
+ END IF;
+ SELECT coalesce(jsonb_agg(jsonb_build_object('id',l.id,'numero',l.numero,'rotulo','Loja '||l.numero||' - '||l.nome) ORDER BY l.numero,l.id),'[]'::jsonb) INTO v_lojas FROM bigmais_exp.lojas l;
+ SELECT coalesce(max(id),0) INTO v_rev FROM bigmais_exp.importacoes_pedidos WHERE status='CONCLUIDA';
+ RETURN jsonb_build_object('modo','PREVIA','piloto_real',bigmais_exp.producao_piloto_real_ativo(),'gravacao_liberada',false,'revisao',v_rev::text,'lojas',v_lojas);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_producao_contexto_v1() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_contexto_v1() TO authenticated;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_producao_contexto_v2(p_auth_id uuid, p_session_id uuid, p_area text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_contexto_v2(p_auth_id uuid, p_session_id uuid, p_area text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE a bigmais_exp.acessos_auth_exp%ROWTYPE; v_lojas jsonb; v_rev bigint; acao text; raiz boolean;
+BEGIN
+ acao:=CASE p_area WHEN 'departamentos' THEN 'consultar_separacao_producao' WHEN 'designacoes' THEN 'consultar_designacoes_producao' WHEN 'mapas' THEN 'emitir_mapas_producao' WHEN 'relatorio' THEN 'consultar_relatorios_producao' WHEN 'painel' THEN 'consultar_pedidos_producao' WHEN 'importacao' THEN 'importar_pedidos_producao' ELSE NULL END;
+ SELECT x.* INTO a FROM bigmais_exp.acessos_auth_exp x JOIN auth.sessions s ON s.user_id=x.auth_id WHERE x.auth_id=p_auth_id AND s.id=p_session_id AND (s.not_after IS NULL OR s.not_after>now()) AND x.ativo;
+ IF NOT FOUND OR acao IS NULL THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Acesso indisponível';END IF;
+ raiz:=a.tipo_acesso='admin' AND a.perfil='admin' AND 'gerenciar_usuarios'=ANY(a.acoes);
+ IF NOT raiz AND NOT (a.tipo_acesso='operacional' AND a.perfil IN ('atendimento','financeiro') AND NOT ('gerenciar_usuarios'=ANY(a.acoes)) AND acao=ANY(a.acoes)) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Acesso indisponível';END IF;
+ SELECT coalesce(jsonb_agg(jsonb_build_object('id',l.id,'numero',l.numero,'rotulo','Loja '||l.numero||' - '||l.nome) ORDER BY l.numero,l.id),'[]'::jsonb) INTO v_lojas FROM bigmais_exp.lojas l WHERE bigmais_exp.loja_no_escopo_exp(a.perfil,a.loja_id,a.lojas_adicionais,'Loja '||l.numero||' - '||l.nome);
+ IF jsonb_array_length(v_lojas)=0 THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Acesso indisponível';END IF;
+ SELECT coalesce(max(id),0) INTO v_rev FROM bigmais_exp.importacoes_pedidos WHERE status='CONCLUIDA';
+ RETURN jsonb_build_object('modo','PREVIA','piloto_real',bigmais_exp.producao_piloto_real_ativo(),'gravacao_liberada',false,'revisao',v_rev::text,'lojas',v_lojas,'area',p_area,'administrador',raiz,'acoes',to_jsonb(a.acoes));
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_producao_contexto_v2(p_auth_id uuid, p_session_id uuid, p_area text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_contexto_v2(p_auth_id uuid, p_session_id uuid, p_area text) TO service_role;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_producao_grupos_v1(p_operacao text, p_dados jsonb)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_grupos_v1(p_operacao text, p_dados jsonb DEFAULT '{}'::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET statement_timeout TO '30s'
+AS $function$
+DECLARE u uuid; g bigmais_exp.producao_grupos_separacao_v1%ROWTYPE; antigo jsonb; novo jsonb; v_id uuid; v_loja text; v_dep text; v_nome text; v_skus text[]; v_ativo boolean; v_rev bigint;
+BEGIN
+ u:=bigmais_exp.producao_grupos_admin_v1();
+ IF p_operacao IS NULL OR p_operacao NOT IN ('listar','salvar') OR jsonb_typeof(p_dados) IS DISTINCT FROM 'object' OR octet_length(p_dados::text)>150000 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Requisição inválida'; END IF;
+ IF p_operacao='salvar' THEN
+  IF current_setting('transaction_isolation')<>'read committed' THEN RAISE EXCEPTION USING ERRCODE='25000',MESSAGE='Use READ COMMITTED'; END IF;
+  IF NOT bigmais_exp.producao_piloto_real_ativo() THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Configuração indisponível no modo fictício'; END IF;
+  IF (p_dados-ARRAY['id','loja','departamento','nome','ativo','revisao','skus'])<>'{}' OR jsonb_typeof(p_dados->'skus') IS DISTINCT FROM 'array' OR jsonb_array_length(p_dados->'skus')>3000 OR jsonb_typeof(p_dados->'ativo') IS DISTINCT FROM 'boolean' OR coalesce(p_dados->>'revisao','') !~ '^[0-9]{1,18}$' OR EXISTS(SELECT 1 FROM jsonb_array_elements(p_dados->'skus') x WHERE jsonb_typeof(x)<>'string' OR length(btrim(x#>>'{}')) NOT BETWEEN 1 AND 32 OR x#>>'{}'<>btrim(x#>>'{}')) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Grupo inválido'; END IF;
+  v_id:=nullif(p_dados->>'id','')::uuid; v_loja:=p_dados->>'loja'; v_dep:=btrim(p_dados->>'departamento'); v_nome:=btrim(p_dados->>'nome'); v_ativo:=(p_dados->>'ativo')::boolean; v_rev:=(p_dados->>'revisao')::bigint;
+  SELECT coalesce(array_agg(x#>>'{}' ORDER BY x#>>'{}'),ARRAY[]::text[]) INTO v_skus FROM jsonb_array_elements(p_dados->'skus') x;
+  IF v_loja IS NULL OR v_dep IS NULL OR v_nome IS NULL OR length(v_dep) NOT BETWEEN 1 AND 120 OR length(v_nome) NOT BETWEEN 1 AND 80 OR cardinality(v_skus)<>(SELECT count(DISTINCT x) FROM unnest(v_skus) x) OR NOT EXISTS(SELECT 1 FROM bigmais_exp.lojas l WHERE l.id=v_loja) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Grupo inválido'; END IF;
+  PERFORM pg_advisory_xact_lock(6192026,2);
+  IF v_id IS NOT NULL THEN
+   SELECT * INTO g FROM bigmais_exp.producao_grupos_separacao_v1 WHERE id=v_id FOR UPDATE;
+   IF NOT FOUND OR g.revisao<>v_rev OR g.loja_id<>v_loja OR g.departamento<>v_dep THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Grupo alterado; atualize a configuração'; END IF;
+   antigo:=to_jsonb(g)||jsonb_build_object('skus',(SELECT coalesce(jsonb_agg(sku ORDER BY sku),'[]') FROM bigmais_exp.producao_grupos_produtos_v1 WHERE grupo_id=v_id));
+  ELSIF v_rev<>0 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Revisão inválida'; END IF;
+  IF EXISTS(SELECT 1 FROM bigmais_exp.producao_grupos_produtos_v1 x WHERE x.loja_id=v_loja AND x.departamento=v_dep AND x.sku=ANY(v_skus) AND x.grupo_id IS DISTINCT FROM v_id) THEN RAISE EXCEPTION USING ERRCODE='23505',MESSAGE='Produto já vinculado a outro grupo da loja/departamento'; END IF;
+  IF EXISTS(SELECT 1 FROM bigmais_exp.producao_grupos_separacao_v1 x WHERE x.loja_id=v_loja AND x.departamento=v_dep AND lower(x.nome)=lower(v_nome) AND x.id IS DISTINCT FROM v_id) THEN RAISE EXCEPTION USING ERRCODE='23505',MESSAGE='Nome de grupo já utilizado'; END IF;
+  IF v_id IS NULL THEN
+   INSERT INTO bigmais_exp.producao_grupos_separacao_v1(loja_id,departamento,nome,ativo,atualizado_por) VALUES(v_loja,v_dep,v_nome,v_ativo,u) RETURNING * INTO g;
+   v_id:=g.id;
+  ELSE
+   UPDATE bigmais_exp.producao_grupos_separacao_v1 SET nome=v_nome,ativo=v_ativo,revisao=revisao+1,atualizado_em=clock_timestamp(),atualizado_por=u WHERE id=v_id RETURNING * INTO g;
+   DELETE FROM bigmais_exp.producao_grupos_produtos_v1 WHERE grupo_id=v_id;
+  END IF;
+  INSERT INTO bigmais_exp.producao_grupos_produtos_v1(grupo_id,loja_id,departamento,sku) SELECT v_id,v_loja,v_dep,x FROM unnest(v_skus) x;
+  novo:=to_jsonb(g)||jsonb_build_object('skus',to_jsonb(v_skus));
+  INSERT INTO bigmais_exp.producao_grupos_historico_v1(grupo_id,autor,antes,depois) VALUES(v_id,u,antigo,novo);
+ END IF;
+ RETURN jsonb_build_object('modo','GRUPOS_SEPARACAO','grupos',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',gg.id::text,'loja',gg.loja_id,'departamento',gg.departamento,'nome',gg.nome,'ativo',gg.ativo,'revisao',gg.revisao::text,'skus',(SELECT coalesce(jsonb_agg(sku ORDER BY sku),'[]') FROM bigmais_exp.producao_grupos_produtos_v1 WHERE grupo_id=gg.id)) ORDER BY gg.loja_id,gg.departamento,gg.nome),'[]') FROM bigmais_exp.producao_grupos_separacao_v1 gg),'lojas',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',l.id,'nome','Loja '||l.numero||' - '||l.nome) ORDER BY l.numero),'[]') FROM bigmais_exp.lojas l));
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_producao_grupos_v1(p_operacao text, p_dados jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_grupos_v1(p_operacao text, p_dados jsonb) TO authenticated;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_producao_historico_v2(p_auth_id uuid, p_session_id uuid)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_historico_v2(p_auth_id uuid, p_session_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE c jsonb;
+BEGIN
+ c:=public.bigmais_exp_producao_contexto_v2(p_auth_id,p_session_id,'importacao');
+ IF bigmais_exp.producao_piloto_real_ativo() THEN
+ RETURN (SELECT coalesce(jsonb_agg(jsonb_build_object('id',i.id::text,'concluido_em',i.concluido_em,'responsavel',coalesce(u.nome,i.iniciado_por),'pedidos',i.resumo->'pedidos','itens',i.resumo->'itens','novos',i.resumo->'novos','alterados',i.resumo->'alterados','inalterados',i.resumo->'inalterados') ORDER BY i.id DESC),'[]'::jsonb) FROM bigmais_exp.importacoes_pedidos i LEFT JOIN bigmais_exp.usuarios u ON u.usuario_id=i.iniciado_por WHERE i.status='CONCLUIDA' AND i.resumo->>'origem'='PRODUCAO_OFICIAL_V1' AND jsonb_typeof(i.resumo->'lojas_piloto')='array' AND jsonb_array_length(i.resumo->'lojas_piloto')>0 AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements_text(i.resumo->'lojas_piloto') l(id) WHERE NOT EXISTS(SELECT 1 FROM jsonb_array_elements(c->'lojas') cl WHERE cl->>'id'=l.id)));
+ END IF;
+ RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Modo de Produção indisponível';
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_producao_historico_v2(p_auth_id uuid, p_session_id uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_historico_v2(p_auth_id uuid, p_session_id uuid) TO service_role;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_producao_homologar_v1(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_homologar_v1(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+ RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Contrato fictício desativado';
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_producao_homologar_v1(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_homologar_v1(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb) TO service_role;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_producao_homologar_v2(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_homologar_v2(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET statement_timeout TO '55s'
+AS $function$
+DECLARE v_acesso bigmais_exp.acessos_auth_exp%ROWTYPE;r jsonb; v_id bigint; v_reg bigmais_exp.importacoes_pedidos%ROWTYPE; v_nome text;
+BEGIN
+ IF bigmais_exp.producao_piloto_real_ativo() THEN
+  IF p_confirmacao IS DISTINCT FROM 'EXP' OR p_hash_completo IS NULL OR p_hash_rotas IS NULL OR p_hash_completo !~ '^[0-9a-f]{64}$' OR p_hash_rotas !~ '^[0-9a-f]{64}$' OR p_hash_completo=p_hash_rotas THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Importação não autorizada';END IF;
+  v_acesso:=bigmais_exp.producao_autorizar_escrita_v2(p_auth_id,p_session_id,'importar');
+  PERFORM pg_advisory_xact_lock(6192026,2);
+  PERFORM bigmais_exp.producao_exigir_lote_v2(v_acesso,p_lote);
+  IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_lote) x WHERE x->'pedido'->>'pedido_id' IN ('999999999001','999999999002') OR (x->'pedido'->>'pedido_id' BETWEEN '999999990001' AND '999999990096' AND length(x->'pedido'->>'pedido_id')=12)) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Identificador reservado à massa fictícia';END IF;
+  IF EXISTS(SELECT 1 FROM bigmais_exp.importacoes_pedidos imp WHERE imp.hash_completo=p_hash_completo AND imp.hash_rotas=p_hash_rotas AND imp.resumo->>'origem' IS DISTINCT FROM 'PRODUCAO_OFICIAL_V1') THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Lote de outro ambiente de homologação';END IF;
+  IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_lote) x JOIN bigmais_exp.pedidos p ON p.loja_id=x->'pedido'->>'loja_id' AND p.pedido_id=x->'pedido'->>'pedido_id' LEFT JOIN bigmais_exp.importacoes_pedidos imp ON imp.id=p.ultima_importacao_id WHERE NOT bigmais_exp.producao_lote_piloto_v1(imp.resumo,p.loja_id)) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Pedido pertence a outro conjunto de dados';END IF;
+  r:=public.bigmais_exp_producao_importar_servidor_v2(p_auth_id,p_session_id,p_confirmacao,p_hash_completo,p_hash_rotas,p_revisao,p_lote);
+  v_id:=(r->>'importacao_id')::bigint;
+  IF NOT coalesce((r->>'reenvio')::boolean,false) THEN
+   UPDATE bigmais_exp.importacoes_pedidos SET resumo=resumo||jsonb_build_object('origem','PRODUCAO_OFICIAL_V1','lojas_piloto',(SELECT jsonb_agg(loja ORDER BY loja) FROM (SELECT DISTINCT x->'pedido'->>'loja_id' loja FROM jsonb_array_elements(p_lote) x) t)) WHERE id=v_id AND status='CONCLUIDA';
+  END IF;
+  SELECT * INTO STRICT v_reg FROM bigmais_exp.importacoes_pedidos WHERE id=v_id AND status='CONCLUIDA' AND resumo->>'origem'='PRODUCAO_OFICIAL_V1';
+  SELECT u.nome INTO v_nome FROM bigmais_exp.usuarios u WHERE u.usuario_id=v_reg.iniciado_por;
+  RETURN r||jsonb_build_object('importacao_id',v_id::text,'concluido_em',v_reg.concluido_em,'responsavel',coalesce(v_nome,v_reg.iniciado_por),'homologacao',true,'piloto_real',true);
+ END IF;
+ RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Modo de Produção indisponível';
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_producao_homologar_v2(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_homologar_v2(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb) TO service_role;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_producao_importar_servidor_v1(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_importar_servidor_v1(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+ v_usuario text; v_perfil text; v_loja text; v_adicionais text[];
+BEGIN
+ IF bigmais_exp.producao_piloto_real_ativo() THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Use o contrato de importação do piloto';END IF;
+ IF p_auth_id IS NULL OR p_session_id IS NULL OR p_confirmacao IS DISTINCT FROM 'EXP' THEN
+  RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Importação não autorizada';
+ END IF;
+ -- Bloqueios de linha durante a transação: não confirmar com sessão
+ -- revogada ou acesso inativado entre a verificação e a gravação.
+ PERFORM 1 FROM auth.sessions s WHERE s.id=p_session_id AND s.user_id=p_auth_id AND (s.not_after IS NULL OR s.not_after>clock_timestamp()) FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Importação não autorizada'; END IF;
+ SELECT a.usuario_id,a.perfil,a.loja_id,a.lojas_adicionais INTO v_usuario,v_perfil,v_loja,v_adicionais
+ FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=p_auth_id AND a.ativo AND a.perfil='admin' AND 'gerenciar_usuarios'=ANY(a.acoes) FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Importação não autorizada'; END IF;
+ IF jsonb_typeof(p_lote) IS DISTINCT FROM 'array' OR octet_length(p_lote::text)>30000000 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Lote inválido'; END IF;
+ IF jsonb_array_length(p_lote) NOT BETWEEN 1 AND 2000 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Lote inválido'; END IF;
+ IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_lote) x
+  LEFT JOIN bigmais_exp.lojas l ON l.id=x->'pedido'->>'loja_id'
+  WHERE l.id IS NULL OR NOT bigmais_exp.loja_no_escopo_exp(v_perfil,v_loja,v_adicionais,'Loja '||l.numero||' - '||l.nome))
+ THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Loja não autorizada'; END IF;
+ RETURN bigmais_exp.importar_pedidos_lote_v1(p_hash_completo,p_hash_rotas,p_revisao,v_usuario,p_lote);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_producao_importar_servidor_v1(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | public.bigmais_exp_producao_importar_servidor_v2(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_importar_servidor_v2(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+ v_acesso bigmais_exp.acessos_auth_exp%ROWTYPE;
+BEGIN
+ IF p_auth_id IS NULL OR p_session_id IS NULL OR p_confirmacao IS DISTINCT FROM 'EXP' THEN
+  RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Importação não autorizada';
+ END IF;
+ v_acesso:=bigmais_exp.producao_autorizar_escrita_v2(p_auth_id,p_session_id,'importar');
+ PERFORM bigmais_exp.producao_exigir_lote_v2(v_acesso,p_lote);
+ RETURN bigmais_exp.importar_pedidos_lote_v1(p_hash_completo,p_hash_rotas,p_revisao,v_acesso.usuario_id,p_lote);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_producao_importar_servidor_v2(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_producao_lotes_homologacao_v1(p_auth_id uuid, p_session_id uuid)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_lotes_homologacao_v1(p_auth_id uuid, p_session_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM auth.sessions s JOIN bigmais_exp.acessos_auth_exp a ON a.auth_id=s.user_id WHERE s.id=p_session_id AND s.user_id=p_auth_id AND (s.not_after IS NULL OR s.not_after>now()) AND a.ativo AND a.perfil='admin' AND 'gerenciar_usuarios'=ANY(a.acoes)) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Consulta não autorizada'; END IF;
+ IF bigmais_exp.producao_piloto_real_ativo() THEN RETURN public.bigmais_exp_producao_historico_v2(p_auth_id,p_session_id);END IF;
+ RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Modo de Produção indisponível';
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_producao_lotes_homologacao_v1(p_auth_id uuid, p_session_id uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_lotes_homologacao_v1(p_auth_id uuid, p_session_id uuid) TO service_role;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_producao_mutacao_v2(p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_mutacao_v2(p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_acesso bigmais_exp.acessos_auth_exp%ROWTYPE;v_rev bigint;v_result jsonb;v_ids bigint[];v_chave uuid;v_sep uuid;v_id bigint;v_d bigmais_exp.producao_designacoes%ROWTYPE;v_item jsonb;v_q numeric;v_motivo text;v_item_id bigint;
+BEGIN
+ v_acesso:=bigmais_exp.producao_autorizar_escrita_v2(p_auth_id,p_session_id,p_operacao);
+ IF jsonb_typeof(p_dados) IS DISTINCT FROM 'object' OR octet_length(p_dados::text)>60000 THEN RAISE EXCEPTION 'Requisição inválida';END IF;
+ PERFORM pg_advisory_xact_lock(6192026,2);
+ SELECT coalesce(max(id),0) INTO v_rev FROM bigmais_exp.importacoes_pedidos WHERE status='CONCLUIDA';
+ IF p_operacao='designar' THEN
+  IF (p_dados-ARRAY['revisao','chave','separador','loja','rota','departamento','itens','grupo','revisao_grupo'])<>'{}' OR jsonb_typeof(p_dados->'itens') IS DISTINCT FROM 'array' OR jsonb_array_length(p_dados->'itens') NOT BETWEEN 1 AND 1000 OR EXISTS(SELECT 1 FROM jsonb_array_elements(p_dados->'itens') x WHERE jsonb_typeof(x)<>'string' OR x#>>'{}' !~ '^[1-9][0-9]{0,17}$') THEN RAISE EXCEPTION 'Seleção inválida';END IF;
+  v_chave:=(p_dados->>'chave')::uuid;v_sep:=(p_dados->>'separador')::uuid;
+  SELECT array_agg((x#>>'{}')::bigint) INTO v_ids FROM jsonb_array_elements(p_dados->'itens') x;
+  PERFORM bigmais_exp.producao_exigir_itens_v2(v_acesso,v_ids,p_dados->>'loja');
+  IF p_dados->>'revisao' IS DISTINCT FROM v_rev::text AND NOT EXISTS(SELECT 1 FROM bigmais_exp.producao_designacoes WHERE chave_requisicao=v_chave) THEN RAISE EXCEPTION 'Importação alterada. Atualize a lista';END IF;
+  PERFORM bigmais_exp.producao_validar_grupo_designacao_v1(v_ids,v_chave,p_dados->>'grupo',p_dados->>'revisao_grupo');
+  RETURN bigmais_exp.producao_designar_rascunho_v2(p_auth_id,p_session_id,v_sep,p_dados->>'loja',p_dados->>'rota',p_dados->>'departamento',v_ids,v_chave)||jsonb_build_object('modo','DESIGNACAO','homologacao',true);
+ ELSIF p_operacao='conferir_retirada' THEN
+  IF (p_dados-ARRAY['designacao_id','item_id','revisao','conferencia','chave','quantidade','motivo'])<>'{}' OR coalesce(p_dados->>'designacao_id','') !~ '^[1-9][0-9]{0,17}$' OR coalesce(p_dados->>'item_id','') !~ '^[1-9][0-9]{0,17}$' OR coalesce(p_dados->>'conferencia','') !~ '^[a-f0-9]{32}$' OR coalesce(p_dados->>'chave','') !~ '^[a-fA-F0-9-]{36}$' OR jsonb_typeof(p_dados->'quantidade') IS DISTINCT FROM 'string' OR coalesce(p_dados->>'quantidade','') !~ '^[0-9]{1,11}([.][0-9]{1,3})?$' OR jsonb_typeof(p_dados->'motivo') IS DISTINCT FROM 'string' OR length(btrim(p_dados->>'motivo')) NOT BETWEEN 1 AND 300 THEN RAISE EXCEPTION 'Conferência inválida';END IF;
+  v_id:=(p_dados->>'designacao_id')::bigint;v_item_id:=(p_dados->>'item_id')::bigint;v_chave:=(p_dados->>'chave')::uuid;v_q:=(p_dados->>'quantidade')::numeric;v_motivo:=btrim(p_dados->>'motivo');
+  PERFORM bigmais_exp.producao_exigir_designacao_v2(v_acesso,v_id,v_item_id);
+  IF EXISTS(SELECT 1 FROM bigmais_exp.producao_designacao_itens di CROSS JOIN LATERAL jsonb_array_elements(di.historico_retiradas) h WHERE di.designacao_id=v_id AND di.item_id=v_item_id AND h->>'chave'=v_chave::text AND h->>'por'=p_auth_id::text AND h->>'conferencia'=p_dados->>'conferencia' AND (h->>'retirada')::numeric=v_q AND h->>'motivo'=v_motivo) THEN
+   RETURN jsonb_build_object('modo','RETIRADA','homologacao',true,'id',v_id::text,'reenvio',true);
+  END IF;
+  IF p_dados->>'revisao' IS DISTINCT FROM v_rev::text THEN RAISE EXCEPTION 'Importação alterada. Atualize a lista';END IF;
+  v_result:=bigmais_exp.producao_itens_internos_v2(v_acesso);
+  SELECT x INTO v_item FROM jsonb_array_elements(v_result->'itens') x WHERE x->>'designacao_id'=v_id::text AND x->>'item_id'=v_item_id::text;
+  IF v_item IS NULL OR v_item->>'situacao_separacao'<>'REVISAR' OR v_item->>'revisao_conferencia' IS DISTINCT FROM p_dados->>'conferencia' OR v_item->>'acao_retirada' IS NULL THEN RAISE EXCEPTION 'Item indisponível para conferência';END IF;
+  IF v_q>(v_item->>'saldo_separado_acumulado')::numeric OR (v_item->>'unidade_designada'='UN' AND (v_q<>trunc(v_q) OR v_q<>(v_item->>'quantidade_retirar')::numeric)) OR ((v_item->>'alvo_retirada')::numeric=0 AND v_q<>(v_item->>'saldo_separado_acumulado')::numeric) OR ((v_item->>'quantidade_retirar')::numeric=0 AND v_q<>0) THEN RAISE EXCEPTION 'Confira a quantidade retirada';END IF;
+  -- As baixas originais nunca são editadas. O movimento físico é registrado separadamente.
+  UPDATE bigmais_exp.producao_designacao_itens di SET
+   retirado_acumulado=di.retirado_acumulado+v_q,alvo_conferido=(v_item->>'alvo_retirada')::numeric,revisao_conferida=p_dados->>'conferencia',
+   revisao_origem=md5((to_jsonb(i)-'atualizado_em')::text),
+   ativo=CASE WHEN v_item->>'acao_retirada'='LIBERAR' THEN false ELSE di.ativo END,
+   historico_retiradas=di.historico_retiradas||jsonb_build_array(jsonb_build_object('chave',v_chave,'por',p_auth_id,'em',clock_timestamp(),'conferencia',p_dados->>'conferencia','acao',v_item->>'acao_retirada','motivo',v_motivo,'anterior',coalesce(di.alvo_conferido,di.alvo_origem,di.quantidade),'atual',(v_item->>'alvo_retirada')::numeric,'retirada',v_q,'saldo_antes',(v_item->>'saldo_separado_acumulado')::numeric,'saldo_depois',(v_item->>'saldo_separado_acumulado')::numeric-v_q))
+   FROM bigmais_exp.pedidos_itens i WHERE di.designacao_id=v_id AND di.item_id=v_item_id AND di.ativo AND NOT di.origem_superada AND i.id=di.item_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Conferência não registrada';END IF;
+  IF v_item->>'acao_retirada'='LIBERAR' AND NOT EXISTS(SELECT 1 FROM bigmais_exp.producao_designacao_itens WHERE designacao_id=v_id AND ativo) THEN UPDATE bigmais_exp.producao_designacoes SET situacao='CANCELADA' WHERE id=v_id AND iniciado_coletor_em IS NULL AND finalizado_em IS NULL;END IF;
+  RETURN jsonb_build_object('modo','RETIRADA','homologacao',true,'id',v_id::text,'retirada',v_q,'reenvio',false);
+ ELSIF p_operacao='complementar' THEN
+  IF (p_dados-ARRAY['designacao_id','item_id','revisao','conferencia','chave'])<>'{}' OR coalesce(p_dados->>'designacao_id','') !~ '^[1-9][0-9]{0,17}$' OR coalesce(p_dados->>'item_id','') !~ '^[1-9][0-9]{0,17}$' OR coalesce(p_dados->>'conferencia','') !~ '^[a-f0-9]{32}$' OR coalesce(p_dados->>'chave','') !~ '^[a-fA-F0-9-]{36}$' THEN RAISE EXCEPTION 'Revisão inválida';END IF;
+  v_id:=(p_dados->>'designacao_id')::bigint;v_item_id:=(p_dados->>'item_id')::bigint;v_chave:=(p_dados->>'chave')::uuid;
+  PERFORM bigmais_exp.producao_exigir_designacao_v2(v_acesso,v_id,v_item_id);
+  SELECT * INTO v_d FROM bigmais_exp.producao_designacoes WHERE chave_requisicao=v_chave;
+  IF FOUND THEN
+   PERFORM bigmais_exp.producao_exigir_designacao_v2(v_acesso,v_d.id,v_item_id);
+   IF v_d.criado_por<>p_auth_id OR NOT EXISTS(SELECT 1 FROM bigmais_exp.producao_designacao_itens WHERE designacao_id=v_d.id AND item_id=v_item_id AND complemento_de=v_id) THEN RAISE EXCEPTION 'Chave em conflito';END IF;
+   RETURN jsonb_build_object('modo','COMPLEMENTO','homologacao',true,'id',v_d.id::text,'reenvio',true);
+  END IF;
+  IF p_dados->>'revisao' IS DISTINCT FROM v_rev::text THEN RAISE EXCEPTION 'Importação alterada. Atualize a lista';END IF;
+  v_result:=bigmais_exp.producao_itens_internos_v2(v_acesso);
+  SELECT x INTO v_item FROM jsonb_array_elements(v_result->'itens') x WHERE x->>'designacao_id'=v_id::text AND x->>'item_id'=v_item_id::text;
+  IF v_item IS NULL OR v_item->>'situacao_separacao'<>'REVISAR' OR v_item->>'revisao_conferencia' IS DISTINCT FROM p_dados->>'conferencia' OR v_item->>'quantidade_complementar' IS NULL THEN RAISE EXCEPTION 'Item indisponível para complemento. Atualize a consulta';END IF;
+  v_q:=(v_item->>'quantidade_complementar')::numeric;
+  IF v_q<=0 THEN RAISE EXCEPTION 'Saldo inválido';END IF;
+  UPDATE bigmais_exp.producao_designacao_itens SET origem_superada=true WHERE designacao_id=v_id AND item_id=v_item_id AND ativo AND NOT origem_superada AND concluido_em IS NOT NULL;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Revisão já tratada';END IF;
+  INSERT INTO bigmais_exp.producao_designacoes(chave_requisicao,separador_auth_id,criado_por,loja_id,rota_retirada,departamento)
+  SELECT v_chave,separador_auth_id,p_auth_id,loja_id,rota_retirada,departamento FROM bigmais_exp.producao_designacoes WHERE id=v_id AND finalizado_em IS NOT NULL AND situacao='RASCUNHO'
+  RETURNING id INTO v_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Designação anterior não finalizada';END IF;
+  INSERT INTO bigmais_exp.producao_designacao_itens(designacao_id,item_id,quantidade,unidade,revisao_origem,complemento_de,saldo_anterior,alvo_origem)
+  SELECT v_id,i.id,v_q,i.unidade,md5((to_jsonb(i)-'atualizado_em')::text),(p_dados->>'designacao_id')::bigint,(v_item->>'saldo_separado_acumulado')::numeric,i.qtd_origem FROM bigmais_exp.pedidos_itens i WHERE i.id=v_item_id;
+  RETURN jsonb_build_object('modo','COMPLEMENTO','homologacao',true,'id',v_id::text,'quantidade',v_q,'reenvio',false);
+ ELSIF p_operacao IN ('iniciar','concluir') THEN
+  RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='A execução deve ser realizada exclusivamente pelo coletor';
+ ELSIF p_operacao='cancelar' THEN
+  IF (p_dados-ARRAY['id'])<>'{}' OR coalesce(p_dados->>'id','') !~ '^[1-9][0-9]{0,17}$' THEN RAISE EXCEPTION 'Designação inválida';END IF;
+  v_id:=(p_dados->>'id')::bigint;
+  PERFORM bigmais_exp.producao_exigir_designacao_v2(v_acesso,v_id);
+  SELECT * INTO v_d FROM bigmais_exp.producao_designacoes WHERE id=v_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Designação indisponível';END IF;
+  IF v_d.situacao='RASCUNHO' THEN
+   IF EXISTS(SELECT 1 FROM bigmais_exp.producao_designacao_itens WHERE designacao_id=v_id AND complemento_de IS NOT NULL) THEN RAISE EXCEPTION 'Complemento exige revisão específica; não pode ser cancelado por esta operação';END IF;
+   IF v_d.iniciado_coletor_em IS NOT NULL OR EXISTS(SELECT 1 FROM bigmais_exp.producao_designacao_itens WHERE designacao_id=v_id AND iniciado_em IS NOT NULL) THEN RAISE EXCEPTION 'Designação com execução iniciada não pode ser cancelada';END IF;
+   UPDATE bigmais_exp.producao_designacao_itens SET ativo=false WHERE designacao_id=v_id AND ativo;
+   UPDATE bigmais_exp.producao_designacoes SET situacao='CANCELADA' WHERE id=v_id;
+  END IF;
+  RETURN jsonb_build_object('modo','CANCELAMENTO','homologacao',true,'id',v_id::text,'situacao','CANCELADA');
+ ELSE RAISE EXCEPTION 'Operação inválida';END IF;
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_producao_mutacao_v2(p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_producao_mutacao_v2(p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb) TO service_role;
+
+ROLLBACK;

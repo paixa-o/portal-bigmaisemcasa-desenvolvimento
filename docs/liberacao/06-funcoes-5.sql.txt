@@ -1,0 +1,383 @@
+-- RASCUNHO DE FUNÇÕES PARA REVISÃO. NÃO EXECUTAR NO OFICIAL.
+BEGIN;
+DO $guard$ BEGIN RAISE EXCEPTION 'Rascunho de migração ainda não liberado'; END $guard$;
+SET LOCAL check_function_bodies = false;
+SET LOCAL lock_timeout = '5s';
+-- Auxiliares / revisão manual | 14 funções. Revisar dependências e autorização.
+-- NOVA | bigmais_exp.registro_pode_alterar_v1(r bigmais_exp.colaboradores_registros, pode boolean, acoes text[])
+CREATE OR REPLACE FUNCTION bigmais_exp.registro_pode_alterar_v1(r bigmais_exp.colaboradores_registros, pode boolean, acoes text[])
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+ select coalesce(pode and r.excluido_em is null
+ and bigmais_exp.registro_colaborador_acao_v1(r.tipo,r.compartilhar_agenda,false)=any(acoes)
+ and bigmais_exp.registro_colaborador_acao_v1(r.tipo,r.compartilhar_agenda,true)=any(acoes)
+ and (not r.compartilhar_agenda or coalesce(r.observacao,'')='' or
+ ('consultar_registros_funcionais'=any(acoes) and 'gerenciar_registros_funcionais'=any(acoes))),false);
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.registro_pode_alterar_v1(r bigmais_exp.colaboradores_registros, pode boolean, acoes text[]) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.sincronizar_lojas_funcionais_dev17()
+CREATE OR REPLACE FUNCTION bigmais_exp.sincronizar_lojas_funcionais_dev17()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_id text;v_e bigmais_exp.entregadores%ROWTYPE;v_auth uuid;
+BEGIN
+ IF TG_TABLE_NAME='entregadores' THEN v_id:=NEW.id; ELSE v_id:=NEW.entregador_id; END IF;
+ SELECT * INTO v_e FROM bigmais_exp.entregadores WHERE id=v_id;
+ SELECT auth_id INTO v_auth FROM bigmais_exp.acessos_entregador_exp WHERE entregador_id=v_id;
+ IF v_auth IS NULL THEN RETURN NEW;END IF;
+ IF v_e.status IS DISTINCT FROM 'Ativo' AND EXISTS(SELECT 1 FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=v_auth AND a.perfil='admin' AND a.ativo) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Administrador ativo protegido';END IF;
+ UPDATE bigmais_exp.acessos_auth_exp a SET
+ loja_id=CASE WHEN a.perfil<>'admin' AND cardinality(v_e.lojas_funcionais)>0 THEN v_e.lojas_funcionais[1] ELSE a.loja_id END,
+ lojas_adicionais=CASE WHEN a.perfil<>'admin' AND cardinality(v_e.lojas_funcionais)>0 THEN ARRAY(SELECT x FROM unnest(v_e.lojas_funcionais) x WHERE x<>v_e.lojas_funcionais[1] ORDER BY x) ELSE a.lojas_adicionais END,
+ ativo=CASE WHEN v_e.status IS DISTINCT FROM 'Ativo' THEN false ELSE a.ativo END
+ WHERE a.auth_id=v_auth AND (a.ativo AND v_e.status IS DISTINCT FROM 'Ativo' OR a.perfil<>'admin' AND cardinality(v_e.lojas_funcionais)>0 AND (a.loja_id IS DISTINCT FROM v_e.lojas_funcionais[1] OR a.lojas_adicionais IS DISTINCT FROM ARRAY(SELECT x FROM unnest(v_e.lojas_funcionais) x WHERE x<>v_e.lojas_funcionais[1] ORDER BY x)));
+ RETURN NEW;
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.sincronizar_lojas_funcionais_dev17() FROM PUBLIC, anon, authenticated, service_role;
+
+-- MODIFICADA | bigmais_exp.validar_acoes_admin_exp(p_perfil text, p_loja_id text, p_acoes text[])
+CREATE OR REPLACE FUNCTION bigmais_exp.validar_acoes_admin_exp(p_perfil text, p_loja_id text, p_acoes text[])
+ RETURNS text[]
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+DECLARE v_todas text[]:=bigmais_exp.acoes_perfil_base_exp('admin'); v_acoes text[];
+BEGIN
+ IF p_perfil IS NULL OR p_perfil NOT IN ('admin','atendimento','financeiro') OR p_acoes IS NULL OR cardinality(p_acoes) NOT BETWEEN 0 AND cardinality(v_todas) OR (cardinality(p_acoes)>0 AND (array_ndims(p_acoes) IS DISTINCT FROM 1 OR array_lower(p_acoes,1) IS DISTINCT FROM 1)) OR array_position(p_acoes,NULL::text) IS NOT NULL OR NOT (p_acoes <@ v_todas)
+ OR (SELECT count(DISTINCT x) FROM unnest(p_acoes) x)<>cardinality(p_acoes)
+ THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Perfil ou permissoes invalidas'; END IF;
+ SELECT coalesce(array_agg(x ORDER BY x),ARRAY[]::text[]) INTO v_acoes FROM unnest(p_acoes) x;
+ IF p_perfil='admin' THEN
+  IF p_loja_id IS NOT NULL OR NOT (v_todas <@ v_acoes) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Administrador exige todas as permissoes e escopo global'; END IF;
+ ELSE
+  IF p_loja_id IS NULL OR NOT EXISTS(SELECT 1 FROM bigmais_exp.lojas l WHERE l.id=p_loja_id)
+  OR 'gerenciar_usuarios'=ANY(v_acoes)
+  OR (v_acoes && ARRAY['consultar_usuarios','cadastrar_usuarios','editar_usuarios','inativar_usuarios','redefinir_senhas','gerenciar_perfis']::text[] AND NOT ('consultar_usuarios'=ANY(v_acoes)))
+  OR (v_acoes && ARRAY['criar_dev_trc','editar_dev_trc','criar_estorno','encaminhar_financeiro','concluir_estorno','concluir_dev_trc','cancelar_solicitacoes','reabrir_solicitacoes','cancelar_estorno_financeiro']::text[] AND NOT ('consultar'=ANY(v_acoes)))
+  OR (v_acoes && ARRAY['cadastrar_lojas','editar_lojas'] AND NOT ('consultar_lojas'=ANY(v_acoes)))
+  OR (v_acoes && ARRAY['cadastrar_entregadores','editar_entregadores','inativar_entregadores','alterar_tarifas'] AND NOT ('consultar_entregadores'=ANY(v_acoes)))
+  OR (v_acoes && ARRAY['criar_entregas','editar_entregas','excluir_entregas','fechar_competencias','emitir_relatorios']::text[] AND NOT ('consultar_entregas'=ANY(v_acoes)))
+  OR ('gerenciar_designacoes_producao'=ANY(v_acoes) AND NOT (ARRAY['consultar_separacao_producao','consultar_designacoes_producao']::text[] <@ v_acoes))
+  OR ('conferir_retiradas_producao'=ANY(v_acoes) AND NOT ('consultar_designacoes_producao'=ANY(v_acoes)))
+  OR EXISTS(SELECT 1 FROM bigmais_exp.catalogo_permissoes_exp c WHERE c.codigo=ANY(v_acoes) AND NOT (c.dependencias <@ v_acoes))
+  THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Loja ou dependencias das permissoes invalidas'; END IF;
+ END IF;
+ RETURN v_acoes;
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.validar_acoes_admin_exp(p_perfil text, p_loja_id text, p_acoes text[]) FROM PUBLIC, anon, authenticated, service_role;
+
+-- MODIFICADA | bigmais_exp.validar_escopo_exp()
+CREATE OR REPLACE FUNCTION bigmais_exp.validar_escopo_exp()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE v_lojas text[]; v_status text;
+BEGIN
+ SELECT e.lojas_funcionais,e.status INTO v_lojas,v_status FROM bigmais_exp.acessos_entregador_exp v JOIN bigmais_exp.entregadores e ON e.id=v.entregador_id WHERE v.auth_id=NEW.auth_id;
+ IF FOUND AND NEW.perfil<>'admin' AND cardinality(v_lojas)>0 THEN
+  NEW.loja_id:=v_lojas[1];
+  NEW.lojas_adicionais:=ARRAY(SELECT x FROM unnest(v_lojas) x WHERE x<>v_lojas[1] ORDER BY x);
+ ELSIF NEW.perfil='admin' THEN
+  NEW.lojas_adicionais:=ARRAY[]::text[];
+ ELSIF TG_OP='UPDATE' THEN
+  IF cardinality(OLD.lojas_adicionais)>0 AND
+   (NEW.perfil,NEW.loja_id,NEW.acoes,NEW.ativo) IS DISTINCT FROM (OLD.perfil,OLD.loja_id,OLD.acoes,OLD.ativo)
+   THEN NEW.lojas_adicionais:=ARRAY[]::text[]; END IF;
+ END IF;
+ IF v_status IS NOT NULL AND v_status<>'Ativo' AND NEW.ativo THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Funcionário inativo: reative o cadastro antes do acesso ao portal';END IF;
+ IF NEW.lojas_adicionais IS NULL OR cardinality(NEW.lojas_adicionais)>100 OR
+  (cardinality(NEW.lojas_adicionais)>0 AND (array_ndims(NEW.lojas_adicionais) IS DISTINCT FROM 1 OR array_lower(NEW.lojas_adicionais,1) IS DISTINCT FROM 1)) OR
+  array_position(NEW.lojas_adicionais,NULL::text) IS NOT NULL OR
+  (SELECT count(DISTINCT x) FROM unnest(NEW.lojas_adicionais) x)<>cardinality(NEW.lojas_adicionais) OR
+  EXISTS(SELECT 1 FROM unnest(NEW.lojas_adicionais) x WHERE x=NEW.loja_id OR NOT EXISTS(SELECT 1 FROM bigmais_exp.lojas l WHERE l.id=x)) OR
+  (NEW.perfil='admin' AND cardinality(NEW.lojas_adicionais)>0)
+ THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Escopo de lojas invalido'; END IF;
+ RETURN NEW;
+END $function$;
+REVOKE ALL ON FUNCTION bigmais_exp.validar_escopo_exp() FROM PUBLIC, anon, authenticated, service_role;
+
+-- MODIFICADA | public.bigmais_exp_admin_aplicar_modelo(p_auth_id uuid, p_revisao_acesso text, p_modelo_id uuid, p_revisao_modelo uuid)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_admin_aplicar_modelo(p_auth_id uuid, p_revisao_acesso text, p_modelo_id uuid, p_revisao_modelo uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET "TimeZone" TO 'UTC'
+AS $function$
+DECLARE a bigmais_exp.acessos_auth_exp%ROWTYPE; b bigmais_exp.acessos_auth_exp%ROWTYPE; m bigmais_exp.modelos_perfil_exp%ROWTYPE; v bigmais_exp.perfil_aplicado_dev7%ROWTYPE; extras text[]; novas text[]; nome text; res jsonb;
+BEGIN
+ PERFORM pg_advisory_xact_lock(902038,1);
+ PERFORM bigmais_exp.ator54('gerenciar_perfis');PERFORM bigmais_exp.ator54('editar_usuarios');PERFORM bigmais_exp.alvo54(auth.uid(),p_auth_id,NULL);
+ SELECT * INTO a FROM bigmais_exp.acessos_auth_exp WHERE auth_id=p_auth_id FOR UPDATE;
+ IF NOT FOUND OR a.tipo_acesso<>'operacional' OR NOT a.ativo OR p_auth_id=auth.uid() THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Conta operacional ativa exigida';END IF;
+ SELECT * INTO m FROM bigmais_exp.modelos_perfil_exp WHERE id=p_modelo_id AND ativo AND revisao=p_revisao_modelo FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Modelo alterado ou inativo';END IF;
+ SELECT * INTO v FROM bigmais_exp.perfil_aplicado_dev7 WHERE auth_id=p_auth_id;
+ extras:=CASE WHEN v.modelo_id IS NULL THEN ARRAY[]::text[] ELSE ARRAY(SELECT x FROM unnest(a.acoes) x WHERE NOT x=ANY(v.base_acoes)) END;
+ novas:=ARRAY(SELECT DISTINCT x FROM unnest(m.acoes||extras) x ORDER BY x);
+ IF cardinality(novas)=0 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Perfil operacional sem permissões';END IF;
+ SELECT u.nome INTO STRICT nome FROM bigmais_exp.usuarios u WHERE u.usuario_id=a.usuario_id;
+ res:=public.bigmais_exp_salvar_tipo_acesso_dev20(p_auth_id,p_revisao_acesso,nome,m.base,a.loja_id,novas,true,m.id,m.revisao,'operacional');
+ SELECT * INTO STRICT b FROM bigmais_exp.acessos_auth_exp WHERE auth_id=p_auth_id;
+ IF b.loja_id IS DISTINCT FROM a.loja_id OR b.lojas_adicionais IS DISTINCT FROM a.lojas_adicionais THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Escopo divergente';END IF;
+ RETURN res||jsonb_build_object('modelo_id',m.id,'acoes',b.acoes,'lojas_adicionais',b.lojas_adicionais);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_admin_aplicar_modelo(p_auth_id uuid, p_revisao_acesso text, p_modelo_id uuid, p_revisao_modelo uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_admin_aplicar_modelo(p_auth_id uuid, p_revisao_acesso text, p_modelo_id uuid, p_revisao_modelo uuid) TO authenticated;
+
+-- MODIFICADA | public.bigmais_exp_admin_listar_modelos()
+CREATE OR REPLACE FUNCTION public.bigmais_exp_admin_listar_modelos()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+ PERFORM bigmais_exp.ator54('consultar_usuarios');
+ RETURN jsonb_build_object('modelos',(SELECT coalesce(jsonb_agg(to_jsonb(m)||jsonb_build_object('contas_vinculadas',(SELECT count(*) FROM bigmais_exp.perfil_aplicado_dev7 v WHERE v.modelo_id=m.id),'contas_desatualizadas',(SELECT count(*) FROM bigmais_exp.perfil_aplicado_dev7 v WHERE v.modelo_id=m.id AND v.modelo_revisao IS DISTINCT FROM m.revisao)) ORDER BY lower(m.nome),m.id),'[]'::jsonb) FROM bigmais_exp.modelos_perfil_exp m),
+ 'catalogo',(SELECT jsonb_agg(to_jsonb(p) ORDER BY p.modulo,p.codigo) FROM bigmais_exp.catalogo_permissoes_exp p));
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_admin_listar_modelos() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_admin_listar_modelos() TO authenticated;
+
+-- MODIFICADA | public.bigmais_exp_admin_salvar_modelo(p_id uuid, p_revisao uuid, p_nome text, p_base text, p_acoes text[], p_ativo boolean)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_admin_salvar_modelo(p_id uuid, p_revisao uuid, p_nome text, p_base text, p_acoes text[], p_ativo boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET "TimeZone" TO 'UTC'
+AS $function$
+DECLARE v_ator text; v_nome text; v_acoes text[]; v_old bigmais_exp.modelos_perfil_exp%ROWTYPE; v_new bigmais_exp.modelos_perfil_exp%ROWTYPE;
+BEGIN
+ IF current_setting('transaction_isolation')<>'read committed' THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Use READ COMMITTED'; END IF;
+ PERFORM pg_advisory_xact_lock(902038,1);
+ v_ator:=bigmais_exp.ator54('gerenciar_perfis');
+ PERFORM bigmais_exp.alvo54(auth.uid(),NULL,p_acoes);
+ v_nome:=bigmais_exp.texto_cadastro_exp(p_nome,100,true);
+ IF p_base IS NULL OR p_base NOT IN ('atendimento','financeiro') OR p_ativo IS NULL THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Modelo invalido'; END IF;
+ v_acoes:=bigmais_exp.validar_acoes_admin_exp(p_base,(SELECT id FROM bigmais_exp.lojas ORDER BY id LIMIT 1),p_acoes);
+ IF EXISTS(SELECT 1 FROM unnest(v_acoes) AS x(codigo) WHERE NOT EXISTS(SELECT 1 FROM bigmais_exp.catalogo_permissoes_exp p WHERE p.codigo=x.codigo AND p.estado='existente')) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Permissao reservada ou desconhecida'; END IF;
+ IF p_id IS NULL THEN
+  IF p_revisao IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Revisao inesperada'; END IF;
+  INSERT INTO bigmais_exp.modelos_perfil_exp(nome,base,acoes,ativo) VALUES(v_nome,p_base,v_acoes,p_ativo) RETURNING * INTO v_new;
+ ELSE
+  SELECT * INTO v_old FROM bigmais_exp.modelos_perfil_exp m WHERE m.id=p_id FOR UPDATE;
+  IF NOT FOUND OR p_revisao IS DISTINCT FROM v_old.revisao THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Modelo alterado. Atualize a lista'; END IF;
+  PERFORM bigmais_exp.alvo54(auth.uid(),NULL,v_old.acoes);
+  UPDATE bigmais_exp.modelos_perfil_exp SET nome=v_nome,base=p_base,acoes=v_acoes,ativo=p_ativo,revisao=gen_random_uuid(),atualizado_em=clock_timestamp() WHERE id=p_id RETURNING * INTO v_new;
+ END IF;
+ INSERT INTO bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado) VALUES('exp-rpc-'||gen_random_uuid()::text,clock_timestamp(),v_ator,'salvarModeloPerfilExp',v_new.id::text,jsonb_build_object('antes',CASE WHEN p_id IS NULL THEN NULL ELSE to_jsonb(v_old) END,'depois',to_jsonb(v_new))::text);
+ RETURN to_jsonb(v_new);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_admin_salvar_modelo(p_id uuid, p_revisao uuid, p_nome text, p_base text, p_acoes text[], p_ativo boolean) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | public.bigmais_exp_consultar_cliente(p_codigo text, p_origem text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_consultar_cliente(p_codigo text, p_origem text)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select bigmais_consulta_privada.consultar(p_codigo,p_origem) $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_consultar_cliente(p_codigo text, p_origem text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_consultar_cliente(p_codigo text, p_origem text) TO service_role;
+
+-- NOVA | public.bigmais_exp_editar_cadastro_dev22(p_funcional jsonb, p_acesso jsonb)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_editar_cadastro_dev22(p_funcional jsonb, p_acesso jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE a bigmais_exp.acessos_auth_exp%ROWTYPE; f jsonb; r jsonb; uid uuid; nome text; loja text;
+BEGIN
+ IF auth.uid() IS NULL OR (p_funcional IS NULL AND p_acesso IS NULL) OR (p_funcional IS NOT NULL AND jsonb_typeof(p_funcional)<>'object') OR (p_acesso IS NOT NULL AND jsonb_typeof(p_acesso)<>'object') THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Edição inválida'; END IF;
+ PERFORM pg_advisory_xact_lock(902038,1);
+ IF p_acesso IS NOT NULL THEN
+  uid:=(p_acesso->>'p_auth_id')::uuid;
+  SELECT * INTO a FROM bigmais_exp.acessos_auth_exp WHERE auth_id=uid FOR UPDATE;
+  IF NOT FOUND OR p_acesso->>'p_revisao' IS DISTINCT FROM md5(to_jsonb(a)::text) THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Acesso alterado. Atualize a lista';END IF;
+  PERFORM bigmais_exp.alvo54(auth.uid(),uid,NULL);
+  IF p_funcional IS NOT NULL AND (p_funcional->>'p_auth_id' IS DISTINCT FROM uid::text OR NOT EXISTS(SELECT 1 FROM bigmais_exp.acessos_entregador_exp v WHERE v.auth_id=uid AND v.entregador_id=p_funcional->>'p_entregador_id')) THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Vínculo funcional divergente';END IF;
+ END IF;
+ IF p_funcional IS NOT NULL THEN
+  f:=public.bigmais_exp_editar_funcionario608((p_funcional->>'p_auth_id')::uuid,p_funcional->>'p_entregador_id',p_funcional->>'p_revisao',p_funcional->>'p_chapa',p_funcional->>'p_cpf',p_funcional->>'p_telefone',p_funcional->>'p_cargo',ARRAY(SELECT jsonb_array_elements_text(p_funcional->'p_lojas')),p_funcional->>'p_motorista',p_funcional->>'p_ajudante',p_funcional->>'p_nome_completo',p_funcional->>'p_nome_exibicao',p_funcional->>'p_nome_exibicao_anterior');
+  IF f->>'sucesso' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Edição funcional não confirmada';END IF;
+ END IF;
+ IF p_acesso IS NOT NULL THEN
+  SELECT * INTO STRICT a FROM bigmais_exp.acessos_auth_exp WHERE auth_id=uid;
+  SELECT u.nome INTO STRICT nome FROM bigmais_exp.usuarios u WHERE u.usuario_id=a.usuario_id;
+  IF p_acesso->>'p_perfil'='admin' THEN loja:=NULL;
+  ELSE
+   SELECT e.lojas_funcionais[1] INTO loja FROM bigmais_exp.acessos_entregador_exp v JOIN bigmais_exp.entregadores e ON e.id=v.entregador_id WHERE v.auth_id=uid;
+   loja:=coalesce(loja,p_acesso->>'p_loja_id');
+  END IF;
+  r:=public.bigmais_exp_salvar_tipo_acesso_dev20(uid,md5(to_jsonb(a)::text),nome,p_acesso->>'p_perfil',loja,ARRAY(SELECT jsonb_array_elements_text(p_acesso->'p_acoes')),(p_acesso->>'p_ativo')::boolean,(p_acesso->>'p_modelo_id')::uuid,(p_acesso->>'p_revisao_modelo')::uuid,p_acesso->>'p_tipo_acesso');
+  IF r->>'sucesso' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Edição de acesso não confirmada';END IF;
+ END IF;
+ RETURN jsonb_build_object('sucesso',true,'funcional',f,'acesso',r);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_editar_cadastro_dev22(p_funcional jsonb, p_acesso jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_editar_cadastro_dev22(p_funcional jsonb, p_acesso jsonb) TO authenticated;
+
+-- MODIFICADA | public.bigmais_exp_excluir_modelo_dev88(p_id uuid, p_revisao uuid)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_excluir_modelo_dev88(p_id uuid, p_revisao uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v bigmais_exp.modelos_perfil_exp%rowtype; ator text;
+begin
+ perform pg_advisory_xact_lock(902038,1);
+ if not bigmais_exp.raiz54(auth.uid()) then raise exception using errcode='42501',message='Somente o administrador pode excluir perfis.';end if;
+ ator:=bigmais_exp.ator54('gerenciar_perfis');
+ lock table bigmais_exp.perfil_aplicado_dev7 in share row exclusive mode;
+ select * into v from bigmais_exp.modelos_perfil_exp where id=p_id for update;
+ if not found or v.revisao is distinct from p_revisao then raise exception using errcode='40001',message='Perfil alterado. Atualize a lista.';end if;
+ if lower(btrim(v.nome)) in ('admin','administrador') or exists(select 1 from bigmais_exp.perfis p where lower(btrim(p.nome))=lower(btrim(v.nome)) and p.protegido)
+ then raise exception using errcode='23514',message='Perfil protegido. Exclusão bloqueada.';end if;
+ -- Cargos profissionais e rótulos importados não são vínculos de permissões.
+ if exists(select 1 from bigmais_exp.perfil_aplicado_dev7 a where a.modelo_id=v.id)
+ then raise exception using errcode='23514',message='Perfil de permissões vinculado a uma conta. Remova o vínculo antes de excluir.';end if;
+ delete from bigmais_exp.modelos_perfil_exp where id=v.id;
+ insert into bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado) values('exp-rpc-'||gen_random_uuid(),clock_timestamp(),ator,'excluirModeloDev88',v.id::text,to_jsonb(v)::text);
+ return jsonb_build_object('sucesso',true);
+end $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_excluir_modelo_dev88(p_id uuid, p_revisao uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_excluir_modelo_dev88(p_id uuid, p_revisao uuid) TO authenticated;
+
+-- NOVA | public.bigmais_exp_previa_modelo_dev19(p_id uuid, p_revisao uuid, p_base text, p_acoes text[], p_ativo boolean)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_previa_modelo_dev19(p_id uuid, p_revisao uuid, p_base text, p_acoes text[], p_ativo boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE m bigmais_exp.modelos_perfil_exp%ROWTYPE; r record; novas text[]; extras text[]; contas jsonb:='[]'; estado jsonb:='[]'; total int:=0; base text[];
+BEGIN
+ PERFORM bigmais_exp.ator54('gerenciar_perfis');
+ IF p_ativo IS NULL THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Situação inválida';END IF;
+ base:=bigmais_exp.validar_acoes_admin_exp(p_base,(SELECT id FROM bigmais_exp.lojas ORDER BY id LIMIT 1),p_acoes);
+ PERFORM bigmais_exp.alvo54(auth.uid(),NULL,base);
+ IF p_id IS NOT NULL THEN
+  SELECT * INTO m FROM bigmais_exp.modelos_perfil_exp WHERE id=p_id;
+  IF NOT FOUND OR m.revisao IS DISTINCT FROM p_revisao THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Perfil alterado. Atualize a lista';END IF;
+  PERFORM bigmais_exp.alvo54(auth.uid(),NULL,m.acoes);
+  FOR r IN SELECT v.auth_id,v.modelo_revisao,v.base_acoes,a.acoes,a.ativo,a.perfil,a.loja_id,a.lojas_adicionais,md5(to_jsonb(a)::text) revisao,u.nome
+   FROM bigmais_exp.perfil_aplicado_dev7 v JOIN bigmais_exp.acessos_auth_exp a ON a.auth_id=v.auth_id JOIN bigmais_exp.usuarios u ON u.usuario_id=a.usuario_id WHERE v.modelo_id=p_id ORDER BY v.auth_id LOOP
+   PERFORM bigmais_exp.ator54('editar_usuarios');
+   IF r.auth_id=auth.uid() OR r.perfil='admin' THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Conta protegida no perfil';END IF;
+   PERFORM bigmais_exp.alvo54(auth.uid(),r.auth_id,NULL);
+   IF NOT p_ativo THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Perfil em uso: transfira ou desvincule as contas antes de inativá-lo';END IF;
+   extras:=ARRAY(SELECT x FROM unnest(r.acoes) x WHERE NOT x=ANY(r.base_acoes) ORDER BY x);
+   novas:=ARRAY(SELECT DISTINCT x FROM unnest(base||extras) x ORDER BY x);
+   IF cardinality(novas)=0 THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Perfil vinculado não pode deixar uma conta sem permissões; altere seu tipo de acesso primeiro';END IF;
+   novas:=bigmais_exp.validar_acoes_admin_exp(p_base,r.loja_id,novas);
+   PERFORM bigmais_exp.alvo54(auth.uid(),r.auth_id,novas);
+   contas:=contas||jsonb_build_array(jsonb_build_object('nome',r.nome,'ativo',r.ativo,'adicionar',ARRAY(SELECT x FROM unnest(novas) x WHERE NOT x=ANY(r.acoes)),'remover',ARRAY(SELECT x FROM unnest(r.acoes) x WHERE NOT x=ANY(novas)),'extras',extras));
+   estado:=estado||jsonb_build_array(jsonb_build_object('auth_id',r.auth_id,'revisao',r.revisao,'modelo_revisao',r.modelo_revisao,'base_anterior',r.base_acoes,'novas',novas));
+   total:=total+1;
+  END LOOP;
+ ELSIF p_revisao IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Revisão inválida';
+ END IF;
+ RETURN jsonb_build_object('total',total,'contas',contas,'assinatura',md5(jsonb_build_array(p_id,p_revisao,p_base,base,p_ativo,estado)::text));
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_previa_modelo_dev19(p_id uuid, p_revisao uuid, p_base text, p_acoes text[], p_ativo boolean) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_previa_modelo_dev19(p_id uuid, p_revisao uuid, p_base text, p_acoes text[], p_ativo boolean) TO authenticated;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_reconhecer_importado_dev17(p_usuario_id text, p_chapa text, p_cpf text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_reconhecer_importado_dev17(p_usuario_id text, p_chapa text, p_cpf text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_ator uuid:=auth.uid();v_sess uuid;v_importado bigmais_exp.usuarios_importados_dev89%ROWTYPE;v_auth uuid;v_func text;v_usuario text;v_atual bigmais_exp.usuarios_importados_reconhecidos_dev17%ROWTYPE;
+BEGIN
+ IF NOT bigmais_exp.raiz54(v_ator) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Operação restrita ao administrador';END IF;
+ v_sess:=nullif(auth.jwt()->>'session_id','')::uuid;
+ IF NOT EXISTS(SELECT 1 FROM auth.sessions s WHERE s.id=v_sess AND s.user_id=v_ator AND (s.not_after IS NULL OR s.not_after>clock_timestamp())) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Sessão inválida';END IF;
+ IF p_usuario_id IS NULL OR p_chapa IS NULL OR p_cpf IS NULL OR p_cpf !~ '^[0-9]{11}$' OR p_chapa !~ '^[A-Z0-9]{1,40}$' THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Confira chapa e CPF';END IF;
+ PERFORM pg_advisory_xact_lock(902038,1);PERFORM pg_advisory_xact_lock(902028,1);
+ SELECT * INTO v_importado FROM bigmais_exp.usuarios_importados_dev89 WHERE usuario_id=p_usuario_id FOR UPDATE;
+ IF NOT FOUND OR v_importado.admin_preservado THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Cadastro importado indisponível ou protegido';END IF;
+ SELECT a.auth_id,e.id,a.usuario_id INTO v_auth,v_func,v_usuario
+ FROM bigmais_exp.logins_exp l JOIN bigmais_exp.acessos_auth_exp a ON a.auth_id=l.auth_id JOIN bigmais_exp.acessos_entregador_exp v ON v.auth_id=a.auth_id JOIN bigmais_exp.entregadores e ON e.id=v.entregador_id
+ WHERE l.login=lower(p_usuario_id) AND e.chapa=p_chapa AND e.cpf=p_cpf AND a.perfil<>'admin' AND NOT EXISTS(SELECT 1 FROM bigmais_exp.contas_teste_arquivadas_dev89 x WHERE x.auth_id=a.auth_id) FOR UPDATE OF l,a,v,e;
+ IF v_auth IS NULL OR (SELECT count(*) FROM bigmais_exp.entregadores WHERE cpf=p_cpf)<>1 OR EXISTS(SELECT 1 FROM bigmais_exp.acessos_auth_exp a WHERE a.usuario_id=p_usuario_id AND a.auth_id<>v_auth) THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Identidade não confirmada. Confira o login, a chapa e o CPF do funcionário existente.';END IF;
+ SELECT * INTO v_atual FROM bigmais_exp.usuarios_importados_reconhecidos_dev17 WHERE usuario_id=p_usuario_id;
+ IF FOUND THEN
+  IF v_atual.auth_id<>v_auth OR v_atual.entregador_id<>v_func THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Reconhecimento anterior divergente';END IF;
+ ELSE
+  INSERT INTO bigmais_exp.usuarios_importados_reconhecidos_dev17(usuario_id,auth_id,entregador_id,confirmado_por) VALUES(p_usuario_id,v_auth,v_func,v_ator);
+  INSERT INTO bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado) VALUES('exp-rpc-'||gen_random_uuid()::text,clock_timestamp(),bigmais_exp.ator54('editar_usuarios'),'reconhecerImportadoDev17',p_usuario_id,jsonb_build_object('conta',v_usuario,'funcionario',v_func)::text);
+ END IF;
+ RETURN jsonb_build_object('sucesso',true,'usuario_id',p_usuario_id,'auth_id',v_auth);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_reconhecer_importado_dev17(p_usuario_id text, p_chapa text, p_cpf text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_reconhecer_importado_dev17(p_usuario_id text, p_chapa text, p_cpf text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_salvar_modelo_dev19(p_id uuid, p_revisao uuid, p_nome text, p_base text, p_acoes text[], p_ativo boolean, p_assinatura text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_salvar_modelo_dev19(p_id uuid, p_revisao uuid, p_nome text, p_base text, p_acoes text[], p_ativo boolean, p_assinatura text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE previa jsonb; resultado jsonb; r record; novas text[]; extras text[]; nova_revisao uuid; nova_conta bigmais_exp.acessos_auth_exp%ROWTYPE; ator text; total int:=0;
+BEGIN
+ PERFORM pg_advisory_xact_lock(902038,1);
+ ator:=bigmais_exp.ator54('gerenciar_perfis');
+ previa:=public.bigmais_exp_previa_modelo_dev19(p_id,p_revisao,p_base,p_acoes,p_ativo);
+ IF p_assinatura IS DISTINCT FROM previa->>'assinatura' THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Impacto alterado. Consulte novamente antes de salvar';END IF;
+ resultado:=public.bigmais_exp_admin_salvar_modelo(p_id,p_revisao,p_nome,p_base,p_acoes,p_ativo);
+ nova_revisao:=(resultado->>'revisao')::uuid;
+ FOR r IN SELECT v.auth_id,v.base_acoes,a.acoes,a.ativo,a.loja_id,a.lojas_adicionais,a.perfil,a.usuario_id,u.nome,md5(to_jsonb(a)::text) revisao
+ FROM bigmais_exp.perfil_aplicado_dev7 v JOIN bigmais_exp.acessos_auth_exp a ON a.auth_id=v.auth_id JOIN bigmais_exp.usuarios u ON u.usuario_id=a.usuario_id WHERE v.modelo_id=p_id ORDER BY v.auth_id FOR UPDATE OF a,v LOOP
+  extras:=ARRAY(SELECT x FROM unnest(r.acoes) x WHERE NOT x=ANY(r.base_acoes) ORDER BY x);
+  novas:=ARRAY(SELECT DISTINCT x FROM unnest(p_acoes||extras) x ORDER BY x);
+  PERFORM public.bigmais_exp_admin_salvar_acesso_dev7(r.auth_id,r.revisao,r.nome,p_base,r.loja_id,novas,r.ativo,p_id,nova_revisao);
+  SELECT * INTO STRICT nova_conta FROM bigmais_exp.acessos_auth_exp WHERE auth_id=r.auth_id;
+  IF nova_conta.loja_id IS DISTINCT FROM r.loja_id OR nova_conta.lojas_adicionais IS DISTINCT FROM r.lojas_adicionais OR nova_conta.ativo IS DISTINCT FROM r.ativo OR nova_conta.acoes IS DISTINCT FROM novas THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Atualização alteraria lojas ou situação; revise o cadastro antes de salvar';END IF;
+  total:=total+1;
+ END LOOP;
+ IF total<>(previa->>'total')::int THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Vínculos alterados';END IF;
+ RETURN resultado||jsonb_build_object('contas_atualizadas',total);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_salvar_modelo_dev19(p_id uuid, p_revisao uuid, p_nome text, p_base text, p_acoes text[], p_ativo boolean, p_assinatura text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_salvar_modelo_dev19(p_id uuid, p_revisao uuid, p_nome text, p_base text, p_acoes text[], p_ativo boolean, p_assinatura text) TO authenticated;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_separador_cadastro_dev17(p_entregador_id text, p_habilitado boolean)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_separador_cadastro_dev17(p_entregador_id text, p_habilitado boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_uid uuid;v_status text;v_lojas text[];v_ator uuid:=auth.uid();v_sess uuid;
+BEGIN
+ IF NOT bigmais_exp.raiz54(v_ator) OR p_habilitado IS NULL THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Operação restrita à gestão';END IF;
+ v_sess:=nullif(auth.jwt()->>'session_id','')::uuid;
+ IF NOT EXISTS(SELECT 1 FROM auth.sessions s WHERE s.id=v_sess AND s.user_id=v_ator AND (s.not_after IS NULL OR s.not_after>clock_timestamp())) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Sessão inválida';END IF;
+ PERFORM pg_advisory_xact_lock(902038,1);
+ PERFORM pg_advisory_xact_lock(6192026,2);
+ SELECT v.auth_id,e.status,e.lojas_funcionais INTO v_uid,v_status,v_lojas FROM bigmais_exp.acessos_entregador_exp v JOIN bigmais_exp.entregadores e ON e.id=v.entregador_id WHERE v.entregador_id=p_entregador_id AND v.ativo;
+ IF v_uid IS NULL OR (p_habilitado AND (v_status IS DISTINCT FROM 'Ativo' OR coalesce(cardinality(v_lojas),0)=0 OR EXISTS(SELECT 1 FROM bigmais_exp.contas_teste_arquivadas_dev89 WHERE auth_id=v_uid))) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Conta individual ativa e lojas funcionais exigidas';END IF;
+ INSERT INTO bigmais_exp.producao_habilitacoes_separador_v1(auth_id,habilitado,alterado_por,alterado_em,historico)
+ VALUES(v_uid,p_habilitado,v_ator,clock_timestamp(),jsonb_build_array(jsonb_build_object('por',v_ator,'em',clock_timestamp(),'habilitado',p_habilitado)))
+ ON CONFLICT(auth_id) DO UPDATE SET habilitado=excluded.habilitado,alterado_por=excluded.alterado_por,alterado_em=excluded.alterado_em,historico=bigmais_exp.producao_habilitacoes_separador_v1.historico||excluded.historico WHERE bigmais_exp.producao_habilitacoes_separador_v1.habilitado IS DISTINCT FROM excluded.habilitado;
+ RETURN jsonb_build_object('sucesso',true,'habilitado',p_habilitado);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_separador_cadastro_dev17(p_entregador_id text, p_habilitado boolean) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_separador_cadastro_dev17(p_entregador_id text, p_habilitado boolean) TO authenticated;
+
+ROLLBACK;

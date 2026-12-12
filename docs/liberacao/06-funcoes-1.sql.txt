@@ -1,0 +1,772 @@
+-- RASCUNHO DE FUNÇÕES PARA REVISÃO. NÃO EXECUTAR NO OFICIAL.
+BEGIN;
+DO $guard$ BEGIN RAISE EXCEPTION 'Rascunho de migração ainda não liberado'; END $guard$;
+SET LOCAL check_function_bodies = false;
+SET LOCAL lock_timeout = '5s';
+-- Administração e acesso | 26 funções. Revisar dependências e autorização.
+-- MODIFICADA | bigmais_exp.acoes_perfil_base_exp(p_perfil text)
+CREATE OR REPLACE FUNCTION bigmais_exp.acoes_perfil_base_exp(p_perfil text)
+ RETURNS text[]
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+ SELECT CASE p_perfil
+ WHEN 'admin' THEN ARRAY['consultar','criar_dev_trc','editar_dev_trc','criar_estorno','encaminhar_financeiro','concluir_estorno','consultar_entregas','criar_entregas','editar_entregas','excluir_entregas','fechar_competencias','gerenciar_usuarios']::text[] || ARRAY['consultar_lojas','cadastrar_lojas','editar_lojas','consultar_entregadores','cadastrar_entregadores','editar_entregadores','inativar_entregadores','alterar_tarifas']::text[] || ARRAY['concluir_dev_trc','cancelar_solicitacoes','reabrir_solicitacoes','cancelar_estorno_financeiro','emitir_relatorios']::text[] || ARRAY['consultar_usuarios','cadastrar_usuarios','editar_usuarios','inativar_usuarios','redefinir_senhas','gerenciar_perfis']::text[] || ARRAY['consultar_separacao_producao','consultar_designacoes_producao','emitir_mapas_producao','consultar_relatorios_producao','consultar_pedidos_producao','gerenciar_designacoes_producao','conferir_retiradas_producao','importar_pedidos_producao']::text[]
+ || ARRAY['cadastrar_colaboradores','consultar_advertencias','consultar_agenda','consultar_atestados','consultar_auditoria_colaboradores','consultar_colaboradores','consultar_ferias_folgas','consultar_jornadas','consultar_registros_funcionais','editar_colaboradores','gerenciar_eventos','gerenciar_ferias_folgas','gerenciar_jornadas','gerenciar_registros_funcionais','inativar_vinculo_colaborador','registrar_advertencias','registrar_atestados','vincular_colaboradores']::text[]
+ WHEN 'atendimento' THEN ARRAY['consultar','criar_dev_trc','editar_dev_trc','criar_estorno','consultar_entregas','criar_entregas','editar_entregas','excluir_entregas']::text[]
+ WHEN 'financeiro' THEN ARRAY['consultar','encaminhar_financeiro','concluir_estorno']::text[]
+ ELSE NULL::text[] END;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.acoes_perfil_base_exp(p_perfil text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.funcionario_escopo_edicao_local_v1(p_ator uuid, p_pessoa text, p_lojas_novas text[])
+CREATE OR REPLACE FUNCTION bigmais_exp.funcionario_escopo_edicao_local_v1(p_ator uuid, p_pessoa text, p_lojas_novas text[])
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare
+    v_ator bigmais_exp.acessos_auth_exp%rowtype;
+    v_pessoa bigmais_exp.entregadores%rowtype;
+    v_alvo bigmais_exp.acessos_auth_exp%rowtype;
+    v_auth uuid;
+    v_lojas text[];
+begin
+    if p_ator is null or p_pessoa is null or p_lojas_novas is null
+       or cardinality(p_lojas_novas) not between 1 and 100
+       or array_ndims(p_lojas_novas) is distinct from 1
+       or array_lower(p_lojas_novas,1) is distinct from 1
+       or array_position(p_lojas_novas,null::text) is not null
+       or cardinality(p_lojas_novas)<>(select count(distinct x) from unnest(p_lojas_novas) x)
+       or exists(select 1 from unnest(p_lojas_novas) x where not exists(select 1 from bigmais_exp.lojas l where l.id=x))
+    then return false; end if;
+    select * into v_ator from bigmais_exp.acessos_auth_exp a where a.auth_id=p_ator and a.ativo;
+    if not found then return false; end if;
+    select * into v_pessoa from bigmais_exp.entregadores e where e.id=p_pessoa;
+    if not found then return false; end if;
+    if v_ator.tipo_acesso='admin' and bigmais_exp.raiz54(p_ator) then return true; end if;
+    if v_ator.tipo_acesso<>'operacional' or v_ator.perfil not in ('atendimento','financeiro')
+       or not (array['consultar_usuarios','editar_usuarios']::text[] <@ v_ator.acoes)
+       or not exists(select 1 from bigmais_exp.acessos_entregador_exp v
+            join bigmais_exp.entregadores e on e.id=v.entregador_id and e.status='Ativo'
+            where v.auth_id=p_ator and v.ativo)
+       or coalesce(cardinality(v_pessoa.lojas_funcionais),0)=0
+    then return false; end if;
+    select v.auth_id into v_auth from bigmais_exp.acessos_entregador_exp v where v.entregador_id=p_pessoa;
+    if v_auth=p_ator then return false; end if;
+    v_lojas:=v_pessoa.lojas_funcionais || p_lojas_novas;
+    if v_auth is not null then
+        select * into v_alvo from bigmais_exp.acessos_auth_exp a where a.auth_id=v_auth;
+        if not found or v_alvo.perfil='admin' or v_alvo.tipo_acesso='admin'
+           or v_alvo.loja_id is null then return false; end if;
+        -- Preserva proteção de contas superiores e permissões administrativas.
+        begin
+            if not bigmais_exp.alvo54(p_ator,v_auth,null) then return false; end if;
+        exception when insufficient_privilege then return false;
+        end;
+        v_lojas:=v_lojas || array[v_alvo.loja_id] || coalesce(v_alvo.lojas_adicionais,'{}'::text[]);
+    end if;
+    return not exists(
+        select 1 from unnest(v_lojas) x
+        left join bigmais_exp.lojas l on l.id=x
+        where l.id is null
+           or not coalesce(bigmais_exp.loja_no_escopo_exp(v_ator.perfil,v_ator.loja_id,v_ator.lojas_adicionais,
+                'Loja '||l.numero||' - '||l.nome),false)
+           or not exists(select 1 from bigmais_exp.acessos_entregador_exp v
+               join bigmais_exp.entregadores e on e.id=v.entregador_id
+               where v.auth_id=p_ator and v.ativo and l.id=any(e.lojas_funcionais))
+    );
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.funcionario_escopo_edicao_local_v1(p_ator uuid, p_pessoa text, p_lojas_novas text[]) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.funcionario_exigir_finalidade_v1(p_pessoa text)
+CREATE OR REPLACE FUNCTION bigmais_exp.funcionario_exigir_finalidade_v1(p_pessoa text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  if exists(select 1 from bigmais_exp.entregadores e where e.id=p_pessoa and e.status='Ativo')
+     and coalesce(cardinality(bigmais_exp.funcionario_finalidades_v1(p_pessoa)),0)=0 then
+    raise exception using errcode='23514',message='Funcionário ativo precisa de pelo menos uma finalidade. Mantenha uma atuação ou inative o cadastro.';
+  end if;
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.funcionario_exigir_finalidade_v1(p_pessoa text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.funcionario_finalidades_v1(p_pessoa text)
+CREATE OR REPLACE FUNCTION bigmais_exp.funcionario_finalidades_v1(p_pessoa text)
+ RETURNS text[]
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select array_remove(array[
+    case when exists(select 1 from bigmais_exp.colaboradores_vinculos v where v.pessoa_id=e.id
+      and (v.fim_vinculo is null or v.fim_vinculo > (now() at time zone 'America/Sao_Paulo')::date))
+      then 'setor' end,
+    case when exists(select 1 from bigmais_exp.acessos_entregador_exp v
+      join bigmais_exp.acessos_auth_exp a on a.auth_id=v.auth_id
+      where v.entregador_id=e.id and a.tipo_acesso in ('operacional','admin'))
+      then 'usuario' end,
+    case when exists(select 1 from bigmais_exp.acessos_entregador_exp v
+      join bigmais_exp.acessos_auth_exp a on a.auth_id=v.auth_id
+      where v.entregador_id=e.id and a.tipo_acesso='individual')
+      then 'consulta' end,
+    case when coalesce(e.atua_motorista,coalesce(e.tarifa_motorista>0,false) or coalesce(e.funcao='Motorista' and e.tarifa>0,false))
+      then 'motorista' end,
+    case when coalesce(e.atua_ajudante,coalesce(e.tarifa_ajudante>0,false) or coalesce(e.funcao='Ajudante' and e.tarifa>0,false))
+      then 'ajudante' end,
+    case when exists(select 1 from bigmais_exp.acessos_entregador_exp v
+      join bigmais_exp.producao_habilitacoes_separador_v1 h on h.auth_id=v.auth_id and h.habilitado
+      where v.entregador_id=e.id) then 'separacao' end
+  ]::text[],null::text)
+  from bigmais_exp.entregadores e where e.id=p_pessoa;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.funcionario_finalidades_v1(p_pessoa text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.funcionario_local_salvar_v1(p_pessoa text, p_revisao text, p_cargo uuid, p_telefone text)
+CREATE OR REPLACE FUNCTION bigmais_exp.funcionario_local_salvar_v1(p_pessoa text, p_revisao text, p_cargo uuid, p_telefone text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+    v_ator uuid:=auth.uid();
+    v_e bigmais_exp.entregadores%rowtype;
+    v_nome text;
+    v_usuario text;
+begin
+    if v_ator is null or p_pessoa is null or p_revisao is null
+       or p_revisao !~ '^[0-9a-f]{32}$' or p_cargo is null
+       or p_telefone is null or p_telefone !~ '^([0-9]{10,11})?$'
+    then raise exception using errcode='22023',message='Confira o cargo e o telefone.'; end if;
+    -- Mesmos bloqueios transacionais usados no cadastro existente.
+    perform pg_advisory_xact_lock(902038,1);
+    perform pg_advisory_xact_lock(902028,1);
+    -- Impede troca/novo vínculo durante a verificação e a gravação.
+    lock table bigmais_exp.acessos_entregador_exp in share mode;
+    perform 1 from bigmais_exp.acessos_auth_exp a
+      where a.auth_id=v_ator or a.auth_id in (
+        select v.auth_id from bigmais_exp.acessos_entregador_exp v where v.entregador_id=p_pessoa
+      ) order by a.auth_id for update;
+    perform 1 from bigmais_exp.entregadores e where e.id=p_pessoa or e.id in (
+      select v.entregador_id from bigmais_exp.acessos_entregador_exp v where v.auth_id=v_ator
+    ) order by e.id for update;
+    select * into v_e from bigmais_exp.entregadores e where e.id=p_pessoa;
+    if not found or not exists(select 1 from bigmais_exp.acessos_auth_exp a where a.auth_id=v_ator and a.tipo_acesso='operacional')
+       or not bigmais_exp.funcionario_pode_editar_local_v1(p_pessoa,v_e.lojas_funcionais)
+    then raise exception using errcode='42501',message='Funcionário fora da abrangência ou protegido.'; end if;
+    if md5(to_jsonb(v_e)::text) is distinct from p_revisao then
+        raise exception using errcode='40001',message='Cadastro alterado. Atualize a lista.';
+    end if;
+    select nome into v_nome from bigmais_exp.cargos_funcionais where id=p_cargo for share;
+    if not found then raise exception using errcode='22023',message='Cargo não cadastrado.'; end if;
+    update bigmais_exp.entregadores
+    set cargo_profissional=v_nome,telefone=nullif(p_telefone,'')
+    where id=p_pessoa returning * into v_e;
+    select usuario_id into strict v_usuario from bigmais_exp.acessos_auth_exp where auth_id=v_ator;
+    insert into bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado)
+    values(gen_random_uuid()::text,clock_timestamp(),v_usuario,'editar_funcionario_local',p_pessoa,'OK');
+    return jsonb_build_object('id',v_e.id,'revisao',md5(to_jsonb(v_e)::text));
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.funcionario_local_salvar_v1(p_pessoa text, p_revisao text, p_cargo uuid, p_telefone text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.funcionario_local_salvar_v1(p_pessoa text, p_revisao text, p_cargo uuid, p_telefone text) TO authenticated;
+
+-- NOVA | bigmais_exp.funcionario_pode_editar_local_v1(p_pessoa text, p_lojas_novas text[])
+CREATE OR REPLACE FUNCTION bigmais_exp.funcionario_pode_editar_local_v1(p_pessoa text, p_lojas_novas text[])
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare
+    v_ator uuid:=auth.uid();
+    v_sessao text:=auth.jwt()->>'session_id';
+begin
+    if v_ator is null or v_sessao is null
+       or v_sessao !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    then return false;end if;
+    if not exists(select 1 from auth.sessions s where s.id=v_sessao::uuid and s.user_id=v_ator
+        and (s.not_after is null or s.not_after>now())) then return false;end if;
+    return bigmais_exp.funcionario_escopo_edicao_local_v1(v_ator,p_pessoa,p_lojas_novas);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.funcionario_pode_editar_local_v1(p_pessoa text, p_lojas_novas text[]) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.funcionario_validar_finalidade_gatilho_v1()
+CREATE OR REPLACE FUNCTION bigmais_exp.funcionario_validar_finalidade_gatilho_v1()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if tg_table_name='entregadores' then
+    if tg_op='INSERT' then
+      perform bigmais_exp.funcionario_exigir_finalidade_v1(new.id);
+    elsif row(old.status,old.atua_motorista,old.atua_ajudante,old.funcao,old.tarifa,old.tarifa_motorista,old.tarifa_ajudante)
+      is distinct from row(new.status,new.atua_motorista,new.atua_ajudante,new.funcao,new.tarifa,new.tarifa_motorista,new.tarifa_ajudante) then
+      perform bigmais_exp.funcionario_exigir_finalidade_v1(new.id);
+    end if;
+  elsif tg_op='DELETE' then
+    perform bigmais_exp.funcionario_exigir_finalidade_v1(old.pessoa_id);
+  else
+    perform bigmais_exp.funcionario_exigir_finalidade_v1(new.pessoa_id);
+    if tg_op='UPDATE' and old.pessoa_id is distinct from new.pessoa_id then
+      perform bigmais_exp.funcionario_exigir_finalidade_v1(old.pessoa_id);
+    end if;
+  end if;
+  return null;
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.funcionario_validar_finalidade_gatilho_v1() FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.funcionarios_local_listar_v1()
+CREATE OR REPLACE FUNCTION bigmais_exp.funcionarios_local_listar_v1()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+    v_ator uuid:=auth.uid();
+    v_sessao text:=auth.jwt()->>'session_id';
+begin
+    if v_ator is null or v_sessao is null
+       or v_sessao !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    then raise exception using errcode='42501',message='Sessão inválida.'; end if;
+    if not exists(select 1 from auth.sessions s where s.id=v_sessao::uuid and s.user_id=v_ator
+        and (s.not_after is null or s.not_after>now()))
+       or not exists(select 1 from bigmais_exp.acessos_auth_exp a
+           join bigmais_exp.acessos_entregador_exp v on v.auth_id=a.auth_id and v.ativo
+           join bigmais_exp.entregadores e on e.id=v.entregador_id and e.status='Ativo'
+           where a.auth_id=v_ator and a.ativo and a.tipo_acesso='operacional'
+             and a.perfil in ('atendimento','financeiro')
+             and array['consultar_usuarios','editar_usuarios']::text[] <@ a.acoes)
+    then raise exception using errcode='42501',message='Administração local não autorizada.'; end if;
+    return jsonb_build_object(
+        'pessoas',(select coalesce(jsonb_agg(jsonb_build_object(
+            'id',q.id,'nome',q.nome,'chapa',q.chapa,'telefone',coalesce(q.telefone,''),
+            'cargo_id',q.cargo_id,'cargo',q.cargo_profissional,'situacao',q.status,
+            'lojas',q.lojas_funcionais,'revisao',md5(to_jsonb(q)::text)
+        ) order by q.nome,q.id),'[]'::jsonb)
+        from (select e.* from bigmais_exp.entregadores e
+              where bigmais_exp.funcionario_escopo_edicao_local_v1(v_ator,e.id,e.lojas_funcionais)
+              order by e.nome,e.id limit 250) q),
+        'cargos',(select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'nome',c.nome,'descricao',c.descricao,'ativo',c.ativo)
+            order by lower(c.nome)),'[]'::jsonb) from bigmais_exp.cargos_funcionais c),
+        'limite',250
+    );
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.funcionarios_local_listar_v1() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.funcionarios_local_listar_v1() TO authenticated;
+
+-- MODIFICADA | public.bigmais_exp_admin_listar_acessos()
+CREATE OR REPLACE FUNCTION public.bigmais_exp_admin_listar_acessos()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+ PERFORM bigmais_exp.ator54('consultar_usuarios');
+ RETURN jsonb_build_object(
+ 'contas',(SELECT coalesce(jsonb_agg(jsonb_build_object('auth_id',a.auth_id,'usuario_id',a.usuario_id,'email',CASE WHEN bigmais_exp.raiz54(auth.uid()) THEN u.email ELSE '' END,'login',coalesce((SELECT l.login FROM bigmais_exp.logins_exp l WHERE l.auth_id=a.auth_id ORDER BY (l.login=u.raw_app_meta_data->>'bigmais_exp_login') DESC NULLS LAST,(l.login=a.usuario_id) DESC,l.login LIMIT 1),split_part(u.email,'@',1)),'nome',v.nome,'perfil',a.perfil,'tipo_acesso',a.tipo_acesso,'loja_id',a.loja_id,'lojas_adicionais',a.lojas_adicionais,'ativo',a.ativo,'acoes',a.acoes,'revisao',md5(to_jsonb(a)::text),'propria',a.auth_id=auth.uid()) ORDER BY u.email),'[]'::jsonb) FROM bigmais_exp.acessos_auth_exp a JOIN auth.users u ON u.id=a.auth_id JOIN bigmais_exp.usuarios v ON v.usuario_id=a.usuario_id),
+ 'pendentes',(SELECT coalesce(jsonb_agg(jsonb_build_object('auth_id',u.id,'email',u.email) ORDER BY u.email),'[]'::jsonb) FROM auth.users u WHERE bigmais_exp.raiz54(auth.uid()) AND lower(u.email) LIKE '%@example.com' AND u.email_confirmed_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=u.id) AND NOT EXISTS(SELECT 1 FROM bigmais_exp.acessos_entregador_exp e WHERE e.auth_id=u.id)),
+ 'lojas',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',l.id,'rotulo','Loja '||l.numero||' - '||l.nome) ORDER BY l.numero,l.id),'[]'::jsonb) FROM bigmais_exp.lojas l),
+ 'perfis',(SELECT jsonb_agg(jsonb_build_object('id',x,'acoes',bigmais_exp.acoes_perfil_base_exp(x))) FROM unnest(ARRAY['admin','atendimento','financeiro']) x));
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_admin_listar_acessos() FROM PUBLIC, anon, authenticated, service_role;
+
+-- MODIFICADA | public.bigmais_exp_ativacao50(p_login text, p_codigo text, p_fase text, p_uid uuid)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_ativacao50(p_login text, p_codigo text, p_fase text, p_uid uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_uid uuid; v_chapa text; v_lojas text[]; v_usuario text;
+BEGIN
+ IF p_login IS NULL OR p_login !~ '^[a-z0-9][a-z0-9._@-]{0,119}$' OR p_codigo IS NULL OR p_codigo !~ '^[a-f0-9]{32}$' OR p_fase IS NULL OR p_fase NOT IN ('verificar','consumir') THEN RETURN NULL; END IF;
+ SELECT a.auth_id,e.chapa,c.lojas_adicionais,c.usuario_id INTO v_uid,v_chapa,v_lojas,v_usuario FROM bigmais_exp.ativacoes_funcionario50 a JOIN bigmais_exp.logins_exp l ON l.auth_id=a.auth_id JOIN bigmais_exp.acessos_auth_exp c ON c.auth_id=a.auth_id JOIN bigmais_exp.acessos_entregador_exp v ON v.auth_id=a.auth_id JOIN bigmais_exp.entregadores e ON e.id=v.entregador_id
+ WHERE l.login=p_login AND a.usado_em IS NULL AND a.expira_em>clock_timestamp() AND a.codigo_hash=encode(sha256(convert_to(p_codigo,'UTF8')),'hex') AND NOT c.ativo AND v.ativo AND e.status='Ativo' FOR UPDATE OF a,c;
+ IF v_uid IS NULL OR (p_fase='consumir' AND p_uid IS DISTINCT FROM v_uid) THEN RETURN NULL; END IF;
+ IF p_fase='consumir' THEN
+  UPDATE bigmais_exp.ativacoes_funcionario50 SET usado_em=clock_timestamp() WHERE auth_id=v_uid;
+  UPDATE bigmais_exp.acessos_auth_exp SET ativo=(tipo_acesso IN ('operacional','admin')) WHERE auth_id=v_uid;
+  UPDATE bigmais_exp.acessos_auth_exp SET lojas_adicionais=v_lojas WHERE auth_id=v_uid;
+  INSERT INTO bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado) VALUES('exp-rpc-'||gen_random_uuid()::text,clock_timestamp(),v_usuario,'ativarFuncionario50',v_uid::text,'sucesso');
+ END IF;
+ RETURN jsonb_build_object('auth_id',v_uid,'chapa',v_chapa);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_ativacao50(p_login text, p_codigo text, p_fase text, p_uid uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_ativacao50(p_login text, p_codigo text, p_fase text, p_uid uuid) TO service_role;
+
+-- MODIFICADA | public.bigmais_exp_autorizar_reset46(p_ator uuid, p_auth_id uuid, p_revisao text, p_fase text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_autorizar_reset46(p_ator uuid, p_auth_id uuid, p_revisao text, p_fase text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_ator text; v_target bigmais_exp.acessos_auth_exp%ROWTYPE;
+BEGIN
+ PERFORM pg_advisory_xact_lock(902038,1);
+ v_ator:=bigmais_exp.ator54('redefinir_senhas',p_ator);
+ PERFORM bigmais_exp.alvo54(p_ator,p_auth_id,NULL);
+ IF v_ator IS NULL OR p_auth_id IS NULL OR p_auth_id=p_ator OR p_fase IS NULL OR p_fase NOT IN ('solicitado','confirmado') THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Conta protegida'; END IF;
+ SELECT * INTO v_target FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=p_auth_id FOR UPDATE;
+ IF NOT FOUND OR v_target.ativo OR v_target.perfil='admin' OR NOT EXISTS(SELECT 1 FROM auth.users u WHERE u.id=p_auth_id AND lower(u.email) LIKE '%@example.com') THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Redefinicao exige conta interna nao administrativa inativa'; END IF;
+ IF p_revisao IS DISTINCT FROM md5(to_jsonb(v_target)::text) THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Acesso alterado'; END IF;
+ INSERT INTO bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado) VALUES('exp-rpc-'||gen_random_uuid()::text,clock_timestamp(),v_ator,'redefinirSenhaExp',v_target.usuario_id,p_fase);
+ RETURN true;
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_autorizar_reset46(p_ator uuid, p_auth_id uuid, p_revisao text, p_fase text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_autorizar_reset46(p_ator uuid, p_auth_id uuid, p_revisao text, p_fase text) TO service_role;
+
+-- MODIFICADA | public.bigmais_exp_contexto_acesso()
+CREATE OR REPLACE FUNCTION public.bigmais_exp_contexto_acesso()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_acesso bigmais_exp.acessos_auth_exp%ROWTYPE;
+BEGIN
+ SELECT a.* INTO v_acesso FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=auth.uid() AND a.ativo AND a.tipo_acesso IN ('operacional','admin');
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Acesso administrativo indisponivel'; END IF;
+ RETURN jsonb_build_object('producao_catalogo','completo-v2','colaboradores_catalogo','unificado-v1','nome',(select u.nome from bigmais_exp.usuarios u where u.usuario_id=v_acesso.usuario_id),'perfil',v_acesso.perfil,'acoes',v_acesso.acoes,'escopo_global',NOT EXISTS(SELECT 1 FROM bigmais_exp.lojas l WHERE NOT bigmais_exp.loja_no_escopo_exp(v_acesso.perfil,v_acesso.loja_id,v_acesso.lojas_adicionais,'Loja '||l.numero||' - '||l.nome)),'lojas',
+ (SELECT coalesce(jsonb_agg(jsonb_build_object('id',l.id,'rotulo','Loja '||l.numero||' - '||l.nome) ORDER BY l.numero,l.id),'[]'::jsonb) FROM bigmais_exp.lojas l WHERE bigmais_exp.loja_no_escopo_exp(v_acesso.perfil,v_acesso.loja_id,v_acesso.lojas_adicionais,'Loja '||l.numero||' - '||l.nome)));
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_contexto_acesso() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_contexto_acesso() TO authenticated;
+
+-- NOVA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_criar_funcionario608(p_auth_id uuid, p_codigo_hash text, p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_criar_funcionario608(p_auth_id uuid, p_codigo_hash text, p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_ator text; v_id text; v_conta jsonb; v_nome_acesso text; v_m numeric:=nullif(p_motorista,'')::numeric; v_a numeric:=nullif(p_ajudante,'')::numeric;
+BEGIN
+ PERFORM pg_advisory_xact_lock(902038,1); PERFORM pg_advisory_xact_lock(902028,1);
+ v_ator:=bigmais_exp.ator54('cadastrar_usuarios');
+ PERFORM public.bigmais_exp_preparar_funcionario608(p_login,p_nome,p_tipo,p_acoes,p_chapa,p_cpf,p_telefone,p_cargo,p_lojas,p_motorista,p_ajudante,p_existente,p_revisao,p_nome_exibicao);
+ IF p_tipo='nenhum' THEN
+  IF p_auth_id IS NOT NULL OR p_codigo_hash IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Conta inesperada'; END IF;
+ ELSE
+  IF p_auth_id IS NULL OR p_codigo_hash IS NULL OR p_codigo_hash !~ '^[a-f0-9]{64}$' THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Ativacao invalida'; END IF;
+  SELECT i.nome INTO v_nome_acesso FROM bigmais_exp.usuarios_importados_dev89 i WHERE lower(i.usuario_id)=p_login;
+  -- A origem permanece imutavel; reconstitui apenas a linha legada ausente em bases de teste.
+  IF v_nome_acesso IS NOT NULL AND NOT EXISTS(SELECT 1 FROM bigmais_exp.usuarios u WHERE u.usuario_id=p_login) THEN
+   INSERT INTO bigmais_exp.usuarios(usuario_id,nome,cargo,lojas,atualizado_em)
+   SELECT i.usuario_id,i.nome,i.cargo,(SELECT string_agg('Loja '||l.numero||' - '||l.nome,', ' ORDER BY l.numero) FROM bigmais_exp.lojas l WHERE l.id=ANY(i.lojas)),clock_timestamp() FROM bigmais_exp.usuarios_importados_dev89 i WHERE i.usuario_id=p_login;
+  END IF;
+  v_conta:=public.bigmais_exp_vincular_conta46(p_auth_id,p_login,coalesce(v_nome_acesso,CASE WHEN p_tipo='operacional' THEN p_nome_exibicao ELSE p_nome END),'atendimento',p_lojas[1],p_acoes);
+  IF p_tipo='operacional' THEN
+   UPDATE bigmais_exp.usuarios SET nome=bigmais_exp.texto_cadastro_exp(p_nome_exibicao,160,true),atualizado_em=clock_timestamp() WHERE usuario_id=v_conta->>'usuario_id';
+  END IF;
+  UPDATE bigmais_exp.acessos_auth_exp SET ativo=false WHERE auth_id=p_auth_id;
+  UPDATE bigmais_exp.acessos_auth_exp SET lojas_adicionais=coalesce(p_lojas[2:cardinality(p_lojas)],ARRAY[]::text[]) WHERE auth_id=p_auth_id;
+ END IF;
+ IF p_existente IS NULL THEN
+  v_id:='exp-func-'||gen_random_uuid()::text;
+  INSERT INTO bigmais_exp.entregadores(id,nome,chapa,cpf,telefone,status,cargo_profissional,tarifa_motorista,tarifa_ajudante,lojas_funcionais,atua_motorista,atua_ajudante) VALUES(v_id,p_nome,p_chapa,p_cpf,nullif(p_telefone,''),'Ativo',p_cargo,v_m,v_a,p_lojas,v_m IS NOT NULL,v_a IS NOT NULL);
+ ELSE
+  v_id:=p_existente;
+  UPDATE bigmais_exp.entregadores SET cpf=p_cpf,telefone=nullif(p_telefone,''),cargo_profissional=p_cargo,tarifa_motorista=v_m,tarifa_ajudante=v_a,lojas_funcionais=p_lojas,atua_motorista=v_m IS NOT NULL,atua_ajudante=v_a IS NOT NULL WHERE id=v_id;
+ END IF;
+ IF p_auth_id IS NOT NULL THEN
+  INSERT INTO bigmais_exp.acessos_entregador_exp(auth_id,entregador_id) VALUES(p_auth_id,v_id);
+  IF p_login<>lower(p_chapa) THEN INSERT INTO bigmais_exp.logins_exp(login,auth_id) VALUES(lower(p_chapa),p_auth_id); END IF;
+  INSERT INTO bigmais_exp.ativacoes_funcionario50(auth_id,codigo_hash,expira_em) VALUES(p_auth_id,p_codigo_hash,clock_timestamp()+interval '48 hours');
+ END IF;
+ INSERT INTO bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado) VALUES('exp-rpc-'||gen_random_uuid()::text,clock_timestamp(),v_ator,'criarFuncionario50',v_id,'sucesso');
+ RETURN jsonb_build_object('sucesso',true,'id',v_id,'auth_id',p_auth_id,'login',p_login);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_criar_funcionario608(p_auth_id uuid, p_codigo_hash text, p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_criar_funcionario608(p_auth_id uuid, p_codigo_hash text, p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_criar_funcionario_dev21(p_auth_id uuid, p_codigo_hash text, p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text, p_modelo_id uuid, p_revisao_modelo uuid, p_separador boolean)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_criar_funcionario_dev21(p_auth_id uuid, p_codigo_hash text, p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text, p_modelo_id uuid, p_revisao_modelo uuid, p_separador boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE m bigmais_exp.modelos_perfil_exp%ROWTYPE; res jsonb; sep jsonb; eid text;
+BEGIN
+ IF auth.uid() IS NULL OR p_separador IS NULL THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Cadastro não autorizado';END IF;
+ PERFORM pg_advisory_xact_lock(902038,1);
+ PERFORM bigmais_exp.ator54('cadastrar_usuarios');
+ IF (p_modelo_id IS NULL) IS DISTINCT FROM (p_revisao_modelo IS NULL) OR (p_modelo_id IS NOT NULL AND p_tipo IS DISTINCT FROM 'operacional') OR (p_separador AND p_tipo NOT IN ('individual','operacional')) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Perfil ou separação incompatível com o tipo de acesso';END IF;
+ IF p_tipo='operacional' AND coalesce(cardinality(p_acoes),0)=0 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Operacional exige permissões';END IF;
+ IF p_separador AND NOT bigmais_exp.raiz54(auth.uid()) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Habilitação restrita à administração global';END IF;
+ IF p_modelo_id IS NOT NULL THEN
+  PERFORM bigmais_exp.ator54('gerenciar_perfis');
+  SELECT * INTO m FROM bigmais_exp.modelos_perfil_exp WHERE id=p_modelo_id AND ativo AND revisao=p_revisao_modelo FOR SHARE;
+  IF NOT FOUND OR NOT coalesce(m.acoes <@ p_acoes,false) THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Perfil alterado ou permissões divergentes';END IF;
+ END IF;
+ res:=public.bigmais_exp_criar_funcionario608(p_auth_id,p_codigo_hash,p_login,p_nome,p_tipo,p_acoes,p_chapa,p_cpf,p_telefone,p_cargo,p_lojas,p_motorista,p_ajudante,p_existente,p_revisao,p_nome_exibicao);
+ eid:=res->>'id';
+ IF res->>'sucesso' IS DISTINCT FROM 'true' OR eid IS NULL THEN RAISE EXCEPTION 'Cadastro não confirmado';END IF;
+ IF p_modelo_id IS NOT NULL THEN
+  -- O criador legado usa atendimento; sincronizar a categoria técnica do modelo antes do vínculo.
+  UPDATE bigmais_exp.acessos_auth_exp SET perfil=m.base WHERE auth_id=p_auth_id AND NOT ativo AND perfil<>'admin';
+  IF NOT FOUND OR public.bigmais_exp_registrar_perfil_func_dev7(eid,p_modelo_id,p_revisao_modelo) IS DISTINCT FROM true THEN RAISE EXCEPTION 'Vínculo do perfil não confirmado';END IF;
+ END IF;
+ IF p_separador THEN
+  sep:=public.bigmais_exp_separador_cadastro_dev17(eid,true);
+  IF sep->>'sucesso' IS DISTINCT FROM 'true' OR sep->>'habilitado' IS DISTINCT FROM 'true' THEN RAISE EXCEPTION 'Habilitação não confirmada';END IF;
+ END IF;
+ RETURN res||jsonb_build_object('modelo_id',p_modelo_id,'separador_habilitado',p_separador,'cadastro_integrado',true);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_criar_funcionario_dev21(p_auth_id uuid, p_codigo_hash text, p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text, p_modelo_id uuid, p_revisao_modelo uuid, p_separador boolean) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_criar_funcionario_dev21(p_auth_id uuid, p_codigo_hash text, p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text, p_modelo_id uuid, p_revisao_modelo uuid, p_separador boolean) TO authenticated;
+
+-- NOVA | public.bigmais_exp_editar_funcionario608(p_auth_id uuid, p_entregador_id text, p_revisao text, p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_nome_completo text, p_nome_exibicao text, p_nome_exibicao_anterior text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_editar_funcionario608(p_auth_id uuid, p_entregador_id text, p_revisao text, p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_nome_completo text, p_nome_exibicao text, p_nome_exibicao_anterior text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_e bigmais_exp.entregadores%ROWTYPE; v_r jsonb; v_m numeric:=nullif(p_motorista,'')::numeric; v_a numeric:=nullif(p_ajudante,'')::numeric; v_aux_m text:=p_motorista; v_aux_a text:=p_ajudante; v_usuario text; v_nome_anterior text; v_ator text;
+BEGIN
+ PERFORM pg_advisory_xact_lock(902038,1); PERFORM pg_advisory_xact_lock(902028,1);
+ v_ator:=bigmais_exp.ator54('editar_usuarios');
+ PERFORM bigmais_exp.alvo54(auth.uid(),p_auth_id,NULL);
+ PERFORM bigmais_exp.texto_cadastro_exp(p_nome_completo,160,true);
+ SELECT a.usuario_id,u.nome INTO v_usuario,v_nome_anterior FROM bigmais_exp.acessos_auth_exp a JOIN bigmais_exp.usuarios u ON u.usuario_id=a.usuario_id WHERE a.auth_id=p_auth_id FOR UPDATE OF a,u;
+ IF v_usuario IS NOT NULL THEN
+  PERFORM bigmais_exp.texto_cadastro_exp(p_nome_exibicao,160,true);
+  IF p_nome_exibicao_anterior IS DISTINCT FROM v_nome_anterior THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Nome de exibicao alterado. Atualize a lista'; END IF;
+ ELSE
+  IF coalesce(p_nome_exibicao,'')<>'' OR p_nome_exibicao_anterior IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Nome de exibicao exige acesso operacional'; END IF;
+ END IF;
+ IF NOT bigmais_exp.raiz54(auth.uid()) AND (v_m IS DISTINCT FROM bigmais_exp.tarifa_atuacao48(p_entregador_id,'Motorista') OR v_a IS DISTINCT FROM bigmais_exp.tarifa_atuacao48(p_entregador_id,'Ajudante')) THEN PERFORM bigmais_exp.ator_cadastro46('alterar_tarifas'); END IF;
+ PERFORM bigmais_exp.validar_funcionario50(p_chapa,p_cpf,p_telefone,p_cargo,p_lojas,p_motorista,p_ajudante);
+ IF p_entregador_id IS NOT NULL THEN
+  SELECT * INTO STRICT v_e FROM bigmais_exp.entregadores e WHERE e.id=p_entregador_id;
+  IF p_motorista='' AND v_e.funcao='Motorista' AND v_e.tarifa>0 THEN v_aux_m:=v_e.tarifa::text; END IF;
+  IF p_ajudante='' AND v_e.funcao='Ajudante' AND v_e.tarifa>0 THEN v_aux_a:=v_e.tarifa::text; END IF;
+ END IF;
+ v_r:=public.bigmais_exp_salvar_funcionario48(p_auth_id,p_entregador_id,p_revisao,p_chapa,p_cargo,v_aux_m,v_aux_a);
+ UPDATE bigmais_exp.entregadores SET nome=bigmais_exp.texto_cadastro_exp(p_nome_completo,160,true),cpf=p_cpf,telefone=nullif(p_telefone,''),lojas_funcionais=p_lojas,tarifa_motorista=v_m,tarifa_ajudante=v_a,atua_motorista=v_m IS NOT NULL,atua_ajudante=v_a IS NOT NULL WHERE id=v_r->>'id' RETURNING * INTO STRICT v_e;
+ IF p_auth_id IS NOT NULL THEN
+  IF EXISTS(SELECT 1 FROM bigmais_exp.logins_exp l WHERE l.login=lower(p_chapa) AND l.auth_id<>p_auth_id) THEN RAISE EXCEPTION USING ERRCODE='23505',MESSAGE='Chapa ja usada como login'; END IF;
+  INSERT INTO bigmais_exp.logins_exp(login,auth_id) VALUES(lower(p_chapa),p_auth_id) ON CONFLICT(login) DO NOTHING;
+ END IF;
+ IF v_usuario IS NOT NULL AND v_nome_anterior IS DISTINCT FROM btrim(p_nome_exibicao) THEN
+  UPDATE bigmais_exp.usuarios SET nome=bigmais_exp.texto_cadastro_exp(p_nome_exibicao,160,true),atualizado_em=clock_timestamp() WHERE usuario_id=v_usuario;
+ END IF;
+ INSERT INTO bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado) VALUES('exp-rpc-'||gen_random_uuid()::text,clock_timestamp(),v_ator,'editarIdentidade608',v_e.id,'sucesso');
+ RETURN v_r||jsonb_build_object('revisao',md5(to_jsonb(v_e)::text));
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_editar_funcionario608(p_auth_id uuid, p_entregador_id text, p_revisao text, p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_nome_completo text, p_nome_exibicao text, p_nome_exibicao_anterior text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_editar_funcionario608(p_auth_id uuid, p_entregador_id text, p_revisao text, p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_nome_completo text, p_nome_exibicao text, p_nome_exibicao_anterior text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_funcionario_local_salvar_v1(p_pessoa text, p_revisao text, p_cargo uuid, p_telefone text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_funcionario_local_salvar_v1(p_pessoa text, p_revisao text, p_cargo uuid, p_telefone text)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+    select bigmais_exp.funcionario_local_salvar_v1(p_pessoa,p_revisao,p_cargo,p_telefone);
+$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_funcionario_local_salvar_v1(p_pessoa text, p_revisao text, p_cargo uuid, p_telefone text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_funcionario_local_salvar_v1(p_pessoa text, p_revisao text, p_cargo uuid, p_telefone text) TO authenticated;
+
+-- MODIFICADA | public.bigmais_exp_funcionarios48()
+CREATE OR REPLACE FUNCTION public.bigmais_exp_funcionarios48()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+ PERFORM bigmais_exp.ator54('consultar_usuarios');
+ RETURN (SELECT coalesce(jsonb_agg(to_jsonb(q) ORDER BY q.nome,q.chapa,q.entregador_id,q.auth_id),'[]'::jsonb) FROM (
+ SELECT e.id AS entregador_id,v.auth_id,e.nome,e.chapa,coalesce(e.cargo_profissional,e.funcao,'') AS cargo,
+ bigmais_exp.tarifa_atuacao48(e.id,'Motorista') AS motorista,bigmais_exp.tarifa_atuacao48(e.id,'Ajudante') AS ajudante,
+ e.status AS situacao,md5(to_jsonb(e)::text) AS revisao,
+ (SELECT l.login FROM bigmais_exp.logins_exp l WHERE l.auth_id=v.auth_id ORDER BY (l.login=(SELECT au.raw_app_meta_data->>'bigmais_exp_login' FROM auth.users au WHERE au.id=v.auth_id)) DESC NULLS LAST,(l.login=(SELECT aa.usuario_id FROM bigmais_exp.acessos_auth_exp aa WHERE aa.auth_id=v.auth_id)) DESC NULLS LAST,l.login LIMIT 1) AS login,
+ EXISTS(SELECT 1 FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=v.auth_id) AS interno
+ FROM bigmais_exp.entregadores e LEFT JOIN bigmais_exp.acessos_entregador_exp v ON v.entregador_id=e.id
+ UNION ALL
+ SELECT NULL::text,a.auth_id,u.nome,NULL::text,u.cargo,NULL::numeric,NULL::numeric,CASE WHEN a.ativo THEN 'Ativo' ELSE 'Inativo' END,NULL::text,
+ (SELECT l.login FROM bigmais_exp.logins_exp l WHERE l.auth_id=a.auth_id ORDER BY (l.login=(SELECT au.raw_app_meta_data->>'bigmais_exp_login' FROM auth.users au WHERE au.id=a.auth_id)) DESC NULLS LAST,(l.login=(SELECT aa.usuario_id FROM bigmais_exp.acessos_auth_exp aa WHERE aa.auth_id=a.auth_id)) DESC NULLS LAST,l.login LIMIT 1),true
+ FROM bigmais_exp.acessos_auth_exp a JOIN bigmais_exp.usuarios u ON u.usuario_id=a.usuario_id
+ WHERE NOT EXISTS(SELECT 1 FROM bigmais_exp.acessos_entregador_exp v WHERE v.auth_id=a.auth_id)
+ ) q);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_funcionarios48() FROM PUBLIC, anon, authenticated, service_role;
+
+-- MODIFICADA | public.bigmais_exp_funcionarios50()
+CREATE OR REPLACE FUNCTION public.bigmais_exp_funcionarios50()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+ PERFORM bigmais_exp.ator54('consultar_usuarios');
+ RETURN (SELECT coalesce(jsonb_agg(q.val||jsonb_build_object('tipo_acesso',coalesce((SELECT a.tipo_acesso FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=(q.val->>'auth_id')::uuid),'individual'),'nome_exibicao',(SELECT u.nome FROM bigmais_exp.acessos_auth_exp a JOIN bigmais_exp.usuarios u ON u.usuario_id=a.usuario_id WHERE a.auth_id=(q.val->>'auth_id')::uuid),'separador_habilitado',coalesce((SELECT h.habilitado FROM bigmais_exp.producao_habilitacoes_separador_v1 h WHERE h.auth_id=(q.val->>'auth_id')::uuid),false),'separador_ativo',coalesce((SELECT h.ativo FROM bigmais_exp.producao_identidades_separacao_v1 h WHERE h.auth_id=(q.val->>'auth_id')::uuid),false),'cpf',e.cpf,'telefone',e.telefone,'lojas',e.lojas_funcionais,'ativacao_pendente',EXISTS(SELECT 1 FROM bigmais_exp.ativacoes_funcionario50 a WHERE a.auth_id=(q.val->>'auth_id')::uuid AND a.usado_em IS NULL)) ORDER BY q.ord),'[]'::jsonb)
+ FROM jsonb_array_elements(public.bigmais_exp_funcionarios48()) WITH ORDINALITY q(val,ord) LEFT JOIN bigmais_exp.entregadores e ON e.id=q.val->>'entregador_id');
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_funcionarios50() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_funcionarios50() TO authenticated;
+
+-- NOVA | public.bigmais_exp_funcionarios_local_listar_v1()
+CREATE OR REPLACE FUNCTION public.bigmais_exp_funcionarios_local_listar_v1()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+    select bigmais_exp.funcionarios_local_listar_v1();
+$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_funcionarios_local_listar_v1() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_funcionarios_local_listar_v1() TO authenticated;
+
+-- MODIFICADA | public.bigmais_exp_preparar_funcionario50(p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_preparar_funcionario50(p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_e bigmais_exp.entregadores%ROWTYPE; v_importado bigmais_exp.usuarios_importados_dev89%ROWTYPE;
+BEGIN
+ PERFORM bigmais_exp.ator54('cadastrar_usuarios');
+ PERFORM bigmais_exp.alvo54(auth.uid(),NULL,p_acoes);
+ PERFORM bigmais_exp.validar_funcionario50(p_chapa,p_cpf,p_telefone,p_cargo,p_lojas,p_motorista,p_ajudante);
+ PERFORM bigmais_exp.texto_cadastro_exp(p_nome,160,true);
+ IF p_tipo IS NULL OR p_tipo NOT IN ('nenhum','individual','operacional') OR p_acoes IS NULL OR (p_tipo<>'operacional' AND cardinality(p_acoes)<>0) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Tipo de acesso invalido'; END IF;
+ IF p_tipo='nenhum' AND p_motorista='' AND p_ajudante='' THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Selecione pelo menos uma finalidade: consulta individual, acesso operacional, motorista ou ajudante.'; END IF;
+ IF p_existente IS NOT NULL THEN
+  PERFORM bigmais_exp.ator54('editar_usuarios');
+  SELECT * INTO v_e FROM bigmais_exp.entregadores e WHERE e.id=p_existente;
+  IF NOT FOUND OR p_tipo='nenhum' OR v_e.status<>'Ativo' OR md5(to_jsonb(v_e)::text) IS DISTINCT FROM p_revisao OR v_e.chapa IS DISTINCT FROM p_chapa OR v_e.nome IS DISTINCT FROM p_nome OR EXISTS(SELECT 1 FROM bigmais_exp.acessos_entregador_exp v WHERE v.entregador_id=p_existente) THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Funcionario indisponivel ou cadastro alterado'; END IF;
+ ELSIF p_revisao IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Revisao invalida'; END IF;
+ IF EXISTS(SELECT 1 FROM bigmais_exp.entregadores e WHERE e.id IS DISTINCT FROM p_existente AND (upper(btrim(e.chapa))=p_chapa OR regexp_replace(e.cpf,'[^0-9]','','g')=p_cpf)) THEN RAISE EXCEPTION USING ERRCODE='23505',MESSAGE='Chapa ou CPF ja cadastrado'; END IF;
+ IF NOT bigmais_exp.raiz54(auth.uid()) AND (nullif(p_motorista,'')::numeric IS DISTINCT FROM bigmais_exp.tarifa_atuacao48(p_existente,'Motorista') OR nullif(p_ajudante,'')::numeric IS DISTINCT FROM bigmais_exp.tarifa_atuacao48(p_existente,'Ajudante')) THEN PERFORM bigmais_exp.ator_cadastro46('alterar_tarifas'); END IF;
+ IF p_tipo<>'nenhum' THEN
+  SELECT i.* INTO v_importado FROM bigmais_exp.usuarios_importados_dev89 i WHERE lower(i.usuario_id)=p_login;
+  IF FOUND THEN
+   IF NOT bigmais_exp.raiz54(auth.uid()) OR v_importado.admin_preservado OR p_tipo<>'operacional' OR (p_nome IS DISTINCT FROM v_importado.nome AND NOT coalesce(
+     p_existente IS NOT NULL AND v_e.nome=p_nome AND v_e.chapa=p_chapa AND nullif(regexp_replace(v_e.cpf,'[^0-9]','','g'),'')=p_cpf
+     AND ((lower(split_part(btrim(v_importado.nome),' ',1))=lower(split_part(btrim(p_nome),' ',1))
+     AND lower(regexp_replace(btrim(v_importado.nome),'^.*[[:space:]]+',''))=lower(regexp_replace(btrim(p_nome),'^.*[[:space:]]+',''))) OR ((position(' ' in lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g')))>0 AND left(lower(regexp_replace(btrim(p_nome),'[[:space:]]+',' ','g')),length(lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g')))+1)=lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g'))||' ') AND (SELECT count(*) FROM bigmais_exp.entregadores x WHERE x.status='Ativo' AND (lower(regexp_replace(btrim(x.nome),'[[:space:]]+',' ','g'))=lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g')) OR (position(' ' in lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g')))>0 AND left(lower(regexp_replace(btrim(x.nome),'[[:space:]]+',' ','g')),length(lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g')))+1)=lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g'))||' ')))=1))
+     ,false)) OR p_cargo IS DISTINCT FROM v_importado.cargo OR NOT (p_lojas <@ v_importado.lojas AND v_importado.lojas <@ p_lojas) OR cardinality(p_lojas)<>cardinality(v_importado.lojas) OR EXISTS(SELECT 1 FROM bigmais_exp.acessos_auth_exp a WHERE a.usuario_id=v_importado.usuario_id) OR cardinality(p_acoes)=0 THEN
+    RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Confirme identidade, cargo, lojas originais e permissoes do usuario importado.';
+   END IF;
+  END IF;
+  PERFORM public.bigmais_exp_preparar_conta46(p_login,p_nome,'atendimento',p_lojas[1],p_acoes);
+  IF EXISTS(SELECT 1 FROM bigmais_exp.logins_exp l WHERE l.login=lower(p_chapa)) THEN RAISE EXCEPTION USING ERRCODE='23505',MESSAGE='Chapa ja usada como login'; END IF;
+ END IF;
+ RETURN true;
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_preparar_funcionario50(p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_preparar_funcionario50(p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_preparar_funcionario608(p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_preparar_funcionario608(p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_e bigmais_exp.entregadores%ROWTYPE; v_importado bigmais_exp.usuarios_importados_dev89%ROWTYPE;
+BEGIN
+ PERFORM bigmais_exp.ator54('cadastrar_usuarios');
+ PERFORM bigmais_exp.alvo54(auth.uid(),NULL,p_acoes);
+ PERFORM bigmais_exp.validar_funcionario50(p_chapa,p_cpf,p_telefone,p_cargo,p_lojas,p_motorista,p_ajudante);
+ PERFORM bigmais_exp.texto_cadastro_exp(p_nome,160,true);
+ IF p_tipo='operacional' THEN
+  PERFORM bigmais_exp.texto_cadastro_exp(p_nome_exibicao,160,true);
+ ELSIF coalesce(p_nome_exibicao,'')<>'' THEN
+  RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Nome de exibicao exige acesso operacional';
+ END IF;
+ IF p_tipo IS NULL OR p_tipo NOT IN ('nenhum','individual','operacional') OR p_acoes IS NULL OR (p_tipo<>'operacional' AND cardinality(p_acoes)<>0) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Tipo de acesso invalido'; END IF;
+ IF p_tipo='nenhum' AND p_motorista='' AND p_ajudante='' THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Selecione pelo menos uma finalidade: consulta individual, acesso operacional, motorista ou ajudante.'; END IF;
+ IF p_existente IS NOT NULL THEN
+  PERFORM bigmais_exp.ator54('editar_usuarios');
+  SELECT * INTO v_e FROM bigmais_exp.entregadores e WHERE e.id=p_existente;
+  IF NOT FOUND OR p_tipo='nenhum' OR v_e.status<>'Ativo' OR md5(to_jsonb(v_e)::text) IS DISTINCT FROM p_revisao OR v_e.chapa IS DISTINCT FROM p_chapa OR v_e.nome IS DISTINCT FROM p_nome OR EXISTS(SELECT 1 FROM bigmais_exp.acessos_entregador_exp v WHERE v.entregador_id=p_existente) THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Funcionario indisponivel ou cadastro alterado'; END IF;
+ ELSIF p_revisao IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Revisao invalida'; END IF;
+ IF EXISTS(SELECT 1 FROM bigmais_exp.entregadores e WHERE e.id IS DISTINCT FROM p_existente AND (upper(btrim(e.chapa))=p_chapa OR regexp_replace(e.cpf,'[^0-9]','','g')=p_cpf)) THEN RAISE EXCEPTION USING ERRCODE='23505',MESSAGE='Chapa ou CPF ja cadastrado'; END IF;
+ IF NOT bigmais_exp.raiz54(auth.uid()) AND (nullif(p_motorista,'')::numeric IS DISTINCT FROM bigmais_exp.tarifa_atuacao48(p_existente,'Motorista') OR nullif(p_ajudante,'')::numeric IS DISTINCT FROM bigmais_exp.tarifa_atuacao48(p_existente,'Ajudante')) THEN PERFORM bigmais_exp.ator_cadastro46('alterar_tarifas'); END IF;
+ IF p_tipo<>'nenhum' THEN
+  SELECT i.* INTO v_importado FROM bigmais_exp.usuarios_importados_dev89 i WHERE lower(i.usuario_id)=p_login;
+  IF FOUND THEN
+   IF NOT bigmais_exp.raiz54(auth.uid()) OR v_importado.admin_preservado OR p_tipo<>'operacional' OR EXISTS(SELECT 1 FROM bigmais_exp.acessos_auth_exp a WHERE a.usuario_id=v_importado.usuario_id) THEN
+    RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Vinculo importado nao autorizado';
+   END IF;
+   IF (lower(split_part(btrim(v_importado.nome),' ',1)) IS DISTINCT FROM lower(split_part(btrim(p_nome),' ',1))
+     OR lower(regexp_replace(btrim(v_importado.nome),'^.*[[:space:]]+','')) IS DISTINCT FROM lower(regexp_replace(btrim(p_nome),'^.*[[:space:]]+',''))
+     OR NOT (regexp_split_to_array(lower(btrim(v_importado.nome)),'[[:space:]]+') <@ regexp_split_to_array(lower(btrim(p_nome)),'[[:space:]]+'))) AND NOT coalesce(p_existente IS NOT NULL AND v_e.nome=p_nome AND v_e.chapa=p_chapa AND nullif(regexp_replace(v_e.cpf,'[^0-9]','','g'),'')=p_cpf AND ((position(' ' in lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g')))>0 AND left(lower(regexp_replace(btrim(p_nome),'[[:space:]]+',' ','g')),length(lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g')))+1)=lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g'))||' ') AND (SELECT count(*) FROM bigmais_exp.entregadores x WHERE x.status='Ativo' AND (lower(regexp_replace(btrim(x.nome),'[[:space:]]+',' ','g'))=lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g')) OR (position(' ' in lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g')))>0 AND left(lower(regexp_replace(btrim(x.nome),'[[:space:]]+',' ','g')),length(lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g')))+1)=lower(regexp_replace(btrim(v_importado.nome),'[[:space:]]+',' ','g'))||' ')))=1),false) THEN
+    RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Nome completo diverge do cadastro importado';
+   END IF;
+   IF p_cargo IS DISTINCT FROM v_importado.cargo THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Cargo diverge do cadastro importado'; END IF;
+   IF NOT (p_lojas <@ v_importado.lojas AND v_importado.lojas <@ p_lojas) OR cardinality(p_lojas)<>cardinality(v_importado.lojas) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Lojas divergem do cadastro importado'; END IF;
+   IF cardinality(p_acoes)=0 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Selecione permissoes para o usuario importado'; END IF;
+   IF EXISTS(SELECT 1 FROM bigmais_exp.usuarios u WHERE u.usuario_id=v_importado.usuario_id AND (u.nome IS DISTINCT FROM v_importado.nome OR u.cargo IS DISTINCT FROM v_importado.cargo)) THEN
+    RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Cadastro de origem divergente';
+   END IF;
+  END IF;
+  PERFORM public.bigmais_exp_preparar_conta46(p_login,p_nome,'atendimento',p_lojas[1],p_acoes);
+  IF EXISTS(SELECT 1 FROM bigmais_exp.logins_exp l WHERE l.login=lower(p_chapa)) THEN RAISE EXCEPTION USING ERRCODE='23505',MESSAGE='Chapa ja usada como login'; END IF;
+ END IF;
+ RETURN true;
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_preparar_funcionario608(p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_preparar_funcionario608(p_login text, p_nome text, p_tipo text, p_acoes text[], p_chapa text, p_cpf text, p_telefone text, p_cargo text, p_lojas text[], p_motorista text, p_ajudante text, p_existente text, p_revisao text, p_nome_exibicao text) TO authenticated;
+
+-- MODIFICADA | public.bigmais_exp_resolver_login_servidor(p_login text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_resolver_login_servidor(p_login text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_login text:=lower(btrim(p_login)); v_uid uuid; v_email text; v_tipo text;
+BEGIN
+ IF v_login IS NULL OR v_login !~ '^[a-z0-9][a-z0-9._@-]{0,119}$' THEN RETURN NULL; END IF;
+ SELECT l.auth_id INTO v_uid FROM bigmais_exp.logins_exp l WHERE l.login=v_login;
+ IF v_uid IS NULL AND v_login ~ '^[a-z0-9][a-z0-9._-]{0,63}$' THEN
+  SELECT u.id INTO v_uid FROM auth.users u WHERE lower(u.email)=v_login||'@example.com'
+   AND NOT EXISTS(SELECT 1 FROM bigmais_exp.logins_exp l WHERE l.auth_id=u.id);
+ END IF;
+ IF v_uid IS NULL OR EXISTS(SELECT 1 FROM bigmais_exp.ativacoes_funcionario50 a WHERE a.auth_id=v_uid AND a.usado_em IS NULL) THEN RETURN NULL; END IF;
+ SELECT u.email INTO v_email FROM auth.users u WHERE u.id=v_uid AND u.email_confirmed_at IS NOT NULL AND lower(u.email) LIKE '%@example.com';
+ IF v_email IS NULL THEN RETURN NULL; END IF;
+ IF EXISTS(SELECT 1 FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=v_uid AND a.ativo AND a.tipo_acesso IN ('operacional','admin') AND NOT EXISTS(SELECT 1 FROM bigmais_exp.acessos_entregador_exp v JOIN bigmais_exp.entregadores e ON e.id=v.entregador_id WHERE v.auth_id=v_uid AND e.status IS DISTINCT FROM 'Ativo')) THEN v_tipo:='interno';
+ ELSIF EXISTS(SELECT 1 FROM bigmais_exp.acessos_entregador_exp a JOIN bigmais_exp.entregadores e ON e.id=a.entregador_id WHERE a.auth_id=v_uid AND a.ativo AND e.status='Ativo')
+ THEN v_tipo:='entregador';
+ ELSE RETURN NULL; END IF;
+ RETURN jsonb_build_object('auth_id',v_uid,'email',v_email,'tipo',v_tipo);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_resolver_login_servidor(p_login text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_resolver_login_servidor(p_login text) TO service_role;
+
+-- MODIFICADA | public.bigmais_exp_salvar_funcionario48(p_auth_id uuid, p_entregador_id text, p_revisao text, p_chapa text, p_cargo text, p_motorista text, p_ajudante text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_salvar_funcionario48(p_auth_id uuid, p_entregador_id text, p_revisao text, p_chapa text, p_cargo text, p_motorista text, p_ajudante text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE v_ator text; v_e bigmais_exp.entregadores%ROWTYPE; v_conta bigmais_exp.acessos_auth_exp%ROWTYPE; v_nome text; v_id text; v_m numeric; v_a numeric; v_cargo text; v_vinc uuid;
+BEGIN
+ PERFORM pg_advisory_xact_lock(902038,1); PERFORM pg_advisory_xact_lock(902028,1);
+ v_ator:=bigmais_exp.ator54('editar_usuarios');
+ PERFORM bigmais_exp.alvo54(auth.uid(),p_auth_id,NULL);
+ v_cargo:=bigmais_exp.texto_cadastro_exp(p_cargo,120,true);
+ IF p_chapa IS NULL OR p_chapa !~ '^[A-Z0-9]{1,40}$' OR p_motorista IS NULL OR p_ajudante IS NULL OR p_motorista !~ '^([0-9]{1,5}([.][0-9]{1,2})?)?$' OR p_ajudante !~ '^([0-9]{1,5}([.][0-9]{1,2})?)?$' THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Chapa ou tarifa invalida'; END IF;
+ v_m:=nullif(p_motorista,'')::numeric; v_a:=nullif(p_ajudante,'')::numeric;
+ IF v_m<=0 OR v_m>10000 OR v_a<=0 OR v_a>10000 THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Tarifa fora do limite'; END IF;
+ IF p_auth_id IS NOT NULL THEN
+  SELECT a.* INTO v_conta FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=p_auth_id FOR UPDATE;
+  IF FOUND THEN SELECT u.nome INTO STRICT v_nome FROM bigmais_exp.usuarios u WHERE u.usuario_id=v_conta.usuario_id;
+  ELSIF NOT EXISTS(SELECT 1 FROM bigmais_exp.acessos_entregador_exp a WHERE a.auth_id=p_auth_id AND a.entregador_id=p_entregador_id) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Conta sem cadastro autorizado'; END IF;
+  IF EXISTS(SELECT 1 FROM bigmais_exp.acessos_entregador_exp a WHERE a.auth_id=p_auth_id AND a.entregador_id IS DISTINCT FROM p_entregador_id) THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Conta ja vinculada a outro funcionario'; END IF;
+ END IF;
+ IF p_entregador_id IS NULL THEN
+  IF p_auth_id IS NULL OR v_nome IS NULL OR p_revisao IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Selecione conta existente'; END IF;
+  v_id:='exp-func-'||gen_random_uuid()::text;
+  INSERT INTO bigmais_exp.entregadores(id,nome,chapa,funcao,tarifa,status,cargo_profissional,tarifa_motorista,tarifa_ajudante)
+   VALUES(v_id,v_nome,p_chapa,NULL,NULL,'Ativo',v_cargo,v_m,v_a) RETURNING * INTO v_e;
+ ELSE
+  SELECT * INTO v_e FROM bigmais_exp.entregadores e WHERE e.id=p_entregador_id FOR UPDATE;
+  IF NOT FOUND OR md5(to_jsonb(v_e)::text) IS DISTINCT FROM p_revisao THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Cadastro alterado. Recarregue'; END IF;
+  SELECT a.auth_id INTO v_vinc FROM bigmais_exp.acessos_entregador_exp a WHERE a.entregador_id=v_e.id;
+  IF v_vinc IS NOT NULL AND v_vinc IS DISTINCT FROM p_auth_id THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Funcionario ja vinculado a outra conta'; END IF;
+  IF v_e.chapa IS DISTINCT FROM p_chapa THEN
+   IF nullif(btrim(v_e.chapa),'') IS NOT NULL THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Chapa existente preservada'; END IF;
+   PERFORM bigmais_exp.validar_chapa_inicial_v1(p_entregador_id,p_chapa,p_auth_id);
+  END IF;
+  IF v_vinc IS NULL AND p_auth_id IS NOT NULL AND (v_nome IS NULL OR lower(btrim(v_nome)) IS DISTINCT FROM lower(btrim(v_e.nome))) THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Nomes diferentes: confira identidade antes de vincular'; END IF;
+  -- A tarifa original nao pode ser retirada por este formulario; preserva compatibilidade legada.
+  IF (v_e.funcao='Motorista' AND v_e.tarifa>0 AND v_m IS NULL) OR (v_e.funcao='Ajudante' AND v_e.tarifa>0 AND v_a IS NULL) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Informe a tarifa original ou mantenha o valor existente'; END IF;
+  UPDATE bigmais_exp.entregadores e SET chapa=p_chapa,cargo_profissional=v_cargo,tarifa_motorista=v_m,tarifa_ajudante=v_a,tarifa=CASE e.funcao WHEN 'Motorista' THEN v_m WHEN 'Ajudante' THEN v_a ELSE e.tarifa END WHERE e.id=p_entregador_id RETURNING * INTO v_e;
+ END IF;
+ IF p_auth_id IS NOT NULL THEN
+  INSERT INTO bigmais_exp.acessos_entregador_exp(auth_id,entregador_id) VALUES(p_auth_id,v_e.id) ON CONFLICT(auth_id) DO NOTHING;
+ END IF;
+ INSERT INTO bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado) VALUES('exp-rpc-'||gen_random_uuid()::text,clock_timestamp(),v_ator,'salvarFuncionario48',v_e.id,'sucesso');
+ RETURN jsonb_build_object('sucesso',true,'id',v_e.id,'revisao',md5(to_jsonb(v_e)::text));
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_salvar_funcionario48(p_auth_id uuid, p_entregador_id text, p_revisao text, p_chapa text, p_cargo text, p_motorista text, p_ajudante text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | public.bigmais_exp_salvar_tipo_acesso_dev20(p_auth_id uuid, p_revisao text, p_nome text, p_perfil text, p_loja_id text, p_acoes text[], p_ativo boolean, p_modelo_id uuid, p_revisao_modelo uuid, p_tipo_acesso text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_salvar_tipo_acesso_dev20(p_auth_id uuid, p_revisao text, p_nome text, p_perfil text, p_loja_id text, p_acoes text[], p_ativo boolean, p_modelo_id uuid, p_revisao_modelo uuid, p_tipo_acesso text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE res jsonb; atual text; a bigmais_exp.acessos_auth_exp%ROWTYPE;
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Acesso negado';END IF;
+ PERFORM pg_advisory_xact_lock(902038,1);
+ SELECT * INTO a FROM bigmais_exp.acessos_auth_exp WHERE auth_id=p_auth_id FOR UPDATE;
+ IF p_tipo_acesso IS NULL OR p_tipo_acesso NOT IN ('individual','operacional','admin') OR p_acoes IS NULL OR p_ativo IS NULL THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Tipo inválido';END IF;
+ IF p_tipo_acesso IS DISTINCT FROM a.tipo_acesso AND NOT bigmais_exp.raiz54(auth.uid()) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Alteração de tipo restrita à administração global';END IF;
+ IF p_tipo_acesso='individual' AND (p_perfil='admin' OR cardinality(p_acoes)<>0 OR p_ativo OR p_modelo_id IS NOT NULL OR p_revisao_modelo IS NOT NULL) OR p_tipo_acesso='operacional' AND (p_perfil='admin' OR cardinality(p_acoes)=0) OR p_tipo_acesso='admin' AND (p_perfil<>'admin' OR p_modelo_id IS NOT NULL) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Tipo incompatível com as permissões';END IF;
+ res:=public.bigmais_exp_admin_salvar_acesso_dev7(p_auth_id,p_revisao,p_nome,p_perfil,p_loja_id,p_acoes,p_ativo,p_modelo_id,p_revisao_modelo);
+ SELECT tipo_acesso INTO atual FROM bigmais_exp.acessos_auth_exp WHERE auth_id=p_auth_id;
+ IF atual IS DISTINCT FROM p_tipo_acesso THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Classificação divergente';END IF;
+ RETURN res||jsonb_build_object('tipo_acesso',atual);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_salvar_tipo_acesso_dev20(p_auth_id uuid, p_revisao text, p_nome text, p_perfil text, p_loja_id text, p_acoes text[], p_ativo boolean, p_modelo_id uuid, p_revisao_modelo uuid, p_tipo_acesso text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_salvar_tipo_acesso_dev20(p_auth_id uuid, p_revisao text, p_nome text, p_perfil text, p_loja_id text, p_acoes text[], p_ativo boolean, p_modelo_id uuid, p_revisao_modelo uuid, p_tipo_acesso text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_situacao_funcionario_dev17(p_entregador_id text, p_revisao text, p_status text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_situacao_funcionario_dev17(p_entregador_id text, p_revisao text, p_status text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE e bigmais_exp.entregadores%ROWTYPE;v_uid uuid;v_ator text;v_sess uuid;
+BEGIN
+ IF NOT bigmais_exp.raiz54(auth.uid()) OR p_status IS NULL OR p_status NOT IN ('Ativo','Inativo') THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Operação restrita à gestão';END IF;
+ v_sess:=nullif(auth.jwt()->>'session_id','')::uuid;
+ IF NOT EXISTS(SELECT 1 FROM auth.sessions s WHERE s.id=v_sess AND s.user_id=auth.uid() AND (s.not_after IS NULL OR s.not_after>clock_timestamp())) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Sessão inválida';END IF;
+ PERFORM pg_advisory_xact_lock(902038,1);PERFORM pg_advisory_xact_lock(902028,1);
+ v_ator:=bigmais_exp.ator54('editar_usuarios');PERFORM bigmais_exp.ator54('inativar_usuarios');
+ SELECT * INTO e FROM bigmais_exp.entregadores WHERE id=p_entregador_id FOR UPDATE;
+ IF NOT FOUND OR p_revisao IS DISTINCT FROM md5(to_jsonb(e)::text) THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Cadastro alterado. Atualize a lista';END IF;
+ SELECT auth_id INTO v_uid FROM bigmais_exp.acessos_entregador_exp WHERE entregador_id=e.id;
+ IF v_uid=auth.uid() OR EXISTS(SELECT 1 FROM bigmais_exp.acessos_auth_exp a WHERE a.auth_id=v_uid AND a.perfil='admin') THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Administrador protegido';END IF;
+ UPDATE bigmais_exp.entregadores SET status=p_status WHERE id=e.id RETURNING * INTO e;
+ INSERT INTO bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado) VALUES('exp-rpc-'||gen_random_uuid()::text,clock_timestamp(),v_ator,'situacaoFuncionarioDev17',e.id,p_status);
+ RETURN jsonb_build_object('sucesso',true,'status',p_status,'revisao',md5(to_jsonb(e)::text));
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_situacao_funcionario_dev17(p_entregador_id text, p_revisao text, p_status text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_situacao_funcionario_dev17(p_entregador_id text, p_revisao text, p_status text) TO authenticated;
+
+-- MODIFICADA | public.bigmais_exp_usuarios_importados_dev89()
+CREATE OR REPLACE FUNCTION public.bigmais_exp_usuarios_importados_dev89()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+ IF NOT bigmais_exp.raiz54(auth.uid()) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Consulta restrita ao administrador';END IF;
+ RETURN (SELECT coalesce(jsonb_agg(jsonb_build_object('usuario_id',i.usuario_id,'nome',i.nome,'cargo',i.cargo,'lojas',ARRAY(SELECT 'Loja '||l.numero||' - '||l.nome FROM bigmais_exp.lojas l WHERE l.id=ANY(i.lojas) ORDER BY l.numero),'admin_preservado',i.admin_preservado,'conta_vinculada',EXISTS(SELECT 1 FROM bigmais_exp.acessos_auth_exp a WHERE a.usuario_id=i.usuario_id) OR EXISTS(SELECT 1 FROM bigmais_exp.usuarios_importados_reconhecidos_dev17 r JOIN bigmais_exp.acessos_entregador_exp v ON v.auth_id=r.auth_id AND v.entregador_id=r.entregador_id JOIN bigmais_exp.acessos_auth_exp a ON a.auth_id=r.auth_id WHERE r.usuario_id=i.usuario_id),'conta_existente',EXISTS(SELECT 1 FROM bigmais_exp.logins_exp l JOIN bigmais_exp.acessos_auth_exp a ON a.auth_id=l.auth_id JOIN bigmais_exp.acessos_entregador_exp v ON v.auth_id=a.auth_id WHERE l.login=lower(i.usuario_id))) ORDER BY i.nome),'[]'::jsonb) FROM bigmais_exp.usuarios_importados_dev89 i);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_usuarios_importados_dev89() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_usuarios_importados_dev89() TO authenticated;
+
+ROLLBACK;

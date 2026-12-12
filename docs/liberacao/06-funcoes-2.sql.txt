@@ -1,0 +1,1065 @@
+-- RASCUNHO DE FUNÇÕES PARA REVISÃO. NÃO EXECUTAR NO OFICIAL.
+BEGIN;
+DO $guard$ BEGIN RAISE EXCEPTION 'Rascunho de migração ainda não liberado'; END $guard$;
+SET LOCAL check_function_bodies = false;
+SET LOCAL lock_timeout = '5s';
+-- Colaboradores, cargos e agenda | 41 funções. Revisar dependências e autorização.
+-- NOVA | bigmais_exp.agenda_ajuste_v1(p_registro uuid, p_data date)
+CREATE OR REPLACE FUNCTION bigmais_exp.agenda_ajuste_v1(p_registro uuid, p_data date)
+ RETURNS TABLE(cancelada boolean, editada boolean, titulo text, hora_inicio time without time zone, hora_fim time without time zone)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+ select exists(select 1 from bigmais_exp.agenda_alteracoes_v1 a where a.registro_id=p_registro and a.acao='cancelar'
+ and ((a.escopo='serie' and a.data_ref<=p_data) or (a.escopo='ocorrencia' and a.data_ref=p_data))),
+ x.id is not null,x.titulo,x.hora_inicio,x.hora_fim
+ from (select 1) b left join lateral (
+ select a.id,a.titulo,a.hora_inicio,a.hora_fim from bigmais_exp.agenda_alteracoes_v1 a
+ where a.registro_id=p_registro and a.acao='editar' and ((a.escopo='serie' and a.data_ref<=p_data) or (a.escopo='ocorrencia' and a.data_ref=p_data))
+ order by (a.escopo='ocorrencia') desc,a.id desc limit 1
+ ) x on true;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.agenda_ajuste_v1(p_registro uuid, p_data date) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.agenda_evento_alterar_v1(p_registro uuid, p_revisao uuid, p_data date, p_escopo text, p_acao text, p_titulo text, p_hora_inicio text, p_hora_fim text)
+CREATE OR REPLACE FUNCTION bigmais_exp.agenda_evento_alterar_v1(p_registro uuid, p_revisao uuid, p_data date, p_escopo text, p_acao text, p_titulo text, p_hora_inicio text, p_hora_fim text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare a uuid:=auth.uid(); r bigmais_exp.colaboradores_registros%rowtype; v bigmais_exp.colaboradores_vinculos%rowtype; e bigmais_exp.entregadores%rowtype;
+ hoje date:=(now() at time zone 'America/Sao_Paulo')::date; pessoa text; ref date; hi time; hf time; tit text; u text;
+begin
+ if a is null or p_registro is null or p_revisao is null or p_data is null or p_data<hoje or p_data>date '9999-12-31'
+ or p_escopo is null or p_escopo not in ('ocorrencia','serie') or p_acao is null or p_acao not in ('editar','cancelar') then raise exception using errcode='22023',message='Operação inválida. Somente eventos de hoje em diante.';end if;
+ perform pg_advisory_xact_lock(902038,1);perform pg_advisory_xact_lock(902028,1);
+ lock table bigmais_exp.acessos_entregador_exp in share mode;
+ select pessoa_id into pessoa from bigmais_exp.colaboradores_registros where id=p_registro;
+ if not found then raise exception using errcode='42501',message='Evento indisponível.';end if;
+ perform 1 from bigmais_exp.acessos_auth_exp x where x.auth_id=a or x.auth_id in (select auth_id from bigmais_exp.acessos_entregador_exp where entregador_id=pessoa) order by x.auth_id for update;
+ perform 1 from bigmais_exp.entregadores x where x.id=pessoa or x.id in (select entregador_id from bigmais_exp.acessos_entregador_exp where auth_id=a) order by x.id for update;
+ select * into v from bigmais_exp.colaboradores_vinculos where pessoa_id=pessoa for update;
+ select * into r from bigmais_exp.colaboradores_registros where id=p_registro for update;
+ select * into e from bigmais_exp.entregadores where id=pessoa;
+ if v.pessoa_id is null or r.id is null or r.excluido_em is not null or e.status is distinct from 'Ativo' or v.fim_vinculo is not null or v.inicio_vinculo>hoje or
+ r.ciclo_vinculo is distinct from v.criado_em or r.loja_id is distinct from v.loja_id or not coalesce(r.loja_id=any(e.lojas_funcionais),false) or
+ not r.compartilhar_agenda or r.tipo not in ('reuniao','alinhamento','treinamento','reconhecimento','compromisso','demanda') or
+ not bigmais_exp.colaboradores_pode_v1('gerenciar_eventos',r.loja_id) or not bigmais_exp.registro_colaborador_alvo_v1(pessoa)
+ then raise exception using errcode='42501',message='Evento não autorizado.';end if;
+ if r.agenda_revisao is distinct from p_revisao then raise exception using errcode='40001',message='Evento alterado. Atualize a agenda.';end if;
+ if not exists(select 1 from bigmais_exp.agenda_ocorrencias_v1(r.data_inicio,coalesce(r.data_fim,r.data_inicio),r.frequencia,r.repetir_ate,p_data,p_data) o where o.inicio=p_data)
+ or exists(select 1 from bigmais_exp.agenda_ajuste_v1(r.id,p_data) x where x.cancelada)
+ or (p_escopo='serie' and r.frequencia='unica') then raise exception using errcode='22023',message='Ocorrência ou série indisponível.';end if;
+ if p_acao='editar' then
+ tit:=nullif(btrim(coalesce(p_titulo,'')),'');
+ if tit is null or length(tit)>120 or coalesce(p_hora_inicio,'') !~ '^(([01][0-9]|2[0-3]):[0-5][0-9])?$' or coalesce(p_hora_fim,'') !~ '^(([01][0-9]|2[0-3]):[0-5][0-9])?$' then raise exception using errcode='22023',message='Confira título e horários.';end if;
+ hi:=nullif(p_hora_inicio,'')::time;hf:=nullif(p_hora_fim,'')::time;
+ if (hi is null)<>(hf is null) or (hi is not null and coalesce(r.data_fim,r.data_inicio)=r.data_inicio and hf<=hi) then raise exception using errcode='22023',message='Confira os horários.';end if;
+ elsif p_titulo is not null or p_hora_inicio is not null or p_hora_fim is not null then raise exception using errcode='22023',message='Cancelamento não recebe detalhes.';end if;
+ ref:=case when p_escopo='serie' then hoje else p_data end;
+ insert into bigmais_exp.agenda_alteracoes_v1(registro_id,escopo,acao,data_ref,titulo,hora_inicio,hora_fim,criado_por)
+ values(r.id,p_escopo,p_acao,ref,tit,hi,hf,a);
+ update bigmais_exp.colaboradores_registros set agenda_revisao=gen_random_uuid() where id=r.id;
+ select usuario_id into strict u from bigmais_exp.acessos_auth_exp where auth_id=a;
+ insert into bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado)
+ values(gen_random_uuid()::text,clock_timestamp(),u,p_acao||'_evento_'||p_escopo,r.id::text,'OK');
+ return jsonb_build_object('registro',r.id,'acao',p_acao,'escopo',p_escopo);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.agenda_evento_alterar_v1(p_registro uuid, p_revisao uuid, p_data date, p_escopo text, p_acao text, p_titulo text, p_hora_inicio text, p_hora_fim text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.agenda_evento_alterar_v1(p_registro uuid, p_revisao uuid, p_data date, p_escopo text, p_acao text, p_titulo text, p_hora_inicio text, p_hora_fim text) TO authenticated;
+
+-- NOVA | bigmais_exp.agenda_ocorrencias_v1(p_data date, p_final date, p_freq text, p_ate date, p_inicio date, p_fim date)
+CREATE OR REPLACE FUNCTION bigmais_exp.agenda_ocorrencias_v1(p_data date, p_final date, p_freq text, p_ate date, p_inicio date, p_fim date)
+ RETURNS TABLE(inicio date, fim date)
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+begin
+ if p_freq='unica' then
+  if p_data<=p_fim and p_final>=p_inicio then return query select p_data,p_final;end if;
+  return;
+ end if;
+ if p_final-p_data not between 0 and 366 then raise exception using errcode='22023',message='Duração de evento recorrente inválida.';end if;
+ return query select d.dia,d.dia+(p_final-p_data)
+ from (select p_data+n as dia from generate_series(greatest(0,p_inicio-p_data-(p_final-p_data)),least(p_fim,coalesce(p_ate,p_fim))-p_data) n) d
+ where case p_freq
+ when 'diaria' then true
+ when 'semanal' then (d.dia-p_data)%7=0
+ when 'quinzenal' then (d.dia-p_data)%15=0
+ when 'mensal' then extract(day from d.dia)=least(extract(day from p_data),extract(day from (date_trunc('month',d.dia::timestamp)+interval '1 month - 1 day')))
+ when 'anual' then extract(month from d.dia)=extract(month from p_data) and extract(day from d.dia)=least(extract(day from p_data),extract(day from (date_trunc('month',d.dia::timestamp)+interval '1 month - 1 day')))
+ else false end;
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.agenda_ocorrencias_v1(p_data date, p_final date, p_freq text, p_ate date, p_inicio date, p_fim date) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.agenda_operacional_listar_v1(p_inicio date, p_fim date, p_loja text, p_categoria text)
+CREATE OR REPLACE FUNCTION bigmais_exp.agenda_operacional_listar_v1(p_inicio date, p_fim date, p_loja text, p_categoria text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare lojas jsonb; itens jsonb; hoje date:=(now() at time zone 'America/Sao_Paulo')::date;
+begin
+ if auth.uid() is null then raise exception using errcode='42501',message='Agenda não autorizada.';end if;
+ if p_inicio is null or p_fim is null or p_inicio<date '0001-01-01' or p_fim>date '9999-12-31' or p_fim<p_inicio or p_fim-p_inicio>366
+ or p_categoria is null or p_categoria not in ('todos','evento','ferias','folga') then raise exception using errcode='22023',message='Confira o período (até 367 dias) e a categoria.';end if;
+ select coalesce(jsonb_agg(jsonb_build_object('id',l.id,'rotulo','Loja '||l.numero||' - '||l.nome) order by l.numero),'[]'::jsonb)
+ into lojas from bigmais_exp.lojas l where bigmais_exp.colaboradores_pode_v1('consultar_agenda',l.id);
+ if jsonb_array_length(lojas)=0 or (p_loja is not null and not exists(select 1 from jsonb_array_elements(lojas) x where x->>'id'=p_loja)) then
+ raise exception using errcode='42501',message='Agenda ou loja não autorizada.';end if;
+ select coalesce(jsonb_agg(to_jsonb(q) order by q.inicio,q.hora_inicio nulls first,q.nome,q.registro),'[]'::jsonb) into itens from (
+ select r.id registro,e.nome,r.loja_id loja,
+ case when r.tipo in ('ferias','folga') then r.tipo else 'evento' end categoria,
+ case when r.tipo='ferias' then 'Férias' when r.tipo='folga' then 'Folga' else coalesce(aj.titulo,r.titulo) end titulo,
+ r.tipo,o.inicio,o.fim,to_char(case when aj.editada then aj.hora_inicio else r.hora_inicio end,'HH24:MI') hora_inicio,to_char(case when aj.editada then aj.hora_fim else r.hora_fim end,'HH24:MI') hora_fim,r.frequencia,r.repetir_ate,
+ (r.compartilhar_agenda and o.inicio>=hoje and bigmais_exp.colaboradores_pode_v1('gerenciar_eventos',r.loja_id) and bigmais_exp.registro_colaborador_alvo_v1(r.pessoa_id)) pode_editar,
+ case when r.compartilhar_agenda and o.inicio>=hoje and bigmais_exp.colaboradores_pode_v1('gerenciar_eventos',r.loja_id) and bigmais_exp.registro_colaborador_alvo_v1(r.pessoa_id) then r.agenda_revisao else null end revisao
+ from bigmais_exp.colaboradores_registros r
+ join bigmais_exp.colaboradores_vinculos v on v.pessoa_id=r.pessoa_id and v.loja_id=r.loja_id and v.criado_em=r.ciclo_vinculo
+ join bigmais_exp.entregadores e on e.id=v.pessoa_id
+ cross join lateral bigmais_exp.agenda_ocorrencias_v1(r.data_inicio,coalesce(r.data_fim,r.data_inicio),r.frequencia,r.repetir_ate,p_inicio,p_fim) o
+ cross join lateral bigmais_exp.agenda_ajuste_v1(r.id,o.inicio) aj
+ where r.excluido_em is null and not aj.cancelada and e.status='Ativo' and v.inicio_vinculo<=hoje and v.fim_vinculo is null and r.loja_id=any(e.lojas_funcionais)
+ and r.data_inicio<=p_fim and (r.tipo in ('ferias','folga') or (r.compartilhar_agenda and r.tipo in ('reuniao','alinhamento','treinamento','reconhecimento','compromisso','demanda')))
+ and exists(select 1 from jsonb_array_elements(lojas) x where x->>'id'=r.loja_id)
+ and (p_loja is null or r.loja_id=p_loja)
+ and (p_categoria='todos' or p_categoria=case when r.tipo in ('ferias','folga') then r.tipo else 'evento' end)
+ limit 2001
+ ) q;
+ if jsonb_array_length(itens)>2000 then raise exception using errcode='22023',message='Muitas ocorrências. Reduza o período ou filtre a loja.';end if;
+ return jsonb_build_object('lojas',lojas,'itens',itens,'inicio',p_inicio,'fim',p_fim,'hoje',hoje);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.agenda_operacional_listar_v1(p_inicio date, p_fim date, p_loja text, p_categoria text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.agenda_operacional_listar_v1(p_inicio date, p_fim date, p_loja text, p_categoria text) TO authenticated;
+
+-- NOVA | bigmais_exp.cargo_exigir_sessao_v1()
+CREATE OR REPLACE FUNCTION bigmais_exp.cargo_exigir_sessao_v1()
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare s text:=auth.jwt()->>'session_id';
+begin
+ if auth.uid() is null or s is null or s !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+ raise exception using errcode='42501',message='Sessão inválida.';end if;
+ if not exists(select 1 from auth.sessions where id=s::uuid and user_id=auth.uid() and (not_after is null or not_after>now())) then
+ raise exception using errcode='42501',message='Sessão inválida.';end if;
+end;$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.cargo_exigir_sessao_v1() FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.cargo_registrar_historico_v1()
+CREATE OR REPLACE FUNCTION bigmais_exp.cargo_registrar_historico_v1()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare operacao text;
+begin
+ if tg_op='INSERT' then operacao:='criacao';
+ elsif old.ativo is distinct from new.ativo then operacao:=case when new.ativo then 'reativacao' else 'inativacao' end;
+ elsif row(old.nome,old.descricao) is distinct from row(new.nome,new.descricao) then operacao:='edicao';
+ else return new;end if;
+ insert into bigmais_exp.cargos_funcionais_historico(cargo_id,ator,acao,nome,descricao,ativo)
+ values(new.id,auth.uid(),operacao,new.nome,new.descricao,new.ativo);
+ return new;
+end;$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.cargo_registrar_historico_v1() FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.cargo_situacao_v1(p_id uuid, p_revisao uuid, p_ativo boolean)
+CREATE OR REPLACE FUNCTION bigmais_exp.cargo_situacao_v1(p_id uuid, p_revisao uuid, p_ativo boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare c bigmais_exp.cargos_funcionais%rowtype; u text;
+begin
+ perform bigmais_exp.cargo_exigir_sessao_v1();
+ if not bigmais_exp.raiz54(auth.uid()) then raise exception using errcode='42501',message='Somente o administrador principal pode alterar a situação.';end if;
+ if p_id is null or p_revisao is null or p_ativo is null then raise exception using errcode='22023',message='Confira o cargo.';end if;
+ perform pg_advisory_xact_lock(902038,1);perform pg_advisory_xact_lock(902028,1);
+ perform 1 from bigmais_exp.acessos_auth_exp where auth_id=auth.uid() for update;
+ if not bigmais_exp.raiz54(auth.uid()) then raise exception using errcode='42501',message='Operação não autorizada.';end if;
+ u:=bigmais_exp.ator54('gerenciar_usuarios');
+ select * into c from bigmais_exp.cargos_funcionais where id=p_id for update;
+ if not found or c.revisao is distinct from p_revisao then raise exception using errcode='40001',message='Cargo alterado. Atualize a lista.';end if;
+ if c.ativo=p_ativo then raise exception using errcode='22023',message='Cargo já está nessa situação.';end if;
+ update bigmais_exp.cargos_funcionais set ativo=p_ativo,revisao=gen_random_uuid(),atualizado_em=clock_timestamp() where id=p_id returning * into c;
+ insert into bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado)
+ values(gen_random_uuid()::text,clock_timestamp(),u,case when p_ativo then 'reativar_cargo_funcional' else 'inativar_cargo_funcional' end,c.id::text,'OK');
+ return jsonb_build_object('id',c.id,'ativo',c.ativo,'revisao',c.revisao);
+end;$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.cargo_situacao_v1(p_id uuid, p_revisao uuid, p_ativo boolean) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.cargo_situacao_v1(p_id uuid, p_revisao uuid, p_ativo boolean) TO authenticated;
+
+-- NOVA | bigmais_exp.colaboradores_criar_setorial_v1(p_nome text, p_chapa text, p_cpf text, p_telefone text, p_cargo uuid, p_loja text)
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_criar_setorial_v1(p_nome text, p_chapa text, p_cpf text, p_telefone text, p_cargo uuid, p_loja text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+    a uuid:=auth.uid();
+    v_id text:='exp-func-'||gen_random_uuid()::text;
+    v_nome text;
+    v_cargo text;
+    v_usuario text;
+    v_hoje date:=(now() at time zone 'America/Sao_Paulo')::date;
+begin
+    if a is null or not bigmais_exp.raiz54(a)
+      or not bigmais_exp.colaboradores_pode_v1('cadastrar_colaboradores',p_loja)
+      or not bigmais_exp.colaboradores_pode_v1('vincular_colaboradores',p_loja)
+    then raise exception using errcode='42501',message='Cadastro inicial restrito ao administrador principal.';end if;
+    perform pg_advisory_xact_lock(902038,1);
+    perform pg_advisory_xact_lock(902028,1);
+    perform 1 from bigmais_exp.acessos_auth_exp x where x.auth_id=a for update;
+    if not bigmais_exp.raiz54(a)
+      or not bigmais_exp.colaboradores_pode_v1('cadastrar_colaboradores',p_loja)
+      or not bigmais_exp.colaboradores_pode_v1('vincular_colaboradores',p_loja)
+    then raise exception using errcode='42501',message='Cadastro não autorizado.';end if;
+    select nome into v_cargo from bigmais_exp.cargos_funcionais where id=p_cargo for share;
+    if not found then raise exception using errcode='22023',message='Selecione um cargo cadastrado.';end if;
+    v_nome:=bigmais_exp.texto_cadastro_exp(p_nome,160,true);
+    perform bigmais_exp.validar_funcionario50(p_chapa,p_cpf,p_telefone,v_cargo,array[p_loja],'','');
+    if exists(select 1 from bigmais_exp.entregadores e where upper(btrim(e.chapa))=p_chapa or regexp_replace(e.cpf,'[^0-9]','','g')=p_cpf)
+       or exists(select 1 from bigmais_exp.logins_exp l where l.login=lower(p_chapa)) then
+      raise exception using errcode='23505',message='Chapa ou CPF já cadastrado. Utilize o funcionário existente ou revise o cadastro.';
+    end if;
+    insert into bigmais_exp.entregadores(id,nome,chapa,cpf,telefone,status,cargo_profissional,lojas_funcionais,atua_motorista,atua_ajudante)
+      values(v_id,v_nome,p_chapa,p_cpf,nullif(p_telefone,''),'Ativo',v_cargo,array[p_loja],false,false);
+    if not exists(select 1 from bigmais_exp.entregadores where id=v_id and cargo_id=p_cargo) then
+      raise exception 'Vínculo de cargo não confirmado.';
+    end if;
+    insert into bigmais_exp.colaboradores_vinculos(pessoa_id,loja_id,inicio_vinculo,criado_por)
+      values(v_id,p_loja,v_hoje,a);
+    perform bigmais_exp.funcionario_exigir_finalidade_v1(v_id);
+    select usuario_id into strict v_usuario from bigmais_exp.acessos_auth_exp where auth_id=a;
+    insert into bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado)
+      values(gen_random_uuid()::text,clock_timestamp(),v_usuario,'criar_colaborador_setorial',v_id,'OK');
+    return jsonb_build_object('id',v_id,'loja',p_loja,'inicio',v_hoje);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_criar_setorial_v1(p_nome text, p_chapa text, p_cpf text, p_telefone text, p_cargo uuid, p_loja text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.colaboradores_criar_setorial_v1(p_nome text, p_chapa text, p_cpf text, p_telefone text, p_cargo uuid, p_loja text) TO authenticated;
+
+-- NOVA | bigmais_exp.colaboradores_equipe_listar_v1()
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_equipe_listar_v1()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+    v_ator uuid := auth.uid();
+    v_admin boolean;
+    v_hoje date := (now() at time zone 'America/Sao_Paulo')::date;
+begin
+    if v_ator is null or not exists(select 1 from bigmais_exp.lojas l
+       where bigmais_exp.colaboradores_pode_v1('consultar_colaboradores',l.id)) then
+        raise exception using errcode='42501',message='Consulta de colaboradores não autorizada.';
+    end if;
+    v_admin := bigmais_exp.raiz54(v_ator);
+    return jsonb_build_object(
+        'lojas',(select coalesce(jsonb_agg(jsonb_build_object('id',l.id,'rotulo','Loja '||l.numero||' - '||l.nome)
+            order by l.numero),'[]'::jsonb) from bigmais_exp.lojas l
+            where bigmais_exp.colaboradores_pode_v1('consultar_colaboradores',l.id)),
+        'equipe',(select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'nome',q.nome,'cargo',q.cargo,
+            'loja',q.loja,'situacao',q.situacao,'inicio',q.inicio,'fim',q.fim,'revisao',case when v_admin then q.revisao else null end,
+            'historico',case when v_admin then (select coalesce(jsonb_agg(jsonb_build_object('inicio',h.inicio,'fim',h.fim,'encerrado_em',h.encerrado_em) order by h.encerrado_em desc),'[]'::jsonb) from (select * from bigmais_exp.colaboradores_vinculos_historico h where h.pessoa_id=q.id order by h.encerrado_em desc limit 50) h) else '[]'::jsonb end)
+            order by q.nome,q.id),'[]'::jsonb)
+            from (select e.id,e.nome,coalesce(e.cargo_profissional,'') cargo,v.loja_id loja,
+                e.status situacao,v.inicio_vinculo inicio,v.fim_vinculo fim,md5(to_jsonb(v)::text) revisao
+                from bigmais_exp.colaboradores_vinculos v
+                join bigmais_exp.entregadores e on e.id=v.pessoa_id
+                where bigmais_exp.colaboradores_pode_v1('consultar_colaboradores',v.loja_id)
+                  and (v_admin or v.loja_id=any(e.lojas_funcionais))
+                order by e.nome,e.id limit 250) q),
+        'pode_vincular',v_admin,
+        'cargos',case when v_admin then (select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'nome',c.nome,'descricao',c.descricao) order by lower(c.nome)),'[]'::jsonb) from bigmais_exp.cargos_funcionais c where c.ativo) else '[]'::jsonb end,
+        'candidatos',case when v_admin then
+            (select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'nome',q.nome,'chapa',q.chapa,
+             'cargo',q.cargo_profissional,'lojas',q.lojas_funcionais,'revisao',md5(to_jsonb(q)::text))
+             order by q.nome,q.id),'[]'::jsonb)
+             from (select e.* from bigmais_exp.entregadores e where e.status='Ativo'
+                and cardinality(e.lojas_funcionais)>0
+                and not exists(select 1 from bigmais_exp.colaboradores_vinculos v where v.pessoa_id=e.id)
+                order by e.nome,e.id limit 250) q)
+            else '[]'::jsonb end,
+        'hoje',v_hoje,'limite',250);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_equipe_listar_v1() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.colaboradores_equipe_listar_v1() TO authenticated;
+
+-- NOVA | bigmais_exp.colaboradores_equipe_visual_v1()
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_equipe_visual_v1()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare d jsonb; equipe jsonb;
+begin
+ if auth.uid() is null then raise exception using errcode='42501',message='Consulta não autorizada.';end if;
+ d:=bigmais_exp.colaboradores_equipe_listar_v1();
+ select coalesce(jsonb_agg(p.item || jsonb_build_object('chapa',e.chapa,'finalidades',coalesce(to_jsonb(bigmais_exp.funcionario_finalidades_v1(e.id)),'[]'::jsonb)) order by p.ord),'[]'::jsonb)
+ into equipe from jsonb_array_elements(d->'equipe') with ordinality p(item,ord)
+ join bigmais_exp.entregadores e on e.id=p.item->>'id'
+ where bigmais_exp.colaboradores_pode_v1('consultar_colaboradores',p.item->>'loja');
+ return jsonb_set(d,'{equipe}',equipe);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_equipe_visual_v1() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.colaboradores_equipe_visual_v1() TO authenticated;
+
+-- NOVA | bigmais_exp.colaboradores_jornada_listar_v1(p_pessoa text)
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_jornada_listar_v1(p_pessoa text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v bigmais_exp.colaboradores_vinculos%rowtype; e bigmais_exp.entregadores%rowtype;
+ hoje date:=(now() at time zone 'America/Sao_Paulo')::date;
+begin
+ select * into v from bigmais_exp.colaboradores_vinculos where pessoa_id=p_pessoa;
+ if not found or not bigmais_exp.colaboradores_pode_v1('consultar_jornadas',v.loja_id) then
+  raise exception using errcode='42501',message='Jornada não autorizada.';
+ end if;
+ select * into e from bigmais_exp.entregadores where id=p_pessoa;
+ if not found or (not bigmais_exp.raiz54(auth.uid()) and not coalesce(v.loja_id=any(e.lojas_funcionais),false)) then
+  raise exception using errcode='42501',message='Jornada não autorizada.';
+ end if;
+ return jsonb_build_object('pessoa',p_pessoa,'loja',v.loja_id,'hoje',hoje,
+ 'inicio_minimo',greatest(hoje,v.inicio_vinculo),
+ 'pode_editar',e.status='Ativo' and v.fim_vinculo is null and v.inicio_vinculo<=hoje and coalesce(v.loja_id=any(e.lojas_funcionais),false) and bigmais_exp.jornada_pode_gerenciar_v1(p_pessoa,v.loja_id),
+ 'revisao',bigmais_exp.jornada_revisao_v1(p_pessoa,v.criado_em),
+ 'versoes',(select coalesce(jsonb_agg(to_jsonb(q) order by q.criado_em desc,q.inicio desc),'[]'::jsonb) from (
+   select j.vigencia_inicio inicio,j.vigencia_fim fim,j.ciclo_vinculo=v.criado_em ciclo_atual,
+     max(j.criado_em) criado_em,
+     sum((extract(epoch from (j.saida-j.entrada-coalesce(j.almoco_fim-j.almoco_inicio,interval '0')))/60)::int) minutos,
+     jsonb_agg(jsonb_build_object('dia',j.dia_semana,'entrada',to_char(j.entrada,'HH24:MI'),'almoco',to_char(j.almoco_inicio,'HH24:MI'),'retorno',to_char(j.almoco_fim,'HH24:MI'),'saida',to_char(j.saida,'HH24:MI')) order by j.dia_semana) dias
+   from bigmais_exp.colaboradores_jornadas j where j.pessoa_id=p_pessoa and j.loja_id=v.loja_id
+   group by j.ciclo_vinculo,j.vigencia_inicio,j.vigencia_fim order by max(j.criado_em) desc,j.vigencia_inicio desc limit 50
+ ) q));
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_jornada_listar_v1(p_pessoa text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.colaboradores_jornada_listar_v1(p_pessoa text) TO authenticated;
+
+-- NOVA | bigmais_exp.colaboradores_jornada_salvar_v1(p_pessoa text, p_revisao text, p_inicio date, p_dias jsonb)
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_jornada_salvar_v1(p_pessoa text, p_revisao text, p_inicio date, p_dias jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare a uuid:=auth.uid(); v bigmais_exp.colaboradores_vinculos%rowtype; e bigmais_exp.entregadores%rowtype;
+ hoje date:=(now() at time zone 'America/Sao_Paulo')::date; d jsonb; n int; usados int[]:='{}';
+ en time; al time; re time; sa time; ultimo date; u text; criado timestamptz:=clock_timestamp();
+begin
+ if a is null or p_pessoa is null or p_revisao is null or p_revisao !~ '^[0-9a-f]{32}$' or p_inicio is null
+    or p_dias is null or jsonb_typeof(p_dias)<>'array' then raise exception using errcode='22023',message='Jornada inválida.';end if;
+ if jsonb_array_length(p_dias) not between 1 and 7 then raise exception using errcode='22023',message='Selecione ao menos um dia.';end if;
+ -- Serializa com os fluxos cadastrais existentes, inclusive troca de vínculo.
+ perform pg_advisory_xact_lock(902038,1);
+ perform pg_advisory_xact_lock(902028,1);
+ lock table bigmais_exp.acessos_entregador_exp in share mode;
+ perform 1 from bigmais_exp.acessos_auth_exp x where x.auth_id=a or x.auth_id in
+  (select auth_id from bigmais_exp.acessos_entregador_exp where entregador_id=p_pessoa) order by x.auth_id for update;
+ perform 1 from bigmais_exp.entregadores x where x.id=p_pessoa or x.id in
+  (select entregador_id from bigmais_exp.acessos_entregador_exp where auth_id=a) order by x.id for update;
+ select * into v from bigmais_exp.colaboradores_vinculos where pessoa_id=p_pessoa for update;
+ if not found or not bigmais_exp.jornada_pode_gerenciar_v1(p_pessoa,v.loja_id) then
+   raise exception using errcode='42501',message='Edição de jornada não autorizada.';end if;
+ select * into e from bigmais_exp.entregadores where id=p_pessoa;
+ if e.status is distinct from 'Ativo' or v.fim_vinculo is not null or v.inicio_vinculo>hoje
+    or not coalesce(v.loja_id=any(e.lojas_funcionais),false) then raise exception using errcode='42501',message='Vínculo não está vigente.';end if;
+ if p_revisao is distinct from bigmais_exp.jornada_revisao_v1(p_pessoa,v.criado_em) then raise exception using errcode='40001',message='Jornada alterada. Atualize a ficha.';end if;
+ select max(vigencia_inicio) into ultimo from bigmais_exp.colaboradores_jornadas where pessoa_id=p_pessoa and ciclo_vinculo=v.criado_em;
+ if p_inicio<greatest(hoje,v.inicio_vinculo) or p_inicio>hoje+366 or (ultimo is not null and p_inicio<=ultimo) then
+  raise exception using errcode='22023',message='Escolha uma vigência de hoje em diante, posterior à última versão e dentro de um ano.';end if;
+ for d in select value from jsonb_array_elements(p_dias) loop
+  if jsonb_typeof(d)<>'object' or coalesce(d->>'dia','') !~ '^[1-7]$'
+    or coalesce(d->>'entrada','') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+    or coalesce(d->>'saida','') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+    or coalesce(d->>'almoco','') !~ '^(([01][0-9]|2[0-3]):[0-5][0-9])?$'
+    or coalesce(d->>'retorno','') !~ '^(([01][0-9]|2[0-3]):[0-5][0-9])?$' then
+   raise exception using errcode='22023',message='Confira dias e horários.';end if;
+  n:=(d->>'dia')::int;en:=(d->>'entrada')::time;sa:=(d->>'saida')::time;
+  al:=nullif(d->>'almoco','')::time;re:=nullif(d->>'retorno','')::time;
+  if n=any(usados) or en>=sa or (al is null)<>(re is null) or
+    (al is not null and not (en<=al and al<re and re<=sa)) or
+    sa-en-coalesce(re-al,interval '0')<=interval '0' then
+   raise exception using errcode='22023',message='Dia repetido ou sequência de horários diurnos inválida.';end if;
+  usados:=array_append(usados,n);
+ end loop;
+ update bigmais_exp.colaboradores_jornadas set vigencia_fim=p_inicio-1
+ where pessoa_id=p_pessoa and ciclo_vinculo=v.criado_em and vigencia_fim is null;
+ for d in select value from jsonb_array_elements(p_dias) loop
+  insert into bigmais_exp.colaboradores_jornadas(pessoa_id,loja_id,ciclo_vinculo,vigencia_inicio,dia_semana,entrada,almoco_inicio,almoco_fim,saida,criado_em,criado_por)
+  values(p_pessoa,v.loja_id,v.criado_em,p_inicio,(d->>'dia')::smallint,(d->>'entrada')::time,nullif(d->>'almoco','')::time,nullif(d->>'retorno','')::time,(d->>'saida')::time,criado,a);
+ end loop;
+ select usuario_id into strict u from bigmais_exp.acessos_auth_exp where auth_id=a;
+ insert into bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado)
+ values(gen_random_uuid()::text,clock_timestamp(),u,'salvar_jornada_colaborador',p_pessoa,'OK');
+ return jsonb_build_object('pessoa',p_pessoa,'inicio',p_inicio);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_jornada_salvar_v1(p_pessoa text, p_revisao text, p_inicio date, p_dias jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.colaboradores_jornada_salvar_v1(p_pessoa text, p_revisao text, p_inicio date, p_dias jsonb) TO authenticated;
+
+-- NOVA | bigmais_exp.colaboradores_pode_v1(p_acao text, p_loja_id text)
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_pode_v1(p_acao text, p_loja_id text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare
+    v_ator uuid := auth.uid();
+    v_sessao text := auth.jwt()->>'session_id';
+begin
+    if v_ator is null or v_sessao is null
+       or v_sessao !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+        return false;
+    end if;
+    if not exists (
+        select 1 from auth.sessions s where s.id = v_sessao::uuid and s.user_id = v_ator
+          and (s.not_after is null or s.not_after > now())
+    ) then return false; end if;
+    return bigmais_exp.colaboradores_politica_v1(v_ator, p_acao, p_loja_id);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_pode_v1(p_acao text, p_loja_id text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.colaboradores_politica_v1(p_ator uuid, p_acao text, p_loja_id text)
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_politica_v1(p_ator uuid, p_acao text, p_loja_id text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+    select exists (
+        select 1 from bigmais_exp.acessos_auth_exp a
+        join bigmais_exp.catalogo_permissoes_exp c on c.codigo = p_acao and c.modulo in ('Colaboradores','Agenda') and c.estado='existente'
+        join bigmais_exp.lojas l on l.id = p_loja_id
+        where a.auth_id = p_ator and a.ativo
+          and (
+              (a.tipo_acesso = 'admin' and a.perfil = 'admin' and bigmais_exp.raiz54(a.auth_id))
+              or (
+                  a.tipo_acesso = 'operacional'
+                  and a.perfil in ('atendimento','financeiro')
+                  and p_acao = any(a.acoes)
+                  and c.dependencias <@ a.acoes
+                  and exists (
+                      select 1 from bigmais_exp.acessos_entregador_exp v
+                      join bigmais_exp.entregadores e on e.id = v.entregador_id
+                      where v.auth_id = a.auth_id and v.ativo and e.status = 'Ativo'
+                        and l.id = any(e.lojas_funcionais)
+                  )
+                  and bigmais_exp.loja_no_escopo_exp(a.perfil,a.loja_id,a.lojas_adicionais,
+                      'Loja ' || l.numero || ' - ' || l.nome)
+              )
+          )
+    );
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_politica_v1(p_ator uuid, p_acao text, p_loja_id text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.colaboradores_registro_alterar_v1(p_registro uuid, p_revisao uuid, p_acao text, p_dados jsonb)
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_registro_alterar_v1(p_registro uuid, p_revisao uuid, p_acao text, p_dados jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare a uuid:=auth.uid(); r bigmais_exp.colaboradores_registros%rowtype;
+ v bigmais_exp.colaboradores_vinculos%rowtype; e bigmais_exp.entregadores%rowtype;
+ pessoa text; acoes text[]; inicio_ciclo date; fim_ciclo date;
+ t text; di date; df date; obs text; tit text; hi time; hf time; compartilhar boolean; freq text; ate date; acao text; u text; evento boolean;
+begin
+ if a is null or p_registro is null or p_revisao is null or p_acao is null or p_acao not in ('editar','excluir')
+ or (p_acao='editar' and (p_dados is null or jsonb_typeof(p_dados)<>'object' or length(p_dados::text)>5000))
+ or (p_acao='excluir' and p_dados is not null) then raise exception using errcode='22023',message='Operação inválida.';end if;
+ perform pg_advisory_xact_lock(902038,1);perform pg_advisory_xact_lock(902028,1);
+ lock table bigmais_exp.acessos_entregador_exp in share mode;
+ select pessoa_id into pessoa from bigmais_exp.colaboradores_registros where id=p_registro;
+ if not found then raise exception using errcode='42501',message='Registro indisponível.';end if;
+ perform 1 from bigmais_exp.acessos_auth_exp x where x.auth_id=a or x.auth_id in (select auth_id from bigmais_exp.acessos_entregador_exp where entregador_id=pessoa) order by x.auth_id for update;
+ perform 1 from bigmais_exp.entregadores x where x.id=pessoa or x.id in (select entregador_id from bigmais_exp.acessos_entregador_exp where auth_id=a) order by x.id for update;
+ select * into v from bigmais_exp.colaboradores_vinculos where pessoa_id=pessoa for update;
+ select * into r from bigmais_exp.colaboradores_registros where id=p_registro for update;
+ select * into e from bigmais_exp.entregadores where id=pessoa;
+ if v.pessoa_id is null or r.id is null or e.id is null or r.loja_id is distinct from v.loja_id
+ or (not bigmais_exp.raiz54(a) and not coalesce(r.loja_id=any(e.lojas_funcionais),false))
+ or not bigmais_exp.colaboradores_pode_v1('consultar_colaboradores',r.loja_id)
+ or not bigmais_exp.registro_colaborador_alvo_v1(pessoa) then raise exception using errcode='42501',message='Registro não autorizado.';end if;
+ select coalesce(array_agg(c.codigo),'{}') into acoes from bigmais_exp.catalogo_permissoes_exp c
+ where bigmais_exp.colaboradores_pode_v1(c.codigo,r.loja_id);
+ if not bigmais_exp.registro_pode_alterar_v1(r,true,acoes) then raise exception using errcode='42501',message='Registro não autorizado.';end if;
+ if r.agenda_revisao is distinct from p_revisao then raise exception using errcode='40001',message='Registro alterado. Atualize antes de continuar.';end if;
+ if p_acao='editar' then
+ t:=p_dados->>'tipo';di:=(p_dados->>'data_inicio')::date;df:=nullif(p_dados->>'data_fim','')::date;
+ obs:=btrim(coalesce(p_dados->>'observacao',''));tit:=nullif(btrim(coalesce(p_dados->>'titulo','')),'');
+ compartilhar:=coalesce((p_dados->>'compartilhar_agenda')::boolean,false);freq:=coalesce(p_dados->>'frequencia','unica');ate:=nullif(p_dados->>'repetir_ate','')::date;
+ evento:=coalesce(t in ('reuniao','alinhamento','treinamento','feedback','reconhecimento','compromisso','demanda','acompanhamento'),false);
+ acao:=bigmais_exp.registro_colaborador_acao_v1(t,compartilhar,true);
+ if acao is null or di is null or (df is not null and df<di) or length(obs)>500 or
+   (compartilhar and t not in ('reuniao','alinhamento','treinamento','reconhecimento','compromisso','demanda')) or
+   freq not in ('unica','diaria','semanal','quinzenal','mensal','anual') or (not compartilhar and freq<>'unica') or
+   (ate is not null and (freq='unica' or ate<di)) then raise exception using errcode='22023',message='Confira categoria, datas e frequência.';end if;
+ if evento then
+  if tit is null or length(tit)>120 or coalesce(p_dados->>'hora_inicio','') !~ '^(([01][0-9]|2[0-3]):[0-5][0-9])?$' or coalesce(p_dados->>'hora_fim','') !~ '^(([01][0-9]|2[0-3]):[0-5][0-9])?$' then raise exception using errcode='22023',message='Confira título e horários.';end if;
+  hi:=nullif(p_dados->>'hora_inicio','')::time;hf:=nullif(p_dados->>'hora_fim','')::time;
+  if (hi is null)<>(hf is null) or (hi is not null and coalesce(df,di)=di and hf<=hi) then raise exception using errcode='22023',message='Confira os horários.';end if;
+ else
+  if tit is not null or coalesce(p_dados->>'hora_inicio','')<>'' or coalesce(p_dados->>'hora_fim','')<>'' then raise exception using errcode='22023',message='Detalhes de evento não se aplicam.';end if;
+ end if;
+
+ if not coalesce(acao=any(acoes),false) or not coalesce(bigmais_exp.registro_colaborador_acao_v1(t,compartilhar,false)=any(acoes),false)
+ or (compartilhar and obs<>'' and not ('gerenciar_registros_funcionais'=any(acoes) and 'consultar_registros_funcionais'=any(acoes)))
+ then raise exception using errcode='42501',message='Categoria ou observação não autorizada.';end if;
+ if r.ciclo_vinculo=v.criado_em then inicio_ciclo:=v.inicio_vinculo;fim_ciclo:=v.fim_vinculo;
+ else select h.inicio,h.fim into inicio_ciclo,fim_ciclo from bigmais_exp.colaboradores_vinculos_historico h
+ where h.pessoa_id=pessoa and h.loja_id=r.loja_id and h.criado_em=r.ciclo_vinculo order by h.encerrado_em desc limit 1;end if;
+ if inicio_ciclo is null or di<inicio_ciclo or (fim_ciclo is not null and
+ ((di>=fim_ciclo and di is distinct from r.data_inicio) or (df>=fim_ciclo and df is distinct from r.data_fim)))
+ then raise exception using errcode='22023',message='Confira as datas do vínculo original.';end if;
+ -- Exceções já registradas na agenda não podem ser deslocadas silenciosamente.
+ if exists(select 1 from bigmais_exp.agenda_alteracoes_v1 z where z.registro_id=r.id) and
+ (t,di,df,compartilhar,freq,ate) is distinct from (r.tipo,r.data_inicio,r.data_fim,r.compartilhar_agenda,r.frequencia,r.repetir_ate)
+ then raise exception using errcode='22023',message='Este evento já tem alterações na agenda. Preserve tipo, datas e recorrência ou exclua o registro e crie outro.';end if;
+ end if;
+ insert into bigmais_exp.colaboradores_registros_historico_v1(registro_id,acao,anterior,criado_por) values(r.id,p_acao,to_jsonb(r),a);
+ if p_acao='excluir' then
+ update bigmais_exp.colaboradores_registros set excluido_em=clock_timestamp(),excluido_por=a,alterado_em=clock_timestamp(),agenda_revisao=gen_random_uuid() where id=r.id;
+ else
+ update bigmais_exp.colaboradores_registros set tipo=t,data_inicio=di,data_fim=df,observacao=obs,titulo=tit,hora_inicio=hi,hora_fim=hf,
+ compartilhar_agenda=compartilhar,frequencia=freq,repetir_ate=ate,alterado_em=clock_timestamp(),agenda_revisao=gen_random_uuid() where id=r.id;
+ end if;
+ select usuario_id into strict u from bigmais_exp.acessos_auth_exp where auth_id=a;
+ insert into bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado)
+ values(gen_random_uuid()::text,clock_timestamp(),u,p_acao||'_registro_colaborador',r.id::text,'OK');
+ return jsonb_build_object('id',r.id,'pessoa',pessoa,'acao',p_acao);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_registro_alterar_v1(p_registro uuid, p_revisao uuid, p_acao text, p_dados jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.colaboradores_registro_alterar_v1(p_registro uuid, p_revisao uuid, p_acao text, p_dados jsonb) TO authenticated;
+
+-- NOVA | bigmais_exp.colaboradores_registro_criar_v1(p_pessoa text, p_dados jsonb)
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_registro_criar_v1(p_pessoa text, p_dados jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare a uuid:=auth.uid(); v bigmais_exp.colaboradores_vinculos%rowtype; e bigmais_exp.entregadores%rowtype;
+ hoje date:=(now() at time zone 'America/Sao_Paulo')::date; t text; di date; df date; obs text; tit text; hi time; hf time; compartilhar boolean; freq text; ate date; acao text; rid uuid; u text; evento boolean;
+begin
+ if a is null or p_pessoa is null or p_dados is null or jsonb_typeof(p_dados)<>'object' or length(p_dados::text)>5000 then raise exception using errcode='22023',message='Registro inválido.';end if;
+ t:=p_dados->>'tipo';di:=(p_dados->>'data_inicio')::date;df:=nullif(p_dados->>'data_fim','')::date;
+ obs:=btrim(coalesce(p_dados->>'observacao',''));tit:=nullif(btrim(coalesce(p_dados->>'titulo','')),'');
+ compartilhar:=coalesce((p_dados->>'compartilhar_agenda')::boolean,false);freq:=coalesce(p_dados->>'frequencia','unica');ate:=nullif(p_dados->>'repetir_ate','')::date;
+ evento:=coalesce(t in ('reuniao','alinhamento','treinamento','feedback','reconhecimento','compromisso','demanda','acompanhamento'),false);
+ acao:=bigmais_exp.registro_colaborador_acao_v1(t,compartilhar,true);
+ if acao is null or di is null or (df is not null and df<di) or length(obs)>500 or
+   (compartilhar and t not in ('reuniao','alinhamento','treinamento','reconhecimento','compromisso','demanda')) or
+   freq not in ('unica','diaria','semanal','quinzenal','mensal','anual') or (not compartilhar and freq<>'unica') or
+   (ate is not null and (freq='unica' or ate<di)) then raise exception using errcode='22023',message='Confira categoria, datas e frequência.';end if;
+ if evento then
+  if tit is null or length(tit)>120 or coalesce(p_dados->>'hora_inicio','') !~ '^(([01][0-9]|2[0-3]):[0-5][0-9])?$' or coalesce(p_dados->>'hora_fim','') !~ '^(([01][0-9]|2[0-3]):[0-5][0-9])?$' then raise exception using errcode='22023',message='Confira título e horários.';end if;
+  hi:=nullif(p_dados->>'hora_inicio','')::time;hf:=nullif(p_dados->>'hora_fim','')::time;
+  if (hi is null)<>(hf is null) or (hi is not null and coalesce(df,di)=di and hf<=hi) then raise exception using errcode='22023',message='Confira os horários.';end if;
+ else
+  if tit is not null or coalesce(p_dados->>'hora_inicio','')<>'' or coalesce(p_dados->>'hora_fim','')<>'' then raise exception using errcode='22023',message='Detalhes de evento não se aplicam.';end if;
+ end if;
+ perform pg_advisory_xact_lock(902038,1);perform pg_advisory_xact_lock(902028,1);
+ lock table bigmais_exp.acessos_entregador_exp in share mode;
+ perform 1 from bigmais_exp.acessos_auth_exp x where x.auth_id=a or x.auth_id in (select auth_id from bigmais_exp.acessos_entregador_exp where entregador_id=p_pessoa) order by x.auth_id for update;
+ perform 1 from bigmais_exp.entregadores x where x.id=p_pessoa or x.id in (select entregador_id from bigmais_exp.acessos_entregador_exp where auth_id=a) order by x.id for update;
+ select * into v from bigmais_exp.colaboradores_vinculos where pessoa_id=p_pessoa for update;
+ if not found or not bigmais_exp.colaboradores_pode_v1(acao,v.loja_id) or not bigmais_exp.registro_colaborador_alvo_v1(p_pessoa) then raise exception using errcode='42501',message='Registro não autorizado.';end if;
+ select * into e from bigmais_exp.entregadores where id=p_pessoa;
+ if e.status is distinct from 'Ativo' or v.fim_vinculo is not null or v.inicio_vinculo>hoje or not coalesce(v.loja_id=any(e.lojas_funcionais),false) or di<v.inicio_vinculo then raise exception using errcode='42501',message='Vínculo não vigente ou data anterior ao vínculo.';end if;
+ if compartilhar and obs<>'' and not bigmais_exp.colaboradores_pode_v1('gerenciar_registros_funcionais',v.loja_id) then raise exception using errcode='42501',message='Observação privada exige permissão de registros funcionais.';end if;
+ insert into bigmais_exp.colaboradores_registros(pessoa_id,loja_id,ciclo_vinculo,tipo,data_inicio,data_fim,observacao,titulo,hora_inicio,hora_fim,compartilhar_agenda,frequencia,repetir_ate,criado_por)
+ values(p_pessoa,v.loja_id,v.criado_em,t,di,df,obs,tit,hi,hf,compartilhar,freq,ate,a) returning id into rid;
+ select usuario_id into strict u from bigmais_exp.acessos_auth_exp where auth_id=a;
+ insert into bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado) values(gen_random_uuid()::text,clock_timestamp(),u,'criar_registro_colaborador',rid::text,'OK');
+ return jsonb_build_object('id',rid,'pessoa',p_pessoa);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_registro_criar_v1(p_pessoa text, p_dados jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.colaboradores_registro_criar_v1(p_pessoa text, p_dados jsonb) TO authenticated;
+
+-- NOVA | bigmais_exp.colaboradores_registros_listar_v1(p_pessoa text)
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_registros_listar_v1(p_pessoa text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v bigmais_exp.colaboradores_vinculos%rowtype; e bigmais_exp.entregadores%rowtype;
+ hoje date:=(now() at time zone 'America/Sao_Paulo')::date; pode boolean; acoes text[];
+begin
+ select * into v from bigmais_exp.colaboradores_vinculos where pessoa_id=p_pessoa;
+ if not found or not bigmais_exp.colaboradores_pode_v1('consultar_colaboradores',v.loja_id) then raise exception using errcode='42501',message='Registros não autorizados.';end if;
+ select * into e from bigmais_exp.entregadores where id=p_pessoa;
+ if not found or (not bigmais_exp.raiz54(auth.uid()) and not coalesce(v.loja_id=any(e.lojas_funcionais),false)) then raise exception using errcode='42501',message='Registros não autorizados.';end if;
+ pode:=bigmais_exp.registro_colaborador_alvo_v1(p_pessoa);
+ select coalesce(array_agg(c.codigo order by c.codigo),'{}') into acoes from bigmais_exp.catalogo_permissoes_exp c
+ where c.codigo in ('consultar_registros_funcionais','gerenciar_registros_funcionais','consultar_advertencias','registrar_advertencias','consultar_atestados','registrar_atestados','consultar_ferias_folgas','gerenciar_ferias_folgas','consultar_agenda','gerenciar_eventos')
+ and bigmais_exp.colaboradores_pode_v1(c.codigo,v.loja_id)
+ and (pode or c.codigo in ('consultar_agenda','consultar_ferias_folgas'));
+ return jsonb_build_object('pessoa',p_pessoa,'loja',v.loja_id,'hoje',hoje,'inicio_vinculo',v.inicio_vinculo,'acoes',acoes,
+ 'vigente',e.status='Ativo' and v.fim_vinculo is null and v.inicio_vinculo<=hoje and coalesce(v.loja_id=any(e.lojas_funcionais),false),
+ 'registros',(select coalesce(jsonb_agg(to_jsonb(q) order by q.data_inicio desc,q.criado_em desc),'[]'::jsonb) from (
+ select r.id,r.tipo,r.data_inicio,r.data_fim,r.titulo,to_char(r.hora_inicio,'HH24:MI') hora_inicio,to_char(r.hora_fim,'HH24:MI') hora_fim,
+ case when pode and (not r.compartilhar_agenda or 'consultar_registros_funcionais'=any(acoes)) then r.observacao else null end observacao,
+ r.compartilhar_agenda,r.frequencia,r.repetir_ate,r.criado_em,r.ciclo_vinculo=v.criado_em ciclo_atual,
+ r.alterado_em,
+ bigmais_exp.registro_pode_alterar_v1(r,pode,acoes) pode_alterar,
+ case when bigmais_exp.registro_pode_alterar_v1(r,pode,acoes) then r.agenda_revisao else null end revisao,
+ case when r.ciclo_vinculo=v.criado_em then v.inicio_vinculo else (select min(h.inicio) from bigmais_exp.colaboradores_vinculos_historico h where h.pessoa_id=r.pessoa_id and h.loja_id=r.loja_id and h.criado_em=r.ciclo_vinculo) end inicio_edicao,
+ case when r.compartilhar_agenda then (select count(*) from bigmais_exp.agenda_alteracoes_v1 a where a.registro_id=r.id) else 0 end agenda_alteracoes,
+ case when r.compartilhar_agenda then (select min(a.data_ref) from bigmais_exp.agenda_alteracoes_v1 a where a.registro_id=r.id and a.escopo='serie' and a.acao='cancelar') else null end agenda_cancelada_desde
+ from bigmais_exp.colaboradores_registros r where r.pessoa_id=p_pessoa and r.loja_id=v.loja_id and r.excluido_em is null
+ and bigmais_exp.registro_colaborador_acao_v1(r.tipo,r.compartilhar_agenda,false)=any(acoes)
+ order by r.data_inicio desc,r.criado_em desc limit 200) q));
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_registros_listar_v1(p_pessoa text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.colaboradores_registros_listar_v1(p_pessoa text) TO authenticated;
+
+-- NOVA | bigmais_exp.colaboradores_situacao_vinculo_v1(p_pessoa text, p_revisao text, p_acao text)
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_situacao_vinculo_v1(p_pessoa text, p_revisao text, p_acao text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ a uuid:=auth.uid();
+ v bigmais_exp.colaboradores_vinculos%rowtype;
+ e bigmais_exp.entregadores%rowtype;
+ u text;
+ hoje date:=(now() at time zone 'America/Sao_Paulo')::date;
+begin
+ if a is null or not bigmais_exp.raiz54(a) then
+  raise exception using errcode='42501',message='Operação restrita ao administrador principal.';
+ end if;
+ if p_pessoa is null or p_revisao is null or p_revisao !~ '^[0-9a-f]{32}$' or p_acao is null or p_acao not in ('encerrar','reativar') then
+  raise exception using errcode='22023',message='Operação inválida.';
+ end if;
+ perform pg_advisory_xact_lock(902038,1);
+ perform pg_advisory_xact_lock(902028,1);
+ perform 1 from bigmais_exp.acessos_auth_exp x where x.auth_id=a for update;
+ select * into e from bigmais_exp.entregadores x where x.id=p_pessoa for update;
+ if not found then raise exception using errcode='42501',message='Pessoa indisponível.';end if;
+ select * into v from bigmais_exp.colaboradores_vinculos x where x.pessoa_id=p_pessoa for update;
+ if not found or not bigmais_exp.raiz54(a) or not bigmais_exp.colaboradores_pode_v1(
+   case when p_acao='encerrar' then 'inativar_vinculo_colaborador' else 'vincular_colaboradores' end,v.loja_id) then
+  raise exception using errcode='42501',message='Vínculo indisponível ou sessão inválida.';
+ end if;
+ if md5(to_jsonb(v)::text) is distinct from p_revisao then
+  raise exception using errcode='40001',message='Vínculo alterado. Atualize a equipe.';
+ end if;
+ if p_acao='encerrar' then
+  if v.fim_vinculo is not null or v.inicio_vinculo>hoje then
+   raise exception using errcode='22023',message='Vínculo não está aberto.';
+  end if;
+  insert into bigmais_exp.colaboradores_vinculos_historico(pessoa_id,loja_id,inicio,fim,criado_em,criado_por,encerrado_por)
+  values(v.pessoa_id,v.loja_id,v.inicio_vinculo,hoje,v.criado_em,v.criado_por,a);
+  update bigmais_exp.colaboradores_vinculos set fim_vinculo=hoje where pessoa_id=p_pessoa;
+  perform bigmais_exp.funcionario_exigir_finalidade_v1(p_pessoa);
+ else
+  if v.fim_vinculo is null or v.fim_vinculo>hoje or e.status is distinct from 'Ativo'
+     or not coalesce(v.loja_id=any(e.lojas_funcionais),false) then
+   raise exception using errcode='22023',message='Reativação exige funcionário ativo e loja original habilitada.';
+  end if;
+  update bigmais_exp.colaboradores_vinculos set inicio_vinculo=hoje,fim_vinculo=null,criado_em=clock_timestamp(),criado_por=a where pessoa_id=p_pessoa;
+ end if;
+ select usuario_id into strict u from bigmais_exp.acessos_auth_exp where auth_id=a;
+ insert into bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado)
+ values(gen_random_uuid()::text,clock_timestamp(),u,p_acao||'_vinculo_colaborador',p_pessoa,'OK');
+ return jsonb_build_object('id',p_pessoa,'acao',p_acao);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_situacao_vinculo_v1(p_pessoa text, p_revisao text, p_acao text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.colaboradores_situacao_vinculo_v1(p_pessoa text, p_revisao text, p_acao text) TO authenticated;
+
+-- NOVA | bigmais_exp.colaboradores_vincular_existente_v1(p_pessoa text, p_loja text, p_revisao text)
+CREATE OR REPLACE FUNCTION bigmais_exp.colaboradores_vincular_existente_v1(p_pessoa text, p_loja text, p_revisao text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+    v_ator uuid := auth.uid();
+    v_e bigmais_exp.entregadores%rowtype;
+    v_usuario text;
+    v_hoje date := (now() at time zone 'America/Sao_Paulo')::date;
+begin
+    if v_ator is null or not bigmais_exp.raiz54(v_ator)
+       or not bigmais_exp.colaboradores_pode_v1('vincular_colaboradores',p_loja) then
+        raise exception using errcode='42501',message='Vínculo inicial restrito ao administrador principal.';
+    end if;
+    if p_pessoa is null or p_loja is null or p_revisao is null or p_revisao !~ '^[0-9a-f]{32}$' then
+        raise exception using errcode='22023',message='Selecione funcionário e loja.';
+    end if;
+    perform pg_advisory_xact_lock(902038,1);
+    perform pg_advisory_xact_lock(902028,1);
+    perform 1 from bigmais_exp.acessos_auth_exp a where a.auth_id=v_ator for update;
+    select * into v_e from bigmais_exp.entregadores e where e.id=p_pessoa for update;
+    if not found or v_e.status is distinct from 'Ativo' or not coalesce(p_loja=any(v_e.lojas_funcionais),false)
+       or not bigmais_exp.raiz54(v_ator) or not bigmais_exp.colaboradores_pode_v1('vincular_colaboradores',p_loja) then
+        raise exception using errcode='42501',message='Funcionário ou loja indisponível.';
+    end if;
+    if md5(to_jsonb(v_e)::text) is distinct from p_revisao then
+        raise exception using errcode='40001',message='Cadastro alterado. Atualize a lista.';
+    end if;
+    if exists(select 1 from bigmais_exp.colaboradores_vinculos v where v.pessoa_id=p_pessoa) then
+        raise exception using errcode='23505',message='Já existe vínculo setorial. Atualize a lista.';
+    end if;
+    insert into bigmais_exp.colaboradores_vinculos(pessoa_id,loja_id,inicio_vinculo,criado_por)
+    values(p_pessoa,p_loja,v_hoje,v_ator);
+    select usuario_id into strict v_usuario from bigmais_exp.acessos_auth_exp where auth_id=v_ator;
+    insert into bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado)
+    values(gen_random_uuid()::text,clock_timestamp(),v_usuario,'vincular_colaborador',p_pessoa,'OK');
+    return jsonb_build_object('id',p_pessoa,'loja',p_loja,'inicio',v_hoje);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.colaboradores_vincular_existente_v1(p_pessoa text, p_loja text, p_revisao text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.colaboradores_vincular_existente_v1(p_pessoa text, p_loja text, p_revisao text) TO authenticated;
+
+-- NOVA | bigmais_exp.jornada_pode_gerenciar_v1(p_pessoa text, p_loja text)
+CREATE OR REPLACE FUNCTION bigmais_exp.jornada_pode_gerenciar_v1(p_pessoa text, p_loja text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare a uuid:=auth.uid(); alvo uuid;
+begin
+ if not bigmais_exp.colaboradores_pode_v1('gerenciar_jornadas',p_loja) then return false;end if;
+ if bigmais_exp.raiz54(a) then return true;end if;
+ select auth_id into alvo from bigmais_exp.acessos_entregador_exp where entregador_id=p_pessoa;
+ if alvo is not null then
+  begin
+   return bigmais_exp.alvo54(a,alvo,null);
+  exception when insufficient_privilege then return false;end;
+ end if;
+ return true;
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.jornada_pode_gerenciar_v1(p_pessoa text, p_loja text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.jornada_revisao_v1(p_pessoa text, p_ciclo timestamp with time zone)
+CREATE OR REPLACE FUNCTION bigmais_exp.jornada_revisao_v1(p_pessoa text, p_ciclo timestamp with time zone)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+ select md5(p_ciclo::text || coalesce(string_agg(to_jsonb(j)::text,'|' order by j.vigencia_inicio,j.dia_semana),''))
+ from bigmais_exp.colaboradores_jornadas j where j.pessoa_id=p_pessoa and j.ciclo_vinculo=p_ciclo;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.jornada_revisao_v1(p_pessoa text, p_ciclo timestamp with time zone) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.listar_cargos_funcionais_v1()
+CREATE OR REPLACE FUNCTION bigmais_exp.listar_cargos_funcionais_v1()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+    perform bigmais_exp.ator54('consultar_usuarios');
+    return (select coalesce(jsonb_agg(jsonb_build_object(
+        'id', c.id, 'nome', c.nome, 'descricao', c.descricao, 'revisao', c.revisao, 'ativo',c.ativo,
+        'historico',case when bigmais_exp.raiz54(auth.uid()) then (select coalesce(jsonb_agg(to_jsonb(h) order by h.data_hora desc),'[]'::jsonb) from (select data_hora,acao,nome,descricao,ativo from bigmais_exp.cargos_funcionais_historico where cargo_id=c.id order by data_hora desc,id desc limit 30) h) else '[]'::jsonb end
+    ) order by lower(c.nome)), '[]'::jsonb) from bigmais_exp.cargos_funcionais c);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.listar_cargos_funcionais_v1() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.listar_cargos_funcionais_v1() TO authenticated;
+
+-- NOVA | bigmais_exp.registro_colaborador_acao_v1(p_tipo text, p_compartilhar boolean, p_escrita boolean)
+CREATE OR REPLACE FUNCTION bigmais_exp.registro_colaborador_acao_v1(p_tipo text, p_compartilhar boolean, p_escrita boolean)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+ select case
+ when p_tipo in ('advertencia_verbal','advertencia_escrita','suspensao') then case when p_escrita then 'registrar_advertencias' else 'consultar_advertencias' end
+ when p_tipo='atestado' then case when p_escrita then 'registrar_atestados' else 'consultar_atestados' end
+ when p_tipo in ('ferias','folga') then case when p_escrita then 'gerenciar_ferias_folgas' else 'consultar_ferias_folgas' end
+ when p_compartilhar and p_tipo in ('reuniao','alinhamento','treinamento','reconhecimento','compromisso','demanda') then case when p_escrita then 'gerenciar_eventos' else 'consultar_agenda' end
+ when p_tipo in ('falta_justificada','falta_injustificada','atraso','outro','reuniao','alinhamento','treinamento','feedback','reconhecimento','compromisso','demanda','acompanhamento') then case when p_escrita then 'gerenciar_registros_funcionais' else 'consultar_registros_funcionais' end
+ else null end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.registro_colaborador_acao_v1(p_tipo text, p_compartilhar boolean, p_escrita boolean) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.registro_colaborador_alvo_v1(p_pessoa text)
+CREATE OR REPLACE FUNCTION bigmais_exp.registro_colaborador_alvo_v1(p_pessoa text)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare a uuid:=auth.uid(); alvo uuid;
+begin
+ if bigmais_exp.raiz54(a) then return true;end if;
+ select auth_id into alvo from bigmais_exp.acessos_entregador_exp where entregador_id=p_pessoa;
+ if alvo is null then return true;end if;
+ if alvo=a then return false;end if;
+ begin return coalesce(bigmais_exp.alvo54(a,alvo,null),false);
+ exception when insufficient_privilege then return false;end;
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.registro_colaborador_alvo_v1(p_pessoa text) FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | bigmais_exp.salvar_cargo_funcional_v1(p_id uuid, p_revisao uuid, p_nome text, p_descricao text)
+CREATE OR REPLACE FUNCTION bigmais_exp.salvar_cargo_funcional_v1(p_id uuid, p_revisao uuid, p_nome text, p_descricao text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+    v_ator text;
+    v_cargo bigmais_exp.cargos_funcionais%rowtype;
+    v_nome text := btrim(coalesce(p_nome, ''));
+    v_descricao text := btrim(coalesce(p_descricao, ''));
+begin
+    if auth.uid() is null or not bigmais_exp.raiz54(auth.uid()) then
+        raise exception using errcode = '42501', message = 'Somente o administrador principal pode editar cargos.';
+    end if;
+    perform bigmais_exp.cargo_exigir_sessao_v1();
+    v_ator := bigmais_exp.ator54('gerenciar_usuarios');
+    perform pg_advisory_xact_lock(902038,1);
+    perform pg_advisory_xact_lock(902028,1);
+    if char_length(v_nome) not between 1 and 120 or char_length(v_descricao) > 2000
+       or v_nome ~ '[[:cntrl:]]' then
+        raise exception using errcode = '22023', message = 'Confira o nome e a descricao do cargo.';
+    end if;
+    if exists (select 1 from bigmais_exp.cargos_funcionais_alias a
+        where a.nome_chave = lower(v_nome) and a.cargo_id is distinct from p_id) then
+        raise exception using errcode = '23505', message = 'Nome de cargo ja utilizado.';
+    end if;
+    if p_id is null then
+        if p_revisao is not null then raise exception using errcode = '22023', message = 'Revisao invalida.'; end if;
+        insert into bigmais_exp.cargos_funcionais (nome, descricao)
+        values (v_nome, v_descricao) returning * into v_cargo;
+    else
+        select * into v_cargo from bigmais_exp.cargos_funcionais where id = p_id for update;
+        if not found or v_cargo.revisao is distinct from p_revisao then
+            raise exception using errcode = '40001', message = 'Cargo alterado. Atualize e tente novamente.';
+        end if;
+        update bigmais_exp.cargos_funcionais set nome = v_nome, descricao = v_descricao,
+            revisao = gen_random_uuid(), atualizado_em = now()
+        where id = p_id returning * into v_cargo;
+    end if;
+    insert into bigmais_exp.cargos_funcionais_alias (nome_chave, cargo_id)
+    values (lower(v_nome), v_cargo.id) on conflict (nome_chave) do nothing;
+    update bigmais_exp.entregadores set cargo_profissional = v_cargo.nome
+    where cargo_id = v_cargo.id and cargo_profissional is distinct from v_cargo.nome;
+    insert into bigmais_exp.auditoria (id, data_hora, usuario_id, acao, referencia, resultado)
+    values (gen_random_uuid()::text, now(), v_ator, 'salvar_cargo_funcional', v_cargo.id::text, 'OK');
+    return jsonb_build_object('id', v_cargo.id, 'nome', v_cargo.nome,
+        'descricao', v_cargo.descricao, 'revisao', v_cargo.revisao);
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.salvar_cargo_funcional_v1(p_id uuid, p_revisao uuid, p_nome text, p_descricao text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION bigmais_exp.salvar_cargo_funcional_v1(p_id uuid, p_revisao uuid, p_nome text, p_descricao text) TO authenticated;
+
+-- NOVA | bigmais_exp.vincular_cargo_funcional_v1()
+CREATE OR REPLACE FUNCTION bigmais_exp.vincular_cargo_funcional_v1()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_id uuid; v_nome text; v_ativo boolean;
+begin
+    select c.id, c.nome,c.ativo into v_id, v_nome,v_ativo
+    from bigmais_exp.cargos_funcionais_alias a
+    join bigmais_exp.cargos_funcionais c on c.id = a.cargo_id
+    where a.nome_chave = lower(btrim(new.cargo_profissional)) for share of c;
+    if v_id is not null and not v_ativo then
+      if tg_op='INSERT' then raise exception using errcode='23514',message='Cargo inativo. Selecione um cargo ativo.';end if;
+      if old.cargo_id is distinct from v_id then raise exception using errcode='23514',message='Cargo inativo. Selecione um cargo ativo.';end if;
+    end if;
+    new.cargo_id := v_id;
+    if v_id is not null then new.cargo_profissional := v_nome; end if;
+    return new;
+end;
+$function$;
+REVOKE ALL ON FUNCTION bigmais_exp.vincular_cargo_funcional_v1() FROM PUBLIC, anon, authenticated, service_role;
+
+-- NOVA | public.bigmais_exp_agenda_evento_alterar_v1(p_registro uuid, p_revisao uuid, p_data date, p_escopo text, p_acao text, p_titulo text, p_hora_inicio text, p_hora_fim text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_agenda_evento_alterar_v1(p_registro uuid, p_revisao uuid, p_data date, p_escopo text, p_acao text, p_titulo text, p_hora_inicio text, p_hora_fim text)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$select bigmais_exp.agenda_evento_alterar_v1(p_registro,p_revisao,p_data,p_escopo,p_acao,p_titulo,p_hora_inicio,p_hora_fim);$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_agenda_evento_alterar_v1(p_registro uuid, p_revisao uuid, p_data date, p_escopo text, p_acao text, p_titulo text, p_hora_inicio text, p_hora_fim text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_agenda_evento_alterar_v1(p_registro uuid, p_revisao uuid, p_data date, p_escopo text, p_acao text, p_titulo text, p_hora_inicio text, p_hora_fim text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_agenda_operacional_listar_v1(p_inicio date, p_fim date, p_loja text, p_categoria text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_agenda_operacional_listar_v1(p_inicio date, p_fim date, p_loja text, p_categoria text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$select bigmais_exp.agenda_operacional_listar_v1(p_inicio,p_fim,p_loja,p_categoria);$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_agenda_operacional_listar_v1(p_inicio date, p_fim date, p_loja text, p_categoria text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_agenda_operacional_listar_v1(p_inicio date, p_fim date, p_loja text, p_categoria text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_cargo_situacao_v1(p_id uuid, p_revisao uuid, p_ativo boolean)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_cargo_situacao_v1(p_id uuid, p_revisao uuid, p_ativo boolean)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$select bigmais_exp.cargo_situacao_v1(p_id,p_revisao,p_ativo);$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_cargo_situacao_v1(p_id uuid, p_revisao uuid, p_ativo boolean) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_cargo_situacao_v1(p_id uuid, p_revisao uuid, p_ativo boolean) TO authenticated;
+
+-- NOVA | public.bigmais_exp_colaboradores_criar_setorial_v1(p_nome text, p_chapa text, p_cpf text, p_telefone text, p_cargo uuid, p_loja text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_colaboradores_criar_setorial_v1(p_nome text, p_chapa text, p_cpf text, p_telefone text, p_cargo uuid, p_loja text)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+ select bigmais_exp.colaboradores_criar_setorial_v1(p_nome,p_chapa,p_cpf,p_telefone,p_cargo,p_loja);
+$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_colaboradores_criar_setorial_v1(p_nome text, p_chapa text, p_cpf text, p_telefone text, p_cargo uuid, p_loja text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_colaboradores_criar_setorial_v1(p_nome text, p_chapa text, p_cpf text, p_telefone text, p_cargo uuid, p_loja text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_colaboradores_equipe_listar_v1()
+CREATE OR REPLACE FUNCTION public.bigmais_exp_colaboradores_equipe_listar_v1()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+    select bigmais_exp.colaboradores_equipe_listar_v1();
+$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_colaboradores_equipe_listar_v1() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_colaboradores_equipe_listar_v1() TO authenticated;
+
+-- NOVA | public.bigmais_exp_colaboradores_equipe_visual_v1()
+CREATE OR REPLACE FUNCTION public.bigmais_exp_colaboradores_equipe_visual_v1()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$select bigmais_exp.colaboradores_equipe_visual_v1();$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_colaboradores_equipe_visual_v1() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_colaboradores_equipe_visual_v1() TO authenticated;
+
+-- NOVA | public.bigmais_exp_colaboradores_jornada_listar_v1(p_pessoa text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_colaboradores_jornada_listar_v1(p_pessoa text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$select bigmais_exp.colaboradores_jornada_listar_v1(p_pessoa);$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_colaboradores_jornada_listar_v1(p_pessoa text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_colaboradores_jornada_listar_v1(p_pessoa text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_colaboradores_jornada_salvar_v1(p_pessoa text, p_revisao text, p_inicio date, p_dias jsonb)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_colaboradores_jornada_salvar_v1(p_pessoa text, p_revisao text, p_inicio date, p_dias jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$select bigmais_exp.colaboradores_jornada_salvar_v1(p_pessoa,p_revisao,p_inicio,p_dias);$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_colaboradores_jornada_salvar_v1(p_pessoa text, p_revisao text, p_inicio date, p_dias jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_colaboradores_jornada_salvar_v1(p_pessoa text, p_revisao text, p_inicio date, p_dias jsonb) TO authenticated;
+
+-- NOVA | public.bigmais_exp_colaboradores_registro_alterar_v1(p_registro uuid, p_revisao uuid, p_acao text, p_dados jsonb)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_colaboradores_registro_alterar_v1(p_registro uuid, p_revisao uuid, p_acao text, p_dados jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$select bigmais_exp.colaboradores_registro_alterar_v1(p_registro,p_revisao,p_acao,p_dados);$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_colaboradores_registro_alterar_v1(p_registro uuid, p_revisao uuid, p_acao text, p_dados jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_colaboradores_registro_alterar_v1(p_registro uuid, p_revisao uuid, p_acao text, p_dados jsonb) TO authenticated;
+
+-- NOVA | public.bigmais_exp_colaboradores_registro_criar_v1(p_pessoa text, p_dados jsonb)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_colaboradores_registro_criar_v1(p_pessoa text, p_dados jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$select bigmais_exp.colaboradores_registro_criar_v1(p_pessoa,p_dados);$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_colaboradores_registro_criar_v1(p_pessoa text, p_dados jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_colaboradores_registro_criar_v1(p_pessoa text, p_dados jsonb) TO authenticated;
+
+-- NOVA | public.bigmais_exp_colaboradores_registros_listar_v1(p_pessoa text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_colaboradores_registros_listar_v1(p_pessoa text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$select bigmais_exp.colaboradores_registros_listar_v1(p_pessoa);$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_colaboradores_registros_listar_v1(p_pessoa text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_colaboradores_registros_listar_v1(p_pessoa text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_colaboradores_situacao_vinculo_v1(p_pessoa text, p_revisao text, p_acao text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_colaboradores_situacao_vinculo_v1(p_pessoa text, p_revisao text, p_acao text)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+ select bigmais_exp.colaboradores_situacao_vinculo_v1(p_pessoa,p_revisao,p_acao);
+$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_colaboradores_situacao_vinculo_v1(p_pessoa text, p_revisao text, p_acao text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_colaboradores_situacao_vinculo_v1(p_pessoa text, p_revisao text, p_acao text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_colaboradores_vincular_existente_v1(p_pessoa text, p_loja text, p_revisao text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_colaboradores_vincular_existente_v1(p_pessoa text, p_loja text, p_revisao text)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+    select bigmais_exp.colaboradores_vincular_existente_v1(p_pessoa,p_loja,p_revisao);
+$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_colaboradores_vincular_existente_v1(p_pessoa text, p_loja text, p_revisao text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_colaboradores_vincular_existente_v1(p_pessoa text, p_loja text, p_revisao text) TO authenticated;
+
+-- NOVA | public.bigmais_exp_listar_cargos_funcionais_v1()
+CREATE OR REPLACE FUNCTION public.bigmais_exp_listar_cargos_funcionais_v1()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+    select bigmais_exp.listar_cargos_funcionais_v1();
+$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_listar_cargos_funcionais_v1() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_listar_cargos_funcionais_v1() TO authenticated;
+
+-- NOVA | public.bigmais_exp_salvar_cargo_funcional_v1(p_id uuid, p_revisao uuid, p_nome text, p_descricao text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_salvar_cargo_funcional_v1(p_id uuid, p_revisao uuid, p_nome text, p_descricao text)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+    select bigmais_exp.salvar_cargo_funcional_v1(p_id, p_revisao, p_nome, p_descricao);
+$function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_salvar_cargo_funcional_v1(p_id uuid, p_revisao uuid, p_nome text, p_descricao text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_salvar_cargo_funcional_v1(p_id uuid, p_revisao uuid, p_nome text, p_descricao text) TO authenticated;
+
+ROLLBACK;

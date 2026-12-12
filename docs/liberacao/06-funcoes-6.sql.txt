@@ -1,0 +1,120 @@
+-- RASCUNHO DE FUNÇÕES PARA REVISÃO. NÃO EXECUTAR NO OFICIAL.
+BEGIN;
+DO $guard$ BEGIN RAISE EXCEPTION 'Rascunho de migração ainda não liberado'; END $guard$;
+SET LOCAL check_function_bodies = false;
+SET LOCAL lock_timeout = '5s';
+-- Solicitações e consulta | 3 funções. Revisar dependências e autorização.
+-- MODIFICADA | public.bigmais_exp_editar_dev_trc(p_protocolo text, p_revisao text, p_dados jsonb)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_editar_dev_trc(p_protocolo text, p_revisao text, p_dados jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE u text; t text; pedido_n text; cli jsonb; ender jsonb; itens jsonb:='[]'; item jsonb; prod bigmais_exp.produtos%ROWTYPE; quant text; unidade_txt text; j jsonb; fiscal jsonb; resumo text; s bigmais_exp.solicitacoes%ROWTYPE; k text; v_anterior jsonb;
+BEGIN
+ SELECT a.usuario_id INTO u FROM bigmais_exp.acessos_auth_exp AS a WHERE a.auth_id=auth.uid() AND a.ativo;
+ IF u IS NULL THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Operacao nao autorizada'; END IF;
+ IF p_protocolo IS NULL OR length(p_protocolo)>100 OR p_revisao IS NULL OR p_revisao !~ '^[a-f0-9]{32}$'
+ OR jsonb_typeof(p_dados) IS DISTINCT FROM 'object' OR length(p_dados::text)>40000
+ OR (p_dados-ARRAY['numeroPedido','cliente','motivo','observacao','compraInteira','entregueEmLoja','endereco','produtos','nfPedido','sequenciaCliente'])<>'{}'::jsonb
+ THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Dados de edicao invalidos'; END IF;
+ SELECT * INTO s FROM bigmais_exp.solicitacoes AS x WHERE x.protocolo=p_protocolo AND x.tipo IN ('DEV','TRC') AND x.status='Em andamento'
+ AND bigmais_exp.pode_exp('consultar',x.loja) AND bigmais_exp.pode_exp('editar_dev_trc',x.loja) FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Solicitacao indisponivel ou operacao nao autorizada'; END IF;
+ IF md5(s.json_completo::text)<>p_revisao THEN RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='Registro alterado. Recarregue antes de editar'; END IF;
+ IF EXISTS(SELECT 1 FROM bigmais_exp.solicitacoes AS e WHERE e.protocolo_devolucao=s.protocolo) THEN RAISE EXCEPTION USING ERRCODE='23514',MESSAGE='Existe estorno vinculado, inclusive historico'; END IF;
+ t:=s.tipo; pedido_n:=p_dados->>'numeroPedido'; cli:=p_dados->'cliente';
+ IF t IS NULL OR t NOT IN ('DEV','TRC') OR jsonb_typeof(p_dados->'numeroPedido') IS DISTINCT FROM 'string' OR pedido_n !~ '^[0-9]{1,20}$'
+ OR jsonb_typeof(p_dados->'motivo') IS DISTINCT FROM 'string' OR length(btrim(p_dados->>'motivo')) NOT BETWEEN 1 AND 500
+ OR jsonb_typeof(p_dados->'observacao') IS DISTINCT FROM 'string' OR length(p_dados->>'observacao')>2000
+ OR jsonb_typeof(p_dados->'compraInteira') IS DISTINCT FROM 'boolean' OR jsonb_typeof(p_dados->'entregueEmLoja') IS DISTINCT FROM 'boolean'
+ OR jsonb_typeof(cli) IS DISTINCT FROM 'object' OR (cli-ARRAY['nome','cpf','telefone'])<>'{}'::jsonb
+ OR jsonb_typeof(cli->'nome') IS DISTINCT FROM 'string' OR length(btrim(cli->>'nome')) NOT BETWEEN 1 AND 160
+ OR jsonb_typeof(cli->'cpf') IS DISTINCT FROM 'string' OR cli->>'cpf' !~ '^([0-9]{11}|[0-9]{14})$'
+ OR jsonb_typeof(cli->'telefone') IS DISTINCT FROM 'string' OR cli->>'telefone' !~ '^[0-9]{10,11}$'
+ OR (t='DEV' AND NOT (p_dados ?& ARRAY['nfPedido','sequenciaCliente']))
+ OR (p_dados ? 'nfPedido' AND jsonb_typeof(p_dados->'nfPedido') IS DISTINCT FROM 'string') OR (p_dados ? 'sequenciaCliente' AND jsonb_typeof(p_dados->'sequenciaCliente') IS DISTINCT FROM 'string')
+ THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Campos de solicitacao invalidos'; END IF;
+ fiscal:=bigmais_exp.fiscal_dev_trc_exp(t,p_dados->>'nfPedido',p_dados->>'sequenciaCliente');
+ ender:=p_dados->'endereco';
+ IF p_dados->'entregueEmLoja'='true'::jsonb THEN
+  ender:=jsonb_build_object('rua','ENTREGUE EM LOJA','cep','','numero','','bairro','','cidade','','estado','','complemento','');
+ ELSE
+  IF jsonb_typeof(ender) IS DISTINCT FROM 'object' OR (ender-ARRAY['rua','cep','numero','bairro','cidade','estado','complemento'])<>'{}'::jsonb THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Endereco invalido'; END IF;
+  FOREACH k IN ARRAY ARRAY['rua','cep','numero','bairro','cidade','estado','complemento'] LOOP
+   IF jsonb_typeof(ender->k) IS DISTINCT FROM 'string' OR length(ender->>k) > (CASE WHEN k='complemento' THEN 500 ELSE 180 END) OR (k<>'complemento' AND btrim(ender->>k)='') THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Endereco incompleto'; END IF;
+  END LOOP;
+ END IF;
+ IF jsonb_typeof(p_dados->'produtos') IS DISTINCT FROM 'array' THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Produtos invalidos'; END IF;
+ IF jsonb_array_length(p_dados->'produtos')>20 OR ((p_dados->'compraInteira'='true'::jsonb) IS DISTINCT FROM (jsonb_array_length(p_dados->'produtos')=0)) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Quantidade de itens invalida'; END IF;
+ FOR item IN SELECT value FROM jsonb_array_elements(p_dados->'produtos') LOOP
+  IF jsonb_typeof(item) IS DISTINCT FROM 'object' OR (item-ARRAY['sku','quantidade'])<>'{}'::jsonb OR jsonb_typeof(item->'sku') IS DISTINCT FROM 'string' OR length(item->>'sku') NOT BETWEEN 1 AND 80 OR jsonb_typeof(item->'quantidade') IS DISTINCT FROM 'string' OR item->>'quantidade' !~ '^[0-9]{1,6}(,[0-9]{3})?$' THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Item invalido'; END IF;
+  SELECT * INTO prod FROM bigmais_exp.produtos x WHERE x.sku=item->>'sku';
+  IF NOT FOUND OR (SELECT count(*) FROM bigmais_exp.produtos x WHERE x.sku=item->>'sku')<>1 OR EXISTS(SELECT 1 FROM jsonb_array_elements(itens) z WHERE z->>'sku'=prod.sku) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='SKU inexistente, ambiguo ou repetido'; END IF;
+  quant:=item->>'quantidade'; unidade_txt:=CASE WHEN upper(prod.unidade) IN ('KG','PESO') THEN 'Kg' ELSE 'Un' END;
+  IF replace(quant,',','.')::numeric<=0 OR (unidade_txt='Un' AND position(',' IN quant)>0) THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='Quantidade invalida para a unidade'; END IF;
+  itens:=itens||jsonb_build_array(jsonb_build_object('sku',prod.sku,'ean',prod.ean,'descricao',prod.descricao,'unidade',unidade_txt,'quantidade',quant));
+ END LOOP;
+ -- Mantem descricoes/EAN historicos quando a lista de itens nao foi alterada.
+ SELECT coalesce(jsonb_agg(jsonb_build_object('sku',p.item->>'sku','quantidade',p.item->>'quantidade') ORDER BY p.ord),'[]'::jsonb) INTO v_anterior
+ FROM jsonb_array_elements(s.json_completo->'produtos') WITH ORDINALITY AS p(item,ord);
+ IF v_anterior=p_dados->'produtos' THEN itens:=s.json_completo->'produtos'; END IF;
+ j:=(s.json_completo-ARRAY['nfPedido','sequenciaCliente'])||fiscal||jsonb_build_object('numeroPedido',pedido_n,'cliente',cli,'motivo',p_dados->>'motivo','observacao',p_dados->>'observacao','compraInteira',p_dados->'compraInteira','entregueEmLoja',p_dados->'entregueEmLoja','endereco',ender,'produtos',itens);
+ IF j IS NOT DISTINCT FROM s.json_completo THEN
+  RETURN jsonb_build_object('sucesso',true,'protocolo',s.protocolo,'revisao',p_revisao,'alterado',false);
+ END IF;
+ IF jsonb_array_length(itens)=0 THEN resumo:='COMPRA INTEIRA (Pedido #'||pedido_n||')'; ELSE SELECT string_agg((z->>'quantidade')||' '||(z->>'unidade')||' x '||(z->>'descricao')||' (SKU: '||(z->>'sku')||')',' | ' ORDER BY ord) INTO resumo FROM jsonb_array_elements(itens) WITH ORDINALITY a(z,ord); END IF;
+ UPDATE bigmais_exp.solicitacoes SET pedido='#'||pedido_n,cliente=cli->>'nome',cpf=cli->>'cpf',telefone=cli->>'telefone',motivo=j->>'motivo',observacao_endereco=j->>'observacao',produtos_valores=resumo,json_completo=j WHERE protocolo=s.protocolo;
+ INSERT INTO bigmais_exp.auditoria(id,data_hora,usuario_id,acao,referencia,resultado)
+ VALUES ('exp-rpc-'||gen_random_uuid()::text,clock_timestamp(),u,'editar_dev_trc',s.protocolo,'sucesso');
+ RETURN jsonb_build_object('sucesso',true,'protocolo',s.protocolo,'revisao',md5(j::text),'alterado',true);
+END $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_editar_dev_trc(p_protocolo text, p_revisao text, p_dados jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_editar_dev_trc(p_protocolo text, p_revisao text, p_dados jsonb) TO authenticated;
+
+-- NOVA | public.bigmais_exp_emitir_consulta_cliente(p_protocolo text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_emitir_consulta_cliente(p_protocolo text)
+ RETURNS text
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$ select bigmais_consulta_privada.emitir(p_protocolo) $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_emitir_consulta_cliente(p_protocolo text) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.bigmais_exp_emitir_consulta_cliente(p_protocolo text) TO authenticated;
+
+-- MODIFICADA | REVISAR HOMOLOGAÇÃO | public.bigmais_exp_minhas_ficticias5(p_nome text, p_chapa text, p_sessao text, p_inicio date, p_fim date, p_limite integer, p_cursor_data date, p_cursor_id text)
+CREATE OR REPLACE FUNCTION public.bigmais_exp_minhas_ficticias5(p_nome text, p_chapa text, p_sessao text, p_inicio date, p_fim date, p_limite integer DEFAULT 25, p_cursor_data date DEFAULT NULL::date, p_cursor_id text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare e bigmais_exp.entregadores%rowtype; v_sessao text; v_falhas int; v jsonb;
+begin
+ if p_inicio is null or p_fim is null or p_inicio<'2000-01-01' or p_fim>'2100-12-31' or p_fim<p_inicio or p_fim-p_inicio>365 or p_limite is null or p_limite not between 1 and 25 or (p_cursor_data is null) <> (p_cursor_id is null) or length(coalesce(p_cursor_id,''))>120 then raise exception using errcode='22023',message='Periodo invalido'; end if;
+ if p_sessao is not null then
+  if p_sessao !~ '^[a-f0-9]{64}$' or p_nome is not null or p_chapa is not null then return null; end if;
+  select t.* into e from bigmais_exp.consulta_ficticia5_sessoes s join bigmais_exp.entregadores t on t.id=s.entregador_id where s.token_hash=encode(sha256(convert_to(p_sessao,'UTF8')),'hex') and s.expira>clock_timestamp();
+ else
+  if p_nome is null or p_nome !~ '^(Entregador|Operador) fictício [0-9]+$' or length(p_nome)>80 or p_chapa is null or p_chapa !~ '^EXP[0-9]{1,12}$' then return null; end if;
+  if not exists(select 1 from bigmais_exp.entregadores t where t.nome=p_nome and t.status='Ativo' and t.chapa ~ '^EXP[0-9]+$') then return null; end if;
+  insert into bigmais_exp.consulta_ficticia5_tentativas as a(nome,janela,falhas) values(p_nome,clock_timestamp(),1)
+  on conflict(nome) do update set janela=case when a.janela<clock_timestamp()-interval '10 minutes' then clock_timestamp() else a.janela end, falhas=case when a.janela<clock_timestamp()-interval '10 minutes' then 1 else least(a.falhas+1,9) end returning falhas into v_falhas;
+  if v_falhas>8 then return null; end if;
+  select t.* into e from bigmais_exp.entregadores t where t.nome=p_nome and t.chapa=p_chapa and t.status='Ativo' and t.id like 'exp-%' and (t.funcao in ('Motorista','Ajudante') or t.atua_motorista or t.atua_ajudante);
+  if e.id is null then return null; end if;
+  delete from bigmais_exp.consulta_ficticia5_tentativas where nome=p_nome;
+  delete from bigmais_exp.consulta_ficticia5_sessoes where expira<=clock_timestamp();
+  v_sessao:=replace(gen_random_uuid()::text||gen_random_uuid()::text,'-','');
+  insert into bigmais_exp.consulta_ficticia5_sessoes values(encode(sha256(convert_to(v_sessao,'UTF8')),'hex'),e.id,clock_timestamp()+interval '10 minutes');
+ end if;
+ if e.id is null or e.status<>'Ativo' or e.nome !~ '^(Entregador|Operador) fictício [0-9]+$' or e.chapa !~ '^EXP[0-9]+$' or e.id not like 'exp-%' or not coalesce(e.funcao in ('Motorista','Ajudante') or e.atua_motorista or e.atua_ajudante,false) then return null; end if;
+ with base as materialized(select x.id,x.data,x.loja,x.funcao,x.quantidade,x.valor_comissao,bigmais_exp.competencia_bloqueada_v1(x.data,x.loja) competencia_fechada from bigmais_exp.lancamentos_entregas x where x.entregador_id=e.id and x.data between p_inicio and p_fim and x.loja ~ '^Loja 90[1-8] - Experimental [1-8]$' and x.entregador_chapa=e.chapa and x.entregador_nome=e.nome),
+ candidatos as materialized(select * from base b where p_cursor_data is null or (b.data,b.id)<(p_cursor_data,p_cursor_id) order by data desc,id desc limit p_limite+1),
+ pagina as materialized(select * from candidatos order by data desc,id desc limit p_limite)
+ select jsonb_build_object('entregador',jsonb_build_object('nome',e.nome),'totalLancamentos',(select count(*) from base),'totalEntregas',(select coalesce(sum(quantidade),0) from base),'totalComissao',(select coalesce(sum(valor_comissao),0) from base),'registros',(select coalesce(jsonb_agg(to_jsonb(p) order by data desc,id desc),'[]'::jsonb) from pagina p),'proximoCursor',case when (select count(*) from candidatos)>p_limite then (select jsonb_build_object('data',p.data,'id',p.id) from pagina p order by data,id limit 1) end,'sessao',v_sessao) into v;
+ return v;
+end $function$;
+REVOKE ALL ON FUNCTION public.bigmais_exp_minhas_ficticias5(p_nome text, p_chapa text, p_sessao text, p_inicio date, p_fim date, p_limite integer, p_cursor_data date, p_cursor_id text) FROM PUBLIC, anon, authenticated, service_role;
+
+ROLLBACK;
