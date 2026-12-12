@@ -609,3 +609,14 @@
     #doc53[data-acao='status'] .confAcoesDev814 > button { flex: 1 1 auto; }
   }
 }
+
+@media screen {
+  #doc53[data-acao='conferencia'] #doc53Conteudo {
+    background: transparent;
+    color: var(--conforto-texto, #223044);
+  }
+  #doc53[data-acao='conferencia'] .confIdentDev814 {
+    background: var(--conforto-campo, #f5f6f7);
+    border-color: var(--conforto-borda, #b2becb);
+  }
+}
