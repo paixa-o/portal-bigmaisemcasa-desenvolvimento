@@ -1,4 +1,4 @@
-import { gerarMapasProducao } from './mapas-producao.mjs?v=v6.0.17-grupos1';
+import { gerarMapasProducao } from './mapas-producao.mjs?v=v6.0.17-otimizacao3';
 import { grupoSeparacao, chaveGrupoSeparacao, rotuloGrupoSeparacao, chaveFiltroGrupoSeparacao, catalogoFiltroGruposSeparacao, criarJanelaGrupos } from './grupos-separacao.mjs?v=4';
 
 // Explica as incompatibilidades sem alterar a regra de designação.
@@ -713,7 +713,7 @@ export function abrirDepartamentosProducao({
         ['Última consulta confirmada',new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Sao_Paulo'}).format(new Date(ultimaConsulta.em))],
         ['Tempo total de resposta (rede + servidor)',(ultimaConsulta.ms/1000).toFixed(2)+' s'],
         ['Falhas de consulta nesta abertura',String(falhasConsulta)],
-        ['Versão da interface','otimizacao2']
+        ['Versão da interface','otimizacao3']
       ]),el('p','Medição local da consulta de produção; não representa latência isolada do banco nem de outros equipamentos.','nota'));
     const m = d.monitoramento_servidor;
     const linhasServidor = linhasMonitoramentoServidor(m);
@@ -2112,11 +2112,8 @@ export function abrirDepartamentosProducao({
       content.dataset.orientacao = 'paisagem';
       const labels = new Map(rows.map((i) => [i.loja_id, i.loja])),
         grupos = new Map();
-      const cmp = (a, b) =>
-        String(a ?? '').localeCompare(String(b ?? ''), 'pt-BR', {
-          numeric: true,
-          sensitivity: 'base',
-        });
+      const collator = new Intl.Collator('pt-BR',{numeric:true,sensitivity:'base'});
+      const cmp = (a,b)=>collator.compare(String(a??''),String(b??''));
       const nomes = { consolidado: 'COMPLETO', analitico: 'DETALHADO', mapaPorProduto: 'PRODUÇÃO' };
       for (const i of m[modelo]) {
         // Detalhado: prioridade ao pedido, mesmo quando vários departamentos são filtrados.

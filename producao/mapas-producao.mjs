@@ -31,7 +31,8 @@ function gerarMapasProducao(linhas) {
     return n;
   }
   const dec = (n) => String(Math.floor(n / 1000)) + '.' + String(n % 1000).padStart(3, '0');
-  const cmp = (a, b) => a.localeCompare(b, 'pt-BR', { numeric: true });
+  const collator = new Intl.Collator('pt-BR', { numeric: true });
+  const cmp = (a, b) => collator.compare(a, b);
   for (const i of linhas) {
     const id = txt(i.item_id, 24),
       loja = txt(i.loja_id, 120),

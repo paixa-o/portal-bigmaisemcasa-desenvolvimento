@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {grupoSeparacao,chaveGrupoSeparacao,catalogoGruposSeparacao,catalogoFiltroGruposSeparacao,chaveFiltroGrupoSeparacao,codigosGrupoSeparacao,dadosRemocaoGrupo} from '../producao/grupos-separacao.mjs';
 import {gerarMapasProducao} from '../producao/mapas-producao.mjs';
-import {diagnosticarDesignacao} from '../producao/departamentos-ui.mjs';
+import {diagnosticarDesignacao,criarCacheProducao,paginaItensProducao,catalogoProdutosProducao,correspondeSelecaoProducao} from '../producao/departamentos-ui.mjs';
 const geral={chave:'geral',nome:'Geral',revisao:'0'},balcao={chave:'00000000-0000-4000-8000-000000000001',nome:'Balcão e fatiados',revisao:'1'};
 const item={item_id:'1',loja_id:'A',loja:'Loja A',departamento:'PERECIVEIS',rota:'ROTA 04',pedido_id:'2401703',sku:'0010765',ean:'123',descricao:'Mussarela',unidade:'KG',qtd_origem:'0.5'};
 test('código preservado e grupos separados',()=>{
@@ -44,4 +44,46 @@ test('filtro mostra apenas grupos personalizados e reúne revisões sem modifica
  assert.equal(chaveFiltroGrupoSeparacao(c),chaveFiltroGrupoSeparacao(d));
  assert.notEqual(chaveGrupoSeparacao(c),chaveGrupoSeparacao(d));
  assert.equal(catalogoGruposSeparacao([a,b,c,d]).length,4);
+});
+
+test('ensaio com 3.000 linhas: filtros, cache, páginas e três mapas preservam totais',()=>{
+ const grupos=[geral,balcao,{...balcao,revisao:'2',nome:'Balcão atualizado'}];
+ const rows=Array.from({length:3000},(_,n)=>{
+   const loja=n%2===0?'A':'B';
+   const sku=String(100+n%150).padStart(6,'0');
+   return {...item,item_id:String(n+1),loja_id:loja,loja:'Loja '+loja,
+     pedido_id:String(1000+Math.floor(n/30)),sku,ean:sku,descricao:'Produto '+sku,
+     grupo_separacao:grupos[n%3],unidade:'KG',qtd_origem:'0.5'};
+ });
+ const dados={itens:rows},cache=criarCacheProducao();
+ const gruposVisiveis=catalogoFiltroGruposSeparacao(rows);
+ assert.equal(gruposVisiveis.length,1);
+ assert.equal(gruposVisiveis[0].revisao,'2');
+ const chave=gruposVisiveis[0].chave;
+ const filtro=()=>rows.filter(i=>i.loja_id==='A'&&chaveFiltroGrupoSeparacao(i)===chave);
+ const selecionados=cache(dados,'A/grupo','itens',filtro);
+ assert.equal(selecionados.length,1000);
+ assert.strictEqual(cache(dados,'A/grupo','itens',()=>{throw Error('Cache recalculado');}),selecionados);
+ const paginas=Array.from({length:10},(_,i)=>paginaItensProducao(selecionados,i).itens).flat();
+ assert.deepEqual(paginas,selecionados);
+ const produtos=catalogoProdutosProducao(selecionados);
+ const skus=new Set(produtos.map(p=>p.chave));
+ const pedidos=new Set(selecionados.map(i=>JSON.stringify([i.loja_id,i.pedido_id])));
+ assert.ok(produtos.length>0);
+ assert.deepEqual(selecionados.filter(i=>correspondeSelecaoProducao(i,pedidos,skus)),selecionados);
+ const m=gerarMapasProducao(selecionados);
+ const soma=xs=>xs.reduce((n,x)=>n+Math.round(Number(x.quantidade)*1000),0);
+ assert.equal(m.analitico.length,1000);
+ assert.equal(m.mapaPorProduto.flatMap(x=>x.pedidos).length,1000);
+ for(const modelo of [m.analitico,m.consolidado,m.mapaPorProduto,m.totais])assert.equal(soma(modelo),500000);
+ assert.equal(cache(dados,'B/grupo','itens',()=>rows.filter(i=>i.loja_id==='B'&&chaveFiltroGrupoSeparacao(i)===chave)).length,1000);
+ const novaConsulta={itens:rows.slice(0,30)};
+ assert.equal(cache(novaConsulta,'B/grupo','itens',()=>novaConsulta.itens.filter(i=>i.loja_id==='B'&&chaveFiltroGrupoSeparacao(i)===chave)).length,10);
+ assert.equal(rows.length,3000);
+});
+test('ordenação numérica do mapa mantém SKU e pedido na ordem natural',()=>{
+ const rows=['10','2','1'].map((n,i)=>({...item,item_id:String(i+1),sku:n,ean:n,descricao:'Produto '+n,pedido_id:n,grupo_separacao:geral}));
+ const m=gerarMapasProducao(rows);
+ assert.deepEqual(m.analitico.map(x=>x.pedido_id),['1','2','10']);
+ assert.deepEqual(m.consolidado.map(x=>x.sku),['1','2','10']);
 });
