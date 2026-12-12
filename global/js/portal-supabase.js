@@ -522,11 +522,13 @@ async function registrarMotoristaRota(r) {
   const ativo = !r.motorista_em_rota;
   if (!confirm((ativo ? 'Registrar que o motorista está a caminho?' : 'Desfazer o registro de saída do motorista?') + '\n' + r.protocolo)) return;
   const sessao = token;
+  let abrirPrevia = false;
   setBusy(true);
   try {
     const {data} = await post('/rest/v1/rpc/bigmais_exp_motorista_rota_v1', {p_protocolo:r.protocolo,p_ativo:ativo}, true);
     if (token !== sessao) return;
     if (data?.sucesso !== true || data.protocolo !== r.protocolo || data.em_rota !== ativo) throw Error('Registro de rota não confirmado.');
+    abrirPrevia = ativo;
     await page(filters,cursors);
     if (token === sessao) msg(ativo ? 'Motorista a caminho registrado.' : 'Saída do motorista desfeita.');
   } catch (err) {
@@ -534,6 +536,7 @@ async function registrarMotoristaRota(r) {
   } finally {
     setBusy(false);
   }
+  if (abrirPrevia && token === sessao) await openComDev4(r, 'rota');
 }
 async function runQuery(f, c) {
   if (busy || !token) return;
@@ -9456,7 +9459,7 @@ function appendComDev4(td, r) {
   if (!podeLoja('consultar', r.loja)) return;
   for (const [label, mode] of [
     ['Detalhes', 'detalhes'],
-    ['Prévia WhatsApp', 'whatsapp'],
+    ['Prévia WhatsApp', r.motorista_em_rota === true ? 'rota' : 'whatsapp'],
     ...(r.tipo === 'EST' ? [['E-mail Fin.', 'email']] : []),
   ]) {
     const b = document.createElement('button');
@@ -9541,7 +9544,7 @@ async function openComDev4(r, mode) {
       ? 'Detalhes da solicitação'
       : mode === 'email'
         ? 'Rascunho para o Financeiro'
-        : 'Prévia WhatsApp';
+        : mode === 'rota' ? 'Prévia WhatsApp — Motorista a caminho' : 'Prévia WhatsApp';
   $('comDev4Campos').hidden = true;
   $('comDev4Msg').textContent = 'Consultando...';
   d.showModal();
@@ -9565,7 +9568,14 @@ async function openComDev4(r, mode) {
       organizarDetalhesDev7(root, dl, o);
       await portalAcaoConsultaCliente(root, r, active, d);
     } else {
-      const m = devComMontar({ ...o, bloqueadaPorEstorno: r.dev_vinculada === true }, mode);
+      let emRota = false;
+      if (mode === 'rota') {
+        const { data: rotas } = await post('/rest/v1/rpc/bigmais_exp_motorista_rota_lista_v1', { p_protocolos: [r.protocolo] }, true);
+        if (token !== active || !d.open) return;
+        if (rotas?.[r.protocolo] !== true) throw Error('O motorista não está mais em rota. Atualize a lista.');
+        emRota = true;
+      }
+      const m = devComMontar({ ...o, motorista_em_rota: emRota, bloqueadaPorEstorno: r.dev_vinculada === true }, mode);
       if (!m) throw Error('Dados insuficientes para gerar a prévia. Confira os detalhes.');
       $('comDev4Campos').hidden = false;
       $('comDev4Campos').querySelector('.notice').textContent = portalComunicacaoEmEnsaio()
@@ -9580,13 +9590,13 @@ async function openComDev4(r, mode) {
       $('comDev4Copiar').hidden = false;
       $('comDev4Copiar').textContent =
         mode === 'email' ? 'Copiar assunto e e-mail' : 'Copiar mensagem';
-      if (mode === 'whatsapp') {
+      if (mode === 'whatsapp' || mode === 'rota') {
         await portalAcaoConsultaCliente($('comDev4Dados'), r, active, d);
         if (token !== active || !d.open) return;
         prepararWhatsDev8('com', o, active);
       }
     }
-    if (mode !== 'whatsapp' || whatsNumeroDev8(o.cliente?.telefone))
+    if (!['whatsapp', 'rota'].includes(mode) || whatsNumeroDev8(o.cliente?.telefone))
       $('comDev4Msg').textContent = '';
   } catch (e) {
     if (token === active && d.open) $('comDev4Msg').textContent = e.message;

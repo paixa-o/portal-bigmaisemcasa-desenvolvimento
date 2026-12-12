@@ -23,3 +23,24 @@ test('controlador separa cópia do endereço e texto do WhatsApp e comprovante',
   assert.match(s,/portalAcaoConsultaCliente\(\$\('comDev4Dados'\)/);
   assert.match(ler('../index.html'),/id="pdfAcompanhamentoCliente"/);
 });
+
+for (const [tipo, palavra] of [['DEV','devolução'],['TRC','troca']]) {
+  test('prévia de rota: '+tipo,()=>{
+    const o={tipo,status:'Em andamento',documentosLiberados:true,motorista_em_rota:true,cliente:{nome:'Cliente teste'}};
+    const m=ctx.devComMontar(o,'rota');
+    assert.match(m.texto,/Olá, Cliente teste!/);
+    assert.ok(m.texto.includes('realizar sua '+palavra));
+    assert.doesNotMatch(m.texto,/https?:\/\/|acompanhe|acompanhamento|pelo link/i);
+    for (const dados of [{motorista_em_rota:false},{status:'Concluída'},{status:'Cancelada'},{tipo:'EST'},{documentosLiberados:false}])
+      assert.equal(ctx.devComMontar({...o,...dados},'rota'),null);
+    const ensaio=vm.createContext({PORTAL_ENSAIO:true});
+    vm.runInContext(ler('../solicitacoes/comunicacoes.js'),ensaio);
+    assert.match(ensaio.devComMontar(o,'rota').texto,/NÃO ENVIAR A CLIENTES/);
+  });
+}
+test('prévia de rota é aberta após confirmação e revalidada no servidor',()=>{
+  const s=ler('../global/js/portal-supabase.js');
+  assert.match(s,/if \(abrirPrevia && token === sessao\) await openComDev4\(r, 'rota'\)/);
+  assert.match(s,/rotas\?\.\[r\.protocolo\] !== true/);
+  assert.match(s,/\['Prévia WhatsApp', r\.motorista_em_rota === true \? 'rota' : 'whatsapp'\]/);
+});
