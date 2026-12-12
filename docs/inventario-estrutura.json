@@ -467,6 +467,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/colaboradores/editar-vinculo-setorial-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "nao-verificada"
+    },
+    {
       "arquivo": "supabase/colaboradores/equipe-real-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"
@@ -520,6 +525,11 @@
       "arquivo": "supabase/colaboradores/simplificar-escopo-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"
+    },
+    {
+      "arquivo": "supabase/colaboradores/transferencia-vinculo-setorial-v2.sql",
+      "categoria": "migracao",
+      "aplicacao": "nao-verificada"
     },
     {
       "arquivo": "supabase/entregas/fechamento-mensal-lojas-v2.sql",

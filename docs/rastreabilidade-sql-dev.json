@@ -5,11 +5,11 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 76,
+    "arquivos": 78,
     "migracoes": 108,
     "arquivosComCorrespondencia": 58,
     "arquivosExatos": 58,
-    "arquivosSemCorrespondencia": 18,
+    "arquivosSemCorrespondencia": 20,
     "migracoesSemCorrespondencia": 50
   },
   "arquivos": [
@@ -410,6 +410,16 @@
       "situacao": "correspondencia-exata"
     },
     {
+      "arquivo": "supabase/colaboradores/editar-vinculo-setorial-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "56998de84735236f7dd99aff48c5e9fbd920848e",
+      "bytes": 10476,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
+    },
+    {
       "arquivo": "supabase/colaboradores/equipe-real-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev",
@@ -598,6 +608,16 @@
         "colaboradores_simplificar_escopo_v1"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/transferencia-vinculo-setorial-v2.sql",
+      "categoria": "migracao",
+      "aplicacao": "nao-verificada",
+      "gitBlob": "3b4cf57a479a8345963edafb95ca47d8228469d4",
+      "bytes": 8663,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
     },
     {
       "arquivo": "supabase/entregas/fechamento-mensal-lojas-v2.sql",
