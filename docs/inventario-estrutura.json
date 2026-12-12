@@ -710,6 +710,11 @@
       "arquivo": "supabase/solicitacoes/consulta-cliente-dev-v4-eventos.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"
+    },
+    {
+      "arquivo": "supabase/solicitacoes/motorista-rota-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
     }
   ]
 }
