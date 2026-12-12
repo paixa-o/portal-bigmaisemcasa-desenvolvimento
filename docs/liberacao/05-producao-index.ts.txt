@@ -1,0 +1,4 @@
+import { criarHandler } from './handler.mjs';
+import { prepararImportacao } from './importador-csv.mjs';
+// Candidato oficial: exige configuração explícita do servidor e revisão do delta SQL.
+Deno.serve(criarHandler({env:n=>Deno.env.get(n),fetcher:fetch,cryptoImpl:crypto,normalizar:prepararImportacao,gravacao:true,permissoesV2:true,permissoesV2Escrita:true,permissoesV2Importacao:true,pilotoReal:true}));

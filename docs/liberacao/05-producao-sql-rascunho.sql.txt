@@ -1,0 +1,82 @@
+-- RASCUNHO PROTEGIDO. NÃO EXECUTAR NO OFICIAL.
+BEGIN;
+DO $guard$ BEGIN RAISE EXCEPTION 'Rascunho de produção ainda não liberado'; END $guard$;
+CREATE OR REPLACE FUNCTION bigmais_exp.producao_lote_piloto_v1(r jsonb, loja text)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$ SELECT coalesce(r->>'origem'='PRODUCAO_OFICIAL_V1' AND jsonb_typeof(r->'lojas_piloto')='array' AND (r->'lojas_piloto') ? loja,false) $function$;
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_homologar_v2(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET statement_timeout TO '55s'
+AS $function$
+DECLARE v_acesso bigmais_exp.acessos_auth_exp%ROWTYPE;r jsonb; v_id bigint; v_reg bigmais_exp.importacoes_pedidos%ROWTYPE; v_nome text;
+BEGIN
+ IF bigmais_exp.producao_piloto_real_ativo() THEN
+  IF p_confirmacao IS DISTINCT FROM 'EXP' OR p_hash_completo IS NULL OR p_hash_rotas IS NULL OR p_hash_completo !~ '^[0-9a-f]{64}$' OR p_hash_rotas !~ '^[0-9a-f]{64}$' OR p_hash_completo=p_hash_rotas THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Importação não autorizada';END IF;
+  v_acesso:=bigmais_exp.producao_autorizar_escrita_v2(p_auth_id,p_session_id,'importar');
+  PERFORM pg_advisory_xact_lock(6192026,2);
+  PERFORM bigmais_exp.producao_exigir_lote_v2(v_acesso,p_lote);
+  IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_lote) x WHERE x->'pedido'->>'pedido_id' IN ('999999999001','999999999002') OR (x->'pedido'->>'pedido_id' BETWEEN '999999990001' AND '999999990096' AND length(x->'pedido'->>'pedido_id')=12)) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Identificador reservado à massa fictícia';END IF;
+  IF EXISTS(SELECT 1 FROM bigmais_exp.importacoes_pedidos imp WHERE imp.hash_completo=p_hash_completo AND imp.hash_rotas=p_hash_rotas AND imp.resumo->>'origem' IS DISTINCT FROM 'PRODUCAO_OFICIAL_V1') THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Lote de outro ambiente de homologação';END IF;
+  IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_lote) x JOIN bigmais_exp.pedidos p ON p.loja_id=x->'pedido'->>'loja_id' AND p.pedido_id=x->'pedido'->>'pedido_id' LEFT JOIN bigmais_exp.importacoes_pedidos imp ON imp.id=p.ultima_importacao_id WHERE NOT bigmais_exp.producao_lote_piloto_v1(imp.resumo,p.loja_id)) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Pedido pertence a outro conjunto de dados';END IF;
+  r:=public.bigmais_exp_producao_importar_servidor_v2(p_auth_id,p_session_id,p_confirmacao,p_hash_completo,p_hash_rotas,p_revisao,p_lote);
+  v_id:=(r->>'importacao_id')::bigint;
+  IF NOT coalesce((r->>'reenvio')::boolean,false) THEN
+   UPDATE bigmais_exp.importacoes_pedidos SET resumo=resumo||jsonb_build_object('origem','PRODUCAO_OFICIAL_V1','lojas_piloto',(SELECT jsonb_agg(loja ORDER BY loja) FROM (SELECT DISTINCT x->'pedido'->>'loja_id' loja FROM jsonb_array_elements(p_lote) x) t)) WHERE id=v_id AND status='CONCLUIDA';
+  END IF;
+  SELECT * INTO STRICT v_reg FROM bigmais_exp.importacoes_pedidos WHERE id=v_id AND status='CONCLUIDA' AND resumo->>'origem'='PRODUCAO_OFICIAL_V1';
+  SELECT u.nome INTO v_nome FROM bigmais_exp.usuarios u WHERE u.usuario_id=v_reg.iniciado_por;
+  RETURN r||jsonb_build_object('importacao_id',v_id::text,'concluido_em',v_reg.concluido_em,'responsavel',coalesce(v_nome,v_reg.iniciado_por),'homologacao',true,'piloto_real',true);
+ END IF;
+ RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Modo de Produção indisponível';
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_historico_v2(p_auth_id uuid, p_session_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE c jsonb;
+BEGIN
+ c:=public.bigmais_exp_producao_contexto_v2(p_auth_id,p_session_id,'importacao');
+ IF bigmais_exp.producao_piloto_real_ativo() THEN
+ RETURN (SELECT coalesce(jsonb_agg(jsonb_build_object('id',i.id::text,'concluido_em',i.concluido_em,'responsavel',coalesce(u.nome,i.iniciado_por),'pedidos',i.resumo->'pedidos','itens',i.resumo->'itens','novos',i.resumo->'novos','alterados',i.resumo->'alterados','inalterados',i.resumo->'inalterados') ORDER BY i.id DESC),'[]'::jsonb) FROM bigmais_exp.importacoes_pedidos i LEFT JOIN bigmais_exp.usuarios u ON u.usuario_id=i.iniciado_por WHERE i.status='CONCLUIDA' AND i.resumo->>'origem'='PRODUCAO_OFICIAL_V1' AND jsonb_typeof(i.resumo->'lojas_piloto')='array' AND jsonb_array_length(i.resumo->'lojas_piloto')>0 AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements_text(i.resumo->'lojas_piloto') l(id) WHERE NOT EXISTS(SELECT 1 FROM jsonb_array_elements(c->'lojas') cl WHERE cl->>'id'=l.id)));
+ END IF;
+ RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Modo de Produção indisponível';
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_lotes_homologacao_v1(p_auth_id uuid, p_session_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM auth.sessions s JOIN bigmais_exp.acessos_auth_exp a ON a.auth_id=s.user_id WHERE s.id=p_session_id AND s.user_id=p_auth_id AND (s.not_after IS NULL OR s.not_after>now()) AND a.ativo AND a.perfil='admin' AND 'gerenciar_usuarios'=ANY(a.acoes)) THEN RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Consulta não autorizada'; END IF;
+ IF bigmais_exp.producao_piloto_real_ativo() THEN RETURN public.bigmais_exp_producao_historico_v2(p_auth_id,p_session_id);END IF;
+ RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Modo de Produção indisponível';
+END $function$;
+
+CREATE OR REPLACE FUNCTION public.bigmais_exp_producao_homologar_v1(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+ RAISE EXCEPTION USING ERRCODE='42501',MESSAGE='Contrato fictício desativado';
+END $function$;
+
+-- Revisar ACL: public.bigmais_exp_producao_historico_v2(p_auth_id uuid, p_session_id uuid) | anon=false authenticated=false service_role=true
+-- Revisar ACL: public.bigmais_exp_producao_homologar_v1(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb) | anon=false authenticated=false service_role=true
+-- Revisar ACL: public.bigmais_exp_producao_homologar_v2(p_auth_id uuid, p_session_id uuid, p_confirmacao text, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb) | anon=false authenticated=false service_role=true
+-- Revisar ACL: public.bigmais_exp_producao_lotes_homologacao_v1(p_auth_id uuid, p_session_id uuid) | anon=false authenticated=false service_role=true
+-- Revisar ACL: bigmais_exp.producao_lote_piloto_v1(r jsonb, loja text) | anon=false authenticated=false service_role=false
+-- Aplicar revogações/grants verificados no delta integral antes de liberar RPCs.
+ROLLBACK;

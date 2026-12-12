@@ -1,0 +1,11 @@
+# Candidato do serviço de Produção — 12/12/2026
+
+Montagem estática RC1 confirmada pelo CI: 106 arquivos, 22 adaptados, comunicação em ensaio; workflow 48971220599 aprovado, DEV 48971220647 aprovado.
+
+Preparação a partir do código Edge DEV implantado v19 e catálogo SQL. Serviço candidato mantém slug bigmais-producao-dev por compatibilidade, usa exclusivamente URL oficial, lista de origens oficiais e exige BIGMAIS_PRODUCAO_OFICIAL_LIBERADA=sim para qualquer POST. Nenhum valor foi configurado. Prova HMAC usa identificador distinto. Removido caminho que autorizava importação por hashes fictícios; permanece rejeição de IDs reservados da massa de teste no handler/SQL, e importação exige modo real, validação de sessão/lojas, prova, revisão e retorno confirmado. Não detecta todos os CSVs sintéticos possíveis; revisar estratégia de isolamento e negar massa de ensaio na origem.
+
+Rascunho SQL substitui cinco funções: origem de lote PRODUCAO_OFICIAL_V1, wrapper de importação real, histórico real, histórico legado com delegação e importação fictícia v1 desativada. Mantém campos homologacao/piloto_real e lojas_piloto como contrato interno para evitar quebra da interface e preservar isolamento por loja. Verificar todos os demais consumidores desses campos e marcadores antes do ensaio: 21 de 31 funções com nome de Produção contêm referências de piloto/homologação, não são necessariamente exclusivas de teste. Não copiar dados nem hashes DEV. Arquivo tem trava e ROLLBACK; funções, grants, dependências e ACL integral ainda precisam ser consolidados (comentários de ACL não são grants). Não executar no oficial.
+
+Arquivos .txt fora do pacote público. Candidato não implantado. Verificações textuais: sem ID DEV no handler, sem hashes fixos da massa no SQL/handler, contrato V2 para confirmação. Não equivalem a teste funcional. Requer revisão dos ramos de operação não-importação, análise de escopo, simulação de lote fictício (IDs reservados e conteúdo alterado), falha/duplicidade, expiração, concorrência, fluxo do coletor e regressão de todos os módulos.
+
+Bloqueios restantes: delta SQL integral com ACLs, triggers, seeds, compatibilidade de hotfix; restauração isolada; backup validado; homologação de serviços e frontend; autorização final. Nenhum banco/serviço oficial ou DEV foi modificado.
