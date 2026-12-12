@@ -33,7 +33,7 @@ export function montar({ler,oficial,catalogo}){
  const primeiro=prepararPrimeiroAcesso(oficial,src['docs/edge/bigmais-primeiro-acesso-dev22/index.ts']);
  const normalizador=src['producao/importador-csv.mjs'];
  const names=new Set(catalogo.dev.map(x=>x.nome));
- const rpc=[...new Set([prod,cliente,primeiro].flatMap(s=>[...s.matchAll(/bigmais_exp_[a-z0-9_]+/g)].map(x=>x[0])))].sort();
+ const rpc=[...new Set([prod,cliente,primeiro].flatMap(s=>[...s.matchAll(/(?:\/rest\/v1\/rpc\/|['"])(bigmais_exp_[a-z0-9_]+)['"]/g)].map(x=>x[1])))].sort();
  for(const n of rpc)assert.ok(names.has(n),'RPC ausente no catálogo: '+n);
  for(const s of [prod,cliente,primeiro,normalizador])assert.ok(!s.includes('lnvasplogizmwksncqhs'),'Referência DEV residual');
  assert.ok(prod.includes('BIGMAIS_PRODUCAO_OFICIAL_ATIVA')&&prod.includes('BIGMAIS_COLETOR_OFICIAL_ATIVO'));
