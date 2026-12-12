@@ -27,6 +27,12 @@ jobs:
           node-version: '22'
       - name: Executar testes automatizados
         run: npm test
+      - name: Homologar Produção em navegador isolado
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node tests/producao-navegador.mjs
       - name: Validar ambiente e montar site público
         shell: bash
         run: |
