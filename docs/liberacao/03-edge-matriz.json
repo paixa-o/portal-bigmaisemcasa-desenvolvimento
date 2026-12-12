@@ -1,0 +1,337 @@
+[
+  {
+    "servico": "bigmais-portal",
+    "ambientes": {
+      "dev": {
+        "versao": 1,
+        "hash": "585b61c5e6fe96a5bced3d09762f79c4781acb497d2e61bdc0c4b27ff3769777",
+        "verify_jwt": true,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [
+          "bigmais_exp_preparar_comprovante",
+          "bigmais_exp_ler_comprovante_servidor",
+          "bigmais_exp_concluir_estorno_servidor"
+        ],
+        "referencia_dev": true,
+        "referencia_oficial": false,
+        "variaveis": [
+          "BIGMAIS_HOMOLOGACAO_URL",
+          "SUPABASE_URL",
+          "SUPABASE_SERVICE_ROLE_KEY",
+          "BIGMAIS_DRIVE_SECRET",
+          "BIGMAIS_DRIVE_URL"
+        ]
+      },
+      "oficial": {
+        "versao": 4,
+        "hash": "6a8178dcc34bd7cb8ec3c24ff235a6bcece68dc5c2f7e9184f436314a28dacf8",
+        "verify_jwt": true,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [
+          "bigmais_exp_preparar_comprovante",
+          "bigmais_exp_ler_comprovante_servidor",
+          "bigmais_exp_concluir_estorno_servidor"
+        ],
+        "referencia_dev": false,
+        "referencia_oficial": false,
+        "variaveis": [
+          "BIGMAIS_HOMOLOGACAO_URL",
+          "SUPABASE_URL",
+          "BIGMAIS_DRIVE_SECRET",
+          "BIGMAIS_DRIVE_URL"
+        ]
+      }
+    },
+    "decisao": "preservar_oficial_ate_validar_compatibilidade"
+  },
+  {
+    "servico": "bigmais-drive-validar",
+    "ambientes": {
+      "dev": {
+        "versao": 3,
+        "hash": "88f9ee415b500aa4a8c255ca0fbe79c183ae795d07c7bb95d59beefbd4cea41e",
+        "verify_jwt": false,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [],
+        "referencia_dev": true,
+        "referencia_oficial": false,
+        "variaveis": [
+          "SUPABASE_SECRET_KEYS",
+          "BIGMAIS_DRIVE_SECRET",
+          "BIGMAIS_DRIVE_URL",
+          "SUPABASE_URL"
+        ]
+      },
+      "oficial": {
+        "versao": 5,
+        "hash": "83c3217a238ecaca7e2ac118f8cc5531a3cb36f0fddb190e1ff3c2a8bfc436c8",
+        "verify_jwt": false,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [],
+        "referencia_dev": false,
+        "referencia_oficial": false,
+        "variaveis": [
+          "SUPABASE_SECRET_KEYS",
+          "BIGMAIS_DRIVE_SECRET",
+          "BIGMAIS_DRIVE_URL"
+        ]
+      }
+    },
+    "decisao": "preservar_oficial_ate_validar_compatibilidade"
+  },
+  {
+    "servico": "bigmais-primeiro-acesso",
+    "ambientes": {
+      "dev": {
+        "versao": 7,
+        "hash": "ef5700e1397e5ebe1163e1ed3c709f6bb4829c4297823b341364ffb61bf64bfc",
+        "verify_jwt": false,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [
+          "bigmais_exp_ativacao50",
+          "bigmais_exp_reemitir_ativacao50",
+          "bigmais_exp_preparar_funcionario608",
+          "bigmais_exp_preparar_funcionario50",
+          "bigmais_exp_login",
+          "bigmais_exp_criar_funcionario_dev21",
+          "bigmais_exp_criar_funcionario608",
+          "bigmais_exp_criar_funcionario50"
+        ],
+        "referencia_dev": true,
+        "referencia_oficial": false,
+        "variaveis": [
+          "BIGMAIS_HOMOLOGACAO_URL",
+          "SUPABASE_URL",
+          "SUPABASE_PUBLISHABLE_KEYS",
+          "SUPABASE_SECRET_KEYS"
+        ]
+      },
+      "oficial": {
+        "versao": 3,
+        "hash": "33c2d3d02bca581fcba45eedc1eb41a1d253f278b559ecd4642e09282ee03e65",
+        "verify_jwt": false,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [
+          "bigmais_exp_ativacao50",
+          "bigmais_exp_reemitir_ativacao50",
+          "bigmais_exp_preparar_funcionario50",
+          "bigmais_exp_login",
+          "bigmais_exp_criar_funcionario50"
+        ],
+        "referencia_dev": false,
+        "referencia_oficial": true,
+        "variaveis": [
+          "BIGMAIS_HOMOLOGACAO_URL",
+          "SUPABASE_URL",
+          "BIGMAIS_RECUPERACAO_URL",
+          "SUPABASE_PUBLISHABLE_KEYS",
+          "SUPABASE_SECRET_KEYS"
+        ]
+      }
+    },
+    "decisao": "candidato_hibrido_pendente_ensaio"
+  },
+  {
+    "servico": "bigmais-autenticacao",
+    "ambientes": {
+      "dev": {
+        "versao": 4,
+        "hash": "9a8d0165c0e645764c65d1d2136612135b0a60fdd8260bf4a33b895067690302",
+        "verify_jwt": false,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [
+          "bigmais_exp_resolver_login_servidor"
+        ],
+        "referencia_dev": true,
+        "referencia_oficial": false,
+        "variaveis": [
+          "BIGMAIS_HOMOLOGACAO_URL",
+          "SUPABASE_URL",
+          "SUPABASE_PUBLISHABLE_KEYS",
+          "SUPABASE_SECRET_KEYS"
+        ]
+      },
+      "oficial": {
+        "versao": 5,
+        "hash": "a0b007bc01501b116d190144cd2f7c437fa1f43585fd606e1c8e213a2cd03cd2",
+        "verify_jwt": false,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [
+          "bigmais_exp_resolver_login_servidor"
+        ],
+        "referencia_dev": false,
+        "referencia_oficial": true,
+        "variaveis": [
+          "BIGMAIS_HOMOLOGACAO_URL",
+          "SUPABASE_URL",
+          "SUPABASE_PUBLISHABLE_KEYS",
+          "SUPABASE_SECRET_KEYS"
+        ]
+      }
+    },
+    "decisao": "preservar_oficial_ate_validar_compatibilidade"
+  },
+  {
+    "servico": "bigmais-recuperacao",
+    "ambientes": {
+      "dev": {
+        "versao": 4,
+        "hash": "51763897fbae5376e8e1e954e462b782a0cb0950a6cee2fac0f3d99e3397ac55",
+        "verify_jwt": false,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [
+          "bigmais_exp_solicitar_reset_dev819",
+          "bigmais_exp_listar_reset_dev819",
+          "bigmais_exp_encerrar_reset_dev819",
+          "bigmais_exp_autorizar_link_nativo819"
+        ],
+        "referencia_dev": true,
+        "referencia_oficial": false,
+        "variaveis": [
+          "BIGMAIS_HOMOLOGACAO_URL",
+          "SUPABASE_URL",
+          "SUPABASE_PUBLISHABLE_KEYS",
+          "SUPABASE_SECRET_KEYS"
+        ]
+      },
+      "oficial": {
+        "versao": 4,
+        "hash": "d6fbb5b1ee257a083e4074899fbfa4dfa8284f773ef8b6f147fa64af15b344c7",
+        "verify_jwt": false,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [
+          "bigmais_exp_solicitar_reset_dev819",
+          "bigmais_exp_listar_reset_dev819",
+          "bigmais_exp_encerrar_reset_dev819",
+          "bigmais_exp_autorizar_link_nativo819"
+        ],
+        "referencia_dev": false,
+        "referencia_oficial": true,
+        "variaveis": [
+          "BIGMAIS_HOMOLOGACAO_URL",
+          "SUPABASE_URL",
+          "BIGMAIS_RECUPERACAO_URL",
+          "SUPABASE_PUBLISHABLE_KEYS",
+          "SUPABASE_SECRET_KEYS"
+        ]
+      }
+    },
+    "decisao": "preservar_oficial_ate_validar_compatibilidade"
+  },
+  {
+    "servico": "bigmais-producao-dev",
+    "ambientes": {
+      "dev": {
+        "versao": 19,
+        "hash": "4406f2d26901a30c11f4fc699519bb0b3bcd1eed4e9c1dc93c2e6891acaf7d68",
+        "verify_jwt": true,
+        "arquivos": [
+          "index.ts",
+          "handler.mjs",
+          "importador-csv.mjs"
+        ],
+        "rpcs": [
+          "bigmais_exp_producao_contexto_v1",
+          "bigmais_exp_producao_contexto_v2",
+          "bigmais_exp_producao_coletor_v1",
+          "bigmais_exp_producao_consulta_v2",
+          "bigmais_exp_producao_mutacao_v2",
+          "bigmais_exp_producao_departamentos_v1",
+          "bigmais_exp_producao_painel_v2",
+          "bigmais_exp_producao_painel_v1",
+          "bigmais_exp_producao_historico_v2",
+          "bigmais_exp_producao_lotes_homologacao_v1",
+          "bigmais_exp_producao_homologar_v2",
+          "bigmais_exp_producao_homologar_v1"
+        ],
+        "referencia_dev": true,
+        "referencia_oficial": false,
+        "variaveis": [
+          "SUPABASE_URL",
+          "SUPABASE_PUBLISHABLE_KEYS",
+          "SUPABASE_SECRET_KEYS"
+        ]
+      }
+    },
+    "decisao": "adaptar_apos_revisao_piloto_sql"
+  },
+  {
+    "servico": "bigmais-consulta-cliente-dev",
+    "ambientes": {
+      "dev": {
+        "versao": 2,
+        "hash": "84dd40bdd26892d10a92677e776274798de863423d3826e2b36821a63c246ce7",
+        "verify_jwt": false,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [
+          "bigmais_exp_consultar_cliente"
+        ],
+        "referencia_dev": false,
+        "referencia_oficial": false,
+        "variaveis": [
+          "SUPABASE_SERVICE_ROLE_KEY",
+          "SUPABASE_URL"
+        ]
+      }
+    },
+    "decisao": "candidato_novo_pendente_revisao_rpc"
+  },
+  {
+    "servico": "bigmais-portal-dev",
+    "ambientes": {
+      "dev": {
+        "versao": 5,
+        "hash": "017913595cd9f35988cb1e978d2830bb3a4b14cf48f86bd65843ebf312eefdc9",
+        "verify_jwt": false,
+        "arquivos": [
+          "index.ts"
+        ],
+        "rpcs": [
+          "bigmais_exp_resolver_login_servidor",
+          "bigmais_exp_ativacao50",
+          "bigmais_exp_solicitar_reset_dev819",
+          "bigmais_exp_listar_reset_dev819",
+          "bigmais_exp_encerrar_reset_dev819",
+          "bigmais_exp_autorizar_link_nativo819",
+          "bigmais_exp_preparar_funcionario50",
+          "bigmais_exp_login",
+          "bigmais_exp_criar_funcionario50",
+          "bigmais_exp_reemitir_ativacao50",
+          "bigmais_exp_autorizar_reset46",
+          "bigmais_exp_preparar_comprovante",
+          "bigmais_exp_concluir_estorno_servidor",
+          "bigmais_exp_ler_comprovante_servidor"
+        ],
+        "referencia_dev": false,
+        "referencia_oficial": false,
+        "variaveis": [
+          "SUPABASE_URL",
+          "SUPABASE_SERVICE_ROLE_KEY"
+        ]
+      }
+    },
+    "decisao": "nao_promover_legado"
+  }
+]
