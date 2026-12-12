@@ -43,7 +43,7 @@
     <link href="global/css/solicitacoes-responsivo.css?v=v6.0.16" rel="stylesheet" />
     <link href="global/css/estrutura-modais.css?v=3" rel="stylesheet" />
     <link rel="stylesheet" href="global/css/foco-formularios.css?v=1" />
-    <link rel="stylesheet" href="global/css/conforto-visual.css?v=11" />
+    <link rel="stylesheet" href="global/css/conforto-visual.css?v=v6.0.17-vinculo2" />
   </head>
   <body data-inicializando>
     <div id="inicializacaoDev84" role="status" aria-live="polite">
@@ -3577,6 +3577,36 @@
         <button class="sec" id="colFichaFechar" type="button">Fechar</button>
       </div>
     </dialog>
+    <dialog id="colVinculoEditor" class="modal-operacional-dev" aria-labelledby="colVinculoTitulo">
+      <h2 id="colVinculoTitulo">Gerenciar vínculo setorial</h2>
+      <form id="colVinculoForm" autocomplete="off">
+        <div class="col-vinculo-corpo">
+          <div class="col-vinculo-atual">
+            <strong id="colVinculoPessoa"></strong>
+            <span id="colVinculoLojaAtual"></span>
+            <span id="colVinculoInicioAtual"></span>
+          </div>
+          <fieldset class="col-vinculo-tipo">
+            <legend>Tipo de alteração</legend>
+            <label><input type="radio" name="colVinculoTipo" id="colVinculoCorrigir" value="data" checked /> Corrigir data inicial</label>
+            <label><input type="radio" name="colVinculoTipo" id="colVinculoTransferir" value="loja" /> Transferir de loja</label>
+          </fieldset>
+          <label id="colVinculoDestinoGrupo" hidden>Loja de destino
+            <select id="colVinculoDestino"></select>
+          </label>
+          <label><span id="colVinculoDataLabel">Início do vínculo</span>
+            <input id="colVinculoInicio" type="date" required min="1900-01-01" />
+          </label>
+          <p id="colVinculoNota" class="nota"></p>
+          <label>Justificativa <textarea id="colVinculoMotivo" required minlength="10" maxlength="500" rows="3" placeholder="Informe o motivo da alteração"></textarea></label>
+          <p id="colVinculoMsg" role="status" aria-live="polite"></p>
+        </div>
+        <div class="dialogAcoes col-vinculo-rodape">
+          <button type="button" class="sec" id="colVinculoCancelar">Cancelar</button>
+          <button type="submit" id="colVinculoSalvar">Salvar alteração</button>
+        </div>
+      </form>
+    </dialog>
     <dialog
       id="colRealNovoDialog"
       class="dialogAmplo modal-operacional-dev"
@@ -3739,7 +3769,7 @@
       </div>
     </dialog>
     <script src="global/js/administracao/registros-colaboradores.js?v=11-atalho"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=v6.0.17-ficha-colaborador1"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=v6.0.17-vinculo2"></script>
     <dialog
       id="agendaEditarDialog"
       class="dialogAmplo modal-operacional-dev"
