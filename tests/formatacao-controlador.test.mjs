@@ -7,7 +7,7 @@ import vm from 'node:vm';
 // Referências do candidato integral aprovado no diagnóstico 48181698619.
 // Atualizar conscientemente se uma dessas funções for modificada.
 const referencias = {
-  "page": "e8335b4afee4765ad80921c97ecf7a46697a4e1e78c164c90cb0f51dbfea0e6a",
+  "page": "ab15643a3fa8309f1901dc5696292bc8c15cf4430a0c2782a64a829b061e3ed1",
   "runQuery": "e59bc70fd499105f5ce914ee8bc5f9c206b8698d330f5a8676e92c58d62c724e",
   "minPage": "ae315b3ebb1d5e740c3cc01c2c1856220c2ef0e961310cba773155a9c5b0e2ac",
   "entQuery": "e05cdbeffc598ce557376f0fc82fc5eda8f5cda3d5c248185b055fb3a54cc694",
@@ -447,4 +447,12 @@ test('prévia de solicitações adiada invalida resposta de escopo anterior',asy
  autorizado=false;token='';await previa.sync({adiar:true});
  for(const r of pendentes.splice(0))r({data:{registros:[]}});await segunda;
  assert.equal(els.homeSolicitacoesBloco.hidden,true);assert.equal(els.homeSolicitacoesLista.children.length,0);
+});
+
+
+test('rota é consultada em lote e não modifica filtros ou status principal',()=>{
+ const trecho=source.slice(source.indexOf('async function page('),source.indexOf('async function registrarMotoristaRota('));
+ assert.match(trecho,/bigmais_exp_motorista_rota_lista_v1/);
+ assert.match(trecho,/r\.motorista_em_rota = rotas\[r\.protocolo\]/);
+ assert.match(trecho,/portalAplicarFiltrosSolicitacoes/);
 });
