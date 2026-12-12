@@ -512,6 +512,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/colaboradores/paridade-seguranca-oficial-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/colaboradores/registros-edicao-exclusao-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"

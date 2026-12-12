@@ -5,11 +5,11 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 78,
+    "arquivos": 79,
     "migracoes": 108,
     "arquivosComCorrespondencia": 58,
     "arquivosExatos": 58,
-    "arquivosSemCorrespondencia": 20,
+    "arquivosSemCorrespondencia": 21,
     "migracoesSemCorrespondencia": 50
   },
   "arquivos": [
@@ -554,6 +554,16 @@
         "colaboradores_modelos_sugeridos_v1"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/paridade-seguranca-oficial-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "ff50a247e3183c4fca8775957b0ea5c09fff6541",
+      "bytes": 7045,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
     },
     {
       "arquivo": "supabase/colaboradores/registros-edicao-exclusao-v1.sql",
