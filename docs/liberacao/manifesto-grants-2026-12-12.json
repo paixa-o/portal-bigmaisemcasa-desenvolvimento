@@ -1,0 +1,1015 @@
+{
+  "status": "BLOQUEADO",
+  "observacao": "Inventário de permissões efetivas no DEV, não autorização para produção. Funções novas continuam revogadas no ensaio estrutural. Revisar chamadas indiretas, papéis, autenticação e escopo. Nenhum grant anon. Não habilitar importadores legados de homologação.",
+  "schemas": {
+    "bigmais_exp": {
+      "anon": false,
+      "authenticated": true,
+      "service_role": false
+    },
+    "bigmais_consulta_privada": {
+      "anon": false,
+      "authenticated": true,
+      "service_role": true
+    }
+  },
+  "newFunctions": [
+    {
+      "assinatura": "bigmais_consulta_privada.consultar(text, text)",
+      "grupo": "acompanhamento",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_consulta_privada.emitir(text)",
+      "grupo": "acompanhamento",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_consulta_privada.registrar_evento_solicitacao()",
+      "grupo": "acompanhamento",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.agenda_ajuste_v1(uuid, date)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.agenda_evento_alterar_v1(uuid, uuid, date, text, text, text, text, text)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.agenda_ocorrencias_v1(date, date, text, date, date, date)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.agenda_operacional_listar_v1(date, date, text, text)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.cargo_exigir_sessao_v1()",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.cargo_registrar_historico_v1()",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.cargo_situacao_v1(uuid, uuid, boolean)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_criar_setorial_v1(text, text, text, text, uuid, text)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_equipe_listar_v1()",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_equipe_visual_v1()",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_jornada_listar_v1(text)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_jornada_salvar_v1(text, text, date, jsonb)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_pode_v1(text, text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_politica_v1(uuid, text, text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_registro_alterar_v1(uuid, uuid, text, jsonb)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_registro_criar_v1(text, jsonb)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_registros_listar_v1(text)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_situacao_vinculo_v1(text, text, text)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.colaboradores_vincular_existente_v1(text, text, text)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.competencia_bloqueada_v1(date, text)",
+      "grupo": "entregas",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.competencia_global_guard_v1()",
+      "grupo": "entregas",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.competencia_historico_fechar_v1()",
+      "grupo": "entregas",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.competencia_loja_guard_v1()",
+      "grupo": "entregas",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.competencia_rotulo_loja_guard_v1()",
+      "grupo": "entregas",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.funcionario_escopo_edicao_local_v1(uuid, text, text[])",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.funcionario_exigir_finalidade_v1(text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.funcionario_finalidades_v1(text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.funcionario_local_salvar_v1(text, text, uuid, text)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.funcionario_pode_editar_local_v1(text, text[])",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.funcionario_validar_finalidade_gatilho_v1()",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.funcionarios_local_listar_v1()",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.importar_pedidos_lote_v1(text, text, bigint, text, jsonb)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.jornada_pode_gerenciar_v1(text, text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.jornada_revisao_v1(text, timestamp with time zone)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.listar_cargos_funcionais_v1()",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_autorizar_escrita_v2(uuid, uuid, text)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_designacao_piloto_v1(bigint)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_designar_rascunho_v1(uuid, uuid, uuid, text, text, text, bigint[], uuid)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_designar_rascunho_v2(uuid, uuid, uuid, text, text, text, bigint[], uuid)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_exigir_designacao_v2(bigmais_exp.acessos_auth_exp, bigint, bigint)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_exigir_itens_v2(bigmais_exp.acessos_auth_exp, bigint[], text)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_exigir_lojas_v2(bigmais_exp.acessos_auth_exp, text[])",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_exigir_lote_v2(bigmais_exp.acessos_auth_exp, jsonb)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_fixar_grupo_designacao_v1()",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_grupo_item_v1(text, text, text, bigint)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_grupos_admin_v1()",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_itens_internos_v2(bigmais_exp.acessos_auth_exp)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_lote_piloto_v1(jsonb, text)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_piloto_real_ativo()",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_reconciliar_origem_v1()",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.producao_validar_grupo_designacao_v1(bigint[], uuid, text, text)",
+      "grupo": "producao",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.registro_colaborador_acao_v1(text, boolean, boolean)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.registro_colaborador_alvo_v1(text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.registro_pode_alterar_v1(bigmais_exp.colaboradores_registros, boolean, text[])",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.salvar_cargo_funcional_v1(uuid, uuid, text, text)",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "bigmais_exp.sincronizar_chapa_entregas_v1()",
+      "grupo": "entregas",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.sincronizar_lojas_funcionais_dev17()",
+      "grupo": "identidade",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.validar_chapa_inicial_v1(text, text, uuid)",
+      "grupo": "entregas",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "bigmais_exp.vincular_cargo_funcional_v1()",
+      "grupo": "colaboradores",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "public.bigmais_exp_agenda_evento_alterar_v1(uuid, uuid, date, text, text, text, text, text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_agenda_operacional_listar_v1(date, date, text, text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_cargo_situacao_v1(uuid, uuid, boolean)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_colaboradores_criar_setorial_v1(text, text, text, text, uuid, text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_colaboradores_equipe_listar_v1()",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_colaboradores_equipe_visual_v1()",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_colaboradores_jornada_listar_v1(text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_colaboradores_jornada_salvar_v1(text, text, date, jsonb)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_colaboradores_registro_alterar_v1(uuid, uuid, text, jsonb)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_colaboradores_registro_criar_v1(text, jsonb)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_colaboradores_registros_listar_v1(text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_colaboradores_situacao_vinculo_v1(text, text, text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_colaboradores_vincular_existente_v1(text, text, text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_competencia_acao_v2(date, text, text, text, text)",
+      "grupo": "entregas",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_competencia_relatorio_v2(date, text)",
+      "grupo": "entregas",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_competencia_resumo_v2(date, text)",
+      "grupo": "entregas",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_consultar_cliente(text, text)",
+      "grupo": "acompanhamento",
+      "definer": false,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_criar_funcionario608(uuid, text, text, text, text, text[], text, text, text, text, text[], text, text, text, text, text)",
+      "grupo": "identidade",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_criar_funcionario_dev21(uuid, text, text, text, text, text[], text, text, text, text, text[], text, text, text, text, text, uuid, uuid, boolean)",
+      "grupo": "identidade",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_editar_cadastro_dev22(jsonb, jsonb)",
+      "grupo": "identidade",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_editar_funcionario608(uuid, text, text, text, text, text, text, text[], text, text, text, text, text)",
+      "grupo": "identidade",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_emitir_consulta_cliente(text)",
+      "grupo": "acompanhamento",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_funcionario_local_salvar_v1(text, text, uuid, text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_funcionarios_local_listar_v1()",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_listar_cargos_funcionais_v1()",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_preparar_funcionario608(text, text, text, text[], text, text, text, text, text[], text, text, text, text, text)",
+      "grupo": "identidade",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_previa_modelo_dev19(uuid, uuid, text, text[], boolean)",
+      "grupo": "permissoes",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_coletor_v1(uuid, uuid, text, jsonb)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_consulta_v2(uuid, uuid, text)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_contexto_v1()",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_contexto_v2(uuid, uuid, text)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_departamentos_v1(uuid, uuid, text, jsonb)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_grupos_v1(text, jsonb)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_historico_v2(uuid, uuid)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_homologar_v1(uuid, uuid, text, text, text, bigint, jsonb)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_homologar_v2(uuid, uuid, text, text, text, bigint, jsonb)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_importar_servidor_v1(uuid, uuid, text, text, text, bigint, jsonb)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_importar_servidor_v2(uuid, uuid, text, text, text, bigint, jsonb)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": false,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_lotes_homologacao_v1(uuid, uuid)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "manter-revogado"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_mutacao_v2(uuid, uuid, text, jsonb)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_painel_v1(uuid, uuid, jsonb, text)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_producao_painel_v2(uuid, uuid, jsonb, text)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": false,
+      "service_role": true,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_reconhecer_importado_dev17(text, text, text)",
+      "grupo": "identidade",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_salvar_cargo_funcional_v1(uuid, uuid, text, text)",
+      "grupo": "colaboradores",
+      "definer": false,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_salvar_modelo_dev19(uuid, uuid, text, text, text[], boolean, text)",
+      "grupo": "permissoes",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_salvar_tipo_acesso_dev20(uuid, text, text, text, text, text[], boolean, uuid, uuid, text)",
+      "grupo": "permissoes",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_separador_cadastro_dev17(text, boolean)",
+      "grupo": "producao",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    },
+    {
+      "assinatura": "public.bigmais_exp_situacao_funcionario_dev17(text, text, text)",
+      "grupo": "identidade",
+      "definer": true,
+      "anon": false,
+      "authenticated": true,
+      "service_role": false,
+      "decisao": "candidato-revisao"
+    }
+  ],
+  "totals": {
+    "new": 110,
+    "auth": 52,
+    "service": 13,
+    "anon": 0,
+    "review": 63
+  }
+}
