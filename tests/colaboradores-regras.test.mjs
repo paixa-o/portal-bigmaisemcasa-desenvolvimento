@@ -228,5 +228,5 @@ test('pessoas cadastradas: filtros de nome, chapa, loja e cargo e paginação de
  assert.equal(call("portalPaginaPessoasCadastradas([],4)").pagina,0);
  assert.equal(call("portalPaginaPessoasCadastradas(pessoas.slice(0,10),1)").pagina,0);
  assert.match(src,/totalPaginavel\(\)/);
- assert.match(src,/aba === 'pessoas' \? 10 : aba === 'agenda' \? 20 : 15/);
+ assert.match(src,/\['pessoas','ferias'\]\.includes\(aba\) \? 10 : aba === 'agenda' \? 20 : 15/);
 });
