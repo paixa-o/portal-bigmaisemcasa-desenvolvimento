@@ -5,11 +5,11 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 74,
+    "arquivos": 76,
     "migracoes": 108,
     "arquivosComCorrespondencia": 58,
     "arquivosExatos": 58,
-    "arquivosSemCorrespondencia": 16,
+    "arquivosSemCorrespondencia": 18,
     "migracoesSemCorrespondencia": 50
   },
   "arquivos": [
@@ -444,6 +444,16 @@
         "colaboradores_equipe_visual_v1"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/ferias-marcadas-relatorio-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "3ce507fa43ef9ae3e3fb064dda576aff71de2f77",
+      "bytes": 19187,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
     },
     {
       "arquivo": "supabase/colaboradores/funcionario-escopo-edicao-local-v1.sql",
@@ -1165,6 +1175,16 @@
         "consulta_cliente_dev_v4_eventos"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/solicitacoes/motorista-rota-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "bc78b0d3d6f2b0aea28ea582285e6a7024b2b704",
+      "bytes": 10715,
+      "correspondencias": [],
+      "candidatosPorNome": [],
+      "situacao": "sem-correspondencia-exata"
     }
   ],
   "migracoes": [
