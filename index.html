@@ -82,7 +82,8 @@
           ><button class="btn-cabecalho-secundario" id="estAtalhoDev5" type="button">
             + Novo Estorno
           </button></span
-        ><button class="btn-sair-home" hidden="" id="sair">Sair</button>
+        ><button class="btn-cabecalho-secundario" hidden id="novidadesPortalAbrir" type="button">Novidades do portal</button>
+        <button class="btn-sair-home" hidden="" id="sair">Sair</button>
       </div>
     </header>
     <main>
@@ -3450,6 +3451,14 @@
     <script src="global/js/validacoes.js?v=v6.0.16"></script>
     <script src="global/js/documentos-operacionais.js?v=v6.0.17-consulta3"></script>
     <div id="sessaoAvisoFaixa606" role="status" hidden></div>
+    <dialog id="novidadesPortalDialog" class="dialogAmplo modal-operacional-dev" aria-labelledby="novidadesPortalTitulo" data-modal-layout-dev24>
+      <h2 id="novidadesPortalTitulo">Novidades do portal</h2>
+      <div id="novidadesPortalConteudo" data-modal-body-dev24></div>
+      <div class="dialogAcoes" data-rodape-fixo-dev23>
+        <button class="sec" id="novidadesPortalDepois" type="button">Ler depois</button>
+        <button id="novidadesPortalEntendi" type="button">Entendi</button>
+      </div>
+    </dialog>
     <dialog id="sessaoAviso606" aria-labelledby="sessaoTitulo606" data-modal-layout-dev24>
       <div data-modal-body-dev24>
         <h2 id="sessaoTitulo606">Sua sessão está prestes a expirar</h2>
@@ -3765,7 +3774,8 @@
     <script src="global/js/administracao/agenda-real.js?v=13-retomar"></script>
     <script src="global/js/administracao/cargos-funcionais.js?v=4"></script>
     <script src="horas/integrado.js?v=v6.0.17-retomar"></script>
-    <script src="global/js/portal-supabase.js?v=v6.0.17-otimizacao3"></script>
+    <script src="global/js/novidades-portal.js?v=1"></script>
+    <script src="global/js/portal-supabase.js?v=v6.0.17-novidades1"></script>
     <script src="global/js/administracao/navegacao-central.js?v=2"></script>
     <script src="global/js/pwa.js?v=v6.0.16"></script>
   </body>

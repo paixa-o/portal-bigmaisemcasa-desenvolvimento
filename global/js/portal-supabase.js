@@ -28,6 +28,11 @@ const politicaAdministrativaPortal = portalCriarPoliticaAdministrativa({
 // Sessão por aba: somente token temporário e identificação mínima; nunca senha ou dados de operação.
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co';
 const $ = (id) => document.getElementById(id);
+const novidadesPortal = portalCriarNovidades({
+  ambiente: BASE,
+  identidade: () => token ? portalLerUidEventos(token) : null,
+  obterStorage: () => localStorage,
+});
 const gestaoCargos = portalCriarGestaoCargos({
   post: (...args) => post(...args),
   sessao: () => token,
@@ -230,6 +235,7 @@ async function post(path, body, auth = false) {
   return portalEnviarRest({ base: BASE, chave: key, token, path, body, auth });
 }
 function clearSession() {
+  novidadesPortal.limpar();
   previaAgendaHome.limpar();
   gestaoCargos.limpar();
   gestaoEquipeColaboradores.limpar();
@@ -965,6 +971,7 @@ $('login').addEventListener('submit', async (e) => {
     password = '';
     setBusy(false);
   }
+  if (token && sessaoDev83) novidadesPortal.abrir();
 });
 async function restaurarSessaoDev83() {
   const v = lerSessaoDev83();
@@ -10254,6 +10261,7 @@ async function iniciarPortalDev84() {
   }
   $('inicializacaoDev84').hidden = true;
   document.body.removeAttribute('data-inicializando');
+  if (token && sessaoDev83) novidadesPortal.abrir();
 }
 // Revisão 6 — atualização de dados sem navegar ou recarregar a página.
 

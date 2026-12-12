@@ -87,6 +87,7 @@ jobs:
           global/js/documentos-operacionais.js
           global/js/paginacao.js
           global/js/portal-supabase.js
+          global/js/novidades-portal.js
           global/js/utilitarios.js
           global/js/politica-sessao.js
           global/js/servico-supabase.js
