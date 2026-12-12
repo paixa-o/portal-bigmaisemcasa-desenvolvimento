@@ -7285,11 +7285,11 @@ async function openDoc53(r, action) {
   const active = token;
   const ctx = { r, action, ready: false };
   doc53Ctx = ctx;
-  $('doc53').dataset.acao = action === 'Concluída' ? 'conferencia' : 'outra';
-  $('doc53FecharConfDev814').hidden = action !== 'Concluída';
+  $('doc53').dataset.acao = action === 'Concluída' ? 'conferencia' : action === 'documento' ? 'outra' : 'status';
+  $('doc53FecharConfDev814').hidden = action === 'documento';
   $('doc53Fechar').parentElement.hidden = false;
   $('doc53Salvar').textContent =
-    action === 'Concluída' ? 'Concluir solicitação' : 'Confirmar operação';
+    action === 'Concluída' ? 'Concluir solicitação' : action === 'Cancelada' ? 'Confirmar cancelamento' : 'Confirmar reabertura';
   $('doc53AceiteTextoDev814').textContent =
     action === 'Concluída'
       ? 'Confirmo que os produtos e as quantidades foram conferidos.'
@@ -7346,8 +7346,21 @@ async function openDoc53(r, action) {
           : 'Confira os produtos recebidos. Ajuste as quantidades, adicione ou remova itens se necessário.';
         catResetConfDev814.seed(d.produtos);
       } else {
-        doc53Text('p', d.protocolo + ' · ' + d.loja + ' · ' + d.status, el);
-        doc53Text('p', 'Pedido #' + d.numeroPedido + ' · ' + (d.cliente?.nome || ''), el);
+        const info = document.createElement('div');
+        info.className = 'confIdentDev814';
+        for (const [k, v] of [
+          ['Protocolo', d.protocolo],
+          ['Loja', d.loja],
+          ['Pedido', '#' + d.numeroPedido],
+          ['Cliente', d.cliente?.nome || '—'],
+          ['Status atual', d.status],
+        ]) {
+          const box = document.createElement('div');
+          doc53Text('span', k, box);
+          doc53Text('strong', v, box);
+          info.append(box);
+        }
+        el.append(info);
         if (Array.isArray(d.produtos) && d.produtos.length) {
           const ul = document.createElement('ul');
           for (const item of d.produtos)
@@ -7363,7 +7376,7 @@ async function openDoc53(r, action) {
       $('doc53MotivoWrap').hidden = action !== 'Cancelada';
       $('doc53Form').hidden = false;
       ctx.ready = true;
-      $('doc53Fechar').parentElement.hidden = action === 'Concluída';
+      $('doc53Fechar').parentElement.hidden = true;
     }
     $('doc53Msg').textContent = '';
   } catch (e) {
