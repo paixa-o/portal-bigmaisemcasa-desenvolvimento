@@ -66,10 +66,10 @@ function corpo(sql){
 }
 const revoke=s=>'REVOKE ALL ON FUNCTION '+s+' FROM PUBLIC,anon,authenticated,service_role;';
 const check=(s,role,want)=>"IF has_function_privilege("+quote(role)+",to_regprocedure("+quote(s)+"),'EXECUTE') IS DISTINCT FROM "+(want?'true':'false')+" THEN RAISE EXCEPTION 'Grant divergente: % / %',"+quote(s)+","+quote(role)+"; END IF;";
-export function compor({m,oficial,dev,view,estrutura,pos}){
+export function compor({m,oficial,dev,view,estrutura,pos,catalogoPermissoes}){
  assert.equal(m.view.length,1);assert.equal(hash(view.def),m.view[0].hash);
  assert.ok(view.reloptions.includes('security_invoker=true'));
- const plan=plano(m,oficial,dev), ddl=corpo(estrutura), post=corpo(pos);
+ const plan=plano(m,oficial,dev), ddl=corpo(estrutura), post=corpo(pos), catalogo=corpo(catalogoPermissoes);
  const marker='-- Fase 2: constraints locais';
  const cut=ddl.indexOf(marker);assert.ok(cut>0);assert.equal(ddl.split(marker).length,2);
  const install=plan.filter(x=>x.decisao!=='preservar-oficial');
@@ -88,7 +88,7 @@ export function compor({m,oficial,dev,view,estrutura,pos}){
  'CREATE VIEW bigmais_exp.producao_identidades_separacao_v1 WITH (security_invoker=true) AS '+view.def.trimEnd().replace(/;$/,'')+';',
  'REVOKE ALL ON bigmais_exp.producao_identidades_separacao_v1 FROM PUBLIC,anon,authenticated,service_role;',
  'SET LOCAL check_function_bodies=on;',...statements,
- ddl.slice(cut),post,
+ ddl.slice(cut),catalogo,post,
  'DO $verify$ BEGIN',...officialGrants,...preserved,
  "IF bigmais_exp.producao_piloto_real_ativo() IS DISTINCT FROM false THEN RAISE EXCEPTION 'Modo operacional habilitado'; END IF;",
  "IF (SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('bigmais_exp','bigmais_consulta_privada') AND NOT t.tgisinternal)<>40 THEN RAISE EXCEPTION 'Total de gatilhos divergente'; END IF;",
@@ -101,7 +101,7 @@ if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  assert.equal(new Set([official,dev,view,out].map(p=>resolve(p))).size,4);
  const ler=p=>readFileSync(resolve(root,p),'utf8'),priv=p=>JSON.parse(readFileSync(p,'utf8'));
  const m=JSON.parse(ler('docs/liberacao/manifesto-reconciliacao-2026-12-12.json'));
- const sql=compor({m,oficial:priv(official),dev:priv(dev),view:priv(view),estrutura:ler('docs/liberacao/ensaio-estrutura-aditiva-2026-12-12.sql'),pos:ler('docs/liberacao/ensaio-pos-funcoes-2026-12-12.sql')});
+ const sql=compor({m,oficial:priv(official),dev:priv(dev),view:priv(view),estrutura:ler('docs/liberacao/ensaio-estrutura-aditiva-2026-12-12.sql'),pos:ler('docs/liberacao/ensaio-pos-funcoes-2026-12-12.sql'),catalogoPermissoes:ler('docs/liberacao/ensaio-catalogo-permissoes-2026-12-12.sql')});
  writeFileSync(out,sql,{flag:'wx',mode:0o600});
  console.log('Ensaio integral gerado: 110 novas, 22 reconciliadas, 5 preservadas. Sem execução.');
 }
