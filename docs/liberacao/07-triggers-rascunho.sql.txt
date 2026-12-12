@@ -1,0 +1,55 @@
+-- RASCUNHO PROTEGIDO; NÃO EXECUTAR NO OFICIAL.
+BEGIN;
+DO $guard$ BEGIN RAISE EXCEPTION 'Migração não liberada'; END $guard$;
+SET LOCAL check_function_bodies = false;
+-- Estado original: O
+CREATE TRIGGER sincronizar_lojas_vinculo_dev17 AFTER INSERT OR UPDATE OF entregador_id ON bigmais_exp.acessos_entregador_exp FOR EACH ROW EXECUTE FUNCTION bigmais_exp.sincronizar_lojas_funcionais_dev17();
+
+-- Estado original: O
+CREATE TRIGGER cargo_registrar_historico_v1 AFTER INSERT OR UPDATE ON bigmais_exp.cargos_funcionais FOR EACH ROW EXECUTE FUNCTION bigmais_exp.cargo_registrar_historico_v1();
+
+-- Estado original: O
+CREATE CONSTRAINT TRIGGER colaborador_finalidade_v1 AFTER INSERT OR DELETE OR UPDATE ON bigmais_exp.colaboradores_vinculos DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION bigmais_exp.funcionario_validar_finalidade_gatilho_v1();
+
+-- Estado original: O
+CREATE TRIGGER competencia_global_guard_v1 BEFORE INSERT OR UPDATE ON bigmais_exp.competencias_entregas FOR EACH ROW EXECUTE FUNCTION bigmais_exp.competencia_global_guard_v1();
+
+-- Estado original: O
+CREATE TRIGGER competencia_historico_global_v1 AFTER INSERT ON bigmais_exp.competencias_entregas FOR EACH ROW EXECUTE FUNCTION bigmais_exp.competencia_historico_fechar_v1();
+
+-- Estado original: O
+CREATE TRIGGER competencia_historico_loja_v1 AFTER INSERT ON bigmais_exp.competencias_entregas_lojas_v1 FOR EACH ROW EXECUTE FUNCTION bigmais_exp.competencia_historico_fechar_v1();
+
+-- Estado original: O
+CREATE TRIGGER competencia_loja_guard_v1 BEFORE INSERT OR UPDATE ON bigmais_exp.competencias_entregas_lojas_v1 FOR EACH ROW EXECUTE FUNCTION bigmais_exp.competencia_loja_guard_v1();
+
+-- Estado original: O
+CREATE TRIGGER competencia_loja_lock_v1 BEFORE INSERT OR DELETE OR UPDATE ON bigmais_exp.competencias_entregas_lojas_v1 FOR EACH STATEMENT EXECUTE FUNCTION bigmais_exp.lock_entregas_exp();
+
+-- Estado original: O
+CREATE CONSTRAINT TRIGGER funcionario_finalidade_v1 AFTER INSERT OR UPDATE ON bigmais_exp.entregadores DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION bigmais_exp.funcionario_validar_finalidade_gatilho_v1();
+
+-- Estado original: O
+CREATE TRIGGER sincronizar_chapa_entregas_v1 AFTER UPDATE OF chapa ON bigmais_exp.entregadores FOR EACH ROW EXECUTE FUNCTION bigmais_exp.sincronizar_chapa_entregas_v1();
+
+-- Estado original: O
+CREATE TRIGGER sincronizar_lojas_funcionais_dev17 AFTER UPDATE OF lojas_funcionais, status ON bigmais_exp.entregadores FOR EACH ROW EXECUTE FUNCTION bigmais_exp.sincronizar_lojas_funcionais_dev17();
+
+-- Estado original: O
+CREATE TRIGGER vincular_cargo_funcional_v1 BEFORE INSERT OR UPDATE OF cargo_profissional, cargo_id ON bigmais_exp.entregadores FOR EACH ROW EXECUTE FUNCTION bigmais_exp.vincular_cargo_funcional_v1();
+
+-- Estado original: O
+CREATE TRIGGER competencia_rotulo_guard_v1 BEFORE UPDATE OF nome, numero ON bigmais_exp.lojas FOR EACH ROW EXECUTE FUNCTION bigmais_exp.competencia_rotulo_loja_guard_v1();
+
+-- Estado original: O
+CREATE TRIGGER competencia_rotulo_lock_v1 BEFORE DELETE OR UPDATE ON bigmais_exp.lojas FOR EACH STATEMENT EXECUTE FUNCTION bigmais_exp.lock_entregas_exp();
+
+-- Estado original: O
+CREATE TRIGGER producao_reconciliar_origem_v1 AFTER UPDATE ON bigmais_exp.pedidos_itens FOR EACH ROW EXECUTE FUNCTION bigmais_exp.producao_reconciliar_origem_v1();
+
+-- Estado original: O
+CREATE TRIGGER producao_fixar_grupo_designacao_v1 AFTER INSERT ON bigmais_exp.producao_designacao_itens FOR EACH ROW EXECUTE FUNCTION bigmais_exp.producao_fixar_grupo_designacao_v1();
+
+-- Estado original: O
+CREATE TRIGGER registrar_evento_solicitacao_dev AFTER INSERT OR DELETE OR UPDATE ON bigmais_exp.solicitacoes FOR EACH ROW EXECUTE FUNCTION bigmais_consulta_privada.registrar_evento_solicitacao();
+ROLLBACK;

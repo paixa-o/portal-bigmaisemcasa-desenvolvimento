@@ -1,0 +1,108 @@
+{
+  "views": {
+    "dev": 1,
+    "oficial": 0,
+    "novas": [
+      {
+        "nome": "producao_identidades_separacao_v1",
+        "tipo": "v",
+        "hash": "507838bb81d88a00b6de4b71528d58bc",
+        "opcoes": "{security_invoker=true}",
+        "acl": "{postgres=arwdDxtm/postgres}"
+      }
+    ],
+    "divergentes": []
+  },
+  "triggers": {
+    "dev": 40,
+    "oficial": 23,
+    "novos": [
+      {
+        "tabela": "acessos_entregador_exp",
+        "nome": "sincronizar_lojas_vinculo_dev17",
+        "estado": "O"
+      },
+      {
+        "tabela": "cargos_funcionais",
+        "nome": "cargo_registrar_historico_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "colaboradores_vinculos",
+        "nome": "colaborador_finalidade_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "competencias_entregas",
+        "nome": "competencia_global_guard_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "competencias_entregas",
+        "nome": "competencia_historico_global_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "competencias_entregas_lojas_v1",
+        "nome": "competencia_historico_loja_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "competencias_entregas_lojas_v1",
+        "nome": "competencia_loja_guard_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "competencias_entregas_lojas_v1",
+        "nome": "competencia_loja_lock_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "entregadores",
+        "nome": "funcionario_finalidade_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "entregadores",
+        "nome": "sincronizar_chapa_entregas_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "entregadores",
+        "nome": "sincronizar_lojas_funcionais_dev17",
+        "estado": "O"
+      },
+      {
+        "tabela": "entregadores",
+        "nome": "vincular_cargo_funcional_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "lojas",
+        "nome": "competencia_rotulo_guard_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "lojas",
+        "nome": "competencia_rotulo_lock_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "pedidos_itens",
+        "nome": "producao_reconciliar_origem_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "producao_designacao_itens",
+        "nome": "producao_fixar_grupo_designacao_v1",
+        "estado": "O"
+      },
+      {
+        "tabela": "solicitacoes",
+        "nome": "registrar_evento_solicitacao_dev",
+        "estado": "O"
+      }
+    ],
+    "divergentes": []
+  }
+}
