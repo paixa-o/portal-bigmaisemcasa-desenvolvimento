@@ -1,0 +1,46 @@
+-- RASCUNHO PROTEGIDO. NÃO EXECUTAR NO OFICIAL.
+-- Catálogo de ações: acrescenta definições, nunca concede ações a contas/perfis.
+BEGIN;
+DO $guard$ BEGIN RAISE EXCEPTION 'Rascunho não liberado'; END $guard$;
+SET LOCAL lock_timeout = '5s';
+-- Pré-condições: confirmar catálogo oficial de 31 códigos e preservar dados atuais.
+-- Estas quatro colunas são as únicas adicionais nas tabelas comuns, segundo catálogo.
+ALTER TABLE bigmais_exp.acessos_auth_exp ADD COLUMN tipo_acesso text GENERATED ALWAYS AS (
+ CASE WHEN perfil='admin' THEN 'admin' WHEN cardinality(acoes)>0 THEN 'operacional' ELSE 'individual' END
+) STORED;
+ALTER TABLE bigmais_exp.catalogo_permissoes_exp ADD COLUMN dependencias text[] NOT NULL DEFAULT '{}'::text[];
+ALTER TABLE bigmais_exp.catalogo_permissoes_exp ADD COLUMN sensivel boolean NOT NULL DEFAULT false;
+ALTER TABLE bigmais_exp.entregadores ADD COLUMN cargo_id uuid;
+-- FK, índice, classificação de cargos e restrições: revisão separada.
+-- Códigos novos; conflito deve interromper o ensaio, não sobrescrever o oficial.
+INSERT INTO bigmais_exp.catalogo_permissoes_exp (codigo,modulo,descricao,escopo,estado,dependencias,sensivel) VALUES
+('cadastrar_colaboradores', 'Colaboradores', 'Cadastrar colaboradores', 'loja', 'existente', ARRAY['consultar_colaboradores']::text[], false),
+('conferir_retiradas_producao', 'Producao', 'Conferir retiradas', 'loja', 'existente', '{}'::text[], false),
+('consultar_advertencias', 'Colaboradores', 'Consultar medidas disciplinares', 'loja', 'existente', ARRAY['consultar_colaboradores']::text[], true),
+('consultar_agenda', 'Agenda', 'Consultar agenda operacional', 'loja', 'existente', '{}'::text[], false),
+('consultar_atestados', 'Colaboradores', 'Consultar atestados', 'loja', 'existente', ARRAY['consultar_colaboradores']::text[], true),
+('consultar_auditoria_colaboradores', 'Colaboradores', 'Consultar auditoria funcional', 'loja', 'existente', ARRAY['consultar_colaboradores']::text[], true),
+('consultar_colaboradores', 'Colaboradores', 'Consultar colaboradores', 'loja', 'existente', '{}'::text[], false),
+('consultar_designacoes_producao', 'Producao', 'Consultar designações', 'loja', 'existente', '{}'::text[], false),
+('consultar_ferias_folgas', 'Colaboradores', 'Consultar férias e folgas', 'loja', 'existente', ARRAY['consultar_colaboradores']::text[], false),
+('consultar_jornadas', 'Colaboradores', 'Consultar jornadas', 'loja', 'existente', ARRAY['consultar_colaboradores']::text[], false),
+('consultar_pedidos_producao', 'Producao', 'Consultar pedidos', 'loja', 'existente', '{}'::text[], false),
+('consultar_registros_funcionais', 'Colaboradores', 'Consultar registros funcionais', 'loja', 'existente', ARRAY['consultar_colaboradores']::text[], true),
+('consultar_relatorios_producao', 'Producao', 'Consultar relatórios', 'loja', 'existente', '{}'::text[], false),
+('consultar_separacao_producao', 'Producao', 'Consultar separação', 'loja', 'existente', '{}'::text[], false),
+('editar_colaboradores', 'Colaboradores', 'Editar dados funcionais', 'loja', 'existente', ARRAY['consultar_colaboradores']::text[], false),
+('emitir_mapas_producao', 'Producao', 'Emitir mapas de produção', 'loja', 'existente', '{}'::text[], false),
+('gerenciar_designacoes_producao', 'Producao', 'Gerenciar designações', 'loja', 'existente', '{}'::text[], false),
+('gerenciar_eventos', 'Agenda', 'Administrar eventos da equipe', 'loja', 'existente', ARRAY['consultar_colaboradores','consultar_agenda']::text[], false),
+('gerenciar_ferias_folgas', 'Colaboradores', 'Administrar férias e folgas', 'loja', 'existente', ARRAY['consultar_colaboradores','consultar_ferias_folgas']::text[], false),
+('gerenciar_jornadas', 'Colaboradores', 'Administrar jornadas', 'loja', 'existente', ARRAY['consultar_colaboradores','consultar_jornadas']::text[], false),
+('gerenciar_registros_funcionais', 'Colaboradores', 'Administrar registros funcionais', 'loja', 'existente', ARRAY['consultar_colaboradores','consultar_registros_funcionais']::text[], true),
+('importar_pedidos_producao', 'Producao', 'Importar pedidos', 'loja', 'existente', '{}'::text[], false),
+('inativar_vinculo_colaborador', 'Colaboradores', 'Encerrar vínculo setorial, sem inativar a conta geral', 'loja', 'existente', ARRAY['consultar_colaboradores']::text[], false),
+('registrar_advertencias', 'Colaboradores', 'Registrar medidas disciplinares', 'loja', 'existente', ARRAY['consultar_colaboradores','consultar_advertencias']::text[], true),
+('registrar_atestados', 'Colaboradores', 'Registrar atestados', 'loja', 'existente', ARRAY['consultar_colaboradores','consultar_atestados']::text[], true),
+('vincular_colaboradores', 'Colaboradores', 'Vincular e desvincular do setor', 'loja', 'existente', ARRAY['consultar_colaboradores']::text[], false);
+-- Não substituir ainda descrições/escopos/estado dos códigos antigos.
+-- Metadados, função acoes_perfil_base_exp, validações e constraints precisam de revisão conjunta.
+-- Não atualizar arrays acoes de acessos ou modelos de perfil.
+ROLLBACK;
