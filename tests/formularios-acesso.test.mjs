@@ -118,3 +118,17 @@ test('dependências candidatas liberam a consulta ao retirar a ação dependente
     assert.doesNotThrow(()=>call(novo,'portalDependenciasProducao',prefix,false,()=>undefined,()=>false));
   }
 });
+
+test('sem acesso remove permissões e modelo sem eliminar o cadastro; quatro tipos no seletor',()=>{
+  const ctx={row:{revisao:'rev',nome:'Colaborador teste'},modelo:{id:'modelo',revisao:'rev-modelo'}};
+  const campos={acTipo18:'nenhum',acPerfil:'atendimento',acLoja:'loja-teste',acNome:'Colaborador teste',acConta:'conta-teste',acAtivo:'true'};
+  const obter=k=>({value:campos[k]});
+  const payload=vm.runInContext('portalDadosContaAcesso',novo)(ctx,obter,()=>['consultar']);
+  assert.equal(payload.p_tipo_acesso,'nenhum');
+  assert.equal(payload.p_ativo,false);
+  assert.equal(payload.p_acoes.length,0);
+  assert.equal(payload.p_modelo_id,null);
+  assert.equal(payload.p_auth_id,'conta-teste');
+  const seletor=ler('../index.html').match(/<select id="acTipo18" required>([\s\S]*?)<\/select>/)[1];
+  assert.deepEqual([...seletor.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]),['nenhum','individual','operacional','admin']);
+});

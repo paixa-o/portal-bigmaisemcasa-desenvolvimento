@@ -5058,7 +5058,10 @@ $('acTipo18').addEventListener('change', () => {
     $('acModeloDev7').value = '';
     acDefault();
   }
-  if (!['nenhum', 'individual'].includes(tipo) && acCtx.row?.tipo_acesso === 'individual') $('acAtivo').value = 'true';
+  if (!['nenhum', 'individual'].includes(tipo) && acCtx.row?.tipo_acesso === 'individual') {
+    const pendente = func48Rows.some(f => f.auth_id === acCtx.row.auth_id && f.ativacao_pendente);
+    $('acAtivo').value = pendente ? 'false' : 'true';
+  }
   acRules();
 });
 $('acPerfil').addEventListener('change', () => {
@@ -7155,7 +7158,7 @@ async function reemitir51(a) {
     busy ||
     !acCan54('redefinir_senhas') ||
     !acFuncionario54(a) ||
-    !a.ativacao_pendente ||
+    a.sem_acesso || !a.ativacao_pendente ||
     !confirm('Invalidar o código anterior e gerar outro?')
   )
     return;
@@ -9251,7 +9254,7 @@ function funcActionsDev3(a) {
     if (acao === 'editar') f.append(btnDev3('Editar cadastro', () => func48Edit(a)));
     if (acao === 'habilitar')
       f.append(btnDev3('Habilitar acesso operacional', () => openConta46(null, a)));
-    if (acao === 'codigo') f.append(btnDev3('Novo código', () => reemitir51(a)));
+    if (acao === 'codigo' && !a.sem_acesso) f.append(btnDev3('Novo código', () => reemitir51(a)));
     if (acao === 'situacao') f.append(btnDev3('Alterar situação', () => editarLegadoDev3(a)));
   });
   return f;
