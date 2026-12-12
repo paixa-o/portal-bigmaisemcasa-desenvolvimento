@@ -1,0 +1,7 @@
+# Publicação v7.0.0 — 12/12/2026
+
+O responsável cadastrou as seis variáveis de ambiente solicitadas. A comparação dos hashes apresentados confirmou as cinco flags com valor sim e o email da conta administrativa oficial, sem expor o email. A migração 20261212133904 / v7_ativar_modo_operacional_oficial retornou sucesso; a conferência confirmou modo operacional ativo, zero pedidos experimentais, 2.590 entregas e 207 solicitações preservadas. Os testes transacionais do predicado de origem aceitaram somente lote oficial e loja correspondente.
+
+O frontend foi preparado na branch liberacao/v7.0.0 (fonte DEV 3bdc539af2a678df5565a594ac802ec867838274). A CSP adicional de ensaio foi removida das 14 páginas, preservando CSP operacional, a proteção dos links de senha, o modo de comunicação de produção por metadado, as rotas legadas e a chave publicável oficial. Conferência estática de recursos HTML sem ausências, versão, host oficial, sintaxe dos scripts clássicos verificados e ausência de segredos nesses arquivos. Commit final 81c089355552e419f5d1a7952663f730ed8ae9f5, incorporado à main pessoal sem force push, partindo da base coincidente nos dois repositórios 8d7208536be86b2fa7d935dae517d2cf75227a46.
+
+Validação automática da versão: run 48980910534, concluída com sucesso. Sincronização corporativa: run 48980922248. A publicação efetiva no GitHub Pages deve ser confirmada separadamente. Ensaio isolado e backup integral dispensados pelo responsável; homologação funcional em contas e dispositivos reais ainda pendente. Não declarar aprovação de fluxos não testados.
