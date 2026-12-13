@@ -1507,14 +1507,14 @@ ALTER TABLE bigmais_exp."colaboradores_jornadas" ADD CONSTRAINT "colaboradores_j
 ALTER TABLE bigmais_exp."colaboradores_registros" ADD CONSTRAINT "colaboradores_registros_loja_id_fkey" FOREIGN KEY (loja_id) REFERENCES bigmais_exp.lojas(id);
 ALTER TABLE bigmais_exp."colaboradores_registros" ADD CONSTRAINT "colaboradores_registros_pessoa_id_fkey" FOREIGN KEY (pessoa_id) REFERENCES bigmais_exp.colaboradores_vinculos(pessoa_id);
 ALTER TABLE bigmais_exp."colaboradores_registros_historico_v1" ADD CONSTRAINT "colaboradores_registros_historico_v1_registro_id_fkey" FOREIGN KEY (registro_id) REFERENCES bigmais_exp.colaboradores_registros(id);
-ALTER TABLE bigmais_exp."colaboradores_vinculos" ADD CONSTRAINT "colaborador_finalidade_v1" TRIGGER DEFERRABLE INITIALLY DEFERRED;
+-- Constraint trigger de colaboradores omitido do ensaio de pedidos.
 ALTER TABLE bigmais_exp."colaboradores_vinculos" ADD CONSTRAINT "colaboradores_vinculos_loja_id_fkey" FOREIGN KEY (loja_id) REFERENCES bigmais_exp.lojas(id);
 ALTER TABLE bigmais_exp."colaboradores_vinculos" ADD CONSTRAINT "colaboradores_vinculos_pessoa_id_fkey" FOREIGN KEY (pessoa_id) REFERENCES bigmais_exp.entregadores(id);
 ALTER TABLE bigmais_exp."colaboradores_vinculos_historico" ADD CONSTRAINT "colaboradores_vinculos_historico_loja_id_fkey" FOREIGN KEY (loja_id) REFERENCES bigmais_exp.lojas(id);
 ALTER TABLE bigmais_exp."colaboradores_vinculos_historico" ADD CONSTRAINT "colaboradores_vinculos_historico_pessoa_id_fkey" FOREIGN KEY (pessoa_id) REFERENCES bigmais_exp.entregadores(id);
 ALTER TABLE bigmais_exp."competencias_entregas_lojas_v1" ADD CONSTRAINT "competencias_entregas_lojas_v1_loja_id_fkey" FOREIGN KEY (loja_id) REFERENCES bigmais_exp.lojas(id) ON UPDATE RESTRICT ON DELETE RESTRICT;
 ALTER TABLE bigmais_exp."entregadores" ADD CONSTRAINT "entregadores_cargo_id_fkey" FOREIGN KEY (cargo_id) REFERENCES bigmais_exp.cargos_funcionais(id);
-ALTER TABLE bigmais_exp."entregadores" ADD CONSTRAINT "funcionario_finalidade_v1" TRIGGER DEFERRABLE INITIALLY DEFERRED;
+-- Constraint trigger de colaboradores omitido do ensaio de pedidos.
 ALTER TABLE bigmais_exp."lancamentos_entregas" ADD CONSTRAINT "lancamentos_entregas_entregador_id_fkey" FOREIGN KEY (entregador_id) REFERENCES bigmais_exp.entregadores(id);
 ALTER TABLE bigmais_exp."logins_exp" ADD CONSTRAINT "logins_exp_auth_id_fkey" FOREIGN KEY (auth_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 ALTER TABLE bigmais_exp."pedidos" ADD CONSTRAINT "pedidos_arquivo_id_fkey" FOREIGN KEY (arquivo_id) REFERENCES bigmais_exp.pedidos_arquivos(id) ON DELETE RESTRICT;
