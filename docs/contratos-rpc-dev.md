@@ -34,3 +34,7 @@ Em 09/12/2026, as RPCs de homologação e histórico v2 foram instaladas com gra
 ## Complemento de 13/12/2026 — pós-venda
 
 A migração `posvenda_buscar_pedido_real_v1` foi aplicada exclusivamente no DEV. A RPC `bigmais_exp_posvenda_buscar_pedido_v1(p_loja text, p_pedido text)` tem grant somente para authenticated entre os papéis da API. Consulta somente leitura, com sessão ativa e permissões `consultar` e `criar_dev_trc` para a loja. Verificados retorno de pedido real, retorno vazio e rejeição de acesso não autorizado. Teste visual em navegador pendente. O inventário passa a registrar 73 referências, 71 nomes distintos e 0 pendências de função/grant. Nenhuma alteração no ambiente oficial.
+
+## 13/12/2026 — importação de referência de pós-venda
+
+RPC `bigmais_exp_posvenda_importar_referencia_v1(uuid,uuid,text,text,jsonb)` instalada no DEV, execução restrita a service_role, com revalidação de sessão e loja. 72 nomes distintos. Homologação HTTP com CSV real pendente.

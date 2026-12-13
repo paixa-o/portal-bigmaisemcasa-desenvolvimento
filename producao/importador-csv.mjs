@@ -1,5 +1,5 @@
 // Módulo Produção — normalizador e prévia sem gravação. Não incluir no site antes da revisão de permissões.
-function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente) {
+function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente, pedidoAlvo) {
   'use strict';
   // O mapa legado mantém o contrato com o servidor de homologação implantado.
   // Na prévia local, o catálogo autorizado substitui o mapa por completo.
@@ -129,8 +129,19 @@ function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente) {
     'DESCONTO_FRETE',
     'CASHBACK',
   ];
-  const C = csv(completo, 'Completo', chC),
+  let C = csv(completo, 'Completo', chC),
     R = csv(rotas, 'Rotas', chR);
+  // Modo pós-venda: só processa o pedido solicitado em lojas autorizadas.
+  // Nenhuma linha dos outros pedidos é enviada ao banco.
+  if (pedidoAlvo !== undefined) {
+    if (typeof pedidoAlvo !== 'string' || !/^\d{1,20}$/.test(pedidoAlvo)) throw Error('Pedido inválido.');
+    if (R.length > 2000 || C.length > 50000) throw Error('Limites da importação excedidos.');
+    R = R.filter(r => Object.hasOwn(LOJAS,r.d.LOJA) && (r.d.PEDIDO === pedidoAlvo || r.d.PEDIDO_ERP === pedidoAlvo));
+    if (R.length !== 1) throw Error(R.length ? 'Mais de um pedido correspondente.' : 'Pedido não localizado nas lojas autorizadas.');
+    const alvo = R[0].d;
+    C = C.filter(r => r.d.NUMERO_LOJA === alvo.LOJA && r.d.PEDIDO_ID === alvo.PEDIDO);
+    if (C.length < 1 || C.length > 1000) throw Error('Quantidade de itens do pedido inválida.');
+  }
   const err = (r, msg) => falha(r.nome, r.linha, msg);
   function data(r, k, opcional = false) {
     const s = r.d[k];

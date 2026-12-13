@@ -3907,7 +3907,20 @@ function iniciarConsultaPedidoPosvendaV1() {
   historico.hidden = true;
   const clienteTitulo = criar('h3', 'Dados do cliente');
   const clienteNota = criar('p', '', 'nota');
-  identificacao.after(estado, resultados, historico, clienteTitulo, clienteNota, cliente);
+  const importar = criar('details', '', 'catPainel');
+  const tituloImportar = criar('summary', 'Importar ou atualizar pedido');
+  const arquivo = nome => {
+    const label = criar('label', nome);
+    const input = criar('input'); input.type = 'file'; input.accept = '.csv,text/csv';
+    label.append(input); return {label,input};
+  };
+  const completo = arquivo('Arquivo Completo (CSV)');
+  const rotas = arquivo('Arquivo Rotas (CSV)');
+  const msgImportar = criar('p', '', 'nota');
+  msgImportar.setAttribute('role','status');
+  const confirmarImportacao = botao('Importar somente este pedido', () => importarPedido());
+  importar.append(tituloImportar, criar('p','Utilize arquivos atuais. Somente o pedido pesquisado será atualizado para pós-venda. A produção e os produtos já adicionados à solicitação não serão alterados.','nota'), completo.label, rotas.label, confirmarImportacao, msgImportar);
+  identificacao.after(estado, resultados, importar, historico, clienteTitulo, clienteNota, cliente);
 
   // A seleção fica junto ao catálogo e à tabela de produtos da solicitação.
   const produtos = criar('details', '', 'catPainel');
@@ -3928,6 +3941,10 @@ function iniciarConsultaPedidoPosvendaV1() {
     consultado = null;
     loja.disabled = false;
     pedido.setCustomValidity('');
+    completo.input.value = '';
+    rotas.input.value = '';
+    msgImportar.textContent = '';
+    importar.open = false;
     if (limparCampos) {
       for (const [id, valor] of preenchidos) {
         if ($(id).value === valor) $(id).value = '';
@@ -3971,7 +3988,7 @@ function iniciarConsultaPedidoPosvendaV1() {
     const data = p.importado_em
       ? new Date(p.importado_em).toLocaleString('pt-BR', {timeZone: 'America/Sao_Paulo'})
       : 'não informada';
-    estado.textContent = 'Pedido localizado · ' + p.loja + ' (loja automática) · ' + (p.status_origem || 'Situação não informada') +
+    estado.textContent = 'Pedido localizado · ' + p.loja + ' (loja automática) · ' + (p.origem_referencia === 'POS_VENDA' ? 'Referência de pós-venda · ' : '') + (p.status_origem || 'Situação não informada') +
       ' · Importado em ' + data + '. Confira a referência antes de salvar.';
     const faltam = [['novoCliente','nome'],['novoCpf','CPF/CNPJ'],['novoTelefone','telefone']].filter(([id]) => !$(id).value.trim()).map(([,rotulo]) => rotulo);
     clienteNota.textContent = p.cliente_posvenda
@@ -4067,6 +4084,35 @@ function iniciarConsultaPedidoPosvendaV1() {
     render();
   }
 
+  async function importarPedido() {
+    if (!atual() || busy) return;
+    const n = pedido.value.trim(), active = token, g = geracao;
+    if (!/^\d{1,20}$/.test(n)) {msgImportar.textContent='Informe o número do pedido antes de importar.';return;}
+    const a = completo.input.files?.[0], b = rotas.input.files?.[0];
+    if (!a || !b || a.size+b.size > 10*1024*1024 || a.size===0 || b.size===0) {
+      msgImportar.textContent='Selecione os dois CSVs (até 10 MiB no total).'; return;
+    }
+    if (!window.confirm('Importar a referência do pedido '+n+' para pós-venda? Use os arquivos mais atuais. A produção não será alterada.')) return;
+    const vigente=()=>atual()&&token===active&&g===geracao&&pedido.value.trim()===n;
+    const base64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);};
+    let sucesso=false;
+    setBusy(true);
+    msgImportar.textContent='Validando os arquivos e importando o pedido...';
+    try {
+      const [ab,bb]=await Promise.all([a.arrayBuffer(),b.arrayBuffer()]);
+      if(!vigente())return;
+      const r=await portalValidarProducao(BASE,EDGE_PUBLIC_KEY,()=>token,vigente,{op:'posvenda_importar',pedido:n,completo:base64(new Uint8Array(ab)),rotas:base64(new Uint8Array(bb))},AbortSignal.timeout(90000));
+      if(!vigente()||r?.modo!=='POS_VENDA'||r.resultado?.sucesso!==true)throw Error('Importação não confirmada.');
+      sucesso=true;
+    } catch(e) {
+      if(vigente())msgImportar.textContent=e.message||'Não foi possível importar. Confira os arquivos.';
+    } finally {setBusy(false);}
+    if(sucesso&&vigente()){
+      limpar(true);
+      await buscar(true);
+      msgImportar.textContent='Referência importada. Confira os dados e os produtos da solicitação.';
+    }
+  }
   async function buscar(forcar = false) {
     if (!atual() || busy || !/^\d{1,20}$/.test(pedido.value.trim())) return;
     const n = pedido.value.trim(), active = token, chave = identidade();

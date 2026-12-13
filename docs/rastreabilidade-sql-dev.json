@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 91,
-    "migracoes": 118,
-    "arquivosComCorrespondencia": 68,
-    "arquivosExatos": 68,
+    "arquivos": 92,
+    "migracoes": 119,
+    "arquivosComCorrespondencia": 69,
+    "arquivosExatos": 69,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -1387,6 +1387,24 @@
       "situacao": "correspondencia-exata"
     },
     {
+      "arquivo": "supabase/solicitacoes/posvenda-importacao-referencia-isolada-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "8cf2bf0ca9e0b4f124606cf8b827aa66c5ef907d",
+      "bytes": 12031,
+      "correspondencias": [
+        {
+          "versao": "20261213125013",
+          "nome": "posvenda_importacao_referencia_isolada_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "posvenda_importacao_referencia_isolada_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
       "arquivo": "supabase/solicitacoes/posvenda-nota-fiscal-zero-pendente-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev",
@@ -2467,6 +2485,15 @@
       "sha256": "0dd8606fa879d540db7297d67b0261aef1b06508c52b6f08db623146717101b1",
       "git_blob": "8ba186187cbb8449d99f38e38a9a437656f1796f",
       "git_blob_lf": "8ba186187cbb8449d99f38e38a9a437656f1796f"
+    },
+    {
+      "version": "20261213125013",
+      "name": "posvenda_importacao_referencia_isolada_v1",
+      "comandos": 1,
+      "bytes": 12031,
+      "sha256": "0b520f783ae34ab0f4056f1478af0bad3532f79bf1aacd18f2105ba1adb8347f",
+      "git_blob": "8cf2bf0ca9e0b4f124606cf8b827aa66c5ef907d",
+      "git_blob_lf": "8cf2bf0ca9e0b4f124606cf8b827aa66c5ef907d"
     }
   ]
 }

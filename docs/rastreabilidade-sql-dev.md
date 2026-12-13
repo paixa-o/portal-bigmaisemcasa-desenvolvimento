@@ -89,3 +89,7 @@ O arquivo `supabase/solicitacoes/posvenda-nota-fiscal-zero-pendente-v1.sql` corr
 ## 13/12/2026 — busca de pedidos entre lojas autorizadas
 
 O arquivo `supabase/solicitacoes/posvenda-busca-lojas-autorizadas-v1.sql` corresponde à migração DEV `20261213124348` (Git blob `8ba186187cbb8449d99f38e38a9a437656f1796f`). A RPC existente aceita loja nula para pesquisar exclusivamente no escopo de consulta e criação; a criação e a alteração de número do pedido conferem a loja de pedidos conhecidos. Sem alteração de dados existentes, permissões ou registros de produção. Pedidos ainda não importados exigem conferência posterior, ainda não implementada.
+
+## 13/12/2026 — importação isolada de pós-venda
+
+O arquivo `supabase/solicitacoes/posvenda-importacao-referencia-isolada-v1.sql` corresponde à migração DEV `20261213125013` (Git blob `8cf2bf0ca9e0b4f124606cf8b827aa66c5ef907d`). Referência privada por loja e pedido; sem gravação em pedidos, itens, designações ou mapas de produção. Reenvios conhecidos não sobrescrevem a referência. Consulta unificada por data de importação. Homologação com CSV real pendente.

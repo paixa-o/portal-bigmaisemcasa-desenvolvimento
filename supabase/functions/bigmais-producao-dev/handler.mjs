@@ -82,6 +82,25 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    const u=await api('/auth/v1/user',pub,t),cl=claims(t);
    if(!UUID.test(u?.id??'')||cl.sub!==u.id||cl.role!=='authenticated'||!UUID.test(cl.session_id??'')||!/^\S+@example\.com$/i.test(u.email??''))falhar(401,'Sessão inválida.');
    let d=await lerJson(req);
+   // Pós-venda usa o mesmo parser, mas jamais chama o gravador de produção.
+   if(d?.op==='posvenda_importar'){
+    if(!pilotoReal||!gravacao||Object.keys(d).some(k=>!['op','pedido','completo','rotas'].includes(k))||typeof d.pedido!=='string'||!/^\d{1,20}$/.test(d.pedido))falhar(400,'Informe o pedido e os dois arquivos CSV.');
+    const args={p_auth_id:u.id,p_session_id:cl.session_id,p_pedido:d.pedido};
+    const contexto=await api('/rest/v1/rpc/bigmais_exp_posvenda_importar_referencia_v1',secret,null,{...args,p_hash:null,p_lote:null});
+    if(!Array.isArray(contexto?.lojas)||!contexto.lojas.length)falhar(403,'Importação não autorizada.');
+    const a=csvBytes(d.completo),b=csvBytes(d.rotas);
+    if(a.byteLength+b.byteLength>MAX_RAW)falhar(413,'Os dois arquivos juntos devem ter até 10 MiB.');
+    const [ha,hb]=await Promise.all([sha(a),sha(b)]);
+    if(ha===hb||paresHomologacao.has(ha+':'+hb))falhar(400,'Selecione os relatórios reais Completo e Rotas.');
+    let norm;
+    try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),contexto.lojas,true,d.pedido);}
+    catch{falhar(400,'Pedido não localizado de forma inequívoca nas lojas autorizadas, ou arquivos inválidos. Confira o número e os relatórios.');}
+    if(!Array.isArray(norm?.pedidos)||norm.pedidos.length!==1)falhar(400,'Importe um único pedido autorizado.');
+    escopo(contexto,norm.pedidos);
+    const r=await api('/rest/v1/rpc/bigmais_exp_posvenda_importar_referencia_v1',secret,null,{...args,p_hash:await sha(enc.encode(ha+':'+hb)),p_lote:norm.pedidos[0]},30000);
+    if(r?.sucesso!==true||typeof r.pedido_id!=='string'||typeof r.reenvio!=='boolean')falhar(409,'Importação não confirmada. Consulte o pedido antes de tentar novamente.');
+    return reply({ok:true,modo:'POS_VENDA',resultado:r});
+   }
    const v2=d&&typeof d==='object'&&!Array.isArray(d)&&typeof d.op==='string'&&d.op.endsWith('_v2');
    const areas=['departamentos','designacoes','mapas','relatorio','painel','importacao'];
    let area;

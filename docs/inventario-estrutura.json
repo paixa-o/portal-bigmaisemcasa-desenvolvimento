@@ -792,6 +792,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/solicitacoes/posvenda-importacao-referencia-isolada-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/solicitacoes/posvenda-nota-fiscal-zero-pendente-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"
