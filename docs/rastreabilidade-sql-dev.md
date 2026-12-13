@@ -73,3 +73,7 @@ O arquivo `supabase/producao/painel-consulta-v1.sql` foi comparado com os comand
 ### Evolução posterior do painel
 
 A inspeção de 08/12/2026 identificou referência à massa adicional 999999990 na definição corrente de bigmais_exp_producao_painel_v1. A migração 20261208115509 (producao_massa_coletor_dev_v1) é uma referência posterior relevante. A equivalência histórica documentada acima não prova identidade da definição atual. Verificar toda a cadeia na restauração isolada; não reaplicar o script inicial.
+
+## Complemento de 13/12/2026 — consulta de pós-venda
+
+O arquivo `supabase/solicitacoes/posvenda-buscar-pedido-real-v1.sql` corresponde exatamente à migração DEV `20261213120350` (`posvenda_buscar_pedido_real_v1`): 3205 bytes, Git blob `14031ca619ec3a18f40176366fc9d68e47809a58`, SHA-256 `2ff5fddbad412dc99dd65c639676c455858cee9d4a4f0f75e528fd977ce9d76d`. Evidência obtida por consulta somente leitura ao histórico e comparação ao blob do GitHub. Inventário atualizado: 88 arquivos, 115 migrações, 65 arquivos com correspondência e 23 sem correspondência. Nenhuma reaplicação SQL.
