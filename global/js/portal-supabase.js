@@ -3953,7 +3953,11 @@ function iniciarConsultaPedidoPosvendaV1() {
     pedido.value = p.pedido_id;
     consultado = identidade();
     aplicado = p;
+    const cadastro = p.cliente_posvenda || {};
     preencher('novoCliente', typeof p.nome_cliente === 'string' ? p.nome_cliente.slice(0, 160) : '');
+    preencher('novoCpf', cadastro.cpf);
+    preencher('novoTelefone', cadastro.telefone);
+    for (const k of addressKeys) preencher('end_' + k, cadastro[k]);
     if ($('novaTipo').value === 'DEV' && /^\d{1,12}$/.test(p.nota_fiscal || '')) {
       preencher('novoNF', p.nota_fiscal);
     }
@@ -3964,9 +3968,10 @@ function iniciarConsultaPedidoPosvendaV1() {
       : 'não informada';
     estado.textContent = 'Pedido localizado · ' + (p.status_origem || 'Situação não informada') +
       ' · Importado em ' + data + '. Confira a referência antes de salvar.';
-    clienteNota.textContent = typeof p.nome_cliente === 'string' && p.nome_cliente.trim()
-      ? 'Nome recuperado da importação. Confira e complete CPF/CNPJ, telefone e, se necessário, endereço.'
-      : 'A importação deste pedido não contém dados do cliente. Informe nome, CPF/CNPJ e telefone manualmente.';
+    const faltam = [['novoCliente','nome'],['novoCpf','CPF/CNPJ'],['novoTelefone','telefone']].filter(([id]) => !$(id).value.trim()).map(([,rotulo]) => rotulo);
+    clienteNota.textContent = p.cliente_posvenda
+      ? (faltam.length ? 'Confira os dados importados e complete: ' + faltam.join(', ') + '.' : 'Dados recuperados da importação. Confira antes de salvar.')
+      : 'Cadastro ainda não disponível nesta importação. Preencha manualmente ou reimporte os arquivos originais.';
     historico.replaceChildren();
     historico.hidden = !p.ocorrencias?.length;
     historico.open = false;

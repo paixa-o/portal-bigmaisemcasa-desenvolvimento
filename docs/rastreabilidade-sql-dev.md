@@ -77,3 +77,7 @@ A inspeção de 08/12/2026 identificou referência à massa adicional 999999990 
 ## Complemento de 13/12/2026 — consulta de pós-venda
 
 O arquivo `supabase/solicitacoes/posvenda-buscar-pedido-real-v1.sql` corresponde exatamente à migração DEV `20261213120350` (`posvenda_buscar_pedido_real_v1`): 3205 bytes, Git blob `14031ca619ec3a18f40176366fc9d68e47809a58`, SHA-256 `2ff5fddbad412dc99dd65c639676c455858cee9d4a4f0f75e528fd977ce9d76d`. Evidência obtida por consulta somente leitura ao histórico e comparação ao blob do GitHub. Inventário atualizado: 88 arquivos, 115 migrações, 65 arquivos com correspondência e 23 sem correspondência. Nenhuma reaplicação SQL.
+
+## 13/12/2026 — cadastro privado do pós-venda
+
+O arquivo `supabase/solicitacoes/posvenda-cadastro-privado-importacao-v1.sql` corresponde à migração DEV `20261213122722` (Git blob `92a943ce9a91aa5116fbdd6c27d8d6f323f7e4de`). Dados cadastrais isolados da produção, sem acesso direto pelos papéis da API. O importador real envia somente os campos necessários; o hash comercial anterior é preservado e o reenvio de lote antigo não substitui a versão cadastral atual. A conferência em navegador e a reimportação dos CSVs reais continuam necessárias.

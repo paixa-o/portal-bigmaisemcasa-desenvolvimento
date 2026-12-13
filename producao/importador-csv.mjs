@@ -1,5 +1,5 @@
 // Módulo Produção — normalizador e prévia sem gravação. Não incluir no site antes da revisão de permissões.
-function prepararImportacao(completo, rotas, lojasAutorizadas) {
+function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente) {
   'use strict';
   // O mapa legado mantém o contrato com o servidor de homologação implantado.
   // Na prévia local, o catálogo autorizado substitui o mapa por completo.
@@ -183,6 +183,49 @@ function prepararImportacao(completo, rotas, lojasAutorizadas) {
     if (!STATUS.has(s)) err(r, 'Status desconhecido.');
     return s;
   }
+  // Cadastro somente no servidor real; nunca no resumo ou na prévia local.
+  const textoCliente = (v, max) => {
+    const s = String(v ?? '').trim();
+    return s.length <= max ? s : '';
+  };
+  const digitos = v => /^[\d.\-/()\s]+$/.test(String(v ?? '')) ? String(v).replace(/\D/g, '') : '';
+  const nomeComparavel = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toUpperCase();
+  function documentoValido(s) {
+    if (!/^(?:\d{11}|\d{14})$/.test(s) || /^(\d)\1+$/.test(s)) return false;
+    if (s.length === 11) {
+      const dv = n => {
+        let soma = 0;
+        for (let i = 0; i < n; i++) soma += Number(s[i]) * (n + 1 - i);
+        const r = (soma * 10) % 11;
+        return r === 10 ? 0 : r;
+      };
+      return dv(9) === Number(s[9]) && dv(10) === Number(s[10]);
+    }
+    const dv = pesos => {
+      const r = pesos.reduce((acc, w, i) => acc + Number(s[i]) * w, 0) % 11;
+      return r < 2 ? 0 : 11 - r;
+    };
+    return dv([5,4,3,2,9,8,7,6,5,4,3,2]) === Number(s[12]) &&
+      dv([6,5,4,3,2,9,8,7,6,5,4,3,2]) === Number(s[13]);
+  }
+  function normalizarDocumento(v) {
+    const d = digitos(v);
+    if (documentoValido(d)) return d;
+    if (d.length < 9 || d.length >= 14) return '';
+    const candidatos = [11, 14].filter(n => d.length < n).map(n => d.padStart(n, '0')).filter(documentoValido);
+    return candidatos.length === 1 ? candidatos[0] : '';
+  }
+  function cadastroCliente(d) {
+    const telefone = digitos(d.TELEFONE), cep = digitos(d.CEP);
+    return {
+      nome: textoCliente(d.NOME_CLIENTE, 160), cpf: normalizarDocumento(d.CPF),
+      telefone: /^(?:[1-9]\d{9}|[1-9]\d9\d{8})$/.test(telefone) ? telefone : '',
+      rua: textoCliente(d.ENDERECO, 180), numero: textoCliente(d.NUMERO, 180),
+      bairro: textoCliente(d.BAIRRO, 180), cidade: textoCliente(d.CIDADE, 180),
+      estado: /^[A-Z]{2}$/.test(String(d.UF ?? '').trim().toUpperCase()) ? d.UF.trim().toUpperCase() : '',
+      cep: /^\d{8}$/.test(cep) ? cep : '', complemento: textoCliente(d.COMPLEMENTO, 500)
+    };
+  }
   const porPedido = new Map(),
     porStatus = Object.create(null),
     porLoja = Object.create(null);
@@ -224,6 +267,7 @@ function prepararImportacao(completo, rotas, lojasAutorizadas) {
       itens: [],
       sku: new Set(),
       linha: r.linha,
+      ...(incluirCliente && d.NOME_CLIENTE && d.CPF ? { cliente: cadastroCliente(d), cpfReferencia: digitos(d.CPF).replace(/^0+/, ''), nomeReferencia: nomeComparavel(d.NOME_CLIENTE) } : {}),
     });
     porStatus[header.status_origem] = (porStatus[header.status_origem] || 0) + 1;
     porLoja[d.LOJA] = (porLoja[d.LOJA] || 0) + 1;
@@ -235,6 +279,7 @@ function prepararImportacao(completo, rotas, lojasAutorizadas) {
       p = porPedido.get(key);
     if (!p) err(r, 'Pedido sem correspondência em Rotas.');
     const h = p.pedido;
+    if (p.cliente && ((d.CPF_CLIENTE && digitos(d.CPF_CLIENTE).replace(/^0+/, '') !== p.cpfReferencia) || (d.NOME_CLIENTE && nomeComparavel(d.NOME_CLIENTE) !== p.nomeReferencia))) p.cliente = null;
     if (
       data(r, 'DATA_PEDIDO') !== h.data_pedido ||
       data(r, 'DATA_ENTREGA_RETIRADA') !== h.data_prevista ||
@@ -301,7 +346,7 @@ function prepararImportacao(completo, rotas, lojasAutorizadas) {
     }
     if (p.pedido.modalidade === 'ENTREGA') entregas++;
     else retiradas++;
-    pedidos.push({ pedido: p.pedido, detalhes: p.detalhes, itens: p.itens });
+    pedidos.push({ pedido: p.pedido, detalhes: p.detalhes, itens: p.itens, ...(p.cliente ? { cliente_posvenda: p.cliente } : {}) });
   }
   return {
     resumo: {

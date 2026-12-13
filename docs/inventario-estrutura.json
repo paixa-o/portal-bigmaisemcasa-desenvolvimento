@@ -780,6 +780,11 @@
       "arquivo": "supabase/solicitacoes/posvenda-buscar-pedido-real-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"
+    },
+    {
+      "arquivo": "supabase/solicitacoes/posvenda-cadastro-privado-importacao-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
     }
   ]
 }

@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 88,
-    "migracoes": 115,
-    "arquivosComCorrespondencia": 65,
-    "arquivosExatos": 65,
+    "arquivos": 89,
+    "migracoes": 116,
+    "arquivosComCorrespondencia": 66,
+    "arquivosExatos": 66,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -1349,6 +1349,24 @@
         "posvenda_buscar_pedido_real_v1"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/solicitacoes/posvenda-cadastro-privado-importacao-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "92a943ce9a91aa5116fbdd6c27d8d6f323f7e4de",
+      "bytes": 11094,
+      "correspondencias": [
+        {
+          "versao": "20261213122722",
+          "nome": "posvenda_cadastro_privado_importacao_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "posvenda_cadastro_privado_importacao_v1"
+      ],
+      "situacao": "correspondencia-exata"
     }
   ],
   "migracoes": [
@@ -2386,6 +2404,15 @@
       "sha256": "2ff5fddbad412dc99dd65c639676c455858cee9d4a4f0f75e528fd977ce9d76d",
       "git_blob": "14031ca619ec3a18f40176366fc9d68e47809a58",
       "git_blob_lf": "14031ca619ec3a18f40176366fc9d68e47809a58"
+    },
+    {
+      "version": "20261213122722",
+      "name": "posvenda_cadastro_privado_importacao_v1",
+      "comandos": 1,
+      "bytes": 11094,
+      "sha256": "2c209bda4a1ac03c19d1c4254c421bd3f41cbc726aba23456c022388a38c08d0",
+      "git_blob": "92a943ce9a91aa5116fbdd6c27d8d6f323f7e4de",
+      "git_blob_lf": "92a943ce9a91aa5116fbdd6c27d8d6f323f7e4de"
     }
   ]
 }
