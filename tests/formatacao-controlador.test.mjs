@@ -462,9 +462,18 @@ test('acesso ao coletor fica em Produção e não na home',()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   const producao=html.slice(html.indexOf('id="painelProducao"'),html.indexOf('id="painelColetorDev"'));
   assert.match(producao,/id="producaoColetorAcesso"/);
-  assert.match(html,/src="coletor\/acesso-qr\.svg"/);
+  assert.match(html,/src="coletor\/acesso-qr\.svg(?:\?v=\d+)?"/);
   assert.match(html,/href="\.\/coletor\/index\.html" target="_blank" rel="noopener noreferrer"/);
   const home=source.slice(source.indexOf('function renderHome54()'),source.indexOf("$('tabHome54').addEventListener",source.indexOf('function renderHome54()')));
   assert.doesNotMatch(home,/Minhas separações por produto|coletor\/index\.html/);
   assert.match(source,/if \(!token \|\| busy \|\| \$\('painelProducao'\)\.hidden \|\| !producaoAbasPermitidas\(\)\.length\) return;/);
+});
+
+test('pacote público inclui QR Code do coletor e verifica imagens locais',()=>{
+ const workflow=readFileSync(new URL('../.github/workflows/publicar-desenvolvimento-v5.yml',import.meta.url),'utf8');
+ const qr=readFileSync(new URL('../coletor/acesso-qr.svg',import.meta.url),'utf8');
+ assert.match(workflow,/^\s+coletor\/acesso-qr\.svg$/m);
+ assert.match(workflow,/test -s _site\/coletor\/acesso-qr\.svg/);
+ assert.match(qr,/<svg\b/);
+ assert.match(qr,/https:\/\/paixa-o\.github\.io\/portal-bigmaisemcasa-desenvolvimento\/coletor\/index\.html/);
 });

@@ -147,13 +147,14 @@ jobs:
           producao/producao.css
           producao/coletor-ui.mjs
           coletor/index.html
+          coletor/acesso-qr.svg
           coletor/manifest.json
           coletor/app.mjs
           coletor/offline.mjs
           coletor/estilo.css
           coletor/sw.js
           ARQUIVOS
-          # Todos os CSS e scripts locais declarados no HTML precisam estar no pacote público.
+          # Todos os CSS, scripts e imagens locais declarados no HTML precisam estar no pacote público.
           node --input-type=module <<'VALIDAR_ASSETS'
           import fs from 'node:fs';
           import path from 'node:path';
@@ -163,15 +164,16 @@ jobs:
           }
           for(const file of walk(root).filter(p=>p.endsWith('.html'))){
             const html=fs.readFileSync(file,'utf8');
-            for(const m of html.matchAll(/<(?:link|script)\b[^>]*?\b(?:href|src)=["']([^"']+)["'][^>]*>/gi)){
+            for(const m of html.matchAll(/<(?:link|script|img)\b[^>]*?\b(?:href|src)=["']([^"']+)["'][^>]*>/gi)){
               const url=m[1].split(/[?#]/)[0];
-              if(!/\.(?:css|m?js)$/i.test(url)||/^(?:[a-z]+:|\/\/)/i.test(url))continue;
+              if(!/\.(?:css|m?js|svg|png|jpe?g|webp|gif|ico|avif)$/i.test(url)||/^(?:[a-z]+:|\/\/)/i.test(url))continue;
               const target=path.resolve(path.dirname(file),url);
               if(!target.startsWith(root+path.sep)||!fs.existsSync(target)||!fs.statSync(target).isFile())throw Error('Recurso ausente no pacote: '+path.relative(root,file)+' -> '+url);
             }
           }
-          console.log('Recursos CSS/JS locais presentes no pacote.');
+          console.log('Recursos CSS/JS e imagens locais presentes no pacote.');
           VALIDAR_ASSETS
+          test -s _site/coletor/acesso-qr.svg
           # Ambiente, versão e rota pública: validação independente de formatação.
           node scripts/validar-contratos-publicacao.mjs _site
           # Contrato de instalação: Portal abre a entrada principal; Minhas Entregas mantém identidade própria.
