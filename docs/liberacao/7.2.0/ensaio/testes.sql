@@ -8,7 +8,7 @@ INSERT INTO bigmais_exp.produtos(id,sku,descricao,unidade,departamento) VALUES (
 DO $test$
 DECLARE a uuid:='00000000-0000-4000-8000-000000000001'; s uuid:='00000000-0000-4000-8000-000000000011'; b uuid:='00000000-0000-4000-8000-000000000002'; sb uuid:='00000000-0000-4000-8000-000000000012'; lote jsonb; r jsonb; v_id bigint; v_qtd bigint;
 BEGIN
- lote:='[{"pedido":{"loja_id":"loja-ensaio-a","pedido_id":"123456789","pedido_erp":"987654321","data_pedido":"2026-12-13","data_prevista":"2026-12-14","status_origem":"PAGAMENTO_AUTORIZADO","modalidade":"ENTREGA","nota_fiscal":"0"},"detalhes":{},"itens":[{"chave_item":"123-1","sku":"123","descricao":"Produto de ensaio","unidade":"UN","qtd_origem":"2","qtd_original":"2"}],"cliente_posvenda":{"nome":"CLIENTE DE ENSAIO","cpf":"","cpf_sugerido":"00000000000","cnpj_sugerido":"00000000000000"}}]'::jsonb;
+ lote:='[{"pedido":{"loja_id":"loja-ensaio-a","pedido_id":"123456789","pedido_erp":"987654321","data_pedido":"2026-12-13","data_prevista":"2026-12-14","status_origem":"PAGAMENTO AUTORIZADO","modalidade":"ENTREGA","nota_fiscal":"0"},"detalhes":{},"itens":[{"chave_item":"sku:123","sku":"123","descricao":"Produto de ensaio","unidade":"UN","qtd_origem":"2","qtd_original":"2"}],"cliente_posvenda":{"nome":"CLIENTE DE ENSAIO","cpf":"","cpf_sugerido":"00000000000","cnpj_sugerido":"00000000000000"}}]'::jsonb;
  r:=public.bigmais_exp_atualizar_base_pedidos_v1(a,s,repeat('a',64),repeat('b',64),0,lote,'SOLICITACOES');
  IF r->>'piloto_real'<>'true' OR r->>'reenvio'<>'false' OR r->>'novos'<>'1' THEN RAISE EXCEPTION 'Falha na importação: %',r; END IF;
  v_id:=(r->>'importacao_id')::bigint;
