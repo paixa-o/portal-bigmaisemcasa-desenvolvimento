@@ -865,21 +865,36 @@ function portalCriarPreviaAgenda({ post, sessao, contexto, podeAcessar, abrir })
       const linha = document.createElement('div');
       linha.className = 'home-agenda-linha';
       linha.dataset.corRegistro = i.categoria;
-      const hora = document.createElement('span'),
-        detalhe = document.createElement('div');
-      hora.className = 'home-agenda-hora';
-      hora.textContent = i.hora_inicio || 'Dia inteiro';
+      const dataEvento = document.createElement('span');
+      dataEvento.className = 'home-agenda-data';
+      const referencia = dia || (i.inicio < dados.inicio ? dados.inicio : i.inicio);
+      const [ano, mes, numero] = referencia.split('-');
+      const meses = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+      const diaNumero = document.createElement('b'), mesNome = document.createElement('small');
+      diaNumero.textContent = numero;
+      mesNome.textContent = meses[Number(mes) - 1];
+      dataEvento.setAttribute('aria-label', numero + '/' + mes + '/' + ano);
+      dataEvento.append(diaNumero, mesNome);
+      const detalhe = document.createElement('div');
       detalhe.className = 'home-agenda-detalhe';
-      const titulo = document.createElement('strong'),
-        info = document.createElement('small');
-      titulo.textContent = i.titulo;
-      const data =
-        i.inicio.split('-').reverse().join('/') +
-        (i.fim !== i.inicio ? ' a ' + i.fim.split('-').reverse().join('/') : '');
+      const titulo = document.createElement('strong'), horario = document.createElement('small'), info = document.createElement('small');
+      const externo = typeof i.pessoa_externa === 'string' && i.registro.startsWith('google:');
+      titulo.textContent = externo ? i.titulo.replace(/ · Google Agenda$/, '') : i.titulo;
+      horario.className = 'home-agenda-periodo';
+      const periodo = i.inicio !== i.fim
+        ? i.inicio.split('-').reverse().join('/') + ' a ' + i.fim.split('-').reverse().join('/')
+        : '';
+      horario.textContent = [periodo, i.hora_inicio ? i.hora_inicio + (i.hora_fim ? ' às ' + i.hora_fim : '') : (periodo ? '' : 'Dia inteiro')].filter(Boolean).join(' · ');
       const loja = portalLojaAgenda(i, dados.lojas);
-      info.textContent = [data, i.nome, loja].filter(Boolean).join(' · ');
-      detalhe.append(titulo, info);
-      linha.append(hora, detalhe);
+      info.textContent = [i.nome, loja].filter(Boolean).join(' · ');
+      detalhe.append(titulo, horario, info);
+      if (externo) {
+        const origem = document.createElement('small');
+        origem.className = 'home-agenda-origem';
+        origem.textContent = 'Google Agenda';
+        detalhe.append(origem);
+      }
+      linha.append(dataEvento, detalhe);
       lista.append(linha);
     }
   }

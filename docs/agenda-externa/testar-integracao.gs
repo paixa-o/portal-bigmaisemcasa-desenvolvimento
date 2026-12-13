@@ -1,4 +1,4 @@
-// Homologação: executar manualmente. Não instalar gatilho nesta etapa.
+// Desenvolvimento: sincronização manual ou por acionadores instaláveis.
 const AGENDA_INSTITUCIONAL = 'bigmaisecommerce@gmail.com';
 const ENDPOINT_AGENDA = 'https://lnvasplogizmwksncqhs.supabase.co/functions/v1/agenda-externa-sync';
 
@@ -46,4 +46,23 @@ function testarIntegracaoPortal() {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Executar uma única vez, na conta institucional, para substituir o intervalo de 1 minuto. */
+function ativarSincronizacaoOtimizada() {
+  const existentes = ScriptApp.getProjectTriggers().filter(t =>
+    t.getHandlerFunction() === 'testarIntegracaoPortal'
+  );
+  const novos = [];
+  try {
+    novos.push(ScriptApp.newTrigger('testarIntegracaoPortal')
+      .forUserCalendar(AGENDA_INSTITUCIONAL).onEventUpdated().create());
+    novos.push(ScriptApp.newTrigger('testarIntegracaoPortal')
+      .timeBased().everyMinutes(15).create());
+  } catch (erro) {
+    novos.forEach(t => ScriptApp.deleteTrigger(t));
+    throw erro;
+  }
+  existentes.forEach(t => ScriptApp.deleteTrigger(t));
+  console.log('Acionadores instalados: alterações no calendário e verificação a cada 15 minutos.');
 }
