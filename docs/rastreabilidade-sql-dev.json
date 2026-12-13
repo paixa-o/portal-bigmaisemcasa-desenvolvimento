@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 89,
-    "migracoes": 116,
-    "arquivosComCorrespondencia": 66,
-    "arquivosExatos": 66,
+    "arquivos": 90,
+    "migracoes": 117,
+    "arquivosComCorrespondencia": 67,
+    "arquivosExatos": 67,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -1367,6 +1367,24 @@
         "posvenda_cadastro_privado_importacao_v1"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/solicitacoes/posvenda-nota-fiscal-zero-pendente-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "893700d23486ff700d211974d6c23cab1f79238e",
+      "bytes": 37724,
+      "correspondencias": [
+        {
+          "versao": "20261213123830",
+          "nome": "posvenda_nota_fiscal_zero_pendente_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "posvenda_nota_fiscal_zero_pendente_v1"
+      ],
+      "situacao": "correspondencia-exata"
     }
   ],
   "migracoes": [
@@ -2413,6 +2431,15 @@
       "sha256": "2c209bda4a1ac03c19d1c4254c421bd3f41cbc726aba23456c022388a38c08d0",
       "git_blob": "92a943ce9a91aa5116fbdd6c27d8d6f323f7e4de",
       "git_blob_lf": "92a943ce9a91aa5116fbdd6c27d8d6f323f7e4de"
+    },
+    {
+      "version": "20261213123830",
+      "name": "posvenda_nota_fiscal_zero_pendente_v1",
+      "comandos": 1,
+      "bytes": 37724,
+      "sha256": "d5d6f60c8872a13e208ea68d50ed2eaec141bf9cf079b70b49ec41161a54775b",
+      "git_blob": "893700d23486ff700d211974d6c23cab1f79238e",
+      "git_blob_lf": "893700d23486ff700d211974d6c23cab1f79238e"
     }
   ]
 }

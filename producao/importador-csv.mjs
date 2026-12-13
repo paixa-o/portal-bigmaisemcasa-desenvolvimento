@@ -246,6 +246,7 @@ function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente) {
       hora_prevista_inicio: hora(r, 'HORA_PREVISAO_INICIO'),
       hora_prevista_fim: hora(r, 'HORA_PREVISAO_FIM'),
       opcao_troca: d.OPCAO_TROCA_PRODUTO || null,
+      // Preserva o valor bruto para o hash do lote legado; o servidor normaliza zeros após o hash.
       nota_fiscal: d.NOTA_FISCAL || null,
       data_nota_fiscal: data(r, 'DATA_NOTA_FISCAL', true),
       valor_original: decimal(r, 'VALOR ORIGINAL', ',', 2),

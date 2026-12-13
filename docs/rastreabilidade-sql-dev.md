@@ -81,3 +81,7 @@ O arquivo `supabase/solicitacoes/posvenda-buscar-pedido-real-v1.sql` corresponde
 ## 13/12/2026 — cadastro privado do pós-venda
 
 O arquivo `supabase/solicitacoes/posvenda-cadastro-privado-importacao-v1.sql` corresponde à migração DEV `20261213122722` (Git blob `92a943ce9a91aa5116fbdd6c27d8d6f323f7e4de`). Dados cadastrais isolados da produção, sem acesso direto pelos papéis da API. O importador real envia somente os campos necessários; o hash comercial anterior é preservado e o reenvio de lote antigo não substitui a versão cadastral atual. A conferência em navegador e a reimportação dos CSVs reais continuam necessárias.
+
+## 13/12/2026 — nota fiscal zero
+
+O arquivo `supabase/solicitacoes/posvenda-nota-fiscal-zero-pendente-v1.sql` corresponde à migração DEV `20261213123830` (Git blob `893700d23486ff700d211974d6c23cab1f79238e`). NF composta apenas por zeros é tratada como pendente na devolução e rejeitada na criação/edição de estorno. Importador normaliza após o hash original. SEQ, zeros à esquerda de números positivos e histórico mantidos. Sem atualização em massa dos pedidos anteriores.

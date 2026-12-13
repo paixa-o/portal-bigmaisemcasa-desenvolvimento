@@ -1315,7 +1315,7 @@ $('fiscal').addEventListener('cancel', (e) => {
 $('fiscalForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (busy || !token || !fiscalSelected || !canEditFiscal(fiscalSelected.r)) return;
-  const nf = $('nfPedido').value,
+  const nf = $('nfPedido').value.replace(/^0+$/, ''),
     seq = $('seqCliente').value;
   if (!portalValidarNumeroFiscal(nf) || !portalValidarNumeroFiscal(seq)) {
     fiscalMsg('Use somente números, até 12 dígitos por campo.');
@@ -1629,7 +1629,7 @@ $('convForm').addEventListener('submit', async (e) => {
   if (busy || !token || !conversion || !canConvert(conversion.r)) return;
   const { r, revisao, target } = conversion,
     activeToken = token,
-    nf = target === 'DEV' ? $('convNF').value : '',
+    nf = target === 'DEV' ? $('convNF').value.replace(/^0+$/, '') : '',
     seq = target === 'DEV' ? $('convSEQ').value : '';
   if (!portalValidarNumeroFiscal(nf) || !portalValidarNumeroFiscal(seq)) {
     $('convMsg').textContent = 'Informe apenas até 12 dígitos.';
@@ -1991,7 +1991,7 @@ async function askEditEstDev815(r) {
         ? 'O estorno já foi encaminhado. Se alterar os dados, informe o Financeiro e utilize a prévia de e-mail atualizada. O status será mantido.'
         : 'Edite os dados do estorno. O protocolo, a devolução vinculada e o status serão mantidos.';
     for (const [id, v, herdado] of [
-      ['estNF', d.nfPedido, d.nfHerdada],
+      ['estNF', String(d.nfPedido || '').replace(/^0+$/, ''), d.nfHerdada],
       ['estSEQ', d.sequenciaCliente, d.seqHerdada],
     ]) {
       $(id).value = herdado || v || '';
@@ -1999,7 +1999,7 @@ async function askEditEstDev815(r) {
       $(id + 'Nota').textContent = herdado ? 'Importado da devolução — protegido.' : '';
       $(id + 'Nota').classList.remove('pendencia');
     }
-    $('estNFDev').value = d.nfDevolucao || '';
+    $('estNFDev').value = String(d.nfDevolucao || '').replace(/^0+$/, '');
     $('estNaoPago').checked = d.pedidoNaoPago;
     $('estPagamento').value = d.formaPagamento || '';
     $('estValorPedido').value = d.pedidoNaoPago
@@ -3958,7 +3958,7 @@ function iniciarConsultaPedidoPosvendaV1() {
     preencher('novoCpf', cadastro.cpf);
     preencher('novoTelefone', cadastro.telefone);
     for (const k of addressKeys) preencher('end_' + k, cadastro[k]);
-    if ($('novaTipo').value === 'DEV' && /^\d{1,12}$/.test(p.nota_fiscal || '')) {
+    if ($('novaTipo').value === 'DEV' && /^\d{1,12}$/.test(p.nota_fiscal || '') && !/^0+$/.test(p.nota_fiscal)) {
       preencher('novoNF', p.nota_fiscal);
     }
     resultados.replaceChildren();
