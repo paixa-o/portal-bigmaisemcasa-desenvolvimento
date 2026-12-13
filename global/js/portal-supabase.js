@@ -238,8 +238,8 @@ async function post(path, body, auth = false) {
 }
 function clearSession() {
   novidadesPortal.limpar();
-  fecharAcessoColetor();
   limparMeuPerfil();
+  fecharAcessoColetor();
   $('meuPerfilAbrir').hidden = true;
   previaAgendaHome.limpar();
   gestaoCargos.limpar();
