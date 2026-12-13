@@ -1,0 +1,48 @@
+name: Ensaiar migração 7.2.0 em PostgreSQL descartável
+on:
+  push:
+    branches: [release/7.2.0-servidor-rc1]
+    paths:
+      - 'docs/liberacao/7.2.0/ensaio/**'
+      - '.github/workflows/ensaiar-release-720.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ensaio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ensaio_local
+          POSTGRES_DB: ensaio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ensaio"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGPASSWORD: ensaio_local
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Restaurar somente estrutura de ensaio
+        run: psql -h localhost -U postgres -d ensaio -v ON_ERROR_STOP=1 -f docs/liberacao/7.2.0/ensaio/estrutura.sql
+      - name: Aplicar candidata somente no banco descartável
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('docs/liberacao/7.2.0/01-delta-oficial.sql.txt').read_text()
+          guard="DO $guard$ BEGIN RAISE EXCEPTION 'Candidato de migração ainda não liberado'; END $guard$;"
+          assert p.count(guard)==1 and p.rstrip().endswith('ROLLBACK;')
+          p=p.replace(guard,'').rstrip().removesuffix('ROLLBACK;')+'COMMIT;\n'
+          Path('/tmp/delta-720.sql').write_text(p)
+          PY
+          psql -h localhost -U postgres -d ensaio -v ON_ERROR_STOP=1 -f /tmp/delta-720.sql
+      - name: Testar importação e segurança sem dados reais
+        run: psql -h localhost -U postgres -d ensaio -v ON_ERROR_STOP=1 -f docs/liberacao/7.2.0/ensaio/testes.sql
