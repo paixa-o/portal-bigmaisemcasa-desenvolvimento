@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 90,
-    "migracoes": 117,
-    "arquivosComCorrespondencia": 67,
-    "arquivosExatos": 67,
+    "arquivos": 91,
+    "migracoes": 118,
+    "arquivosComCorrespondencia": 68,
+    "arquivosExatos": 68,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -1333,6 +1333,24 @@
       "situacao": "sem-correspondencia-exata"
     },
     {
+      "arquivo": "supabase/solicitacoes/posvenda-busca-lojas-autorizadas-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "8ba186187cbb8449d99f38e38a9a437656f1796f",
+      "bytes": 19888,
+      "correspondencias": [
+        {
+          "versao": "20261213124348",
+          "nome": "posvenda_busca_lojas_autorizadas_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "posvenda_busca_lojas_autorizadas_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
       "arquivo": "supabase/solicitacoes/posvenda-buscar-pedido-real-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev",
@@ -2440,6 +2458,15 @@
       "sha256": "d5d6f60c8872a13e208ea68d50ed2eaec141bf9cf079b70b49ec41161a54775b",
       "git_blob": "893700d23486ff700d211974d6c23cab1f79238e",
       "git_blob_lf": "893700d23486ff700d211974d6c23cab1f79238e"
+    },
+    {
+      "version": "20261213124348",
+      "name": "posvenda_busca_lojas_autorizadas_v1",
+      "comandos": 1,
+      "bytes": 19888,
+      "sha256": "0dd8606fa879d540db7297d67b0261aef1b06508c52b6f08db623146717101b1",
+      "git_blob": "8ba186187cbb8449d99f38e38a9a437656f1796f",
+      "git_blob_lf": "8ba186187cbb8449d99f38e38a9a437656f1796f"
     }
   ]
 }

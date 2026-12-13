@@ -3919,13 +3919,15 @@ function iniciarConsultaPedidoPosvendaV1() {
 
   let geracao = 0, aplicado = null, consultado = null;
   const preenchidos = new Map();
-  const atual = () => dlg.open && !!token && !pendingCreate && allowedCreationStores().includes(loja.value);
-  const identidade = () => loja.value + ':' + pedido.value.trim();
+  const atual = () => dlg.open && !!token && !pendingCreate && allowedCreationStores().some(l => podeLoja('consultar', l));
+  const identidade = () => pedido.value.trim();
 
   function limpar(limparCampos = false) {
     geracao++;
     aplicado = null;
     consultado = null;
+    loja.disabled = false;
+    pedido.setCustomValidity('');
     if (limparCampos) {
       for (const [id, valor] of preenchidos) {
         if ($(id).value === valor) $(id).value = '';
@@ -3938,7 +3940,7 @@ function iniciarConsultaPedidoPosvendaV1() {
     detalhes.replaceChildren();
     produtos.hidden = true;
     produtos.open = false;
-    estado.textContent = 'Informe o número do pedido. Se não estiver importado, preencha normalmente.';
+    estado.textContent = 'Informe o número do pedido. A busca considera todas as lojas autorizadas. Se não for localizado, selecione a loja manualmente.';
     clienteNota.textContent = 'Preencha os dados que não estiverem disponíveis na importação.';
   }
 
@@ -3949,7 +3951,10 @@ function iniciarConsultaPedidoPosvendaV1() {
   }
 
   function usar(p, g) {
-    if (!atual() || busy || g !== geracao || !/^\d{1,20}$/.test(p.pedido_id)) return;
+    if (!atual() || busy || g !== geracao || !/^\d{1,20}$/.test(p.pedido_id) || !allowedCreationStores().includes(p.loja) || !podeLoja('consultar', p.loja)) return;
+    loja.value = p.loja;
+    loja.disabled = true;
+    pedido.setCustomValidity('');
     pedido.value = p.pedido_id;
     consultado = identidade();
     aplicado = p;
@@ -3966,7 +3971,7 @@ function iniciarConsultaPedidoPosvendaV1() {
     const data = p.importado_em
       ? new Date(p.importado_em).toLocaleString('pt-BR', {timeZone: 'America/Sao_Paulo'})
       : 'não informada';
-    estado.textContent = 'Pedido localizado · ' + (p.status_origem || 'Situação não informada') +
+    estado.textContent = 'Pedido localizado · ' + p.loja + ' (loja automática) · ' + (p.status_origem || 'Situação não informada') +
       ' · Importado em ' + data + '. Confira a referência antes de salvar.';
     const faltam = [['novoCliente','nome'],['novoCpf','CPF/CNPJ'],['novoTelefone','telefone']].filter(([id]) => !$(id).value.trim()).map(([,rotulo]) => rotulo);
     clienteNota.textContent = p.cliente_posvenda
@@ -4064,10 +4069,12 @@ function iniciarConsultaPedidoPosvendaV1() {
 
   async function buscar(forcar = false) {
     if (!atual() || busy || !/^\d{1,20}$/.test(pedido.value.trim())) return;
-    const n = pedido.value.trim(), l = loja.value, active = token, chave = identidade();
+    const n = pedido.value.trim(), active = token, chave = identidade();
     if (!forcar && consultado === chave) return;
     const g = ++geracao;
     aplicado = null;
+    loja.disabled = false;
+    pedido.setCustomValidity('');
     resultados.replaceChildren();
     detalhes.replaceChildren();
     produtos.hidden = true;
@@ -4079,21 +4086,22 @@ function iniciarConsultaPedidoPosvendaV1() {
     buscarBotao.disabled = true;
     let encontrado = null;
     try {
-      const {data: d} = await post('/rest/v1/rpc/bigmais_exp_posvenda_buscar_pedido_v1', {p_loja: l, p_pedido: n}, true);
+      const {data: d} = await post('/rest/v1/rpc/bigmais_exp_posvenda_buscar_pedido_v1', {p_loja: null, p_pedido: n}, true);
       if (!vigente()) return;
       if (!Array.isArray(d?.pedidos)) throw Error('Resposta inválida');
       consultado = chave;
       if (!d.pedidos.length) {
-        estado.textContent = 'Pedido não localizado. Continue com o preenchimento manual.';
+        estado.textContent = 'Pedido não localizado nas lojas autorizadas. Selecione a loja correta para preencher manualmente; o servidor conferirá o pedido ao salvar.';
         return;
       }
       if (d.pedidos.length === 1) {
         encontrado = d.pedidos[0];
       } else {
         estado.textContent = 'Mais de um pedido localizado. Selecione o correto.';
+        pedido.setCustomValidity('Selecione um dos pedidos localizados.');
         for (const p of d.pedidos) {
           const linha = criar('div', '', 'catLinha');
-          linha.append(criar('div', [p.pedido_id, p.pedido_erp ? 'ERP ' + p.pedido_erp : '', p.nome_cliente, p.data_pedido].filter(Boolean).join(' · ')), botao('Utilizar pedido', () => usar(p, g)));
+          linha.append(criar('div', [p.loja, p.pedido_id, p.pedido_erp ? 'ERP ' + p.pedido_erp : '', p.nome_cliente, p.data_pedido].filter(Boolean).join(' · ')), botao('Utilizar pedido', () => usar(p, g)));
           resultados.append(linha);
         }
       }
@@ -4110,7 +4118,7 @@ function iniciarConsultaPedidoPosvendaV1() {
   pedido.addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); buscar(); }
   });
-  loja.addEventListener('change', () => { limpar(true); buscar(); });
+  loja.addEventListener('change', () => { if (aplicado) loja.value = aplicado.loja; });
   $('novaForm').addEventListener('reset', () => limpar());
   dlg.addEventListener('close', () => limpar());
   limpar();

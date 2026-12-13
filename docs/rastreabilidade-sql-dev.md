@@ -85,3 +85,7 @@ O arquivo `supabase/solicitacoes/posvenda-cadastro-privado-importacao-v1.sql` co
 ## 13/12/2026 — nota fiscal zero
 
 O arquivo `supabase/solicitacoes/posvenda-nota-fiscal-zero-pendente-v1.sql` corresponde à migração DEV `20261213123830` (Git blob `893700d23486ff700d211974d6c23cab1f79238e`). NF composta apenas por zeros é tratada como pendente na devolução e rejeitada na criação/edição de estorno. Importador normaliza após o hash original. SEQ, zeros à esquerda de números positivos e histórico mantidos. Sem atualização em massa dos pedidos anteriores.
+
+## 13/12/2026 — busca de pedidos entre lojas autorizadas
+
+O arquivo `supabase/solicitacoes/posvenda-busca-lojas-autorizadas-v1.sql` corresponde à migração DEV `20261213124348` (Git blob `8ba186187cbb8449d99f38e38a9a437656f1796f`). A RPC existente aceita loja nula para pesquisar exclusivamente no escopo de consulta e criação; a criação e a alteração de número do pedido conferem a loja de pedidos conhecidos. Sem alteração de dados existentes, permissões ou registros de produção. Pedidos ainda não importados exigem conferência posterior, ainda não implementada.
