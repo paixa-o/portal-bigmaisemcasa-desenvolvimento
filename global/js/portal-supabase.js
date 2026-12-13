@@ -1437,7 +1437,12 @@ function openNew() {
     $('salvarNova').textContent = 'Reenviar com segurança';
   }
   syncNewControls();
-  $('nova').showModal();
+  const dlg = $('nova');
+  dlg.showModal();
+  // Evita que o foco nativo/restaurado desloque a abertura até os produtos.
+  $('novaTitulo').focus({ preventScroll: true });
+  dlg.scrollTop = 0;
+  for (const corpo of dlg.querySelectorAll('[data-modal-body-dev24]')) corpo.scrollTop = 0;
 }
 $('novaSolicitacao').addEventListener('click', openNew);
 $('cancelarNova').addEventListener('click', () => {

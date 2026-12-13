@@ -23,3 +23,19 @@ test('seletor de devolução conserva tabela, paginação e rodapé separado',()
  assert.match(css,/#escolherEstDev6 thead th\s*\{\s*position: static;/);
  assert.match(h,/estrutura-modais\.css\?v=3/);
 });
+
+test('nova solicitação abre no topo, sem focar automaticamente campos no fim',()=>{
+ const src=readFileSync(new URL('../global/js/portal-supabase.js',import.meta.url),'utf8');
+ const trecho=src.slice(src.indexOf('function openNew()'),src.indexOf("$('novaSolicitacao').addEventListener('click', openNew)"));
+ assert.match(h,/<h2 id="novaTitulo" tabindex="-1" autofocus>/);
+ for(const pending of [null,{}]){
+  const corpo={scrollTop:500}, chamadas=[];
+  const dlg={scrollTop:100,showModal(){chamadas.push('abrir');corpo.scrollTop=900;},querySelectorAll(sel){assert.equal(sel,'[data-modal-body-dev24]');return [corpo];}};
+  const titulo={focus(opts){assert.deepEqual(opts,{preventScroll:true});chamadas.push('foco');}};
+  const elementos={nova:dlg,novaTitulo:titulo,novaForm:{reset(){}},novaLoja:{replaceChildren(){},add(){},value:''},loja:{value:'Loja 9'},novaMsg:{},salvarNova:{}};
+  const abrir=new Function('$','busy','token','allowedCreationStores','pendingCreate','updateNewFields','syncNewControls','Option',trecho+'\nreturn openNew;')(id=>elementos[id],false,'sessao',()=>['Loja 9'],pending,()=>{},()=>{},function Option(){});
+  abrir();
+  assert.deepEqual(chamadas,['abrir','foco']);
+  assert.equal(corpo.scrollTop,0);assert.equal(dlg.scrollTop,0);
+ }
+});
