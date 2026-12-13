@@ -477,3 +477,18 @@ test('pacote público inclui QR Code do coletor e verifica imagens locais',()=>{
  assert.match(qr,/<svg\b/);
  assert.match(qr,/https:\/\/paixa-o\.github\.io\/portal-bigmaisemcasa-desenvolvimento\/coletor\/index\.html/);
 });
+
+for (const integrado of [false,true]) test('jornada 42h: '+(integrado?'integrada':'independente'),()=>{
+  const ids=new Map();const el=id=>{if(!ids.has(id))ids.set(id,{value:'',textContent:'',innerHTML:'',className:'',style:{},classList:{add(){},remove(){}}});return ids.get(id);};
+  const root={querySelector:s=>el(s.slice(1)),querySelectorAll:()=>[]};
+  const ctx=vm.createContext({document:{getElementById:id=>id==='painelHorasIntegrado'?root:el(id),querySelectorAll:()=>[],readyState:'loading',addEventListener(){}},window:{}});
+  vm.runInContext(readFileSync(new URL(integrado?'../horas/integrado.js':'../horas/horas.js',import.meta.url),'utf8'),ctx);
+  const run=()=>vm.runInContext(integrado?'window.bigmaisHorasIntegrado.abrir()':'calcularHoras()',ctx);
+  el('hora-entrada').value='07:00';el('hora-saida-almoco').value='11:30';el('hora-volta-almoco').value='13:00';
+  run();assert.equal(el('kpi-saida-normal').textContent,'16:54');assert.equal(el('kpi-saida-maxima').textContent,'18:30');assert.equal(el('kpi-almoco').textContent,'01h30');
+  assert.match(el('corpo-tabela-faixas-horas').innerHTML,/10h00/);assert.match(el('corpo-tabela-faixas-horas').innerHTML,/\+01h36/);
+  el('hora-saida-real').value='18:30';run();assert.equal(el('kpi-saldo-extra').textContent,'+01h36');assert.match(el('kpi-saldo-status').textContent,/Válida/);
+  el('hora-saida-real').value='18:31';run();assert.equal(el('kpi-saldo-extra').textContent,'+01h37');assert.match(el('kpi-saldo-status').textContent,/Excedeu 00h01/);
+  el('hora-volta-almoco').value='12:30';run();assert.match(el('kpi-almoco-status').textContent,/Abaixo do padrão/);
+  if(integrado){vm.runInContext('window.bigmaisHorasIntegrado.reset()',ctx);assert.equal(el('hora-volta-almoco').value,'13:00');}
+});
