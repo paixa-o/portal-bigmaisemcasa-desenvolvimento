@@ -3608,6 +3608,21 @@
         <button class="sec" id="colFichaFechar" type="button">Fechar</button>
       </div>
     </dialog>
+    <dialog id="colAgendaExternaDialog" class="modal-operacional-dev" aria-labelledby="colAgendaExternaTitulo">
+      <h2 id="colAgendaExternaTitulo">Agenda externa do colaborador</h2>
+      <p id="colAgendaExternaPessoa"></p>
+      <p class="nota">Autorize somente o e-mail do organizador confirmado com o colaborador. O portal não terá acesso à agenda pessoal. Esta etapa não ativa a sincronização institucional.</p>
+      <form id="colAgendaExternaForm" autocomplete="off">
+        <fieldset id="colAgendaExternaCampos" disabled>
+          <label>E-mail utilizado no calendário pessoal<input id="colAgendaExternaEmail" type="email" maxlength="254" required /></label>
+          <label class="acCheck"><input id="colAgendaExternaAtivo" type="checkbox" /> Autorizar remetente para futura importação</label>
+          <label class="acCheck"><input id="colAgendaExternaConfirmado" type="checkbox" /> Confirmei a titularidade do e-mail com o colaborador</label>
+          <button type="submit">Salvar vínculo</button>
+        </fieldset>
+        <p id="colAgendaExternaMsg" role="status" aria-live="polite"></p>
+      </form>
+      <div class="dialogAcoes"><button type="button" class="sec" id="colAgendaExternaFechar">Fechar</button></div>
+    </dialog>
     <dialog id="colVinculoEditor" class="modal-operacional-dev" aria-labelledby="colVinculoTitulo">
       <h2 id="colVinculoTitulo">Gerenciar vínculo setorial</h2>
       <form id="colVinculoForm" autocomplete="off">
@@ -3832,7 +3847,7 @@
       <h3>Histórico e vigências programadas</h3><div id="colFeriasRegraHistorico" class="tableWrap"></div>
     </dialog>
     <script src="global/js/administracao/registros-colaboradores.js?v=v6.0.17-ferias-regras1"></script>
-    <script src="global/js/administracao/equipe-colaboradores.js?v=v6.0.17-feriados1"></script>
+    <script src="global/js/administracao/equipe-colaboradores.js?v=v6.0.17-feriados1-agendaext1"></script>
     <dialog
       id="agendaEditarDialog"
       class="dialogAmplo modal-operacional-dev"
