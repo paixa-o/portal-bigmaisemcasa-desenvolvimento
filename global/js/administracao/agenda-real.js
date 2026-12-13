@@ -218,6 +218,22 @@ function portalMesAgenda(data, deslocamento = 0) {
   fim.setUTCDate(0);
   return { inicio, fim: fim.toISOString().slice(0, 10) };
 }
+// Identifica o dia civil atual independentemente do dia selecionado.
+function portalCabecalhoDiaAgenda(botao, dia, hoje) {
+  const numero = document.createElement('strong');
+  numero.textContent = String(Number(dia.slice(-2)));
+  if (dia === hoje) {
+    botao.classList.add('agenda-dia-hoje');
+    botao.setAttribute('aria-current', 'date');
+    const marcador = document.createElement('span');
+    marcador.className = 'agenda-dia-hoje-marcador';
+    marcador.textContent = 'Hoje';
+    marcador.setAttribute('aria-hidden', 'true');
+    numero.append(marcador);
+  }
+  botao.append(numero);
+}
+
 function portalOcorrenciasDia(itens, dia) {
   return itens.filter((i) => i.inicio <= dia && i.fim >= dia);
 }
@@ -426,13 +442,11 @@ function portalCriarAgendaReal({ post, sessao, contexto, podeAcessar, ocupado, d
       b.setAttribute(
         'aria-label',
         data(dia) +
+          (dia === dados.hoje ? ' · Hoje' : '') +
           (fora ? ' · fora do período consultado' : ' · ' + itens.length + ' ocorrência(s)')
       );
-      if (dia === dados.hoje) b.classList.add('agenda-dia-hoje');
       if (itens.some(i=>i.categoria==='feriado')) b.classList.add('agenda-dia-feriado');
-      const n = document.createElement('strong');
-      n.textContent = String(d.getUTCDate());
-      b.append(n);
+      portalCabecalhoDiaAgenda(b, dia, dados.hoje);
       if (!fora) {
         for (const i of itens.slice(0, 2)) {
           const el = document.createElement('span');

@@ -530,3 +530,35 @@ test('feriados legais nacionais e de Valadares: fixos, móveis, virada do ano e 
  assert.equal(d.itens.length,0);
  assert.throws(()=>mostrar({...d,lojas:[{id:'5',rotulo:'Loja 5'}]},f,contexto),/inválida/);
 });
+
+test('calendário destaca exclusivamente o dia atual sem alterar a seleção ou os feriados',()=>{
+  const elemento=()=>({
+    children:[],textContent:'',atributos:{},classes:new Set(),
+    append(...itens){this.children.push(...itens);},
+    setAttribute(k,v){this.atributos[k]=v;},
+    classList:{add(){}}
+  });
+  const botao=()=>{
+    const b=elemento();
+    b.classList.add=(k)=>b.classes.add(k);
+    return b;
+  };
+  const ctx=vm.createContext({document:{createElement:elemento}});
+  vm.runInContext(readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8'),ctx);
+  const cabecalho=vm.runInContext('portalCabecalhoDiaAgenda',ctx);
+  const hoje=botao(),outro=botao();
+  hoje.classList.add('agenda-dia-feriado');
+  hoje.setAttribute('aria-pressed','false');
+  cabecalho(hoje,'2026-12-25','2026-12-25');
+  cabecalho(outro,'2026-12-26','2026-12-25');
+  assert.ok(hoje.classes.has('agenda-dia-hoje'));
+  assert.ok(hoje.classes.has('agenda-dia-feriado'));
+  assert.equal(hoje.atributos['aria-current'],'date');
+  assert.equal(hoje.atributos['aria-pressed'],'false');
+  assert.equal(hoje.children[0].textContent,'25');
+  assert.equal(hoje.children[0].children[0].textContent,'Hoje');
+  assert.equal(outro.children[0].textContent,'26');
+  assert.equal(outro.children[0].children.length,0);
+  assert.ok(!outro.classes.has('agenda-dia-hoje'));
+  assert.equal(outro.atributos['aria-current'],undefined);
+});
