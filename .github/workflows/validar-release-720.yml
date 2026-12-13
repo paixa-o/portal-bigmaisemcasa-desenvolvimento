@@ -1,0 +1,44 @@
+name: Validar candidata 7.2.0 sem publicação
+on:
+  push:
+    branches: [release/7.2.0-servidor-rc1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validar:
+    if: github.repository == 'paixa-o/portal-bigmaisemcasa-desenvolvimento' && github.ref == 'refs/heads/release/7.2.0-servidor-rc1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: dev
+      - uses: actions/checkout@v6
+        with:
+          repository: paixa-o/portal-bigmaisemcasa
+          ref: 'bf0b03e2c76245d0f8a45d6ffa6f2cb7e54ed709'
+          persist-credentials: false
+          path: candidata
+      - uses: actions/checkout@v6
+        with:
+          repository: paixa-o/portal-bigmaisemcasa
+          ref: '1a637ce48ab70e5dc5a5615d628e7b156a26810c'
+          persist-credentials: false
+          path: base
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Conferir pacote e serviço oficial sem chamadas reais
+        run: node dev/docs/liberacao/7.2.0/validar.mjs candidata base
+      - name: Regressão de solicitações, documentos, importador e novidades na candidata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p candidata/tests candidata/docs
+          cp dev/tests/{solicitacoes-regras,solicitacoes-formularios,novidades-portal,importador-versao-implantada,estornos-layout}.test.mjs candidata/tests/
+          cp dev/docs/cenarios-importador-dev.json candidata/docs/
+          sed -i 's/estrutura-modais\\.css\\?v=3/estrutura-modais\\.css\\?v=v7\\.2\\.0/' candidata/tests/estornos-layout.test.mjs
+          cd candidata
+          node --test tests/*.test.mjs
