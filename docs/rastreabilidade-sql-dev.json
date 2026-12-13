@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 83,
-    "migracoes": 110,
-    "arquivosComCorrespondencia": 60,
-    "arquivosExatos": 60,
+    "arquivos": 84,
+    "migracoes": 111,
+    "arquivosComCorrespondencia": 61,
+    "arquivosExatos": 61,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -264,6 +264,22 @@
         "agenda_alteracoes_eventos_v1"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/agenda-externa-snapshot-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "25e896399c15d7a9c8154e840b1baa9a08740b67",
+      "bytes": 4876,
+      "correspondencias": [
+        {
+          "versao": "20261213102427",
+          "nome": "agenda_externa_snapshot_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
     },
     {
       "arquivo": "supabase/colaboradores/agenda-externa-vinculos-v1.sql",
@@ -2259,6 +2275,15 @@
       "sha256": "cea759575b2f12f959162a6d573a53d28819909a6df5a9df79eba33aeb7c489c",
       "git_blob": "19ae68dbb648c0881a24a2a52f04b4f3a7b3050a",
       "git_blob_lf": "19ae68dbb648c0881a24a2a52f04b4f3a7b3050a"
+    },
+    {
+      "version": "20261213102427",
+      "name": "agenda_externa_snapshot_v1",
+      "comandos": 1,
+      "bytes": 4876,
+      "sha256": "8e8c67588e774844070338b2c78a51e4593e1695940785b7fa4e86ca71c2096a",
+      "git_blob": "25e896399c15d7a9c8154e840b1baa9a08740b67",
+      "git_blob_lf": "25e896399c15d7a9c8154e840b1baa9a08740b67"
     }
   ]
 }

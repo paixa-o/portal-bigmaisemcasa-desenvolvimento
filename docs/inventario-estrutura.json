@@ -427,6 +427,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/colaboradores/agenda-externa-snapshot-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/colaboradores/agenda-externa-vinculos-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"
