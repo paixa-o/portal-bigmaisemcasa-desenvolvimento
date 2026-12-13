@@ -797,6 +797,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/solicitacoes/posvenda-importacao-validar-loja-conhecida-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/solicitacoes/posvenda-nota-fiscal-zero-pendente-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"
