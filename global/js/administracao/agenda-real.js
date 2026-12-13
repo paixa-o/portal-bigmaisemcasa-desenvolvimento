@@ -31,7 +31,7 @@ function portalValidarFiltroAgenda(f, contexto) {
     !portalDataAgendaValida(f.fim) ||
     f.fim < f.inicio ||
     Date.parse(f.fim) - Date.parse(f.inicio) > 366 * 86400000 ||
-    !['todos', 'evento', 'ferias', 'folga'].includes(f.categoria) ||
+    !['todos', 'evento', 'ferias', 'folga', 'feriado'].includes(f.categoria) ||
     (f.loja && !contexto.lojas.some((l) => l.id === f.loja))
   )
     throw Error('Confira o período (até 367 dias), a loja e a categoria.');
@@ -149,6 +149,64 @@ function portalPrepararAlteracaoAgenda(i, campos) {
     p_hora_fim: hf,
   };
 }
+// Feriados legais fixos e móveis: Lei federal 662/1949 (redação 10.607/2002),
+// 6.802/1980, 14.759/2023 e Lei municipal de Governador Valadares 3.831/1993.
+// A Paixão de Cristo também integra o calendário federal; uma única ocorrência.
+// Não inclui pontos facultativos nem altera escalas ou registros individuais.
+function portalFeriadosValadares(inicio, fim) {
+  if (!portalDataAgendaValida(inicio) || !portalDataAgendaValida(fim) || fim < inicio ||
+      Date.parse(fim) - Date.parse(inicio) > 366 * 86400000) return [];
+  const itens = [];
+  const incluir = (dia, titulo, ambito) => {
+    if (dia < inicio || dia > fim) return;
+    itens.push({ registro: 'feriado:' + dia, nome: 'Feriado ' + ambito,
+      loja: '', categoria: 'feriado', tipo: 'feriado', titulo, inicio: dia, fim: dia,
+      hora_inicio: null, hora_fim: null, frequencia: 'unica', repetir_ate: null,
+      pode_editar: false, revisao: null });
+  };
+  for (let ano = Number(inicio.slice(0,4)); ano <= Number(fim.slice(0,4)); ano++) {
+    for (const [md,titulo] of [
+      ['01-01','Confraternização Universal'], ['04-21','Tiradentes'], ['05-01','Dia do Trabalho'],
+      ['09-07','Independência do Brasil'], ['10-12','Nossa Senhora Aparecida'],
+      ['11-02','Finados'], ['11-15','Proclamação da República'], ['12-25','Natal']
+    ]) incluir(ano + '-' + md, titulo, 'nacional');
+    if (ano >= 2024) incluir(ano + '-11-20', 'Dia Nacional de Zumbi e da Consciência Negra', 'nacional');
+    incluir(ano + '-01-30', 'Aniversário de Governador Valadares', 'municipal');
+    incluir(ano + '-06-13', 'Santo Antônio — Padroeiro de Governador Valadares', 'municipal');
+    // Computus gregoriano (Meeus/Jones/Butcher), UTC para não deslocar datas civis.
+    const a=ano%19,b=Math.floor(ano/100),cc=ano%100,d=Math.floor(b/4),ee=b%4,
+      f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+      hh=(19*a+b-d-g+15)%30,ii=Math.floor(cc/4),k=cc%4,
+      l=(32+2*ee+2*ii-hh-k)%7,m=Math.floor((a+11*hh+22*l)/451),
+      n=hh+l-7*m+114;
+    const pascoa = new Date(Date.UTC(ano, Math.floor(n/31)-1, n%31+1));
+    const movel = (delta) => {
+      const v = new Date(pascoa);
+      v.setUTCDate(v.getUTCDate()+delta);
+      return v.toISOString().slice(0,10);
+    };
+    incluir(movel(-2), 'Paixão de Cristo', 'nacional / municipal');
+    incluir(movel(60), 'Corpus Christi', 'municipal');
+  }
+  return itens.sort((a,b)=>a.inicio.localeCompare(b.inicio)||a.titulo.localeCompare(b.titulo));
+}
+function portalFiltroAgendaServidor(f) {
+  return f.p_categoria === 'feriado' ? {...f, p_categoria:'todos'} : f;
+}
+function portalAgendaExibicao(d, f, contexto) {
+  const validada = portalValidarAgendaReal(d, portalFiltroAgendaServidor(f), contexto);
+  if (!['todos','feriado'].includes(f.p_categoria)) return validada;
+  const feriados = portalFeriadosValadares(f.p_inicio, f.p_fim);
+  const itens = f.p_categoria === 'feriado' ? feriados : [...validada.itens, ...feriados];
+  return {...validada, itens: itens.sort((a,b)=>a.inicio.localeCompare(b.inicio) ||
+    Number(b.categoria === 'feriado') - Number(a.categoria === 'feriado') ||
+    (a.hora_inicio || '').localeCompare(b.hora_inicio || ''))};
+}
+function portalLojaAgenda(i, lojas) {
+  if (i.categoria === 'feriado') return 'Governador Valadares';
+  return lojas.find(l=>l.id===i.loja)?.rotulo || i.loja;
+}
+
 function portalMesAgenda(data, deslocamento = 0) {
   const d = new Date(data.slice(0, 7) + '-01T00:00:00Z');
   d.setUTCMonth(d.getUTCMonth() + deslocamento);
@@ -196,7 +254,7 @@ function portalTabelaAgendaReal(itens, lojas, editar) {
       i.hora_inicio ? i.hora_inicio + ' às ' + i.hora_fim : '—',
       i.titulo,
       i.nome,
-      lojas.find((l) => l.id === i.loja)?.rotulo || i.loja,
+      portalLojaAgenda(i, lojas),
       frequencias[i.frequencia] + (i.repetir_ate ? ' até ' + data(i.repetir_ate) : '') || '—',
     ];
     for (const [pos, v] of valores.entries()) {
@@ -369,6 +427,7 @@ function portalCriarAgendaReal({ post, sessao, contexto, podeAcessar, ocupado, d
           (fora ? ' · fora do período consultado' : ' · ' + itens.length + ' ocorrência(s)')
       );
       if (dia === dados.hoje) b.classList.add('agenda-dia-hoje');
+      if (itens.some(i=>i.categoria==='feriado')) b.classList.add('agenda-dia-feriado');
       const n = document.createElement('strong');
       n.textContent = String(d.getUTCDate());
       b.append(n);
@@ -412,7 +471,7 @@ function portalCriarAgendaReal({ post, sessao, contexto, podeAcessar, ocupado, d
     $('agendaRealPagina').textContent =
       'Página ' + (pagina + 1) + ' de ' + Math.max(1, Math.ceil(itens.length / 20));
     if (!itens.length) {
-      lista.textContent = 'Nenhum evento, férias ou folga no período selecionado.';
+      lista.textContent = 'Nenhum evento, férias, folga ou feriado no período selecionado.';
       sync();
       return;
     }
@@ -463,11 +522,11 @@ function portalCriarAgendaReal({ post, sessao, contexto, podeAcessar, ocupado, d
     try {
       const { data: res } = await post(
         '/rest/v1/rpc/bigmais_exp_agenda_operacional_listar_v1',
-        f,
+        portalFiltroAgendaServidor(f),
         true
       );
       if (!vigente(t, g)) return;
-      dados = portalValidarAgendaReal(res, f, contexto());
+      dados = portalAgendaExibicao(res, f, contexto());
       const select = $('agendaRealLoja');
       select.replaceChildren(new Option('Todas as lojas habilitadas', ''));
       for (const l of dados.lojas) select.add(new Option(l.rotulo, l.id));
@@ -486,7 +545,7 @@ function portalCriarAgendaReal({ post, sessao, contexto, podeAcessar, ocupado, d
   }
   function abrir(categoria = 'todos', retomar = null) {
     limpar();
-    if (['todos', 'evento', 'ferias', 'folga'].includes(categoria))
+    if (['todos', 'evento', 'ferias', 'folga', 'feriado'].includes(categoria))
       $('agendaRealCategoria').value = categoria;
     const p = portalMesAgenda(portalPeriodoAgendaReal().inicio);
     $('agendaRealInicio').value = p.inicio;
@@ -763,7 +822,7 @@ function portalCriarPreviaAgenda({ post, sessao, contexto, podeAcessar, abrir })
       const f = portalValidarFiltroAgenda({ ...periodo, loja: '', categoria: 'todos' }, contexto());
       const { data } = await post('/rest/v1/rpc/bigmais_exp_agenda_operacional_listar_v1', f, true);
       if (!vigente()) return;
-      const dados = portalValidarAgendaReal(data, f, contexto());
+      const dados = portalAgendaExibicao(data, f, contexto());
       dadosDia = dados;
       renderDia();
     } catch {
@@ -796,10 +855,10 @@ function portalCriarPreviaAgenda({ post, sessao, contexto, podeAcessar, abrir })
     msg.textContent = dia
       ? itens.length
         ? 'Até 5 ocorrências do dia'
-        : 'Nenhum evento, férias ou folga neste dia.'
+        : 'Nenhum evento, férias, folga ou feriado neste dia.'
       : itens.length
         ? 'Próximos 30 dias · até 5 ocorrências'
-        : 'Nenhum evento, férias ou folga nos próximos 30 dias.';
+        : 'Nenhum evento, férias, folga ou feriado nos próximos 30 dias.';
     for (const i of itens) {
       const linha = document.createElement('div');
       linha.className = 'home-agenda-linha';
@@ -815,7 +874,7 @@ function portalCriarPreviaAgenda({ post, sessao, contexto, podeAcessar, abrir })
       const data =
         i.inicio.split('-').reverse().join('/') +
         (i.fim !== i.inicio ? ' a ' + i.fim.split('-').reverse().join('/') : '');
-      const loja = dados.lojas.find((l) => l.id === i.loja).rotulo;
+      const loja = portalLojaAgenda(i, dados.lojas);
       info.textContent = [data, i.nome, loja].filter(Boolean).join(' · ');
       detalhe.append(titulo, info);
       linha.append(hora, detalhe);

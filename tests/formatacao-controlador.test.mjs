@@ -492,3 +492,25 @@ for (const integrado of [false,true]) test('jornada 42h: '+(integrado?'integrada
   el('hora-volta-almoco').value='12:30';run();assert.match(el('kpi-almoco-status').textContent,/Abaixo do padrão/);
   if(integrado){vm.runInContext('window.bigmaisHorasIntegrado.reset()',ctx);assert.equal(el('hora-volta-almoco').value,'13:00');}
 });
+
+test('feriados legais nacionais e de Valadares: fixos, móveis, virada do ano e filtro',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8'),ctx);
+ const feriados=vm.runInContext('portalFeriadosValadares',ctx);
+ for(const [ano,paixao,corpus] of [[2026,'04-03','06-04'],[2027,'03-26','05-27'],[2028,'04-14','06-15']]){
+  const itens=feriados(ano+'-01-01',ano+'-12-31');
+  assert.equal(itens.length,13);assert.equal(new Set(itens.map(i=>i.inicio)).size,13);
+  for(const md of ['01-01','01-30',paixao,'04-21','05-01',corpus,'06-13','09-07','10-12','11-02','11-15','11-20','12-25'])assert.ok(itens.some(i=>i.inicio===ano+'-'+md),md);
+  assert.ok(itens.every(i=>!i.pode_editar&&i.revisao===null&&i.categoria==='feriado'));
+ }
+ assert.equal(feriados('2026-12-24','2027-01-02').length,2);
+ assert.equal(feriados('2026-02-16','2026-02-18').length,0);
+ const contexto={lojas:[{id:'9',rotulo:'Loja 9'}]};
+ const f={p_inicio:'2027-01-01',p_fim:'2027-01-31',p_loja:'9',p_categoria:'feriado'};
+ const d={inicio:f.p_inicio,fim:f.p_fim,hoje:f.p_inicio,lojas:contexto.lojas,itens:[]};
+ const mostrar=vm.runInContext('portalAgendaExibicao',ctx);
+ assert.equal(mostrar(d,f,contexto).itens.length,2);
+ assert.equal(mostrar(d,{...f,p_categoria:'folga'},contexto).itens.length,0);
+ assert.equal(d.itens.length,0);
+ assert.throws(()=>mostrar({...d,lojas:[{id:'5',rotulo:'Loja 5'}]},f,contexto),/inválida/);
+});

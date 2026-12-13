@@ -1434,3 +1434,10 @@
     body[data-vista59='home'] > header .acoes-cabecalho #estadoVersao6 { grid-column: 1 / -1; text-align: left; }
   }
 }
+
+/* Feriados legais: identidade distinta de férias, folgas e eventos. */
+@media screen {
+  [data-cor-registro='feriado'] { --registro-fundo: #fce7f3; --registro-texto: #831843; --registro-borda: #be185d; }
+  #agendaCalendario .agenda-dia-feriado { border-color: #be185d; }
+  #agendaCalendario .agenda-dia-feriado > strong { color: #831843; }
+}

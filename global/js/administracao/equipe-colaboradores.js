@@ -1073,9 +1073,9 @@ function portalCriarEquipeColaboradores({
     agendaConsultando = true;
     render();
     try {
-      const { data } = await post('/rest/v1/rpc/bigmais_exp_agenda_operacional_listar_v1', f, true);
+      const { data } = await post('/rest/v1/rpc/bigmais_exp_agenda_operacional_listar_v1', portalFiltroAgendaServidor(f), true);
       if (!atual()) return;
-      agendaLista = portalValidarAgendaReal(data, f, contexto());
+      agendaLista = portalAgendaExibicao(data, f, contexto());
       const select = $('colAgendaLoja');
       select.replaceChildren(new Option('Todas as lojas habilitadas', ''));
       for (const l of agendaLista.lojas) select.add(new Option(l.rotulo, l.id));
@@ -1140,10 +1140,10 @@ function portalCriarEquipeColaboradores({
       } else {
         const p = document.createElement('p');
         p.className = 'nota';
-        p.textContent = 'Nenhum evento, férias ou folga no período selecionado.';
+        p.textContent = 'Nenhum evento, férias, folga ou feriado no período selecionado.';
         lista.append(p);
       }
-      if (itens.length === 2000) {
+      if (itens.filter(i=>i.categoria !== 'feriado').length === 2000) {
         const p = document.createElement('p');
         p.className = 'nota';
         p.textContent = 'Consulta limitada a 2.000 ocorrências. Reduza o período.';
