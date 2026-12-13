@@ -239,11 +239,15 @@ test('prévia da agenda respeita autorização, limita ocorrências e ignora res
   const elemento = () => ({
     hidden:true, children:[], textContent:'', dataset:{},
     replaceChildren(){this.children=[];},
-    append(el){this.children.push(el);},
+    append(...els){this.children.push(...els);},
+    setAttribute(nome, valor){this[nome]=String(valor);},
     addEventListener(){}
   });
   const els=Object.fromEntries(['homeAgendaPrevia','homeAgendaLista','homeAgendaMsg','homeAgendaAbrir'].map(id=>[id,elemento()]));
-  const ctx=vm.createContext({document:{getElementById:id=>els[id],createElement:elemento}});
+  class DataFixa extends Date {
+    constructor(...args) { super(...(args.length ? args : ['2026-12-13T12:00:00Z'])); }
+  }
+  const ctx=vm.createContext({Date:DataFixa,document:{getElementById:id=>els[id],createElement:elemento}});
   vm.runInContext(readFileSync(new URL('../global/js/administracao/agenda-real.js',import.meta.url),'utf8'),ctx);
   const criar=vm.runInContext('portalCriarPreviaAgenda',ctx);
   let autorizado=false, token='sessao', chamadas=0, resolver;
@@ -263,11 +267,23 @@ test('prévia da agenda respeita autorização, limita ocorrências e ignora res
     inicio:filtro.p_inicio,fim:filtro.p_inicio,hora_inicio:'08:00',hora_fim:'09:00',
     frequencia:'semanal',repetir_ate:null,pode_editar:false,revisao:null};
   const resposta={inicio:filtro.p_inicio,fim:filtro.p_fim,hoje:filtro.p_inicio,lojas:contexto.lojas,
-    itens:Array.from({length:7},(_,i)=>({...item,registro:String(i)}))};
+    itens:Array.from({length:7},(_,i)=>i===0
+      ? {...item,registro:'google:teste',titulo:'Compromisso · Google Agenda',tipo:'compromisso',pessoa_externa:'p1',frequencia:'unica'}
+      : {...item,registro:String(i)})};
   resolver({data:resposta});
   await consulta;
   assert.equal(els.homeAgendaLista.children.length,5);
   assert.ok(els.homeAgendaLista.children.every(el=>el.dataset.corRegistro==='evento'));
+  const [dataEvento, detalhe] = els.homeAgendaLista.children[0].children;
+  assert.equal(dataEvento.className,'home-agenda-data');
+  assert.equal(dataEvento.children[0].textContent,'13');
+  assert.equal(dataEvento.children[1].textContent,'DEZ');
+  assert.equal(dataEvento['aria-label'],'13/12/2026');
+  assert.equal(detalhe.children[0].textContent,'Compromisso');
+  assert.equal(detalhe.children[1].textContent,'08:00 às 09:00');
+  assert.equal(detalhe.children[2].textContent,'Exemplo · Loja 9');
+  assert.equal(detalhe.children[3].textContent,'Google Agenda');
+  assert.equal(els.homeAgendaLista.children[1].children[1].children.length,3);
   await previa.sync({adiar:true});
   assert.equal(chamadas,1);
   assert.equal(els.homeAgendaLista.children.length,5);
