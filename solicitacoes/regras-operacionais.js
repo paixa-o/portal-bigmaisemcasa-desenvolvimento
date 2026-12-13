@@ -97,8 +97,11 @@ function portalDadosEstorno(selecionado, obter) {
   const unpaid = obter('estNaoPago').checked;
   const motivo = obter('estMotivo').value.trim();
   const obs = obter('estObs').value;
-  if (![nf, seq, nfDev].every((v) => /^[0-9]{1,12}$/.test(v)) || /^0+$/.test(nf) || /^0+$/.test(nfDev)) {
-    throw Error('NF do pedido e da devolução devem ser diferentes de zero. Informe também a SEQ (até 12 dígitos).');
+  if (![nf, seq, nfDev].every((v) => /^[0-9]{1,12}$/.test(v))) {
+    throw Error('NF do pedido, NF da devolução e SEQ são obrigatórias (até 12 dígitos).');
+  }
+  if (/^0+$/.test(nf) || /^0+$/.test(nfDev)) {
+    throw Error('NF do pedido e da devolução devem ser diferentes de zero.');
   }
   if ((!d.nfPendente && nf !== d.nfPedido) || (!d.seqPendente && seq !== d.sequenciaCliente)) {
     throw Error('Os dados herdados não podem ser alterados.');

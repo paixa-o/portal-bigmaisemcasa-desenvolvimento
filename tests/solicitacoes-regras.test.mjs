@@ -53,3 +53,16 @@ test('dados de estorno preservam valores, pagamento, limites e campos herdados',
     igual(resultado(()=>call(novo,'portalDadosEstorno',selecionado,obter)),resultado(()=>call(antigo,'estPayload')));
   }
 });
+
+test('estorno rejeita NF zerada, mas preserva zeros à esquerda de notas válidas',()=>{
+  const selecionado={r:{protocolo:'DEV-1'},d:{revisao:'a'.repeat(32),nfPedido:'',sequenciaCliente:'',nfPendente:true,seqPendente:true}};
+  const valores={estNF:'000123',estSEQ:'0',estNFDev:'000456',estNaoPago:true,estMotivo:'Devolução',estObs:''};
+  for(const v of [{estNF:'0'},{estNF:'000000'},{estNFDev:'0'},{estNFDev:'000000'}]){
+    const dados={...valores,...v};
+    assert.throws(()=>call(novo,'portalDadosEstorno',selecionado,k=>({value:dados[k],checked:dados[k]})),/diferentes de zero/);
+  }
+  const r=call(novo,'portalDadosEstorno',selecionado,k=>({value:valores[k],checked:valores[k]}));
+  assert.equal(r.p_dados.nfPedido,'000123');
+  assert.equal(r.p_dados.nfDevolucao,'000456');
+  assert.equal(r.p_dados.sequenciaCliente,'0');
+});
