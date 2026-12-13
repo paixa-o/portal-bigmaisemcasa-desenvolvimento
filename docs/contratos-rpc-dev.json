@@ -743,10 +743,10 @@
     },
     {
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
-      "nome": "bigmais_exp_posvenda_importar_referencia_v1",
+      "nome": "bigmais_exp_atualizar_base_pedidos_v1",
       "papel": "service",
       "assinaturas": [
-        "p_auth_id uuid, p_session_id uuid, p_pedido text, p_hash text, p_lote jsonb"
+        "p_auth_id uuid, p_session_id uuid, p_hash_completo text, p_hash_rotas text, p_revisao bigint, p_lote jsonb, p_origem text"
       ],
       "existe": true,
       "grant": true
@@ -754,5 +754,5 @@
   ],
   "nomesDistintos": 72,
   "pendencias": [],
-  "limites": "Não verifica parâmetros enviados, tipos de retorno, funções montadas por concatenação não literal, Edge Functions não versionadas nestes arquivos, autenticação efetiva ou autorização por loja. Grants por assinatura registrados como lista; não comprova seleção correta de overload. As referências v2 foram verificadas em 09/12; não estão implantadas. As evidências v1 permanecem da verificação anterior. Três RPCs de leitura v2 instaladas e grants verificados em 09/12. Outras três ainda candidatas. RPC de mutação instalada e grants verificados; importação e histórico v2 permanecem pendentes. RPCs de homologação e histórico v2 instaladas, com grants verificados; importador interno sem grants API. Homologação HTTP com CSV original pendente. Em 13/12/2026, consulta de pós-venda adicionada; grant authenticated e bloqueio sem sessão verificados no DEV. Demais entradas mantêm suas datas de conferência. Em 13/12/2026, RPC de referência isolada instalada no DEV, com grant service_role; homologação HTTP com CSV real pendente."
+  "limites": "Não verifica parâmetros enviados, tipos de retorno, funções montadas por concatenação não literal, Edge Functions não versionadas nestes arquivos, autenticação efetiva ou autorização por loja. Grants por assinatura registrados como lista; não comprova seleção correta de overload. As referências v2 foram verificadas em 09/12; não estão implantadas. As evidências v1 permanecem da verificação anterior. Três RPCs de leitura v2 instaladas e grants verificados em 09/12. Outras três ainda candidatas. RPC de mutação instalada e grants verificados; importação e histórico v2 permanecem pendentes. RPCs de homologação e histórico v2 instaladas, com grants verificados; importador interno sem grants API. Homologação HTTP com CSV original pendente. Em 13/12/2026, consulta de pós-venda adicionada; grant authenticated e bloqueio sem sessão verificados no DEV. Demais entradas mantêm suas datas de conferência. Em 13/12/2026, RPC de referência isolada instalada no DEV, com grant service_role; homologação HTTP com CSV real pendente. Em 13/12/2026, RPC de atualização global instalada; a importação individual deixou de ser chamada pela Edge."
 }

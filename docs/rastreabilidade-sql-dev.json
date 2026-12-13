@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 93,
-    "migracoes": 120,
-    "arquivosComCorrespondencia": 70,
-    "arquivosExatos": 70,
+    "arquivos": 94,
+    "migracoes": 121,
+    "arquivosComCorrespondencia": 71,
+    "arquivosExatos": 71,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -1249,6 +1249,24 @@
       "correspondencias": [],
       "candidatosPorNome": [],
       "situacao": "sem-correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/solicitacoes/base-global-pedidos-escopo-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "ff9da757c6e46292368b205cea7dea7a167ba21a",
+      "bytes": 6196,
+      "correspondencias": [
+        {
+          "versao": "20261213130010",
+          "nome": "base_global_pedidos_escopo_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "base_global_pedidos_escopo_v1"
+      ],
+      "situacao": "correspondencia-exata"
     },
     {
       "arquivo": "supabase/solicitacoes/consulta-cliente-dev-v1.sql",
@@ -2521,6 +2539,15 @@
       "sha256": "1ba8023826d21bc235a39b68057389137c9efed0e1c4111853b68891bfc4df3f",
       "git_blob": "551b363a461f7729c1c9415213c1b507971ad07c",
       "git_blob_lf": "551b363a461f7729c1c9415213c1b507971ad07c"
+    },
+    {
+      "version": "20261213130010",
+      "name": "base_global_pedidos_escopo_v1",
+      "comandos": 1,
+      "bytes": 6196,
+      "sha256": "d7ef0543025e1271b5710ae8a5ff4e8d35893e8c4ce7c18a016fb29283ae8bb3",
+      "git_blob": "ff9da757c6e46292368b205cea7dea7a167ba21a",
+      "git_blob_lf": "ff9da757c6e46292368b205cea7dea7a167ba21a"
     }
   ]
 }

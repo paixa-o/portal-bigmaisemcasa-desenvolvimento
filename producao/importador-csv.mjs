@@ -1,5 +1,5 @@
 // Módulo Produção — normalizador e prévia sem gravação. Não incluir no site antes da revisão de permissões.
-function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente, pedidoAlvo) {
+function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente, pedidoAlvo, filtrarEscopo) {
   'use strict';
   // O mapa legado mantém o contrato com o servidor de homologação implantado.
   // Na prévia local, o catálogo autorizado substitui o mapa por completo.
@@ -131,7 +131,16 @@ function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente, p
   ];
   let C = csv(completo, 'Completo', chC),
     R = csv(rotas, 'Rotas', chR);
-  // Modo pós-venda: só processa o pedido solicitado em lojas autorizadas.
+  let ignorados = 0;
+  if (filtrarEscopo === true) {
+    if (R.length > 2000 || C.length > 50000) throw Error('Limites da importação excedidos.');
+    const total = R.length;
+    R = R.filter(r => Object.hasOwn(LOJAS, r.d.LOJA));
+    C = C.filter(r => Object.hasOwn(LOJAS, r.d.NUMERO_LOJA));
+    ignorados = total - R.length;
+    if (!R.length) throw Error('Nenhum pedido das lojas autorizadas.');
+  }
+  // Compatibilidade do parser com o modo individual legado.
   // Nenhuma linha dos outros pedidos é enviada ao banco.
   if (pedidoAlvo !== undefined) {
     if (typeof pedidoAlvo !== 'string' || !/^\d{1,20}$/.test(pedidoAlvo)) throw Error('Pedido inválido.');
@@ -364,6 +373,7 @@ function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente, p
     resumo: {
       pedidos: pedidos.length,
       itens: C.length,
+      ...(ignorados ? { ignorados } : {}),
       porLoja,
       porStatus,
       entregas,

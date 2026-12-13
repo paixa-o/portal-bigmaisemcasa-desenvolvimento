@@ -82,24 +82,24 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    const u=await api('/auth/v1/user',pub,t),cl=claims(t);
    if(!UUID.test(u?.id??'')||cl.sub!==u.id||cl.role!=='authenticated'||!UUID.test(cl.session_id??'')||!/^\S+@example\.com$/i.test(u.email??''))falhar(401,'Sessão inválida.');
    let d=await lerJson(req);
-   // Pós-venda usa o mesmo parser, mas jamais chama o gravador de produção.
-   if(d?.op==='posvenda_importar'){
-    if(!pilotoReal||!gravacao||Object.keys(d).some(k=>!['op','pedido','completo','rotas'].includes(k))||typeof d.pedido!=='string'||!/^\d{1,20}$/.test(d.pedido))falhar(400,'Informe o pedido e os dois arquivos CSV.');
-    const args={p_auth_id:u.id,p_session_id:cl.session_id,p_pedido:d.pedido};
-    const contexto=await api('/rest/v1/rpc/bigmais_exp_posvenda_importar_referencia_v1',secret,null,{...args,p_hash:null,p_lote:null});
-    if(!Array.isArray(contexto?.lojas)||!contexto.lojas.length)falhar(403,'Importação não autorizada.');
+   // A atualização global usa a mesma autorização e o mesmo gravador da produção.
+   if(d?.op==='base_atualizar'){
+    if(!pilotoReal||!gravacao||Object.keys(d).some(k=>!['op','completo','rotas'].includes(k)))falhar(400,'Selecione os dois arquivos CSV.');
+    const ctx=()=>api('/rest/v1/rpc/bigmais_exp_producao_contexto_v2',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_area:'importacao'});
+    const inicial=await ctx();
+    if(inicial?.piloto_real!==true||!Array.isArray(inicial.lojas)||!inicial.lojas.length||!REV.test(inicial.revisao??''))falhar(403,'Atualização não autorizada.');
     const a=csvBytes(d.completo),b=csvBytes(d.rotas);
     if(a.byteLength+b.byteLength>MAX_RAW)falhar(413,'Os dois arquivos juntos devem ter até 10 MiB.');
     const [ha,hb]=await Promise.all([sha(a),sha(b)]);
     if(ha===hb||paresHomologacao.has(ha+':'+hb))falhar(400,'Selecione os relatórios reais Completo e Rotas.');
     let norm;
-    try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),contexto.lojas,true,d.pedido);}
-    catch{falhar(400,'Pedido não localizado de forma inequívoca nas lojas autorizadas, ou arquivos inválidos. Confira o número e os relatórios.');}
-    if(!Array.isArray(norm?.pedidos)||norm.pedidos.length!==1)falhar(400,'Importe um único pedido autorizado.');
-    escopo(contexto,norm.pedidos);
-    const r=await api('/rest/v1/rpc/bigmais_exp_posvenda_importar_referencia_v1',secret,null,{...args,p_hash:await sha(enc.encode(ha+':'+hb)),p_lote:norm.pedidos[0]},30000);
-    if(r?.sucesso!==true||typeof r.pedido_id!=='string'||typeof r.reenvio!=='boolean')falhar(409,'Importação não confirmada. Consulte o pedido antes de tentar novamente.');
-    return reply({ok:true,modo:'POS_VENDA',resultado:r});
+    try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),inicial.lojas,true,undefined,true);}
+    catch{falhar(400,'Nenhum pedido autorizado ou arquivos inválidos. Confira os relatórios da mesma extração.');}
+    if(!norm?.resumo||!Array.isArray(norm.pedidos)||norm.pedidos.length<1||norm.pedidos.length>2000||norm.resumo.itens>50000||norm.pedidos.some(p=>!Array.isArray(p.itens)||p.itens.length<1||p.itens.length>1000))falhar(400,'Limites da importação excedidos.');
+    escopo(inicial,norm.pedidos);
+    const r=await api('/rest/v1/rpc/bigmais_exp_atualizar_base_pedidos_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_hash_completo:ha,p_hash_rotas:hb,p_revisao:inicial.revisao,p_lote:norm.pedidos,p_origem:'SOLICITACOES'},60000);
+    if(r?.piloto_real!==true||typeof r.importacao_id!=='string'||typeof r.reenvio!=='boolean')falhar(409,'Atualização não confirmada. Consulte a base antes de reenviar.');
+    return reply({ok:true,modo:'BASE_ATUALIZADA',resultado:{...r,ignorados:norm.resumo.ignorados||0}});
    }
    const v2=d&&typeof d==='object'&&!Array.isArray(d)&&typeof d.op==='string'&&d.op.endsWith('_v2');
    const areas=['departamentos','designacoes','mapas','relatorio','painel','importacao'];
@@ -171,7 +171,7 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    const homologacao=real?!ficticio:ficticio;
    if(d.op==='confirmar'&&!homologacao)falhar(423,real?'Lote fictício não permitido no piloto real.':'Somente os arquivos fictícios de homologação podem ser gravados.');
    let norm;
-   try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),v2||real?inicial.lojas:undefined,real);}
+   try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),v2||real?inicial.lojas:undefined,real,undefined,real);}
    catch(e){const m=e instanceof Error?e.message:'';falhar(400,/^(Completo|Rotas) — linha [0-9]+:/.test(m)||/^(Completo|Rotas):/.test(m)?m:'Arquivos inválidos. Confira o formato UTF-8 e os relatórios.');}
    if(!norm?.resumo||!Array.isArray(norm.pedidos)||norm.pedidos.length<1||norm.pedidos.length>2000||norm.resumo.itens>50000||norm.pedidos.some(p=>!Array.isArray(p.itens)||p.itens.length<1||p.itens.length>1000))falhar(400,'Limites da importação excedidos.');
    escopo(inicial,norm.pedidos);
@@ -189,10 +189,10 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    if(exp<=agora||exp>agora+TTL||!HASH.test(sig)||!await cryptoImpl.subtle.verify('HMAC',await hmac(secret),unhex(sig),material(u.id,cl.session_id,d.revisao,ha,hb,exp,v2,real)))falhar(409,'Prévia inválida ou vencida. Valide os mesmos arquivos novamente.');
    // O banco revalida a sessão, o operador, as lojas e a revisão sob bloqueio.
    // Se houver timeout, não afirmar que o lote falhou: reenvio idêntico é idempotente.
-   let r;try{r=await api(v2||real?'/rest/v1/rpc/bigmais_exp_producao_homologar_v2':'/rest/v1/rpc/bigmais_exp_producao_homologar_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_confirmacao:'EXP',p_hash_completo:ha,p_hash_rotas:hb,p_revisao:d.revisao,p_lote:norm.pedidos},60000);}
+   let r;try{const args={p_auth_id:u.id,p_session_id:cl.session_id,p_hash_completo:ha,p_hash_rotas:hb,p_revisao:d.revisao,p_lote:norm.pedidos};r=real?await api('/rest/v1/rpc/bigmais_exp_atualizar_base_pedidos_v1',secret,null,{...args,p_origem:'PRODUCAO'},60000):await api(v2?'/rest/v1/rpc/bigmais_exp_producao_homologar_v2':'/rest/v1/rpc/bigmais_exp_producao_homologar_v1',secret,null,{...args,p_confirmacao:'EXP'},60000);}
    catch{falhar(409,'Gravação não confirmada. Confira a revisão e reenvie os mesmos arquivos; não crie outro lote.');}
    if(!r||typeof r.reenvio!=='boolean'||r.importacao_id===null||r.importacao_id===undefined||(real&&r.piloto_real!==true))falhar(409,'Gravação não confirmada. Confira a importação.');
-   return reply({ok:true,modo:'CONCLUIDA',resultado:r});
+   return reply({ok:true,modo:'CONCLUIDA',resultado:real?{...r,ignorados:norm.resumo.ignorados||0}:r});
   }catch(e){return e instanceof Falha?reply({ok:false,mensagem:e.message},e.status):reply({ok:false,mensagem:'Não foi possível concluir a operação.'},500);}
  };
 }

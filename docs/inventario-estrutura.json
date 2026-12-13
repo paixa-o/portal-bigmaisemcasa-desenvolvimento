@@ -752,6 +752,11 @@
       "aplicacao": "nao-verificada"
     },
     {
+      "arquivo": "supabase/solicitacoes/base-global-pedidos-escopo-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/solicitacoes/consulta-cliente-dev-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"

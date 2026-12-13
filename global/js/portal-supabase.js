@@ -3908,7 +3908,9 @@ function iniciarConsultaPedidoPosvendaV1() {
   const clienteTitulo = criar('h3', 'Dados do cliente');
   const clienteNota = criar('p', '', 'nota');
   const importar = criar('details', '', 'catPainel');
-  const tituloImportar = criar('summary', 'Importar ou atualizar pedido');
+  const podeAtualizarBase = () => !!token && (permissions?.perfil === 'admin' || temAcao('importar_pedidos_producao'));
+  importar.hidden = true;
+  const tituloImportar = criar('summary', 'Atualizar base de pedidos');
   const arquivo = nome => {
     const label = criar('label', nome);
     const input = criar('input'); input.type = 'file'; input.accept = '.csv,text/csv';
@@ -3918,8 +3920,8 @@ function iniciarConsultaPedidoPosvendaV1() {
   const rotas = arquivo('Arquivo Rotas (CSV)');
   const msgImportar = criar('p', '', 'nota');
   msgImportar.setAttribute('role','status');
-  const confirmarImportacao = botao('Importar somente este pedido', () => importarPedido());
-  importar.append(tituloImportar, criar('p','Utilize arquivos atuais. Somente o pedido pesquisado será atualizado para pós-venda. A produção e os produtos já adicionados à solicitação não serão alterados.','nota'), completo.label, rotas.label, confirmarImportacao, msgImportar);
+  const confirmarImportacao = botao('Atualizar base de pedidos', () => importarPedido());
+  importar.append(tituloImportar, criar('p','Utilize relatórios atuais da mesma extração. Todos os pedidos das lojas autorizadas serão incluídos ou atualizados na base compartilhada com a Produção. Os demais serão ignorados.','nota'), completo.label, rotas.label, confirmarImportacao, msgImportar);
   identificacao.after(estado, resultados, importar, historico, clienteTitulo, clienteNota, cliente);
 
   // A seleção fica junto ao catálogo e à tabela de produtos da solicitação.
@@ -3945,6 +3947,7 @@ function iniciarConsultaPedidoPosvendaV1() {
     rotas.input.value = '';
     msgImportar.textContent = '';
     importar.open = false;
+    importar.hidden = !podeAtualizarBase();
     if (limparCampos) {
       for (const [id, valor] of preenchidos) {
         if ($(id).value === valor) $(id).value = '';
@@ -4085,32 +4088,34 @@ function iniciarConsultaPedidoPosvendaV1() {
   }
 
   async function importarPedido() {
-    if (!atual() || busy) return;
+    if (!atual() || busy || !podeAtualizarBase()) return;
     const n = pedido.value.trim(), active = token, g = geracao;
-    if (!/^\d{1,20}$/.test(n)) {msgImportar.textContent='Informe o número do pedido antes de importar.';return;}
     const a = completo.input.files?.[0], b = rotas.input.files?.[0];
     if (!a || !b || a.size+b.size > 10*1024*1024 || a.size===0 || b.size===0) {
       msgImportar.textContent='Selecione os dois CSVs (até 10 MiB no total).'; return;
     }
-    if (!window.confirm('Importar a referência do pedido '+n+' para pós-venda? Use os arquivos mais atuais. A produção não será alterada.')) return;
-    const vigente=()=>atual()&&token===active&&g===geracao&&pedido.value.trim()===n;
+    if (!window.confirm('Atualizar todos os pedidos das lojas autorizadas na base compartilhada? Utilize somente os relatórios mais atuais.')) return;
+    const vigente=()=>atual()&&podeAtualizarBase()&&token===active&&g===geracao;
     const base64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);};
-    let sucesso=false;
+    let resultado=null;
     setBusy(true);
-    msgImportar.textContent='Validando os arquivos e importando o pedido...';
+    msgImportar.textContent='Validando os arquivos e atualizando a base de pedidos...';
     try {
       const [ab,bb]=await Promise.all([a.arrayBuffer(),b.arrayBuffer()]);
       if(!vigente())return;
-      const r=await portalValidarProducao(BASE,EDGE_PUBLIC_KEY,()=>token,vigente,{op:'posvenda_importar',pedido:n,completo:base64(new Uint8Array(ab)),rotas:base64(new Uint8Array(bb))},AbortSignal.timeout(90000));
-      if(!vigente()||r?.modo!=='POS_VENDA'||r.resultado?.sucesso!==true)throw Error('Importação não confirmada.');
-      sucesso=true;
+      const r=await portalValidarProducao(BASE,EDGE_PUBLIC_KEY,()=>token,vigente,{op:'base_atualizar',completo:base64(new Uint8Array(ab)),rotas:base64(new Uint8Array(bb))},AbortSignal.timeout(90000));
+      if(!vigente()||r?.modo!=='BASE_ATUALIZADA'||!r.resultado||![r.resultado.pedidos,r.resultado.novos,r.resultado.alterados,r.resultado.inalterados,r.resultado.ignorados].every(v=>Number.isSafeInteger(v)&&v>=0))throw Error('Atualização não confirmada.');
+      resultado=r.resultado;
     } catch(e) {
-      if(vigente())msgImportar.textContent=e.message||'Não foi possível importar. Confira os arquivos.';
+      if(vigente())msgImportar.textContent=e.message||'Não foi possível atualizar. Confira os arquivos.';
     } finally {setBusy(false);}
-    if(sucesso&&vigente()){
-      limpar(true);
-      await buscar(true);
-      msgImportar.textContent='Referência importada. Confira os dados e os produtos da solicitação.';
+    if(resultado&&vigente()){
+      const mensagem=resultado.pedidos+' pedidos: '+resultado.novos+' novos, '+resultado.alterados+' atualizados, '+resultado.inalterados+' inalterados; '+resultado.ignorados+' ignorados por loja.';
+      // Não apagar dados já conferidos/editados no formulário; o pedido pode ser consultado novamente.
+      completo.input.value='';rotas.input.value='';
+      if(/^\d{1,20}$/.test(n))await buscar(true);
+      importar.open=true;
+      msgImportar.textContent='Base atualizada. '+mensagem+' Confira os dados da solicitação.';
     }
   }
   async function buscar(forcar = false) {
@@ -7969,7 +7974,7 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
       },
     };
     if (modo === 'importacao') {
-      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-importacao-eficiente1');
+      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-base-global1');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPreviaProducao({
         ...opcoes,

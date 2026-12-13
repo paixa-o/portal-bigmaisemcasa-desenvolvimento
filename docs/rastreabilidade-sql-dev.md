@@ -97,3 +97,7 @@ O arquivo `supabase/solicitacoes/posvenda-importacao-referencia-isolada-v1.sql` 
 ## 13/12/2026 — validação de loja na importação de pós-venda
 
 O arquivo `supabase/solicitacoes/posvenda-importacao-validar-loja-conhecida-v1.sql` corresponde à migração DEV `20261213125227` (Git blob `551b363a461f7729c1c9415213c1b507971ad07c`). Valida a loja de um pedido conhecido antes de gravar referência de pós-venda. Sem alteração de grants ou registros de produção. Pedidos desconhecidos ainda dependem da loja informada no arquivo e do escopo autorizado.
+
+## 13/12/2026 — atualização da base global
+
+O arquivo `supabase/solicitacoes/base-global-pedidos-escopo-v1.sql` corresponde à migração DEV `20261213130010` (Git blob `ff9da757c6e46292368b205cea7dea7a167ba21a`). Reaproveita permissão de importação sem concessões novas. Reenvio reconhecido por loja e arquivos originais, sem regressão de pedidos conhecidos. O importador central preserva registros operacionais e rejeita divergências de situações finais. Referências individuais legadas vazias na conferência anterior; tabela mantida por compatibilidade. Homologação HTTP real pendente.

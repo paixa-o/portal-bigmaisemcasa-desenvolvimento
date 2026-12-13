@@ -38,3 +38,7 @@ A migração `posvenda_buscar_pedido_real_v1` foi aplicada exclusivamente no DEV
 ## 13/12/2026 — importação de referência de pós-venda
 
 RPC `bigmais_exp_posvenda_importar_referencia_v1(uuid,uuid,text,text,jsonb)` instalada no DEV, execução restrita a service_role, com revalidação de sessão e loja. 72 nomes distintos. Homologação HTTP com CSV real pendente.
+
+## 13/12/2026 — atualização global
+
+RPC `bigmais_exp_atualizar_base_pedidos_v1(uuid,uuid,text,text,bigint,jsonb,text)` instalada DEV, grant service_role. 72 nomes distintos. Importação individual removida do handler.
