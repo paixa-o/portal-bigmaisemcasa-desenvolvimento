@@ -3907,6 +3907,9 @@ function iniciarConsultaPedidoPosvendaV1() {
   historico.hidden = true;
   const clienteTitulo = criar('h3', 'Dados do cliente');
   const clienteNota = criar('p', '', 'nota');
+  const opcoesDocumento = criar('div', '', 'catPainel');
+  opcoesDocumento.hidden = true;
+  opcoesDocumento.setAttribute('aria-label','Conferência de CPF/CNPJ');
   const importar = criar('details', '', 'catPainel');
   const podeAtualizarBase = () => !!token && (permissions?.perfil === 'admin' || temAcao('importar_pedidos_producao'));
   importar.hidden = true;
@@ -3922,7 +3925,7 @@ function iniciarConsultaPedidoPosvendaV1() {
   msgImportar.setAttribute('role','status');
   const confirmarImportacao = botao('Atualizar base de pedidos', () => importarPedido());
   importar.append(tituloImportar, criar('p','Utilize relatórios atuais da mesma extração. Todos os pedidos das lojas autorizadas serão incluídos ou atualizados na base compartilhada com a Produção. Os demais serão ignorados.','nota'), completo.label, rotas.label, confirmarImportacao, msgImportar);
-  identificacao.after(estado, resultados, importar, historico, clienteTitulo, clienteNota, cliente);
+  identificacao.after(estado, resultados, importar, historico, clienteTitulo, clienteNota, cliente, opcoesDocumento);
 
   // A seleção fica junto ao catálogo e à tabela de produtos da solicitação.
   const produtos = criar('details', '', 'catPainel');
@@ -3954,6 +3957,8 @@ function iniciarConsultaPedidoPosvendaV1() {
       }
     }
     preenchidos.clear();
+    opcoesDocumento.replaceChildren();
+    opcoesDocumento.hidden = true;
     resultados.replaceChildren();
     historico.replaceChildren();
     historico.hidden = true;
@@ -3981,6 +3986,27 @@ function iniciarConsultaPedidoPosvendaV1() {
     const cadastro = p.cliente_posvenda || {};
     preencher('novoCliente', typeof p.nome_cliente === 'string' ? p.nome_cliente.slice(0, 160) : '');
     preencher('novoCpf', cadastro.cpf);
+    opcoesDocumento.replaceChildren();
+    opcoesDocumento.hidden = true;
+    if (!cadastro.cpf) {
+      const alternativas = [['CPF',cadastro.cpf_sugerido,11],['CNPJ',cadastro.cnpj_sugerido,14]].filter(([,v,n])=>typeof v==='string'&&/^\d+$/.test(v)&&v.length===n);
+      if (alternativas.length) {
+        opcoesDocumento.hidden=false;
+        opcoesDocumento.append(criar('p','Documento incompleto na exportação. Confira o cadastro original antes de utilizar uma das possibilidades. A validação matemática não comprova a identidade.','nota'));
+        for (const [tipo,valor] of alternativas) {
+          const formatado=tipo==='CPF'?valor.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4'):valor.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5');
+          opcoesDocumento.append(botao('Utilizar '+tipo+' '+formatado,()=>{
+            if (!atual()||busy||aplicado!==p||g!==geracao) return;
+            if (!window.confirm('Você conferiu no cadastro original que este é o documento correto do cliente?')) return;
+            $('novoCpf').value=valor;
+            preenchidos.set('novoCpf',valor);
+            opcoesDocumento.hidden=true;
+            clienteNota.textContent='Documento escolhido após conferência. Revise os demais dados antes de salvar.';
+          }));
+        }
+        opcoesDocumento.append(botao('Informar manualmente',()=>{if(atual()&&!busy){opcoesDocumento.hidden=true;$('novoCpf').focus();}}));
+      }
+    }
     preencher('novoTelefone', cadastro.telefone);
     for (const k of addressKeys) preencher('end_' + k, cadastro[k]);
     if ($('novaTipo').value === 'DEV' && /^\d{1,12}$/.test(p.nota_fiscal || '') && !/^0+$/.test(p.nota_fiscal)) {
@@ -4126,6 +4152,8 @@ function iniciarConsultaPedidoPosvendaV1() {
     aplicado = null;
     loja.disabled = false;
     pedido.setCustomValidity('');
+    opcoesDocumento.replaceChildren();
+    opcoesDocumento.hidden = true;
     resultados.replaceChildren();
     detalhes.replaceChildren();
     produtos.hidden = true;
@@ -7974,7 +8002,7 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
       },
     };
     if (modo === 'importacao') {
-      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-base-global1');
+      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-documentos2');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPreviaProducao({
         ...opcoes,

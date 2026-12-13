@@ -797,6 +797,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/solicitacoes/posvenda-documentos-ambiguos-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/solicitacoes/posvenda-importacao-referencia-isolada-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev"

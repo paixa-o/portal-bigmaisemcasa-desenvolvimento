@@ -230,15 +230,17 @@ function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente, p
   }
   function normalizarDocumento(v) {
     const d = digitos(v);
-    if (documentoValido(d)) return d;
-    if (d.length < 9 || d.length >= 14) return '';
+    if (documentoValido(d)) return {cpf:d};
+    if (d.length < 8 || d.length >= 14) return {cpf:''};
     const candidatos = [11, 14].filter(n => d.length < n).map(n => d.padStart(n, '0')).filter(documentoValido);
-    return candidatos.length === 1 ? candidatos[0] : '';
+    if (d.length >= 9 && candidatos.length === 1) return {cpf:candidatos[0]};
+    // Documentos ambíguos ou com apenas 8 dígitos exigem conferência na origem.
+    return {cpf:'', ...Object.fromEntries(candidatos.map(c=>[c.length===11?'cpf_sugerido':'cnpj_sugerido',c]))};
   }
   function cadastroCliente(d) {
     const telefone = digitos(d.TELEFONE), cep = digitos(d.CEP);
     return {
-      nome: textoCliente(d.NOME_CLIENTE, 160), cpf: normalizarDocumento(d.CPF),
+      nome: textoCliente(d.NOME_CLIENTE, 160), ...normalizarDocumento(d.CPF),
       telefone: /^(?:[1-9]\d{9}|[1-9]\d9\d{8})$/.test(telefone) ? telefone : '',
       rua: textoCliente(d.ENDERECO, 180), numero: textoCliente(d.NUMERO, 180),
       bairro: textoCliente(d.BAIRRO, 180), cidade: textoCliente(d.CIDADE, 180),

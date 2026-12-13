@@ -101,3 +101,7 @@ O arquivo `supabase/solicitacoes/posvenda-importacao-validar-loja-conhecida-v1.s
 ## 13/12/2026 — atualização da base global
 
 O arquivo `supabase/solicitacoes/base-global-pedidos-escopo-v1.sql` corresponde à migração DEV `20261213130010` (Git blob `ff9da757c6e46292368b205cea7dea7a167ba21a`). Reaproveita permissão de importação sem concessões novas. Reenvio reconhecido por loja e arquivos originais, sem regressão de pedidos conhecidos. O importador central preserva registros operacionais e rejeita divergências de situações finais. Referências individuais legadas vazias na conferência anterior; tabela mantida por compatibilidade. Homologação HTTP real pendente.
+
+## 13/12/2026 — alternativas de documento
+
+O arquivo `supabase/solicitacoes/posvenda-documentos-ambiguos-v1.sql` corresponde à migração DEV `20261213130854` (Git blob `78f27a8fe96a47d0056707f1025bdb6348f62229`). Alternativas de CPF/CNPJ permanecem privadas, sem preenchimento automático em casos ambíguos ou de 8 dígitos. Reenvio do mesmo lote complementa cadastro sem documento da mesma importação. A escolha exige confirmação do operador no cadastro original. Sem dados pessoais em testes ou repositório.

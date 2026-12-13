@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 94,
-    "migracoes": 121,
-    "arquivosComCorrespondencia": 71,
-    "arquivosExatos": 71,
+    "arquivos": 95,
+    "migracoes": 122,
+    "arquivosComCorrespondencia": 72,
+    "arquivosExatos": 72,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -1405,6 +1405,24 @@
       "situacao": "correspondencia-exata"
     },
     {
+      "arquivo": "supabase/solicitacoes/posvenda-documentos-ambiguos-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "78f27a8fe96a47d0056707f1025bdb6348f62229",
+      "bytes": 13128,
+      "correspondencias": [
+        {
+          "versao": "20261213130854",
+          "nome": "posvenda_documentos_ambiguos_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        "posvenda_documentos_ambiguos_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
       "arquivo": "supabase/solicitacoes/posvenda-importacao-referencia-isolada-v1.sql",
       "categoria": "migracao",
       "aplicacao": "aplicada-dev",
@@ -2548,6 +2566,15 @@
       "sha256": "d7ef0543025e1271b5710ae8a5ff4e8d35893e8c4ce7c18a016fb29283ae8bb3",
       "git_blob": "ff9da757c6e46292368b205cea7dea7a167ba21a",
       "git_blob_lf": "ff9da757c6e46292368b205cea7dea7a167ba21a"
+    },
+    {
+      "version": "20261213130854",
+      "name": "posvenda_documentos_ambiguos_v1",
+      "comandos": 1,
+      "bytes": 13128,
+      "sha256": "64a28e7f14a8fb0e897da9c5a83158ed115d7a89f196850cddd9fbc0b15118e7",
+      "git_blob": "78f27a8fe96a47d0056707f1025bdb6348f62229",
+      "git_blob_lf": "f9cdee1c89f16e5b5502d00697a019b33499cf97"
     }
   ]
 }

@@ -97,3 +97,24 @@ test('UN ajustada pelo CRM usa quantidade final inteira e conserva histórico; K
  assert.equal(kg.resumo.ajustesUnRegularizados,undefined);
  assert.equal(preparar({QTD:'2',QTD_ORIGINAL:'2',ITEM_AJUSTADO:'N'}).resumo.ajustesUnRegularizados,undefined);
 });
+
+test('documentos com zeros ausentes e ambiguidade não são preenchidos automaticamente',()=>{
+ const [completo,rotas]=parCsv('9');
+ const acrescentar=(s,campos)=>{const [h,r]=s.split('\n');return h+';'+Object.keys(campos).join(';')+'\n'+r+';'+Object.values(campos).join(';');};
+ // Gera valores exclusivamente sintéticos para testar os dois dígitos verificadores.
+ const cpfOk=s=>[9,10].every(n=>((s.slice(0,n).split('').reduce((a,c,i)=>a+Number(c)*(n+1-i),0)*10)%11)%10===Number(s[n]));
+ const cnpjOk=s=>[[5,4,3,2,9,8,7,6,5,4,3,2],[6,5,4,3,2,9,8,7,6,5,4,3,2]].every(w=>{const r=w.reduce((a,v,i)=>a+v*Number(s[i]),0)%11;return (r<2?0:11-r)===Number(s[w.length]);});
+ const lojas=[{id:'loja-9-5181',numero:'9',rotulo:'Loja 9'}];
+ for(const tamanho of [8,9]){
+  let doc;
+  for(let n=10**(tamanho-1);n<10**(tamanho-1)+10000;n++){const s=String(n);if(cpfOk(s.padStart(11,'0'))&&cnpjOk(s.padStart(14,'0'))){doc=s;break;}}
+  assert.ok(doc);
+  const c=acrescentar(completo,{CPF_CLIENTE:doc,NOME_CLIENTE:'TESTE SINTÉTICO'});
+  const r=acrescentar(rotas,{CPF:doc,NOME_CLIENTE:'TESTE SINTÉTICO'});
+  const cadastro=prepararImportacao(c,r,lojas,true).pedidos[0].cliente_posvenda;
+  assert.equal(cadastro.cpf,'');
+  assert.equal(cadastro.cpf_sugerido,doc.padStart(11,'0'));
+  assert.equal(cadastro.cnpj_sugerido,doc.padStart(14,'0'));
+  assert.equal(prepararImportacao(c,r,lojas,false).pedidos[0].cliente_posvenda,undefined);
+ }
+});

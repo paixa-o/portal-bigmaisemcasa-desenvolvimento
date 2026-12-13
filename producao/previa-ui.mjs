@@ -1,7 +1,7 @@
 import {
   prepararImportacao,
   validarLimitesImportacao,
-} from './importador-csv.mjs?v=v6.0.17-base-global1';
+} from './importador-csv.mjs?v=v6.0.17-documentos2';
 
 // Prévia local sem envio de CSV; prévia dupla e gravação limitadas ao ensaio.
 export function abrirPreviaProducao({
