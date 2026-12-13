@@ -72,6 +72,7 @@ test('menu inicial conserva os elementos em sincronizações sem alteração de 
   vm.runInContext('renderHome54()',ctx);
   assert.notEqual(root.children[0],primeiro);
   assert.ok(root.children.length > 0);
+  assert.ok(!root.children.some(x => x.children?.some(y => y.textContent === 'Coletor')));
   assert.equal(sincronizacoesAgenda, 5);
 });
 
@@ -455,4 +456,15 @@ test('rota é consultada em lote e não modifica filtros ou status principal',()
  assert.match(trecho,/bigmais_exp_motorista_rota_lista_v1/);
  assert.match(trecho,/r\.motorista_em_rota = rotas\[r\.protocolo\]/);
  assert.match(trecho,/portalAplicarFiltrosSolicitacoes/);
+});
+
+test('acesso ao coletor fica em Produção e não na home',()=>{
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  const producao=html.slice(html.indexOf('id="painelProducao"'),html.indexOf('id="painelColetorDev"'));
+  assert.match(producao,/id="producaoColetorAcesso"/);
+  assert.match(html,/src="coletor\/acesso-qr\.svg"/);
+  assert.match(html,/href="\.\/coletor\/index\.html" target="_blank" rel="noopener noreferrer"/);
+  const home=source.slice(source.indexOf('function renderHome54()'),source.indexOf("$('tabHome54').addEventListener",source.indexOf('function renderHome54()')));
+  assert.doesNotMatch(home,/Minhas separações por produto|coletor\/index\.html/);
+  assert.match(source,/if \(!token \|\| busy \|\| \$\('painelProducao'\)\.hidden \|\| !producaoAbasPermitidas\(\)\.length\) return;/);
 });
