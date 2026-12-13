@@ -84,6 +84,7 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    let d=await lerJson(req);
    // A atualização global usa a mesma autorização e o mesmo gravador da produção.
    if(d?.op==='base_atualizar'){
+    if(permissoesV2!==true||permissoesV2Importacao!==true)falhar(403,'Atualização não autorizada.');
     if(!pilotoReal||!gravacao||Object.keys(d).some(k=>!['op','completo','rotas'].includes(k)))falhar(400,'Selecione os dois arquivos CSV.');
     const ctx=()=>api('/rest/v1/rpc/bigmais_exp_producao_contexto_v2',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_area:'importacao'});
     const inicial=await ctx();

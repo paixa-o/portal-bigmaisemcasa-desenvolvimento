@@ -22,6 +22,7 @@ function ambiente({habilitado=true,omitirFlag=false,escrita=true,importacao=escr
   if(path.endsWith('consulta_v2'))return Response.json({modo:'DEPARTAMENTOS',homologacao:true,area:body.p_area,itens:[],designacoes:[],colaboradores:[],habilitacoes:[]});
   if(/painel_v[12]$/.test(path))return Response.json({modo:body.p_pedido_pk?'DETALHE':'PAINEL',homologacao:true});
   if(path.endsWith('historico_v2'))return Response.json([]);
+  if(path.endsWith('atualizar_base_pedidos_v1'))return Response.json({importacao_id:'1',reenvio:false,homologacao:true,piloto_real:pilotoBanco,pedidos:1,itens:1,novos:1,alterados:0,inalterados:0});
   if(path.endsWith('homologar_v2'))return Response.json({importacao_id:'1',reenvio:false,homologacao:true,piloto_real:pilotoBanco});
   if(path.endsWith('mutacao_v2'))return Response.json({modo:({designar:'DESIGNACAO',cancelar:'CANCELAMENTO',complementar:'COMPLEMENTO',conferir_retirada:'RETIRADA'})[body.p_operacao],homologacao:true});
   throw Error('RPC inesperada: '+path);
@@ -122,10 +123,27 @@ test('piloto real exige sinal do banco e da Edge, prova e escopo; administrador 
   const d={op:'confirmar'+suffix,completo,rotas,revisao:v.revisao,prova:v.prova,confirmacao:'EXP'};
   assert.equal((await a.chamar({...d,rotas:Buffer.from('outro').toString('base64')})).status,409);
   assert.equal((await a.chamar(d)).status,200);
-  assert.ok(a.log.at(-1).path.endsWith('homologar_v2'));
+  assert.ok(a.log.at(-1).path.endsWith('atualizar_base_pedidos_v1'));
+  assert.equal(a.log.at(-1).body.p_origem,'PRODUCAO');
  }
  const b=ambiente({pilotoReal:true,normalizarTeste:()=>({...norm,pedidos:[{pedido:{loja_id:'loja-externa',pedido_id:'123'},itens:[{}]}]})});
  assert.equal((await b.chamar({op:'previa_v2',completo,rotas})).status,403);
  const c=ambiente({pilotoReal:true,normalizarTeste:()=>({...norm,pedidos:[{pedido:{loja_id:'loja-a',pedido_id:'999999990001'},itens:[{}]}]})});
  assert.equal((await c.chamar({op:'previa_v2',completo,rotas})).status,423);
+});
+
+test('atualização global nas solicitações exige permissão, escopo e usa o mesmo gravador',async()=>{
+ const completo=Buffer.from('completo piloto').toString('base64'),rotas=Buffer.from('rotas piloto').toString('base64');
+ const d={op:'base_atualizar',completo,rotas};
+ const norm={resumo:{itens:1,ignorados:2},pedidos:[{pedido:{loja_id:'loja-a',pedido_id:'123456'},itens:[{}]}]};
+ const a=ambiente({pilotoReal:true,normalizarTeste:(c,r,l,priv,alvo,escopo)=>{assert.equal(priv,true);assert.equal(alvo,undefined);assert.equal(escopo,true);return norm;}});
+ const resp=await a.chamar(d);assert.equal(resp.status,200);
+ const x=await resp.json();assert.equal(x.modo,'BASE_ATUALIZADA');assert.equal(x.resultado.ignorados,2);
+ assert.equal(a.log.at(-1).body.p_origem,'SOLICITACOES');assert.equal(a.log.at(-1).body.p_auth_id,uid);
+ for(const cfg of [{importacao:false},{negar:true}]){
+  const b=ambiente({pilotoReal:true,...cfg,normalizarTeste:()=>norm});assert.equal((await b.chamar(d)).status,403);assert.ok(!b.log.some(x=>x.path.endsWith('atualizar_base_pedidos_v1')));
+ }
+ const b=ambiente({pilotoReal:true,normalizarTeste:()=>({...norm,pedidos:[{pedido:{loja_id:'loja-externa'},itens:[{}]}]})});
+ assert.equal((await b.chamar(d)).status,403);
+ assert.ok(!b.log.some(x=>x.path.endsWith('atualizar_base_pedidos_v1')));
 });
