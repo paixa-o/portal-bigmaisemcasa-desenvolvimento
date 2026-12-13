@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 85,
-    "migracoes": 112,
-    "arquivosComCorrespondencia": 62,
-    "arquivosExatos": 62,
+    "arquivos": 86,
+    "migracoes": 113,
+    "arquivosComCorrespondencia": 63,
+    "arquivosExatos": 63,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -264,6 +264,22 @@
         "agenda_alteracoes_eventos_v1"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/agenda-externa-autorizacao-independente-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "4a7c1210f3051f14ec1708bccf5c84031b6e310e",
+      "bytes": 4748,
+      "correspondencias": [
+        {
+          "versao": "20261213110059",
+          "nome": "agenda_externa_autorizacao_independente_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
     },
     {
       "arquivo": "supabase/colaboradores/agenda-externa-exibicao-v1.sql",
@@ -2309,6 +2325,15 @@
       "sha256": "f59908771ecad63de39545ca7ff3d5147566456da221781a45a590c1c8af407d",
       "git_blob": "024ddb03ac361a07cb299f8b47a45a3599216628",
       "git_blob_lf": "024ddb03ac361a07cb299f8b47a45a3599216628"
+    },
+    {
+      "version": "20261213110059",
+      "name": "agenda_externa_autorizacao_independente_v1",
+      "comandos": 1,
+      "bytes": 4748,
+      "sha256": "4f225a725f04f4d66bf47153c62f2c193f292a208e13fbcdfe8d5a4aafb0cef3",
+      "git_blob": "4a7c1210f3051f14ec1708bccf5c84031b6e310e",
+      "git_blob_lf": "4a7c1210f3051f14ec1708bccf5c84031b6e310e"
     }
   ]
 }

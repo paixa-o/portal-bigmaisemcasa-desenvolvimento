@@ -475,6 +475,7 @@ function portalCriarEquipeColaboradores({
     if (agendaExternaDlg.open) agendaExternaDlg.close();
     agendaExternaForm.reset();
     $('colAgendaExternaCampos').disabled = true;
+    $('colAgendaExternaDesvincular').hidden = true;
     $('colAgendaExternaPessoa').textContent = '';
     agendaExternaMsg.textContent = '';
   }
@@ -497,7 +498,8 @@ function portalCriarEquipeColaboradores({
       $('colAgendaExternaAtivo').checked=r.ativo;
       $('colAgendaExternaConfirmado').checked=false;
       $('colAgendaExternaCampos').disabled=false;
-      agendaExternaMsg.textContent=r.ativo?'Remetente autorizado. Importação ainda não conectada.':'Nenhuma importação ativa.';
+      $('colAgendaExternaDesvincular').hidden=!r.email;
+      agendaExternaMsg.textContent=r.ativo?'Remetente autorizado para sincronização.':r.email?'Vínculo desativado.':'Nenhum e-mail vinculado.';
     }catch(err){if(agendaExternaVigente(p,t,g))agendaExternaMsg.textContent=err.message||'Consulta indisponível.';}
   }
   $('colAgendaExternaFechar').onclick=fecharAgendaExterna;
@@ -517,8 +519,27 @@ function portalCriarEquipeColaboradores({
       if(r?.pessoa!==p.id||r.ativo!==ativo)throw Error('Gravação não confirmada.');
       $('colAgendaExternaEmail').value=r.email;
       $('colAgendaExternaConfirmado').checked=false;
-      agendaExternaMsg.textContent='Vínculo salvo. A sincronização depende da conexão institucional.';
+      $('colAgendaExternaDesvincular').hidden=!r.email;
+      agendaExternaMsg.textContent='Vínculo salvo. A autorização externa não altera as permissões internas.';
     }catch(err){if(agendaExternaVigente(p,t,g))agendaExternaMsg.textContent=err.message||'Não foi possível salvar.';}
+    finally{if(agendaExternaVigente(p,t,g))$('colAgendaExternaCampos').disabled=false;}
+  };
+
+  $('colAgendaExternaDesvincular').onclick=async()=>{
+    const p=fichaPessoa,t=sessao(),g=agendaExternaGeracao;
+    if(!p||!agendaExternaVigente(p,t,g)||ocupado()||emCurso||$('colAgendaExternaCampos').disabled)return;
+    if(!window.confirm('Desvincular o e-mail deste colaborador? Os eventos externos deixam de aparecer no portal e o endereço poderá ser associado a outra ficha. O Google Agenda não será alterado.'))return;
+    $('colAgendaExternaCampos').disabled=true;
+    try {
+      const {data:r}=await post('/rest/v1/rpc/bigmais_exp_agenda_externa_vinculo_salvar_v1',
+        {p_pessoa:p.id,p_email:null,p_ativo:false,p_confirmado:true},true);
+      if(!agendaExternaVigente(p,t,g))return;
+      if(r?.pessoa!==p.id||r.email!==null||r.ativo!==false)throw Error('Desvinculação não confirmada.');
+      agendaExternaForm.reset();
+      $('colAgendaExternaDesvincular').hidden=true;
+      agendaExternaMsg.textContent='E-mail desvinculado. Agora pode ser associado a outro colaborador.';
+      if(typeof atualizarAgenda==='function') atualizarAgenda();
+    }catch(err){if(agendaExternaVigente(p,t,g))agendaExternaMsg.textContent=err.message||'Não foi possível desvincular.';}
     finally{if(agendaExternaVigente(p,t,g))$('colAgendaExternaCampos').disabled=false;}
   };
 
