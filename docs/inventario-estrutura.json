@@ -487,6 +487,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/colaboradores/classificacao-acesso-efetivo-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/colaboradores/editar-vinculo-setorial-v1.sql",
       "categoria": "migracao",
       "aplicacao": "nao-verificada"

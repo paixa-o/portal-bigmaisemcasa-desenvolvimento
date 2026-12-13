@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 86,
-    "migracoes": 113,
-    "arquivosComCorrespondencia": 63,
-    "arquivosExatos": 63,
+    "arquivos": 87,
+    "migracoes": 114,
+    "arquivosComCorrespondencia": 64,
+    "arquivosExatos": 64,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -472,6 +472,22 @@
         "colaboradores_ciclo_vinculo_v1"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/classificacao-acesso-efetivo-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "46b1414a198bcbd1232743cb05a905872a609185",
+      "bytes": 2584,
+      "correspondencias": [
+        {
+          "versao": "20261213113831",
+          "nome": "colaboradores_classificacao_acesso_efetivo_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
     },
     {
       "arquivo": "supabase/colaboradores/editar-vinculo-setorial-v1.sql",
@@ -2334,6 +2350,15 @@
       "sha256": "4f225a725f04f4d66bf47153c62f2c193f292a208e13fbcdfe8d5a4aafb0cef3",
       "git_blob": "4a7c1210f3051f14ec1708bccf5c84031b6e310e",
       "git_blob_lf": "4a7c1210f3051f14ec1708bccf5c84031b6e310e"
+    },
+    {
+      "version": "20261213113831",
+      "name": "colaboradores_classificacao_acesso_efetivo_v1",
+      "comandos": 1,
+      "bytes": 2584,
+      "sha256": "b5d595680f8deec0d1b7fdc3141a4f4f3ec9d8bbf12e8034b4d5960fc82aaf2d",
+      "git_blob": "46b1414a198bcbd1232743cb05a905872a609185",
+      "git_blob_lf": "46b1414a198bcbd1232743cb05a905872a609185"
     }
   ]
 }

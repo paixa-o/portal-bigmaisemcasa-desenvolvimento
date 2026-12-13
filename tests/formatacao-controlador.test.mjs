@@ -562,3 +562,16 @@ test('calendário destaca exclusivamente o dia atual sem alterar a seleção ou 
   assert.ok(!outro.classes.has('agenda-dia-hoje'));
   assert.equal(outro.atributos['aria-current'],undefined);
 });
+
+
+test('classificação efetiva distingue acesso desativado, individual, operacional e admin sem perder atuação',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../global/js/administracao/equipe-colaboradores.js',import.meta.url),'utf8'),ctx);
+ const fn=vm.runInContext('portalFinalidadesEfetivas',ctx);
+ const p={finalidades:['setor','consulta','motorista','separacao']};
+ assert.deepEqual(Array.from(fn({...p,tipo_acesso_efetivo:'sem_acesso'})),['setor','motorista','sem_acesso']);
+ assert.deepEqual(Array.from(fn({...p,tipo_acesso_efetivo:'individual'})),['setor','motorista','separacao','consulta']);
+ assert.deepEqual(Array.from(fn({...p,tipo_acesso_efetivo:'operacional'})),['setor','motorista','separacao','usuario']);
+ assert.deepEqual(Array.from(fn({...p,tipo_acesso_efetivo:'admin'})),['setor','motorista','separacao','admin']);
+ assert.deepEqual(Array.from(fn(p)),p.finalidades);
+});
