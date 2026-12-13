@@ -30,3 +30,7 @@ Em 09/12/2026, as RPCs de homologação e histórico v2 foram instaladas com gra
 ## Complemento de 10/12/2026
 
 [Conferência das 17 novas referências](contratos-rpc-complemento-2026-12-10.md). Verificação de existência e grants de catálogo; testes de autorização efetiva continuam pendentes.
+
+## Complemento de 13/12/2026 — pós-venda
+
+A migração `posvenda_buscar_pedido_real_v1` foi aplicada exclusivamente no DEV. A RPC `bigmais_exp_posvenda_buscar_pedido_v1(p_loja text, p_pedido text)` tem grant somente para authenticated entre os papéis da API. Consulta somente leitura, com sessão ativa e permissões `consultar` e `criar_dev_trc` para a loja. Verificados retorno de pedido real, retorno vazio e rejeição de acesso não autorizado. Teste visual em navegador pendente. O inventário passa a registrar 73 referências, 71 nomes distintos e 0 pendências de função/grant. Nenhuma alteração no ambiente oficial.
