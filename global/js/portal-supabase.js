@@ -3997,7 +3997,6 @@ function iniciarConsultaPedidoPosvendaV1() {
           const formatado=tipo==='CPF'?valor.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4'):valor.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5');
           opcoesDocumento.append(botao('Utilizar '+tipo+' '+formatado,()=>{
             if (!atual()||busy||aplicado!==p||g!==geracao) return;
-            if (!window.confirm('Você conferiu no cadastro original que este é o documento correto do cliente?')) return;
             $('novoCpf').value=valor;
             preenchidos.set('novoCpf',valor);
             opcoesDocumento.hidden=true;
