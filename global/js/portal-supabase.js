@@ -237,9 +237,9 @@ async function post(path, body, auth = false) {
   return portalEnviarRest({ base: BASE, chave: key, token, path, body, auth });
 }
 function clearSession() {
+  novidadesPortal.limpar();
   limparMeuPerfil();
   $('meuPerfilAbrir').hidden = true;
-  novidadesPortal.limpar();
   previaAgendaHome.limpar();
   gestaoCargos.limpar();
   gestaoEquipeColaboradores.limpar();
@@ -889,7 +889,7 @@ async function abrirSessaoDev83(tipo, ms) {
       $('portal').hidden = true;
       $('painelMinhas').hidden = true;
       $('sair').hidden = false;
-    $('meuPerfilAbrir').hidden = false;
+      $('meuPerfilAbrir').hidden = false;
       msg('Ainda não existem lançamentos de entregas para sua chapa.');
       return;
     }
@@ -952,7 +952,7 @@ async function abrirSessaoDev83(tipo, ms) {
   $('acesso').hidden = true;
   $('portal').hidden = false;
   $('sair').hidden = false;
-    $('meuPerfilAbrir').hidden = false;
+  $('meuPerfilAbrir').hidden = false;
   msg();
 }
 // Consulta de dados próprios sob demanda, sem armazenar informações pessoais no navegador.

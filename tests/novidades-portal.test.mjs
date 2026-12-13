@@ -40,3 +40,12 @@ test('comunicado e integração permanecem presentes na publicação',()=>{
  assert.equal((ctrl.match(/if \(token && sessaoDev83\) novidadesPortal\.abrir\(\);/g)||[]).length,2);
  assert.match(ctrl,/function clearSession\(\) \{\s*novidadesPortal\.limpar\(\)/);
 });
+
+test('perfil próprio mantém limpeza de sessão e ações do cabeçalho legíveis',()=>{
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const ctrl=readFileSync(new URL('../global/js/portal-supabase.js',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../global/css/conforto-visual.css',import.meta.url),'utf8');
+ assert.match(html,/id="meuPerfilAbrir"/);
+ assert.match(ctrl,/function clearSession\(\) \{\s*novidadesPortal\.limpar\(\);\s*limparMeuPerfil\(\);/);
+ assert.match(css,/#novidadesPortalAbrir, #verificarVersao6, #meuPerfilAbrir\) \{[\s\S]*?color: var\(--conforto-texto\)/);
+});
