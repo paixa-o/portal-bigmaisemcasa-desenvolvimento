@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 81,
-    "migracoes": 108,
-    "arquivosComCorrespondencia": 58,
-    "arquivosExatos": 58,
+    "arquivos": 82,
+    "migracoes": 109,
+    "arquivosComCorrespondencia": 59,
+    "arquivosExatos": 59,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -610,6 +610,22 @@
         "colaboradores_registros_reais_v1"
       ],
       "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/colaboradores/regras-ferias-v1.sql",
+      "categoria": "migracao",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "33af2ea3c957098e75edade122fa41a9255effed",
+      "bytes": 12402,
+      "correspondencias": [
+        {
+          "versao": "20261213092822",
+          "nome": "colaboradores_regras_ferias_v1",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [],
+      "situacao": "conteudo-registrado"
     },
     {
       "arquivo": "supabase/colaboradores/sem-acesso-v1.sql",
@@ -2209,6 +2225,15 @@
       "sha256": "d983cf702e40bb820c618e264a9d211a55dab27a96928b9710735289ad58f51d",
       "git_blob": "035f6f86fa64714be81694da3bcac93a6f71b2cc",
       "git_blob_lf": "035f6f86fa64714be81694da3bcac93a6f71b2cc"
+    },
+    {
+      "version": "20261213092822",
+      "name": "colaboradores_regras_ferias_v1",
+      "comandos": 1,
+      "bytes": 12402,
+      "sha256": "078061c53f0bc45f52f57023891749dd934236ae3c52038fc59f61c99c24dafd",
+      "git_blob": "33af2ea3c957098e75edade122fa41a9255effed",
+      "git_blob_lf": "33af2ea3c957098e75edade122fa41a9255effed"
     }
   ]
 }
