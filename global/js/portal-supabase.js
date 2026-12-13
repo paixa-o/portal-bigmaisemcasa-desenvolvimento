@@ -3834,6 +3834,36 @@ function catInit(prefix, opts = {}) {
       throw Error('Confira a quantidade dos produtos na tabela.');
     if (selected) throw Error('Adicione o produto pesquisado ou limpe o código antes de salvar.');
   };
+  // Adição de itens previamente validados no catálogo, sem alterar itens já lançados.
+  reset.adicionarImportados = async (skus, vigente) => {
+    if (busy || !available()) return null;
+    const active = token, g = generation, novos = [], avisos = [];
+    const vivo = () => active === token && g === generation && available() && vigente();
+    setBusy(true);
+    try {
+      for (const sku of [...new Set(skus)]) {
+        if (!vivo()) return null;
+        if (items.some(p => p.sku === sku)) { avisos.push(sku + ': já incluído'); continue; }
+        if (items.length + novos.length >= 20) { avisos.push('Limite de 20 produtos atingido.'); break; }
+        const {data: d} = await post('/rest/v1/rpc/bigmais_exp_buscar_produto',
+          {p_tipo:'SKU',p_codigo:sku}, true);
+        if (!vivo()) return null;
+        if (d?.sucesso !== true || d.encontrado !== true || d.ambiguo !== false ||
+            !validProduct(d.produto) || d.produto.sku !== sku) {
+          avisos.push(sku + ': confira no catálogo'); continue;
+        }
+        novos.push({...d.produto, quantidade:''});
+      }
+      if (!vivo()) return null;
+      if (novos.length) {
+        items.push(...novos);
+        clearRows();
+        el('Busca').value = '';
+        renderItems();
+      }
+      return {total:novos.length, avisos};
+    } finally { setBusy(false); }
+  };
   reset.payload = () => {
     reset.validate();
     return items.map((x) => ({ sku: x.sku, quantidade: x.quantidade }));
@@ -3842,6 +3872,136 @@ function catInit(prefix, opts = {}) {
 }
 const catResetNew = catInit(''),
   catResetEdit = catInit('ed_');
+/* Pós-venda: busca de referência; o contrato de gravação permanece inalterado. */
+function iniciarConsultaPedidoPosvendaV1() {
+  const dlg = $('nova'), pedido = $('novoPedido'), loja = $('novaLoja');
+  const criar = (tag, texto = '', classe = '') => {
+    const el = document.createElement(tag);
+    el.textContent = texto;
+    if (classe) el.className = classe;
+    return el;
+  };
+  const botao = (texto, acao) => {
+    const el = criar('button', texto, 'sec');
+    el.type = 'button'; el.addEventListener('click', acao); return el;
+  };
+  const painel = criar('section', '', 'catPainel');
+  painel.setAttribute('aria-label','Consulta de pedido importado');
+  const estado = criar('p','Informe o pedido e a loja para consultar a importação.','nota');
+  estado.setAttribute('role','status'); estado.setAttribute('aria-live','polite');
+  const resultados = criar('div'), detalhes = criar('div');
+  painel.append(criar('h3','Pedido importado'), botao('Buscar pedido', () => buscar()), estado, resultados, detalhes);
+  pedido.closest('.campos2').after(painel);
+  let geracao = 0, aplicado = null, preenchidos = new Map();
+  const atual = () => dlg.open && !!token && !pendingCreate && allowedCreationStores().includes(loja.value);
+  function limpar(limparCampos = false) {
+    geracao++; aplicado = null;
+    if (limparCampos) {
+      for (const [id, valor] of preenchidos) if ($(id).value === valor) $(id).value = '';
+    }
+    preenchidos.clear();
+    resultados.replaceChildren(); detalhes.replaceChildren();
+    estado.textContent = 'Informe o pedido e a loja para consultar a importação.';
+  }
+  function preencher(id, valor) {
+    if (typeof valor !== 'string' || !valor || $(id).value.trim()) return;
+    $(id).value = valor; preenchidos.set(id, valor);
+  }
+  function usar(p, g) {
+    if (!atual() || busy || g !== geracao || !/^\d{1,20}$/.test(p.pedido_id)) return;
+    pedido.value = p.pedido_id;
+    aplicado = p;
+    preencher('novoCliente', typeof p.nome_cliente === 'string' ? p.nome_cliente.slice(0,160) : '');
+    if ($('novaTipo').value === 'DEV' && /^\d{1,12}$/.test(p.nota_fiscal || '')) preencher('novoNF',p.nota_fiscal);
+    resultados.replaceChildren(); detalhes.replaceChildren();
+    estado.textContent = 'Referência localizada. Confira os dados; CPF, telefone, endereço e valores fiscais não são preenchidos pela importação.';
+    const data = p.importado_em ? new Date(p.importado_em).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}) : 'não informada';
+    detalhes.append(criar('p','Pedido ' + p.pedido_id + ' · ' + (p.status_origem || 'Situação não informada') + ' · Última importação: ' + data,'nota'));
+    if (p.ocorrencias?.length) {
+      detalhes.append(criar('p','Solicitações já registradas para este número de pedido (até 20). Confira possíveis duplicidades.','nota'));
+      const hist = criar('ul');
+      for (const o of p.ocorrencias) hist.append(criar('li',[o.protocolo,o.tipo,o.status,o.data_solicitacao].filter(Boolean).join(' · ')));
+      detalhes.append(hist);
+    }
+    if (!Array.isArray(p.itens) || !p.itens.length) {
+      detalhes.append(criar('p','Nenhum item disponível nesta importação. Use o catálogo existente.','nota')); return;
+    }
+    const busca = criar('input'); busca.type = 'search'; busca.placeholder = 'Pesquisar produto, SKU ou EAN';
+    busca.setAttribute('aria-label','Pesquisar produtos do pedido');
+    const lista = criar('div'), pag = criar('div','','paginacao'), info = criar('span');
+    const escolhidos = new Set(); let pagina = 0;
+    const anterior = botao('Anterior',()=>{pagina--;render();});
+    const seguinte = botao('Próxima',()=>{pagina++;render();});
+    pag.append(anterior,info,seguinte);
+    const selecao = criar('p','','nota'); selecao.setAttribute('aria-live','polite');
+    const render = () => {
+      const termo = busca.value.toLocaleLowerCase('pt-BR').trim();
+      const filtrados = p.itens.filter(i=>[i.sku,i.ean,i.descricao].some(x=>String(x||'').toLocaleLowerCase('pt-BR').includes(termo)));
+      pagina = Math.max(0,Math.min(pagina,Math.ceil(filtrados.length/10)-1));
+      lista.replaceChildren();
+      for (const i of filtrados.slice(pagina*10,pagina*10+10)) {
+        const linha = criar('label','','check'), check = criar('input');
+        check.type='checkbox'; check.checked=escolhidos.has(i.sku);
+        check.disabled=!i.sku_catalogado || !i.sku;
+        check.addEventListener('change',()=>{
+          if (check.checked) escolhidos.add(i.sku); else escolhidos.delete(i.sku);
+          selecao.textContent=escolhidos.size+' SKU(s) selecionado(s).';
+          render();
+        });
+        linha.append(check,document.createTextNode([i.descricao,i.sku ? 'SKU '+i.sku : '', 'Quantidade de origem: '+(i.qtd_origem ?? '—')+' '+(i.unidade||''),i.item_cortado ? 'Item cortado — confira' : '',!i.sku_catalogado ? 'Confira no catálogo' : ''].filter(Boolean).join(' · ')));
+        lista.append(linha);
+      }
+      if (!filtrados.length) lista.append(criar('p','Nenhum produto localizado.','nota'));
+      anterior.disabled=pagina===0; seguinte.disabled=(pagina+1)*10>=filtrados.length;
+      info.textContent=(pagina+1)+' / '+Math.max(1,Math.ceil(filtrados.length/10));
+    };
+    busca.addEventListener('input',()=>{pagina=0;render();});
+    detalhes.append(criar('h3','Produtos da última importação'),
+      criar('p','Selecione os produtos e informe a quantidade na tabela da solicitação. A importação é apenas uma referência; use o catálogo para divergências.','nota'),
+      busca, lista, pag, selecao, botao('Adicionar produtos selecionados',async()=>{
+        if (!atual() || busy || aplicado !== p || g !== geracao) return;
+        if ($('compraInteira').checked) {selecao.textContent='Desmarque Compra inteira para adicionar itens individuais.';return;}
+        if (!escolhidos.size) {selecao.textContent='Selecione os produtos.';return;}
+        try {
+          const r = await catResetNew.adicionarImportados([...escolhidos],()=>atual()&&aplicado===p&&g===geracao);
+          if (!r || g!==geracao) return;
+          escolhidos.clear();render();
+          selecao.textContent=r.total+' produto(s) adicionado(s). Preencha as quantidades. '+r.avisos.join(' · ');
+        } catch { if(g===geracao) selecao.textContent='Não foi possível consultar o catálogo. Tente novamente ou use a busca manual.'; }
+      }));
+    if (Number(p.itens_total)>p.itens.length) detalhes.append(criar('p','A lista importada foi limitada a 500 itens. Use o catálogo para os demais.','nota'));
+    render();
+  }
+  async function buscar() {
+    if (!atual() || busy || !/^\d{1,20}$/.test(pedido.value.trim())) return;
+    const n=pedido.value.trim(), l=loja.value, active=token, g=++geracao;
+    aplicado=null; resultados.replaceChildren(); detalhes.replaceChildren();
+    const vigente=()=>atual()&&active===token&&g===geracao&&pedido.value.trim()===n&&loja.value===l;
+    estado.textContent='Consultando pedidos importados...';
+    setBusy(true);
+    try {
+      const {data:d}=await post('/rest/v1/rpc/bigmais_exp_posvenda_buscar_pedido_v1',{p_loja:l,p_pedido:n},true);
+      if(!vigente()) return;
+      if(!Array.isArray(d?.pedidos)) throw Error('Resposta inválida');
+      if(!d.pedidos.length) {estado.textContent='Pedido não localizado na importação. Prossiga com o cadastro manual.';return;}
+      estado.textContent=d.pedidos.length>1?'Mais de um pedido localizado. Confira e selecione o correto.':'Pedido localizado. Confirme os dados para utilizar.';
+      for (const p of d.pedidos) {
+        const linha=criar('div','','catLinha');
+        linha.append(criar('div',[p.pedido_id,p.pedido_erp?'ERP '+p.pedido_erp:'',p.nome_cliente,p.data_pedido].filter(Boolean).join(' · ')),botao('Utilizar pedido',()=>usar(p,g)));
+        resultados.append(linha);
+      }
+    } catch { if(vigente()) estado.textContent='Consulta indisponível. Você pode preencher manualmente ou tentar novamente.'; }
+    finally {setBusy(false);}
+  }
+  pedido.addEventListener('input',()=>limpar(true));
+  pedido.addEventListener('change',()=>buscar());
+  pedido.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buscar();}});
+  loja.addEventListener('change',()=>{limpar(true);buscar();});
+  $('novaForm').addEventListener('reset',()=>limpar());
+  dlg.addEventListener('close',()=>limpar());
+}
+iniciarConsultaPedidoPosvendaV1();
+
 const catResetConfDev814 = catInit('conf_', {
   dialog: 'doc53',
   textarea: 'doc53Itens',
