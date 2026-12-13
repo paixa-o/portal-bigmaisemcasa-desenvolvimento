@@ -187,7 +187,7 @@ function portalCompromissosResumo(p, registros, itens) {
       .map((r) => r.id)
   );
   return itens
-    .filter((i) => i.categoria === 'evento' && i.loja === p.loja && ids.has(i.registro))
+    .filter((i) => i.categoria === 'evento' && i.loja === p.loja && (ids.has(i.registro) || (i.registro.startsWith('google:') && i.pessoa_externa === p.id)))
     .sort(
       (a, b) =>
         a.inicio.localeCompare(b.inicio) || (a.hora_inicio || '').localeCompare(b.hora_inicio || '')

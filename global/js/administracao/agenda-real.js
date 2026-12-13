@@ -63,6 +63,7 @@ function portalValidarAgendaReal(d, f, contexto) {
     'repetir_ate',
     'pode_editar',
     'revisao',
+    'pessoa_externa',
   ];
   if (
     !d ||
@@ -86,6 +87,7 @@ function portalValidarAgendaReal(d, f, contexto) {
         !i ||
         Object.keys(i).some((k) => !chaves.includes(k)) ||
         typeof i.registro !== 'string' ||
+        ('pessoa_externa' in i && (typeof i.pessoa_externa !== 'string' || !i.pessoa_externa || i.categoria !== 'evento' || i.pode_editar !== false || !i.registro.startsWith('google:'))) ||
         typeof i.nome !== 'string' ||
         typeof i.titulo !== 'string' ||
         !d.lojas.some((l) => l.id === i.loja) ||
