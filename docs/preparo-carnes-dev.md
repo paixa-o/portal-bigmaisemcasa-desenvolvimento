@@ -5,3 +5,6 @@ A gestão envia sugestões independentes de designação, com pedido manual, loj
 
 ## Consulta de dados avulsos
 Loja identificada pelo pedido quando encontrado sem ambiguidade dentro do escopo; preenchimento manual se não localizado. Produto pesquisado no catálogo real e revalidado no servidor por SKU, EAN, descrição e unidade. Máscara KG com três decimais; UN inteira. Preço omitido no formulário e na exibição avulsa, mantido nos preparos de pedidos designados. Destinatário continua sendo um separador habilitado da loja. Nenhuma sugestão real enviada durante os testes de consulta.
+
+## Busca dinâmica
+Tablet e gestão consultam após 350 ms sem digitação, a partir de dois caracteres, ignorando respostas antigas e exigindo seleção do produto. Aceita SKU, EAN, nome e código de balança (EAN de produto de peso sem dígito final, inclusive zeros à esquerda). Correspondências exatas primeiro, código de balança depois. Nenhum dado operacional criado para teste.

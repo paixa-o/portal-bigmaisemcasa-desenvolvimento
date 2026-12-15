@@ -72,7 +72,7 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
     const campos=[pedido,loja,sep,codigo,qtd,obs];
     const vigente=()=>dialogo===d&&vivo();
     const atualizarBotao=()=>{salvar.disabled=ocupado||consultandoPedido||consultandoProduto||!selecionado;};
-    pedido.inputMode='numeric';pedido.maxLength=24;pedido.value=i?.pedido_id||input.value.trim();codigo.maxLength=100;codigo.placeholder='Pesquisar por nome, SKU ou EAN';qtd.inputMode='numeric';qtd.disabled=true;qtd.placeholder='Selecione um produto';obs.maxLength=300;obs.rows=3;
+    pedido.inputMode='numeric';pedido.maxLength=24;pedido.value=i?.pedido_id||input.value.trim();codigo.maxLength=100;codigo.placeholder='Nome, SKU, EAN ou código de balança';qtd.inputMode='numeric';qtd.disabled=true;qtd.placeholder='Selecione um produto';obs.maxLength=300;obs.rows=3;
     opt(loja,'','Selecione a loja');for(const l of lojas)opt(loja,l.id,l.rotulo);if(lojas.length===1)loja.value=lojas[0].id;
     function destinos(){
       const anterior=sep.value;sep.replaceChildren();opt(sep,'','Selecione o açougueiro');
@@ -102,20 +102,28 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
       selecionado=p;lista.replaceChildren();resumo.replaceChildren(el('strong',p.descricao),el('p','SKU '+p.sku+' · EAN '+p.ean+' · '+(p.unidade==='KG'?'Quilograma (kg)':'Unidade (UN)'),'nota'));
       qtd.disabled=false;qtd.value='';qtd.placeholder=p.unidade==='KG'?'0,000':'0';qtdLabel.textContent=p.unidade==='KG'?'Peso (kg)':'Quantidade (UN)';atualizarBotao();qtd.focus();
     }
-    const buscarProduto=bot('Buscar produto',async()=>{
-      const c=codigo.value.trim();if(ocupado||consultandoProduto||c.length<2)return;
-      consultandoProduto=true;selecionado=null;qtd.disabled=true;qtd.value='';resumo.replaceChildren();lista.textContent='Consultando catálogo…';atualizarBotao();buscarProduto.disabled=true;
+    let esperaProduto=null, revisaoProduto=0, repetirProduto=false;
+    function agendarProduto(){
+      clearTimeout(esperaProduto);
+      if(!vigente()||codigo.value.trim().length<2||selecionado)return;
+      esperaProduto=setTimeout(()=>{esperaProduto=null;consultarProduto();},350);
+    }
+    async function consultarProduto(){
+      const c=codigo.value.trim();if(ocupado||!vigente()||c.length<2||selecionado)return;
+      if(consultandoProduto){repetirProduto=true;return;}
+      const v=revisaoProduto;consultandoProduto=true;repetirProduto=false;lista.textContent='Consultando catálogo…';atualizarBotao();
       try{
-        const r=await req('consultar_avulsa',{codigo:c});if(!vigente()||codigo.value.trim()!==c)return;
+        const r=await req('consultar_avulsa',{codigo:c});if(!vigente()||v!==revisaoProduto||codigo.value.trim()!==c)return;
         if(r.modo!=='CATALOGO_AVULSA'||!Array.isArray(r.produtos))throw Error('Consulta não confirmada.');
         lista.replaceChildren();if(!r.produtos.length){lista.textContent='Nenhum produto localizado.';return;}
-        if(r.produtos.length===1){escolher(r.produtos[0]);return;}
-        for(const p of r.produtos)lista.append(bot(p.descricao+' · SKU '+p.sku+' · EAN '+p.ean,()=>escolher(p)));
-      }catch(e){if(vigente())lista.textContent=e.message||'Consulta indisponível.';}
-      finally{consultandoProduto=false;buscarProduto.disabled=false;if(vigente())atualizarBotao();}
-    });
-    codigo.oninput=()=>{selecionado=null;lista.replaceChildren();resumo.replaceChildren();qtd.value='';qtd.disabled=true;atualizarBotao();};
+        for(const p of r.produtos)lista.append(bot(p.descricao+' · SKU '+p.sku+' · EAN '+p.ean+(p.prioridade===1?' · Código de balança':''),()=>{revisaoProduto++;clearTimeout(esperaProduto);repetirProduto=false;escolher(p);}));
+      }catch(e){if(vigente()&&v===revisaoProduto)lista.textContent=e.message||'Consulta indisponível.';}
+      finally{consultandoProduto=false;if(vigente()){atualizarBotao();if(repetirProduto&&!selecionado){repetirProduto=false;agendarProduto();}}}
+    }
+    const buscarProduto=bot('Buscar produto',()=>{clearTimeout(esperaProduto);esperaProduto=null;consultarProduto();});
+    codigo.oninput=()=>{revisaoProduto++;repetirProduto=false;selecionado=null;clearTimeout(esperaProduto);lista.textContent=codigo.value.trim().length<2?'':'Buscando produtos…';resumo.replaceChildren();qtd.value='';qtd.disabled=true;atualizarBotao();agendarProduto();};
     codigo.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();buscarProduto.click();}};
+    d.addEventListener('close',()=>{revisaoProduto++;clearTimeout(esperaProduto);repetirProduto=false;});
     pedido.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();consultarPedido();}};
     qtd.oninput=()=>{if(selecionado)qtd.value=mascararQuantidadeAvulsa(qtd.value,selecionado.unidade);};
     const salvar=bot('Enviar ao açougueiro',async()=>{

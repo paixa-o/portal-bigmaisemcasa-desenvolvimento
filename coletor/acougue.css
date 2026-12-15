@@ -177,3 +177,8 @@ body.modo-acougue:not(.print53Ativo, .producaoConferenciaImprimindo) {
 }
 
 .modo-acougue .acougue-sugestao-destaque { padding: 10px; color: #805a0b; background: #fff3d8; border-radius: 8px; font-weight: 700; }
+
+.modo-acougue .acougue-catalogo { max-height: min(245px,34vh); overflow-y: auto; display:grid; gap:6px; margin:8px 0; }
+.modo-acougue .acougue-catalogo button.acougue-catalogo-item { margin:0; padding:10px 12px; text-align:left; display:grid; gap:4px; min-height:54px; }
+.modo-acougue .acougue-catalogo-item span { font-size:12px; color:var(--acougue-muted); }
+.modo-acougue .acougue-catalogo > p { margin:4px 0; }

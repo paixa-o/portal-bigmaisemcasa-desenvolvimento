@@ -12,7 +12,7 @@
     },
     {
       "arquivo": "coletor/acougue.css",
-      "bytes": 8898
+      "bytes": 9314
     },
     {
       "arquivo": "coletor/estilo.css",
@@ -601,6 +601,11 @@
     },
     {
       "arquivo": "supabase/producao/acougue-avulsas-dev.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "aplicada-dev"
+    },
+    {
+      "arquivo": "supabase/producao/acougue-busca-balanca-dev.sql",
       "categoria": "alteracao-documentada",
       "aplicacao": "aplicada-dev"
     },

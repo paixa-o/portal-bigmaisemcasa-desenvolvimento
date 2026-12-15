@@ -8012,7 +8012,7 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
       },
     };
     if (modo === 'acougue') {
-      const m=await import('../../producao/acougue-gestao.mjs?v=3-catalogo');
+      const m=await import('../../producao/acougue-gestao.mjs?v=4-busca');
       if(!atual())return;
       previaProducaoFecharV1=m.abrirGestaoAcougue({...opcoes,pedidoInicial:navegacao?.pedido||''});
     } else if (modo === 'importacao') {

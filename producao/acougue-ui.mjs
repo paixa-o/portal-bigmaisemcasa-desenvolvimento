@@ -142,33 +142,56 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   }
   function indisponivel(i){
     if(!valido||busy)return;
-    const d=dialog('Produto indisponível'), codigo=el('input'), obs=el('textarea'), result=el('div'), aviso=el('p','','acougue-alerta'), qtd=el('input');
-    codigo.placeholder='Nome, SKU ou EAN do produto sugerido';codigo.maxLength=100;obs.maxLength=300;obs.rows=3;qtd.inputMode='decimal';qtd.hidden=true;
-    let sugestao=null, buscando=false;
+    const d=dialog('Produto indisponível'), codigo=el('input'), obs=el('textarea'), result=el('div',null,'acougue-catalogo'), aviso=el('p','','acougue-alerta'), qtd=el('input');
+    codigo.placeholder='Nome, SKU, EAN ou código de balança';codigo.maxLength=100;obs.maxLength=300;obs.rows=3;qtd.inputMode='decimal';qtd.hidden=true;
+    result.setAttribute('aria-live','polite');
+    let sugestao=null, buscando=false, espera=null, revisao=0, repetir=false;
+    const vigente=()=>vivo()&&modal===d&&d.open;
     d.append(el('p',i.descricao+' · '+peso(i.quantidade_designada,i.unidade_designada)+' · Pedido #'+i.pedido_id));
-    const buscar=bot('Consultar catálogo',async()=>{
-      if(buscando||codigo.value.trim().length<2)return;
-      buscando=true;sugestao=null;qtd.hidden=true;result.textContent='Consultando…';buscar.disabled=true;
+    function agendar(){
+      clearTimeout(espera);
+      if(!vigente()||codigo.value.trim().length<2)return;
+      espera=setTimeout(()=>{espera=null;consultar();},350);
+    }
+    async function consultar(){
+      if(!vigente()||codigo.value.trim().length<2||sugestao)return;
+      if(buscando){repetir=true;return;}
+      const c=codigo.value.trim(), v=revisao;
+      buscando=true;repetir=false;result.textContent='Consultando…';
       try{
-        const r=await request('acougue_buscar',{designacao_id:i.designacao_id,item_id:i.item_id,codigo:codigo.value.trim()});if(modal!==d)return;
+        const r=await request('acougue_buscar',{designacao_id:i.designacao_id,item_id:i.item_id,codigo:c},AbortSignal.timeout(12000));
+        if(!vigente()||v!==revisao||codigo.value.trim()!==c)return;
         result.replaceChildren();
-        if(r.modo!=='CATALOGO_ACOUGUE'||!r.produtos?.length){result.textContent='Produto não localizado ou não permitido.';return;}
-        for(const p of r.produtos)result.append(bot(p.descricao+' · SKU '+p.sku+' · EAN '+p.ean,()=>{
-          sugestao=p;result.textContent=p.descricao+' · SKU '+p.sku+' · EAN '+p.ean;
-          qtd.hidden=false;qtd.placeholder='Quantidade da sugestão ('+p.unidade+')';qtd.value=p.unidade===i.unidade_designada?String(i.quantidade_designada).replace('.',','):'';
-        }));
-      }catch{if(modal===d)result.textContent='Consulta indisponível. Confira a conexão.';}
-      finally{buscando=false;buscar.disabled=false;}
+        if(r.modo!=='CATALOGO_ACOUGUE'||!Array.isArray(r.produtos))throw Error('Consulta não confirmada.');
+        if(!r.produtos.length){result.textContent='Nenhum produto localizado.';return;}
+        for(const p of r.produtos){
+          const n=bot('',()=>{
+            revisao++;clearTimeout(espera);repetir=false;sugestao=p;
+            result.replaceChildren(el('strong',p.descricao),el('p','SKU '+p.sku+' · EAN '+p.ean,'nota'));
+            qtd.hidden=false;qtd.placeholder='Quantidade da sugestão ('+p.unidade+')';qtd.setAttribute('aria-label',qtd.placeholder);
+            qtd.value=p.unidade===i.unidade_designada?String(i.quantidade_designada).replace('.',','):'';aviso.textContent='';
+          },'sec acougue-catalogo-item');
+          n.append(el('strong',p.descricao),el('span','SKU '+p.sku+' · EAN '+p.ean+(p.prioridade===1?' · Código de balança':'')));
+          result.append(n);
+        }
+      }catch{if(vigente()&&v===revisao)result.textContent='Consulta indisponível. Toque em buscar para tentar novamente.';}
+      finally{buscando=false;if(repetir&&vigente()&&!sugestao){repetir=false;agendar();}}
+    }
+    const buscar=bot('Buscar novamente',()=>{clearTimeout(espera);espera=null;consultar();});
+    codigo.addEventListener('input',()=>{
+      revisao++;sugestao=null;repetir=false;clearTimeout(espera);espera=null;qtd.hidden=true;qtd.value='';aviso.textContent='';
+      result.textContent=codigo.value.trim().length<2?'Digite ao menos dois caracteres.':'Buscando produtos…';agendar();
     });
-    codigo.addEventListener('input',()=>{sugestao=null;result.textContent='';qtd.hidden=true;});
-    d.append(label('Sugestão (opcional)',codigo),buscar,result,qtd,label('Observação da sugestão / motivo da falta',obs),aviso);
+    codigo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buscar.click();}});
+    d.addEventListener('close',()=>{revisao++;clearTimeout(espera);repetir=false;});
+    d.append(label('Sugestão (opcional)',codigo),el('p','A busca começa automaticamente. Para produtos de peso, digite também o EAN sem o último dígito.','nota'),result,buscar,qtd,label('Observação da sugestão / motivo da falta',obs),aviso);
     d.append(bot('Registrar indisponibilidade',()=>{
-      if(buscando)return;
-      if(codigo.value.trim()&&!sugestao){aviso.textContent='Consulte o produto ou limpe o código para registrar sem sugestão.';return;}
+      if(codigo.value.trim()&&!sugestao){aviso.textContent='Selecione um produto ou limpe o código para registrar sem sugestão.';return;}
       const quantidade=qtd.value.trim().replace(',','.');
       if(sugestao&&(!/^\d+(?:\.\d{1,3})?$/.test(quantidade)||Number(quantidade)<=0||(sugestao.unidade==='UN'&&!Number.isInteger(Number(quantidade))))){aviso.textContent='Informe a quantidade da alternativa.';return;}
       const s=sugestao?.sku||'';d.close();baixar(i,'0',obs.value.trim()||'Indisponível no açougue',s,quantidade);
     },'acougue-falta'),bot('Voltar',()=>d.close()));
+    codigo.focus();
   }
   async function resolver(i,situacao){
     if(!vivo()||busy||!valido)return;
