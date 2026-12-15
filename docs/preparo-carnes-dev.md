@@ -26,3 +26,6 @@ Painel aceita departamento ACOUGUE e designações de PERECIVEIS cujo grupo cong
 
 ## Gestão visual e histórico diário
 Responsável designa; açougueiro prepara ou registra falta e sugestão opcional; atendimento consulta o cliente externamente e registra decisão, peso e corte; alternativa autorizada retorna à fila prioritária. Gestão agrupa por resultado do item, preserva original e alternativa e mantém encerramentos de hoje consultáveis. Histórico diário do tablet consulta eventos reais por data, separador e lojas autorizadas, agrupados por pedido, com filtros locais. Contadores de preparados/faltas incluem encerrados e avulsas; recusas separadas; fila atual é independente. Nenhuma mensagem ao cliente enviada automaticamente.
+
+## Modo de foco
+Tela cheia usa a raiz do painel, com cartão atual centralizado, nome, peso, preparo e ações ampliados. Oculta fila lateral e resumo detalhado, mantém fila compacta, avisos, atualização e histórico. Esc ou botão de saída restauram a interface; navegadores sem Fullscreen API usam foco CSS. Nenhuma mudança na fila ou nos registros operacionais.

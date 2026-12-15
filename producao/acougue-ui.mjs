@@ -42,16 +42,51 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;if(cls)n.className=cls;return n;};
   const bot=(t,fn,cls='sec')=>{const n=el('button',t,cls);n.type='button';n.onclick=fn;return n;};
   const root=el('div',null,'acougue-painel');
-  const top=el('div',null,'acougue-topo'), status=el('p','','acougue-status'), body=el('div');
+  const top=el('div',null,'acougue-topo'), status=el('p','','acougue-status'), body=el('div',null,'acougue-conteudo');
   status.setAttribute('role','status');status.setAttribute('aria-live','polite');
   let rows=[], avulsas=[], bloqueadas=[], eventosDia=null, atualId='', busy=false, encerrado=false, valido=false, modal=null, timer=null;
   const vivo=()=>!encerrado&&atual();
   const atualizar=bot('Atualizar',()=>carregar());
-  const cheia=bot('Tela cheia',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{status.textContent='Tela cheia indisponível neste dispositivo.';}});
+  // O painel inteiro (incluindo diálogos) é a raiz da tela cheia; só o preparo fica em destaque.
+  let foco=false, nativo=false, alternando=false;
+  const filaCompacta=el('span','','acougue-foco-fila');
+  const cheia=bot('Tela cheia',alternarFoco,'sec acougue-foco-toggle');
+  cheia.setAttribute('aria-pressed','false');
+  function definirFoco(ativo){
+    foco=ativo;root.classList.toggle('acougue-foco',ativo);
+    cheia.textContent=ativo?'Sair da tela cheia':'Tela cheia';
+    cheia.setAttribute('aria-pressed',String(ativo));
+  }
+  function mudouTelaCheia(){
+    if(document.fullscreenElement===root){nativo=true;return;}
+    if(nativo){nativo=false;definirFoco(false);}
+  }
+  async function alternarFoco(){
+    if(!vivo()||alternando)return;
+    alternando=true;
+    try{
+      if(foco){
+        if(document.fullscreenElement===root)await document.exitFullscreen();
+        nativo=false;definirFoco(false);
+      }else{
+        definirFoco(true);
+        // Fallback mantém o modo de foco em tablets/navegadores sem Fullscreen API.
+        if(typeof root.requestFullscreen==='function'&&!document.fullscreenElement){
+          try{await root.requestFullscreen();if(vivo())nativo=document.fullscreenElement===root;else if(document.fullscreenElement===root)await document.exitFullscreen();}catch{/* modo de foco CSS preservado */}
+        }
+      }
+    }catch{if(vivo())status.textContent='Não foi possível sair da tela cheia. Use o controle do navegador.';}
+    finally{alternando=false;}
+  }
+  function escaparFoco(e){
+    if(e.key==='Escape'&&foco&&!nativo&&!modal){e.preventDefault();alternarFoco();}
+  }
+  document.addEventListener('fullscreenchange',mudouTelaCheia);
+  document.addEventListener('keydown',escaparFoco);
   const hist=bot('Histórico',()=>historico());
-  top.append(el('h2','Preparo de carnes'),atualizar,hist,cheia);
+  top.append(el('h2','Preparo de carnes'),filaCompacta,atualizar,hist,cheia);
   root.append(top,status,body);host.replaceChildren(root);
-  function bloquear(v){busy=v;for(const b of root.querySelectorAll('button'))b.disabled=v;atualizar.disabled=v;}
+  function bloquear(v){busy=v;for(const b of root.querySelectorAll('button'))if(b!==cheia)b.disabled=v;atualizar.disabled=v;}
   async function ler(){
     const [r,av]=await Promise.all([request('coletor_listar',{}),request('acougue_avulsas',{})]);
     if(!vivo())return false;
@@ -99,6 +134,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     if(!vivo())return;
     body.replaceChildren();
     const f=fila(),i=f[0], ativos=rows.filter(x=>!x.finalizado_em);
+    filaCompacta.textContent=i?'Na fila: '+f.length+' · '+Math.max(0,f.length-1)+' depois deste':'Nenhum preparo na fila';
     const resumo=el('div',null,'acougue-resumo');
     const totais=eventosDia===null?null:resumoHistoricoAcougue(eventosDia);
     resumo.append(card('Na fila agora',String(f.length)),card('Preparados hoje',totais?String(totais.preparados):'—'),card('Indisponíveis / parciais hoje',totais?String(totais.faltas):'—'));
@@ -106,7 +142,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     const esperando=ativos.filter(x=>x.aguardando_cliente===true);if(esperando.length)body.append(el('p',esperando.length+' sugestão(ões) aguardando confirmação do cliente ou dos detalhes na gestão. Continue os outros preparos.','acougue-sugestao-destaque'));
     const revisao=ativos.filter(x=>x.situacao_separacao==='REVISAR');
     if(revisao.length)body.append(el('p',revisao.length+' item(ns) em revisão de origem. Consulte a gestão antes de preparar.','acougue-alerta'));
-    if(!i){const c=el('section',null,'painel');c.append(el('h2',valido?'Nenhum preparo pendente':'Fila indisponível'),el('p','Aguardando designações de açougue, perecíveis de balcão ou sugestões avulsas enviadas ao usuário.'));body.append(c);}
+    if(!i){const c=el('section',null,'painel acougue-sem-preparo');c.append(el('h2',valido?'Nenhum preparo pendente':'Fila indisponível'),el('p','Aguardando designações de açougue, perecíveis de balcão ou sugestões avulsas enviadas ao usuário.'));body.append(c);}
     else{
       aoMudarDesignacao?.(i.iniciado_coletor_em?i.designacao_id:'');
       const layout=el('div',null,'acougue-layout'), main=el('article',null,'painel acougue-atual'), aside=el('aside',null,'painel acougue-lateral');
@@ -288,5 +324,5 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   }
   receberAtualizacao?.(r=>{if(vivo()&&!busy&&!modal){rows=r.filter(carne);valido=true;render();}});
   carregar();timer=setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)carregar(true);},20000);
-  return ()=>{encerrado=true;clearInterval(timer);modal?.close();root.remove();};
+  return ()=>{encerrado=true;clearInterval(timer);document.removeEventListener('fullscreenchange',mudouTelaCheia);document.removeEventListener('keydown',escaparFoco);if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});definirFoco(false);modal?.close();root.remove();};
 }

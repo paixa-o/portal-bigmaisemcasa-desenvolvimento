@@ -202,3 +202,55 @@ body.modo-acougue:not(.print53Ativo, .producaoConferenciaImprimindo) {
 .modo-acougue .acougue-dialog textarea{min-height:110px;resize:vertical;line-height:1.5;}
 .modo-acougue .acougue-dialog :is(input,textarea,select):focus{outline:2px solid #296ed2;outline-offset:2px;}
 @media(max-width:650px){.modo-acougue .acougue-historico-filtros{grid-template-columns:1fr;gap:0}.modo-acougue .acougue-historico-item{grid-template-columns:1fr}.modo-acougue .acougue-historico-info{justify-items:start;text-align:left;}.modo-acougue .acougue-historico-resumo .acougue-dado strong{font-size:20px}}
+
+/* Modo de foco: o cartão permanece centralizado e recebe toda a área útil.
+ * A raiz inclui os diálogos de indisponibilidade e os avisos de operação. */
+.modo-acougue .acougue-foco-fila { display:none; }
+.modo-acougue:has(.acougue-painel.acougue-foco) { overflow:hidden; }
+.modo-acougue:has(.acougue-painel.acougue-foco) > header,
+.modo-acougue:has(.acougue-painel.acougue-foco) > main > :not(#tarefas) { display:none !important; }
+.modo-acougue .acougue-painel.acougue-foco {
+  position:fixed; inset:0; z-index:10000; width:100%; max-width:none;
+  height:100vh; height:100dvh; max-height:none; box-sizing:border-box;
+  display:flex; flex-direction:column; gap:8px; overflow:auto;
+  padding:clamp(12px,2vw,30px); background:#e8edf2; color:var(--acougue-texto);
+  overscroll-behavior:contain;
+}
+.modo-acougue .acougue-foco:fullscreen { margin:0; }
+.modo-acougue .acougue-foco .acougue-topo { flex:0 0 auto; width:min(100%,1460px); margin-inline:auto; }
+.modo-acougue .acougue-foco .acougue-topo h2 { font-size:15px; margin-right:auto; width:auto; }
+.modo-acougue .acougue-foco .acougue-topo button.sec { min-height:42px; }
+.modo-acougue .acougue-foco .acougue-foco-fila { display:block; font-size:13px; font-weight:650; color:var(--acougue-muted); }
+.modo-acougue .acougue-foco .acougue-status { width:min(100%,1460px); margin-inline:auto; }
+.modo-acougue .acougue-foco .acougue-conteudo { display:flex; flex:1 0 auto; flex-direction:column; width:100%; min-width:0; }
+.modo-acougue .acougue-foco .acougue-conteudo > :is(.acougue-sugestao-destaque,.acougue-alerta) { width:min(100%,1460px); margin:4px auto; }
+.modo-acougue .acougue-foco :is(.acougue-lateral,.acougue-resumo,.acougue-contador-nota,.acougue-sugestoes) { display:none; }
+.modo-acougue .acougue-foco .acougue-layout {
+  grid-template-columns:minmax(0,1fr); width:min(100%,1460px);
+  margin:auto; padding-block:8px; align-items:stretch;
+}
+.modo-acougue .acougue-foco .acougue-atual {
+  background:#fff; border-color:#b9c5d0; box-shadow:0 8px 28px #26374714;
+}
+.modo-acougue .acougue-foco .acougue-cabecalho { padding:clamp(12px,2vh,20px) clamp(18px,3vw,44px); font-size:14px; flex-wrap:wrap; }
+.modo-acougue .acougue-foco .acougue-produto {
+  text-align:center; padding:clamp(12px,2vh,30px) clamp(18px,3vw,44px) 12px;
+  display:flex; flex-direction:column; align-items:stretch; justify-content:center;
+}
+.modo-acougue .acougue-foco .acougue-atual h1 { font-size:clamp(30px,min(5.2vw,8vh),80px); line-height:1.08; margin:0 0 8px; }
+.modo-acougue .acougue-foco .acougue-codigo { font-size:clamp(14px,1.5vw,20px); }
+.modo-acougue .acougue-foco .acougue-peso { justify-content:center; margin:clamp(10px,2vh,24px) 0; }
+.modo-acougue .acougue-foco .acougue-peso strong { font-size:clamp(62px,min(11vw,17vh),160px); }
+.modo-acougue .acougue-foco .acougue-peso span { font-size:clamp(26px,4vw,52px); }
+.modo-acougue .acougue-foco .acougue-precos,.modo-acougue .acougue-foco .acougue-meta { justify-content:center; gap:clamp(12px,3vw,48px); margin-block:6px; padding-top:8px; }
+.modo-acougue .acougue-foco :is(.acougue-precos,.acougue-meta) .acougue-dado { align-items:center; background:transparent; text-align:center; }
+.modo-acougue .acougue-foco .acougue-obs { text-align:center; min-height:0; padding:clamp(14px,2vh,24px); }
+.modo-acougue .acougue-foco .acougue-obs p { font-size:clamp(20px,min(3vw,4.2vh),38px); line-height:1.25; overflow-wrap:anywhere; }
+.modo-acougue .acougue-foco .acougue-acoes { padding:12px clamp(18px,3vw,44px) clamp(18px,3vh,32px); grid-template-columns:1fr 1fr; }
+.modo-acougue .acougue-foco .acougue-acoes > button { min-height:clamp(76px,12vh,132px); font-size:clamp(19px,3vw,34px); }
+.modo-acougue .acougue-foco .acougue-sem-preparo { width:min(100%,900px); margin:auto; text-align:center; padding:40px 20px; }
+@media(max-width:720px){
+  .modo-acougue .acougue-foco .acougue-topo h2{ flex:1 1 100%; }
+  .modo-acougue .acougue-foco .acougue-foco-fila{ flex:1 1 100%; }
+  .modo-acougue .acougue-foco .acougue-cabecalho{font-size:12px;}
+}
