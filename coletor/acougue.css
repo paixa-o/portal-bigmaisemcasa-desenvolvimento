@@ -175,3 +175,5 @@ body.modo-acougue:not(.print53Ativo, .producaoConferenciaImprimindo) {
   .modo-acougue .acougue-acoes > button { min-height: 76px; font-size: 17px; }
   .modo-acougue .acougue-lista { max-height: 300px; }
 }
+
+.modo-acougue .acougue-sugestao-destaque { padding: 10px; color: #805a0b; background: #fff3d8; border-radius: 8px; font-weight: 700; }

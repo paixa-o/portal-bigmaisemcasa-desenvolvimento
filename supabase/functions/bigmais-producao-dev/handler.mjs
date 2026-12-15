@@ -122,10 +122,17 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
     if(c.area!==area||typeof c.administrador!=='boolean'||!Array.isArray(c.acoes)||c.acoes.some(k=>typeof k!=='string')||new Set(c.acoes).size!==c.acoes.length||!c.lojas.length||new Set(c.lojas.map(l=>l.id)).size!==c.lojas.length)falhar(403,'Contexto de produção inválido.');
     return c;
    };
+   if(d&&typeof d==='object'&&!Array.isArray(d)&&typeof d.op==='string'&&/^(acougue_(listar|abrir|baixar|buscar|resolver|finalizar)|gestao_acougue_(listar|buscar|enviar))$/.test(d.op)){
+    if(Object.keys(d).some(k=>!['op','dados'].includes(k))||!d.dados||typeof d.dados!=='object'||Array.isArray(d.dados)||JSON.stringify(d.dados).length>4096)falhar(400,'Requisição inválida.');
+    const gestor=d.op.startsWith('gestao_'),op=d.op.split('_').pop();
+    const r=await api('/rest/v1/rpc/bigmais_exp_acougue_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_operacao:op,p_dados:d.dados,p_canal:gestor?'GESTAO':'ACOUGUE'},30000);
+    if(r?.homologacao!==true)falhar(409,'Operação não confirmada.');
+    return reply({ok:true,...r});
+   }
    if(d&&typeof d==='object'&&!Array.isArray(d)&&['coletor_listar','coletor_iniciar','coletor_concluir','coletor_baixar','coletor_sugerir','coletor_finalizar','coletor_corrigir','coletor_abrir','coletor_conciliar','coletor_finalizar_revisao'].includes(d.op)){
     if(Object.keys(d).some(k=>!['op','dados'].includes(k))||!d.dados||typeof d.dados!=='object'||Array.isArray(d.dados)||JSON.stringify(d.dados).length>(d.op==='coletor_finalizar_revisao'?59000:4096))falhar(400,'Requisição inválida.');
     const op={coletor_listar:'listar',coletor_iniciar:'iniciar',coletor_concluir:'concluir',coletor_baixar:'baixar',coletor_sugerir:'sugerir',coletor_finalizar:'finalizar',coletor_corrigir:'corrigir',coletor_abrir:'abrir',coletor_conciliar:'conciliar',coletor_finalizar_revisao:'finalizar_revisao'}[d.op];
-    const r=await api('/rest/v1/rpc/bigmais_exp_producao_coletor_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_operacao:op,p_dados:d.dados});
+    const r=await api('/rest/v1/rpc/bigmais_exp_acougue_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_operacao:op,p_dados:d.dados,p_canal:'COLETOR'});
     if(r?.homologacao!==true||r.modo!==({listar:'DEPARTAMENTOS',sugerir:'SUGESTAO',finalizar:'FINALIZACAO',iniciar:'EXECUCAO',concluir:'EXECUCAO',baixar:'EXECUCAO',corrigir:'EXECUCAO',abrir:'ABERTURA',conciliar:'EXECUCAO',finalizar_revisao:'FINALIZACAO'}[op]))falhar(409,'Operação não confirmada.');
     return reply({ok:true,...r});
    }

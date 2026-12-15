@@ -1070,3 +1070,15 @@
 #producaoColetorDialog .coletor-acesso-qr { width: min(270px, 100%); height: auto; background: white; border: 1px solid var(--conforto-borda, #b2becb); border-radius: 8px; }
 #producaoColetorDialog .coletor-acesso-endereco { margin: 0; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
 #producaoColetorDialog .coletor-acesso-link { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 9px 14px; border-radius: 10px; background: #bd0036; color: #fff; font-weight: 600; text-decoration: none; }
+
+/* Gestão do açougue — restrita à área de produção. */
+#painelProducao .gestao-acougue, #painelProducao .gestao-acougue-pedidos { display: grid; gap: 14px; }
+#painelProducao .gestao-acougue-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+#painelProducao .gestao-acougue-filtros input { max-width: 320px; flex: 1; }
+#painelProducao .gestao-acougue-item { display: grid; grid-template-columns: minmax(0,2fr) minmax(180px,1fr); gap: 12px; border-top: 1px solid var(--conforto-borda,#d7dde4); padding: 14px 0; }
+#painelProducao .gestao-acougue-item p { margin: 5px 0; overflow-wrap: anywhere; }
+#painelProducao .gestao-acougue-estado { text-align: right; }
+#painelProducao .gestao-acougue-alternativa { grid-column: 1/-1; padding: 12px 16px; background: #fff4d9; color: #493914; border-left: 4px solid #c9963b; border-radius: 8px; }
+#painelProducao .gestao-acougue-dialog { width: min(640px,94vw); max-height: 88vh; overflow: auto; padding: 22px; border: 1px solid #cbd5e1; border-radius: 14px; }
+#painelProducao .gestao-acougue-dialog :is(label,button,input,textarea) { display: block; width: 100%; margin: 8px 0; }
+@media(max-width:650px){ #painelProducao .gestao-acougue-item { grid-template-columns: 1fr; } #painelProducao .gestao-acougue-estado { text-align: left; } }

@@ -7886,6 +7886,7 @@ let previaProducaoFecharV1 = null,
 const producaoAbas615 = [
   ['departamentos', 'producaoSeparacao615'],
   ['designacoes', 'producaoDesignacoes615'],
+  ['acougue', 'producaoAcougueGestao'],
   ['mapas', 'producaoMapas615'],
   ['relatorio', 'producaoRelatorio616'],
   ['painel', 'producaoPedidos615'],
@@ -7893,7 +7894,8 @@ const producaoAbas615 = [
 ];
 function producaoAbasPermitidas() {
   if (!token || minMode) return [];
-  return portalAbasProducaoAutorizadas(permissions, acRoot54());
+  const abas = portalAbasProducaoAutorizadas(permissions, acRoot54());
+  return abas.includes('designacoes') ? [...abas,'acougue'] : abas;
 }
 function producaoAba615(modo) {
   for (const [m, id] of producaoAbas615) {
@@ -7956,19 +7958,23 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
     const data = delegado
       ? await portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, {
           op: 'contexto_v2',
-          area: modo,
+          area: modo === 'acougue' ? 'designacoes' : modo,
         })
       : (await post('/rest/v1/rpc/bigmais_exp_producao_contexto_v1', {}, true)).data;
     if (
       !atual() ||
       data?.modo !== 'PREVIA' ||
       data.gravacao_liberada !== false ||
-      (delegado && data.area !== modo)
+      (delegado && data.area !== (modo === 'acougue' ? 'designacoes' : modo))
     )
       throw Error('Acesso à prévia indisponível.');
     return data;
   };
   const validarServidor = (body, signal) => {
+    if (modo === 'acougue') {
+      if (!['gestao_acougue_listar','gestao_acougue_buscar','gestao_acougue_enviar'].includes(body.op)) throw Error('Operação inválida.');
+      return portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, body, signal);
+    }
     if (delegado) {
       if (modo === 'painel' && ['painel', 'detalhe'].includes(body.op))
         body = { ...body, op: body.op + '_v2' };
@@ -8005,7 +8011,11 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
         if (g === previaProducaoGeracaoV1) previaProducaoFecharV1 = null;
       },
     };
-    if (modo === 'importacao') {
+    if (modo === 'acougue') {
+      const m=await import('../../producao/acougue-gestao.mjs?v=1');
+      if(!atual())return;
+      previaProducaoFecharV1=m.abrirGestaoAcougue({...opcoes,pedidoInicial:navegacao?.pedido||''});
+    } else if (modo === 'importacao') {
       const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-documentos2');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPreviaProducao({
@@ -8018,7 +8028,7 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPainelProducao({...opcoes, navegacaoInicial: navegacao?.aba === 'painel' ? navegacao : null});
     } else {
-      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-otimizacao3');
+      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-acougue1');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirDepartamentosProducao({
         ...opcoes,

@@ -1249,7 +1249,7 @@ export function abrirDepartamentosProducao({
     }
     const visiveisIds = new Set(designados().map((i) => i.designacao_id));
     // Filtros identificam a designação, mas os contadores sempre representam a designação inteira.
-    const ds = dados.designacoes.filter((d) => visiveisIds.has(d.id) || d.situacao === 'CANCELADA');
+    const ds = dados.designacoes.filter((d) => d.canal_inicio !== 'ACOUGUE' && (visiveisIds.has(d.id) || d.situacao === 'CANCELADA'));
     histRows.replaceChildren();
     if (!ds.length) {
       histRows.append(el('p', 'Nenhuma designação nos filtros selecionados.', 'nota'));

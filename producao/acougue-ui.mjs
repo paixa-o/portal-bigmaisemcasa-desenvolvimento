@@ -3,7 +3,7 @@ import { referenciaUnidadesPeso, textoReferenciaUnidadesPeso } from './coletor-u
 
 const norm = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
 const cmp = (a,b) => String(a ?? '').localeCompare(String(b ?? ''), 'pt-BR', {numeric:true,sensitivity:'base'});
-const id = i => String(i.designacao_id) + ':' + String(i.item_id);
+const id = i => String(i.designacao_id) + ':' + String(i.item_id) + (i._sug ? ':s'+i._sug.id : '');
 const pedido = i => [i.loja_id,i.pedido_id].join(':');
 const pendente = i => ['DESIGNADO','EM_SEPARACAO'].includes(i.situacao_separacao) && !i.finalizado_em;
 const carne = i => norm(i.departamento) === 'ACOUGUE';
@@ -40,7 +40,17 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     const r=await request('coletor_listar',{});
     if(!vivo())return false;
     if(r.modo!=='DEPARTAMENTOS'||!Array.isArray(r.itens))throw Error('Lista inválida.');
-    rows=r.itens.filter(carne);valido=true;return true;
+    rows=r.itens.filter(carne);valido=true;
+    const i=fila()[0];
+    if(i && !i.canal_inicio && !i.finalizado_em){
+      const a=await request('coletor_abrir',{designacao_id:i.designacao_id});
+      if(a.modo!=='ABERTURA'||a.designacao_id!==i.designacao_id)throw Error('Abertura não confirmada.');
+      const novo=await request('coletor_listar',{});
+      if(!vivo())return false;
+      if(novo.modo!=='DEPARTAMENTOS'||!Array.isArray(novo.itens))throw Error('Lista inválida.');
+      rows=novo.itens.filter(carne);
+    }
+    return true;
   }
   async function carregar(silencioso=false){
     if(!vivo()||busy||modal)return;
@@ -54,11 +64,15 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     const n=el('div',null,'acougue-dado');n.append(el('span',label),el('strong',value));return n;
   }
   function fila(){
-    const all=filaAcougue(rows);
+    const orig=filaAcougue(rows);
+    const alternativas=rows.filter(i=>!i.finalizado_em&&i.situacao_separacao!=='REVISAR')
+      .flatMap(i=>(i.sugestoes||[]).filter(s=>s.situacao==='PENDENTE').map(s=>({...i,_sug:s,descricao:s.descricao,sku:s.sku,ean:s.ean,quantidade_designada:s.quantidade,unidade_designada:s.unidade,observacao:s.observacao})))
+      .sort((a,b)=>cmp(a._sug.criado_em,b._sug.criado_em)||cmp(a._sug.id,b._sug.id));
+    const all=[...alternativas,...orig.filter(i=>!alternativas.some(s=>s.designacao_id===i.designacao_id&&s.item_id===i.item_id))];
     const atual=all.find(i=>id(i)===atualId);
-    if(atual){pedidoAtual=pedido(atual);return [atual,...all.filter(i=>id(i)!==atualId&&pedido(i)===pedidoAtual),...all.filter(i=>pedido(i)!==pedidoAtual)];}
+    if(atual){pedidoAtual=pedido(atual);return [atual,...all.filter(i=>id(i)!==atualId&&i._sug),...all.filter(i=>id(i)!==atualId&&!i._sug&&pedido(i)===pedidoAtual),...all.filter(i=>!i._sug&&pedido(i)!==pedidoAtual)];}
     const mesmo=all.filter(i=>pedido(i)===pedidoAtual);
-    const f=mesmo.length?[...mesmo,...all.filter(i=>pedido(i)!==pedidoAtual)]:all;
+    const f=alternativas.length?all:mesmo.length?[...mesmo,...all.filter(i=>pedido(i)!==pedidoAtual)]:all;
     atualId=f[0]?id(f[0]):'';pedidoAtual=f[0]?pedido(f[0]):'';return f;
   }
   function render(){
@@ -76,29 +90,30 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
       const layout=el('div',null,'acougue-layout'), main=el('article',null,'painel acougue-atual'), aside=el('aside',null,'painel acougue-lateral');
       const mesmos=ativos.filter(x=>pedido(x)===pedido(i));
       const cab=el('div',null,'acougue-cabecalho');
-      cab.append(el('span','PREPARO ATUAL'),el('span','Pedido #'+i.pedido_id+' · '+(mesmos.filter(x=>x.concluido_em).length+1)+' de '+mesmos.length));
+      cab.append(el('span',i._sug?'SUGESTÃO · PRIORIDADE':'PREPARO ATUAL'),el('span','Pedido #'+i.pedido_id+' · '+(mesmos.filter(x=>x.concluido_em).length+1)+' de '+mesmos.length));
       main.append(cab);
       const produto=el('div',null,'acougue-produto');
       produto.append(el('h1',i.descricao),el('p','SKU '+(i.sku||'—')+' · EAN '+(i.ean||'—'),'acougue-codigo'));
+      if(i._sug)produto.append(el('p','Sugestão do '+(i._sug.origem==='GESTAO'?'portal':'açougue')+' · Original: '+(rows.find(x=>x.designacao_id===i.designacao_id&&x.item_id===i.item_id)?.descricao||'—'),'acougue-sugestao-destaque'));
       const quantidade=el('div',null,'acougue-peso');
       quantidade.append(el('strong',Number(i.quantidade_designada).toLocaleString('pt-BR',{minimumFractionDigits:i.unidade_designada==='KG'?3:0,maximumFractionDigits:3})),el('span',i.unidade_designada==='KG'?'kg':i.unidade_designada));
       produto.append(quantidade);
-      const unidades=referenciaUnidadesPeso(i);if(unidades)produto.append(el('p',textoReferenciaUnidadesPeso(i)));
-      const v=valoresAcougue(i), precos=el('div',null,'acougue-precos');
+      const unidades=i._sug?null:referenciaUnidadesPeso(i);if(unidades)produto.append(el('p',textoReferenciaUnidadesPeso(i)));
+      const v=i._sug?{unit:null,porcao:null,estimada:false}:valoresAcougue(i), precos=el('div',null,'acougue-precos');
       precos.append(card(i.unidade_designada==='KG'?'Valor do kg':'Valor unitário',moeda(v.unit)),card('Valor da porção'+(v.estimada?' (estimado)':''),moeda(v.porcao)));produto.append(precos);
       const obs=el('div',null,'acougue-obs');obs.append(el('small','OBSERVAÇÃO DE PREPARO'),el('p',i.observacao||'Sem observação informada.'));produto.append(obs);
       const meta=el('div',null,'acougue-meta');
       meta.append(card('Pedido','#'+i.pedido_id),card('Rota',i.rota||'—'),card('Loja',i.loja||'—'),card('Designação','#'+i.designacao_id));
       produto.append(meta);main.append(produto);
       const a=el('div',null,'acougue-acoes');
-      a.append(bot('Indisponível',()=>indisponivel(i),'acougue-falta'),bot('Preparado',()=>confirmar(i),'acougue-ok'));main.append(a);
+      a.append(bot('Indisponível',()=>i._sug?resolver(i,'INDISPONIVEL'):indisponivel(i),'acougue-falta'),bot('Preparado',()=>i._sug?resolver(i,'PREPARADO'):confirmar(i),'acougue-ok'));main.append(a);
       if(!valido)main.append(el('p','Atualize a fila antes de confirmar.','acougue-alerta'));
       const cabFila=el('div',null,'acougue-lateral-topo');
       cabFila.append(el('h2','Próximos preparos'),el('p',Math.max(0,f.length-1)+' na fila · '+mesmos.filter(x=>x.concluido_em).length+' de '+mesmos.length+' itens do pedido registrados.'));
       const lista=el('div',null,'acougue-lista');
       for(const [pos,x] of f.slice(1).entries()){
         const n=el('div',null,'acougue-fila'), texto=el('div');
-        texto.append(el('strong',x.descricao),el('p','Pedido #'+x.pedido_id+' · '+(x.rota||'—')));
+        texto.append(el('strong',(x._sug?'SUGESTÃO · ':'')+x.descricao),el('p','Pedido #'+x.pedido_id+' · '+(x.rota||'—')));
         if(x.observacao)texto.append(el('p',x.observacao));
         n.append(el('span',String(pos+2).padStart(2,'0'),'acougue-num'),texto,el('span',peso(x.quantidade_designada,x.unidade_designada),'acougue-fila-peso'));lista.append(n);
       }
@@ -106,10 +121,10 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
       aside.append(cabFila,lista,el('div','Por pedido · ordem alfabética dos produtos','acougue-lateral-rodape'));
       layout.append(main,aside);body.append(layout);
     }
-    const comSug=ativos.filter(x=>x.sugestao_sku&&x.concluido_em);
-    if(comSug.length){const n=el('section',null,'painel acougue-sugestoes');n.append(el('h2','Sugestões registradas'),el('p','Alternativas vinculadas ao item em falta. A confirmação independente de preparo da alternativa ainda não está habilitada.','nota'));for(const x of comSug)n.append(el('p','Pedido #'+x.pedido_id+' · '+x.sugestao_descricao+' · SKU '+x.sugestao_sku+' · EAN '+(x.sugestao_ean||'—')+' · '+(x.motivo_divergencia||'')));body.append(n);}
+    const comSug=ativos.flatMap(x=>(x.sugestoes||[]).filter(s=>s.situacao!=='PENDENTE').map(s=>({x,s})));
+    if(comSug.length){const n=el('section',null,'painel acougue-sugestoes');n.append(el('h2','Sugestões registradas'));for(const {x,s} of comSug)n.append(el('p','Pedido #'+x.pedido_id+' · '+s.descricao+' · '+s.situacao+' · SKU '+s.sku+' · EAN '+s.ean+' · '+s.observacao));body.append(n);}
     const grupos=new Map();for(const x of ativos){if(!grupos.has(x.designacao_id))grupos.set(x.designacao_id,[]);grupos.get(x.designacao_id).push(x);}
-    for(const [d,g] of grupos)if(g.every(x=>['SEPARADO','DIVERGENCIA'].includes(x.situacao_separacao))&&!g.some(x=>x.sugestao_sku)){body.append(bot('Finalizar designação #'+d,()=>finalizar(d),'sec'));}
+    for(const [d,g] of grupos)if(g.every(x=>['SEPARADO','DIVERGENCIA'].includes(x.situacao_separacao))&&!g.some(x=>(x.sugestoes||[]).some(s=>s.situacao==='PENDENTE'))){body.append(bot('Finalizar designação #'+d,()=>finalizar(d),'sec'));}
   }
   function dialog(titulo){
     if(modal)modal.close();
@@ -119,29 +134,49 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   function label(t,input){const n=el('label',t);n.append(input);return n;}
   function confirmar(i){
     if(!valido||busy)return;
-    const d=dialog('Confirmar preparo'), q=el('input');q.type='text';q.inputMode='decimal';q.value=String(i.quantidade_designada).replace('.',',');
-    d.append(el('p',i.descricao+' · Pedido #'+i.pedido_id),label('Peso / quantidade efetivamente preparada ('+i.unidade_designada+')',q));
-    const aviso=el('p','','acougue-alerta');
-    d.append(aviso,bot('Confirmar',()=>{const n=Number(q.value.trim().replace(',','.'));if(!q.value.trim()||!Number.isFinite(n)||n<Number(i.quantidade_designada)||(i.unidade_designada==='UN'&&n!==Number(i.quantidade_designada))||!/^\d+(?:[.,]\d{1,3})?$/.test(q.value.trim())){aviso.textContent='Informe a quantidade integral ou peso maior. Para falta, use Indisponível.';return;}d.close();baixar(i,n,'','');},'acougue-ok'),bot('Voltar',()=>d.close()));
+    baixar(i,String(i.quantidade_designada),'','');
   }
   function indisponivel(i){
     if(!valido||busy)return;
-    const d=dialog('Produto indisponível'), codigo=el('input'), obs=el('textarea'), result=el('div'), aviso=el('p','','acougue-alerta');
-    codigo.placeholder='SKU ou EAN do produto sugerido';codigo.maxLength=64;obs.maxLength=260;obs.rows=3;
+    const d=dialog('Produto indisponível'), codigo=el('input'), obs=el('textarea'), result=el('div'), aviso=el('p','','acougue-alerta'), qtd=el('input');
+    codigo.placeholder='Nome, SKU ou EAN do produto sugerido';codigo.maxLength=100;obs.maxLength=300;obs.rows=3;qtd.inputMode='decimal';qtd.hidden=true;
     let sugestao=null, buscando=false;
     d.append(el('p',i.descricao+' · '+peso(i.quantidade_designada,i.unidade_designada)+' · Pedido #'+i.pedido_id));
     const buscar=bot('Consultar catálogo',async()=>{
-      if(buscando||!codigo.value.trim())return;
-      buscando=true;sugestao=null;result.textContent='Consultando…';buscar.disabled=true;
-      try{const r=await request('coletor_sugerir',{designacao_id:i.designacao_id,item_id:i.item_id,codigo:codigo.value.trim()});if(modal!==d)return;if(r.modo!=='SUGESTAO'||!r.produto?.sku){result.textContent='Produto não localizado ou não permitido.';return;}sugestao=r.produto;result.replaceChildren(el('strong',sugestao.descricao),el('p','SKU '+sugestao.sku+' · EAN '+(sugestao.ean||'—')));}
-      catch{if(modal===d)result.textContent='Consulta indisponível. Confira a conexão.';}
+      if(buscando||codigo.value.trim().length<2)return;
+      buscando=true;sugestao=null;qtd.hidden=true;result.textContent='Consultando…';buscar.disabled=true;
+      try{
+        const r=await request('acougue_buscar',{designacao_id:i.designacao_id,item_id:i.item_id,codigo:codigo.value.trim()});if(modal!==d)return;
+        result.replaceChildren();
+        if(r.modo!=='CATALOGO_ACOUGUE'||!r.produtos?.length){result.textContent='Produto não localizado ou não permitido.';return;}
+        for(const p of r.produtos)result.append(bot(p.descricao+' · SKU '+p.sku+' · EAN '+p.ean,()=>{
+          sugestao=p;result.textContent=p.descricao+' · SKU '+p.sku+' · EAN '+p.ean;
+          qtd.hidden=false;qtd.placeholder='Quantidade da sugestão ('+p.unidade+')';qtd.value=p.unidade===i.unidade_designada?String(i.quantidade_designada).replace('.',','):'';
+        }));
+      }catch{if(modal===d)result.textContent='Consulta indisponível. Confira a conexão.';}
       finally{buscando=false;buscar.disabled=false;}
     });
-    codigo.addEventListener('input',()=>{sugestao=null;result.textContent='';});
-    d.append(label('Sugestão (opcional)',codigo),buscar,result,label('Observação da sugestão / motivo da falta',obs),aviso);
-    d.append(bot('Registrar indisponibilidade',()=>{if(buscando)return;if(codigo.value.trim()&&!sugestao){aviso.textContent='Consulte o produto ou limpe o código para registrar sem sugestão.';return;}const s=sugestao?.sku||'';d.close();baixar(i,0,obs.value.trim()||'Indisponível no açougue',s);},'acougue-falta'),bot('Voltar',()=>d.close()));
+    codigo.addEventListener('input',()=>{sugestao=null;result.textContent='';qtd.hidden=true;});
+    d.append(label('Sugestão (opcional)',codigo),buscar,result,qtd,label('Observação da sugestão / motivo da falta',obs),aviso);
+    d.append(bot('Registrar indisponibilidade',()=>{
+      if(buscando)return;
+      if(codigo.value.trim()&&!sugestao){aviso.textContent='Consulte o produto ou limpe o código para registrar sem sugestão.';return;}
+      const quantidade=qtd.value.trim().replace(',','.');
+      if(sugestao&&(!/^\d+(?:\.\d{1,3})?$/.test(quantidade)||Number(quantidade)<=0||(sugestao.unidade==='UN'&&!Number.isInteger(Number(quantidade))))){aviso.textContent='Informe a quantidade da alternativa.';return;}
+      const s=sugestao?.sku||'';d.close();baixar(i,'0',obs.value.trim()||'Indisponível no açougue',s,quantidade);
+    },'acougue-falta'),bot('Voltar',()=>d.close()));
   }
-  async function baixar(i,quantidade,motivo,sugestao){
+  async function resolver(i,situacao){
+    if(!vivo()||busy||!valido)return;
+    bloquear(true);valido=false;
+    try{
+      const r=await request('acougue_resolver',{designacao_id:i.designacao_id,item_id:i.item_id,sugestao_id:String(i._sug.id),situacao});
+      if(r.modo!=='SUGESTAO_RESOLVIDA'||r.sugestao_id!==String(i._sug.id))throw Error('Registro não confirmado.');
+      atualId='';if(await ler()){render();status.textContent='Sugestão registrada.';}
+    }catch(e){valido=false;status.textContent=e.message||'Atualize antes de repetir.';render();}
+    finally{if(vivo())bloquear(false);}
+  }
+  async function baixar(i,quantidade,motivo,sugestao,quantidade_sugestao=''){
     if(!vivo()||busy||!valido)return;
     bloquear(true);valido=false;
     status.textContent='Registrando preparo…';
@@ -149,8 +184,8 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
       if(!await ler())return;
       const x=rows.find(r=>id(r)===id(i));
       if(!x||!pendente(x)||String(x.revisao_execucao)!==String(i.revisao_execucao)||String(x.revisao_conferencia)!==String(i.revisao_conferencia))throw Error('Item alterado. Confira a fila atualizada.');
-      if(!x.iniciado_coletor_em){const a=await request('coletor_abrir',{designacao_id:x.designacao_id});if(a.modo!=='ABERTURA'||a.designacao_id!==x.designacao_id)throw Error('Abertura não confirmada.');}
-      const r=await request('coletor_baixar',{designacao_id:x.designacao_id,item_id:x.item_id,quantidade,motivo,sugestao});
+      if(!x.canal_inicio){const a=await request('coletor_abrir',{designacao_id:x.designacao_id});if(a.modo!=='ABERTURA'||a.designacao_id!==x.designacao_id)throw Error('Abertura não confirmada.');}
+      const r=await request('coletor_baixar',{designacao_id:x.designacao_id,item_id:x.item_id,quantidade:String(quantidade),motivo,sugestao,quantidade_sugestao});
       if(r.modo!=='EXECUCAO'||r.item_id!==x.item_id||r.designacao_id!==x.designacao_id)throw Error('Registro não confirmado.');
       atualId='';valido=false;
       if(await ler()){render();status.textContent=r.local?'Registro salvo no equipamento, aguardando sincronização.':'Registro confirmado no portal.';}

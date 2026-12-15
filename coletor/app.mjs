@@ -1,4 +1,4 @@
-import { abrirAcougue } from '../producao/acougue-ui.mjs?v=2-layout';
+import { abrirAcougue } from '../producao/acougue-ui.mjs?v=3-gestao';
 import { abrirColetor } from '../producao/coletor-ui.mjs?v=29-revalidar';
 import { criarOffline, permiteRetomadaOffline, falhaComunicacaoRetomavel } from './offline.mjs?v=11-contingencia';
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co',
@@ -296,6 +296,11 @@ function equipamentoMonitor() {
   } catch { return null; }
 }
 async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
+  if (modoAcougue) {
+    if (!navigator.onLine) throw Error('O preparo de carnes precisa de conexão para receber sugestões.');
+    retomarLocal = false;
+    permitirFallback = false;
+  }
   const identidade = claims(s.token);
   if (retomarLocal && (!navigator.locks || !globalThis.indexedDB ||
       !permiteRetomadaOffline(s, identidade))) throw Error('Conecte à internet para validar sua sessão.');
@@ -346,9 +351,13 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     }
     return r;
   };
+  const remotoAcougue = (op, dados, signal) => {
+    if (!navigator.onLine || offline?.pendentes()) throw Error('Conecte e sincronize os registros do coletor antes de preparar.');
+    return remoto(op.replace(/^coletor_/, 'acougue_'), dados, signal);
+  };
   if (!retomarLocal) {
     try {
-      const acesso = await remoto('coletor_listar', {}, AbortSignal.timeout(10000));
+      const acesso = await (modoAcougue ? remotoAcougue : remoto)('coletor_listar', {}, AbortSignal.timeout(10000));
       if (acesso.modo !== 'DEPARTAMENTOS' || !Array.isArray(acesso.itens))
         throw Error('Acesso ao coletor não confirmado.');
     } catch (e) {
@@ -371,7 +380,7 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     c.classList.add('pendente');
     c.textContent =
       'Este navegador não suporta armazenamento offline seguro. Separação disponível somente com internet.';
-    fechar = abrirInterface({ host: $('tarefas'), atual, request: remoto, ...navegar });
+    fechar = abrirInterface({ host: $('tarefas'), atual, request: modoAcougue ? remotoAcougue : remoto, ...navegar });
     return;
   }
   offline = await criarOffline({
@@ -398,6 +407,11 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
   if (!atual()) {
     offline.fechar();
     offline = null;
+    return;
+  }
+  if (modoAcougue) {
+    if (offline.pendentes()) throw Error('Existem registros do coletor aguardando envio. Abra o coletor convencional e sincronize antes de usar o açougue.');
+    fechar = abrirAcougue({host:$('tarefas'),atual,request:remotoAcougue,...navegar});
     return;
   }
   fechar = abrirInterface({
