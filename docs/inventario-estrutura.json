@@ -11,6 +11,10 @@
       "bytes": 8167
     },
     {
+      "arquivo": "coletor/acougue.css",
+      "bytes": 8898
+    },
+    {
       "arquivo": "coletor/estilo.css",
       "bytes": 15661
     },
@@ -183,6 +187,10 @@
       },
       {
         "href": "../global/css/conforto-visual.css",
+        "media": "all"
+      },
+      {
+        "href": "./acougue.css",
         "media": "all"
       }
     ],
@@ -584,6 +592,16 @@
     {
       "arquivo": "supabase/entregas/sincronizar-chapa-entregas-v1.sql",
       "categoria": "migracao",
+      "aplicacao": "aplicada-dev"
+    },
+    {
+      "arquivo": "supabase/producao/acougue-gestao-dev.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "aplicada-dev"
+    },
+    {
+      "arquivo": "supabase/producao/acougue-origem-consulta-dev.sql",
+      "categoria": "alteracao-documentada",
       "aplicacao": "aplicada-dev"
     },
     {

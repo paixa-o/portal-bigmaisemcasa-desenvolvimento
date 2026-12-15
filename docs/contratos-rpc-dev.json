@@ -577,10 +577,10 @@
     },
     {
       "arquivo": "supabase/functions/bigmais-producao-dev/handler.mjs",
-      "nome": "bigmais_exp_producao_coletor_v1",
+      "nome": "bigmais_exp_acougue_v1",
       "papel": "service",
       "assinaturas": [
-        "p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb"
+        "p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb, p_canal text"
       ],
       "existe": true,
       "grant": true

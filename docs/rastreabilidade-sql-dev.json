@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 95,
-    "migracoes": 122,
-    "arquivosComCorrespondencia": 72,
-    "arquivosExatos": 72,
+    "arquivos": 97,
+    "migracoes": 124,
+    "arquivosComCorrespondencia": 74,
+    "arquivosExatos": 74,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -778,6 +778,48 @@
       ],
       "candidatosPorNome": [
         "sincronizar_chapa_entregas_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/acougue-gestao-dev.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "48812b7f3afbd506414300933b3495089c4890de",
+      "bytes": 15558,
+      "correspondencias": [
+        {
+          "versao": "20261215165832",
+          "nome": "acougue_canal_e_sugestoes_dev",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        {
+          "versao": "20261215165832",
+          "nome": "acougue_canal_e_sugestoes_dev"
+        }
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/acougue-origem-consulta-dev.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "90da0a99b5017ccac421cfabd6ddccb1b5e57a63",
+      "bytes": 533,
+      "correspondencias": [
+        {
+          "versao": "20261215165922",
+          "nome": "acougue_origem_consulta_designacoes_dev",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        {
+          "versao": "20261215165922",
+          "nome": "acougue_origem_consulta_designacoes_dev"
+        }
       ],
       "situacao": "correspondencia-exata"
     },
@@ -2575,6 +2617,24 @@
       "sha256": "64a28e7f14a8fb0e897da9c5a83158ed115d7a89f196850cddd9fbc0b15118e7",
       "git_blob": "78f27a8fe96a47d0056707f1025bdb6348f62229",
       "git_blob_lf": "f9cdee1c89f16e5b5502d00697a019b33499cf97"
+    },
+    {
+      "version": "20261215165832",
+      "name": "acougue_canal_e_sugestoes_dev",
+      "comandos": 1,
+      "bytes": 15558,
+      "sha256": "37728227f7a875ef2039641c861857278bbe9db1427160bab4480e14dc4d8d4c",
+      "git_blob": "48812b7f3afbd506414300933b3495089c4890de",
+      "git_blob_lf": "48812b7f3afbd506414300933b3495089c4890de"
+    },
+    {
+      "version": "20261215165922",
+      "name": "acougue_origem_consulta_designacoes_dev",
+      "comandos": 1,
+      "bytes": 533,
+      "sha256": "54e20ebb99a80b1fd65e5fa8ae1ac326b2ce0385f8218ea81663e474432b2703",
+      "git_blob": "90da0a99b5017ccac421cfabd6ddccb1b5e57a63",
+      "git_blob_lf": "90da0a99b5017ccac421cfabd6ddccb1b5e57a63"
     }
   ]
 }

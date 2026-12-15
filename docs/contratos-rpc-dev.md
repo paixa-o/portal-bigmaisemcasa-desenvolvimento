@@ -42,3 +42,6 @@ RPC `bigmais_exp_posvenda_importar_referencia_v1(uuid,uuid,text,text,jsonb)` ins
 ## 13/12/2026 — atualização global
 
 RPC `bigmais_exp_atualizar_base_pedidos_v1(uuid,uuid,text,text,bigint,jsonb,text)` instalada DEV, grant service_role. 72 nomes distintos. Importação individual removida do handler.
+
+## Atualização 15/12/2026 — açougue DEV
+A Edge de produção usa `bigmais_exp_acougue_v1(uuid,uuid,text,jsonb,text)` como entrada do coletor, açougue e gestão. Grant EXECUTE somente service_role; a função anterior permanece interna ao fluxo. Consultas verificadas sem alterar pedidos.
