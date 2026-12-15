@@ -620,6 +620,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/producao/acougue-ordem-envio-dev.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/producao/acougue-origem-consulta-dev.sql",
       "categoria": "alteracao-documentada",
       "aplicacao": "aplicada-dev"

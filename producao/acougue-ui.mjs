@@ -18,7 +18,8 @@ export function valoresAcougue(i) {
 }
 export function filaAcougue(rows) {
   return rows.filter(i=>carne(i)&&pendente(i)).sort((a,b)=>
-    cmp(a.data_prevista,b.data_prevista)||cmp(a.loja_id,b.loja_id)||cmp(a.pedido_id,b.pedido_id)||
+    (a.designacao_enviada_em&&b.designacao_enviada_em?cmp(a.designacao_enviada_em,b.designacao_enviada_em):0)||cmp(a.designacao_id,b.designacao_id)||
+    cmp(a.loja_id,b.loja_id)||cmp(a.pedido_id,b.pedido_id)||
     cmp(a.descricao,b.descricao)||cmp(a.item_id,b.item_id));
 }
 
@@ -28,7 +29,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   const root=el('div',null,'acougue-painel');
   const top=el('div',null,'acougue-topo'), status=el('p','','acougue-status'), body=el('div');
   status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  let rows=[], avulsas=[], bloqueadas=[], atualId='', pedidoAtual='', busy=false, encerrado=false, valido=false, modal=null, timer=null;
+  let rows=[], avulsas=[], bloqueadas=[], atualId='', busy=false, encerrado=false, valido=false, modal=null, timer=null;
   const vivo=()=>!encerrado&&atual();
   const atualizar=bot('Atualizar',()=>carregar());
   const cheia=bot('Tela cheia',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{status.textContent='Tela cheia indisponível neste dispositivo.';}});
@@ -69,15 +70,14 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     const orig=filaAcougue(rows);
     const alternativas=rows.filter(i=>!i.finalizado_em&&i.situacao_separacao!=='REVISAR')
       .flatMap(i=>(i.sugestoes||[]).filter(s=>s.situacao==='PENDENTE'&&s.decisao_cliente==='APROVADA').map(s=>({...i,_sug:s,descricao:s.descricao,sku:s.sku,ean:s.ean,quantidade_designada:s.quantidade,unidade_designada:s.unidade,observacao:s.observacao})))
-      .sort((a,b)=>cmp(a._sug.criado_em,b._sug.criado_em)||cmp(a._sug.id,b._sug.id));
+      .sort((a,b)=>cmp(a._sug.decisao_em||a._sug.criado_em,b._sug.decisao_em||b._sug.criado_em)||cmp(a._sug.id,b._sug.id));
     const livres=avulsas.filter(s=>s.situacao==='PENDENTE').map(s=>({...s,_avulsa:s,_sug:s,designacao_id:null,item_id:null,quantidade_designada:s.quantidade,unidade_designada:s.unidade}));
-    const prioritarias=[...livres,...alternativas].sort((a,b)=>cmp(a._sug.criado_em,b._sug.criado_em)||cmp(id(a),id(b)));
+    const prioritarias=[...livres,...alternativas].sort((a,b)=>cmp(a._sug.decisao_em||a._sug.criado_em,b._sug.decisao_em||b._sug.criado_em)||cmp(id(a),id(b)));
     const all=[...prioritarias,...orig.filter(i=>!alternativas.some(s=>s.designacao_id===i.designacao_id&&s.item_id===i.item_id))];
     const atual=all.find(i=>id(i)===atualId);
-    if(atual){pedidoAtual=pedido(atual);return [atual,...all.filter(i=>id(i)!==atualId&&i._sug),...all.filter(i=>id(i)!==atualId&&!i._sug&&pedido(i)===pedidoAtual),...all.filter(i=>!i._sug&&pedido(i)!==pedidoAtual)];}
-    const mesmo=all.filter(i=>pedido(i)===pedidoAtual);
-    const f=prioritarias.length?all:mesmo.length?[...mesmo,...all.filter(i=>pedido(i)!==pedidoAtual)]:all;
-    atualId=f[0]?id(f[0]):'';pedidoAtual=f[0]?pedido(f[0]):'';return f;
+    // Preserve only the item already displayed; all others follow priority then chronological designation order.
+    const f=atual?[atual,...all.filter(i=>id(i)!==atualId)]:all;
+    atualId=f[0]?id(f[0]):'';return f;
   }
   function render(){
     if(!vivo())return;
@@ -93,7 +93,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     else{
       aoMudarDesignacao?.(i.iniciado_coletor_em?i.designacao_id:'');
       const layout=el('div',null,'acougue-layout'), main=el('article',null,'painel acougue-atual'), aside=el('aside',null,'painel acougue-lateral');
-      const mesmos=ativos.filter(x=>pedido(x)===pedido(i));
+      const mesmos=ativos.filter(x=>x.designacao_id===i.designacao_id&&pedido(x)===pedido(i));
       const cab=el('div',null,'acougue-cabecalho');
       cab.append(el('span',i._sug?'SUGESTÃO · PRIORIDADE':'PREPARO ATUAL'),el('span','Pedido #'+i.pedido_id+(i._avulsa?' · Avulsa':i._sug?' · Alternativa autorizada': ' · '+Math.min(mesmos.length,mesmos.filter(x=>x.concluido_em).length+1)+' de '+mesmos.length)));
       main.append(cab);
@@ -118,12 +118,12 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
       const lista=el('div',null,'acougue-lista');
       for(const [pos,x] of f.slice(1).entries()){
         const n=el('div',null,'acougue-fila'), texto=el('div');
-        texto.append(el('strong',(x._sug?'SUGESTÃO · ':'')+x.descricao),el('p','Pedido #'+x.pedido_id+' · '+(x.rota||'—')));
+        texto.append(el('strong',(x._sug?'SUGESTÃO · ':'')+x.descricao),el('p','Pedido #'+x.pedido_id+' · '+(x.rota||'—')+(x.designacao_id?' · Designação #'+x.designacao_id:' · Avulsa')));
         if(x.observacao)texto.append(el('p',x.observacao));
         n.append(el('span',String(pos+2).padStart(2,'0'),'acougue-num'),texto,el('span',peso(x.quantidade_designada,x.unidade_designada),'acougue-fila-peso'));lista.append(n);
       }
       if(f.length===1)lista.append(el('p','Nenhum outro preparo na fila.','nota'));
-      aside.append(cabFila,lista,el('div','Por pedido · ordem alfabética dos produtos','acougue-lateral-rodape'));
+      aside.append(cabFila,lista,el('div','Por ordem de envio das designações · pedido · produto','acougue-lateral-rodape'));
       layout.append(main,aside);body.append(layout);
     }
     const comSug=ativos.flatMap(x=>(x.sugestoes||[]).filter(s=>s.situacao!=='PENDENTE').map(s=>({x,s})));

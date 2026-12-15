@@ -11,3 +11,6 @@ Tablet e gestão consultam após 350 ms sem digitação, a partir de dois caract
 
 ## Confirmação do cliente
 A sugestão do açougueiro permanece na gestão até confirmação manual do cliente. Aprovação e recusa registram usuário e horário; apenas aprovada entra na fila. Sugestão avulsa da gestão exige declaração explícita de autorização antes do envio. Histórico anterior preservado sem inventar autorização; não altera pedido comercial. Não foram realizados preparos ou aprovações de teste.
+
+## Ordem de envio e decisões
+Fila normal por data de criação da designação, ID como desempate, pedido e nome do produto. Apenas o item já apresentado permanece em preparo; sugestões autorizadas e avulsas liberadas entram depois dele por horário de liberação. O painel mostra a designação em cada item. Gestão registra diretamente o botão explícito de autorização/recusa sem confirmação nativa; consulta concorrente é invalidada, feedback permanece visível e estado é reconsultado. Nenhuma autorização registrada em nome do cliente durante a correção.

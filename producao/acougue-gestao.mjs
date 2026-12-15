@@ -15,30 +15,30 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
   input.placeholder='Número do pedido';input.inputMode='numeric';input.maxLength=24;input.value=pedidoInicial;input.setAttribute('aria-label','Número do pedido');
   const buscar=bot('Pesquisar',()=>carregar()), limpar=bot('Limpar',()=>{input.value='';carregar();});
   const acesso=el('a','Abrir painel do açougue ↗','coletor-acesso-link');acesso.href='./coletor/index.html?modo=acougue';acesso.target='_blank';acesso.rel='noopener noreferrer';
-  const status=el('p','','nota'), resultado=el('div',null,'gestao-acougue-pedidos');status.setAttribute('role','status');
+  const status=el('p','','nota'), feedback=el('p','','nota'), resultado=el('div',null,'gestao-acougue-pedidos');status.setAttribute('role','status');feedback.setAttribute('role','status');feedback.hidden=true;
   form.append(input,buscar,limpar);form.onsubmit=e=>{e.preventDefault();carregar();};
   const nova=bot('Nova sugestão avulsa',()=>enviar(),'');nova.hidden=true;
   cab.append(h,el('p','Acompanhe a produção e envie preparos avulsos, inclusive sem designação.','nota'),form,nova,acesso);
-  root.append(cab,status,resultado);host.replaceChildren(root);
-  let fechado=false,busy=false,dialogo=null,timer=null,rows=[],avulsas=[],lojas=[],destinatarios=[],podeEnviar=false,filtro='';
+  root.append(cab,status,feedback,resultado);host.replaceChildren(root);
+  let fechado=false,busy=false,decidindo=false,versaoConsulta=0,dialogo=null,timer=null,rows=[],avulsas=[],lojas=[],destinatarios=[],podeEnviar=false,filtro='';
   const vivo=()=>!fechado&&atual();
   const req=(op,dados)=>validarServidor({op:'gestao_acougue_'+op,dados},AbortSignal.timeout(35000));
   const estados={DESIGNADO:'Pendente',SEPARADO:'Preparado',DIVERGENCIA:'Indisponível / divergência',REVISAR:'Revisar origem',CANCELADA:'Cancelada',PENDENTE:'Aguardando preparo',PREPARADO:'Preparado',INDISPONIVEL:'Indisponível'};
   const fmt=(n,u)=>n==null?'—':Number(n).toLocaleString('pt-BR',{maximumFractionDigits:3})+' '+u;
   function label(t,n){const l=el('label',t);l.append(n);return l;}
   async function carregar(silencioso=false){
-    if(!vivo()||busy||dialogo)return;
+    if(!vivo()||busy||decidindo||dialogo)return;
     const pedido=silencioso?filtro:input.value.trim();
     if(!/^\d{0,24}$/.test(pedido)){status.textContent='Informe somente os números do pedido.';return;}
-    busy=true;buscar.disabled=true;limpar.disabled=true;
+    const consulta=++versaoConsulta;busy=true;buscar.disabled=true;limpar.disabled=true;
     if(!silencioso)status.textContent='Consultando designações…';
     try{
       const [r,a]=await Promise.all([req('listar',{pedido}),req('avulsas',{pedido})]);
-      if(!vivo())return;
+      if(!vivo()||consulta!==versaoConsulta)return;
       if(r.modo!=='GESTAO_ACOUGUE'||!Array.isArray(r.itens))throw Error('Consulta não confirmada.');
       if(a.modo!=='AVULSAS_ACOUGUE'||!Array.isArray(a.avulsas))throw Error('Consulta de avulsas não confirmada.');rows=r.itens;avulsas=a.avulsas;lojas=a.lojas||[];destinatarios=a.destinatarios||[];podeEnviar=a.pode_enviar===true;nova.hidden=!podeEnviar;filtro=pedido;render();status.textContent='Atualizado · '+new Date().toLocaleTimeString('pt-BR');
-    }catch(e){if(vivo())status.textContent=e.message||'Não foi possível consultar.';}
-    finally{busy=false;buscar.disabled=false;limpar.disabled=false;}
+    }catch(e){if(vivo()&&consulta===versaoConsulta)status.textContent=e.message||'Não foi possível consultar.';}
+    finally{if(consulta===versaoConsulta){busy=false;buscar.disabled=false;limpar.disabled=false;}}
   }
   function render(){
     resultado.replaceChildren();
@@ -75,18 +75,28 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
     }
   }
   async function decidir(i,s,decisao){
-    if(busy||dialogo||!podeEnviar)return;
-    if(!confirm(decisao==='APROVADA'?'Confirma que o cliente autorizou este produto, quantidade e preparo? A sugestão será liberada ao açougueiro.':'Confirma que o cliente recusou esta sugestão? Ela não será preparada.'))return;
-    busy=true;
+    if(!vivo()||decidindo||dialogo||!podeEnviar)return;
+    // The explicit decision button is the confirmation. Do not discard clicks during automatic polling.
+    decidindo=true;++versaoConsulta;busy=false;
+    const botoes=[...root.querySelectorAll('button')], anteriores=botoes.map(b=>b.disabled);
+    botoes.forEach(b=>b.disabled=true);
+    feedback.hidden=false;feedback.textContent='Registrando resposta do cliente para o pedido #'+i.pedido_id+'…';
     try{
       const r=await req('decidir_sugestao',{designacao_id:String(i.designacao_id),item_id:String(i.item_id),sugestao_id:String(s.id),decisao});
       if(r.modo!=='DECISAO_CLIENTE'||r.sugestao_id!==String(s.id))throw Error('Decisão não confirmada.');
-      status.textContent=decisao==='APROVADA'?'Sugestão liberada ao açougue.':'Recusa registrada.';
-    }catch(e){status.textContent=e.message||'Decisão não confirmada.';}
-    finally{busy=false;if(vivo())carregar();}
+      feedback.textContent=decisao==='APROVADA'?'Cliente autorizou. Sugestão liberada ao açougueiro — pedido #'+i.pedido_id+'.':'Recusa registrada — pedido #'+i.pedido_id+'.';
+      // Immediate local feedback; refresh authoritative data below.
+      s.decisao_cliente=decisao;
+      if(decisao==='RECUSADA')s.situacao='INDISPONIVEL';
+      if(vivo())render();
+    }catch(e){feedback.textContent='Pedido #'+i.pedido_id+': '+(e.message||'Decisão não confirmada. Consulte a situação e tente novamente.');}
+    finally{
+      decidindo=false;botoes.forEach((b,j)=>b.disabled=anteriores[j]);buscar.disabled=false;limpar.disabled=false;
+      if(vivo())await carregar(true);
+    }
   }
   function enviar(i){
-    if(dialogo||busy||!podeEnviar)return;
+    if(dialogo||busy||decidindo||!podeEnviar)return;
     const d=el('dialog',null,'gestao-acougue-dialog gestao-acougue-dialog-compacto'), pedido=el('input'), loja=el('select'), sep=el('select'), codigo=el('input'), lista=el('div',null,'gestao-acougue-catalogo'), resumo=el('div',null,'gestao-acougue-produto-escolhido'), qtd=el('input'),obs=el('textarea'),aviso=el('p','','nota'),pedidoMsg=el('p','','nota'),sepMsg=el('p','','nota'),qtdLabel=el('span','Quantidade / peso');
     let ocupado=false,consultandoPedido=false,consultandoProduto=false,selecionado=null,ultimoPedido='',autoLoja=false;const chave=crypto.randomUUID();
     const opt=(s,v,t)=>{const o=el('option',t);o.value=v;s.append(o);};
@@ -173,6 +183,6 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
   }
   carregar();timer=setInterval(()=>{if(document.visibilityState==='visible')carregar(true);},15000);
   const fechar=()=>{fechado=true;clearInterval(timer);dialogo?.close();root.remove();};
-  fechar.podeNavegar=()=>!dialogo&&!busy;
+  fechar.podeNavegar=()=>!dialogo&&!busy&&!decidindo;
   return fechar;
 }
