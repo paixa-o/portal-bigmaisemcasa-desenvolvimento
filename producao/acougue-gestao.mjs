@@ -9,9 +9,10 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
   const acesso=el('a','Abrir painel do açougue ↗','coletor-acesso-link');acesso.href='./coletor/index.html?modo=acougue';acesso.target='_blank';acesso.rel='noopener noreferrer';
   const status=el('p','','nota'), resultado=el('div',null,'gestao-acougue-pedidos');status.setAttribute('role','status');
   form.append(input,buscar,limpar);form.onsubmit=e=>{e.preventDefault();carregar();};
-  cab.append(h,el('p','Acompanhe os itens, indisponibilidades e sugestões das designações iniciadas no painel.','nota'),form,acesso);
+  const nova=bot('Nova sugestão avulsa',()=>enviar(),'');nova.hidden=true;
+  cab.append(h,el('p','Acompanhe a produção e envie preparos avulsos, inclusive sem designação.','nota'),form,nova,acesso);
   root.append(cab,status,resultado);host.replaceChildren(root);
-  let fechado=false,busy=false,dialogo=null,timer=null,rows=[],podeEnviar=false,filtro='';
+  let fechado=false,busy=false,dialogo=null,timer=null,rows=[],avulsas=[],lojas=[],destinatarios=[],podeEnviar=false,filtro='';
   const vivo=()=>!fechado&&atual();
   const req=(op,dados)=>validarServidor({op:'gestao_acougue_'+op,dados},AbortSignal.timeout(35000));
   const estados={DESIGNADO:'Pendente',SEPARADO:'Preparado',DIVERGENCIA:'Indisponível / divergência',REVISAR:'Revisar origem',CANCELADA:'Cancelada',PENDENTE:'Aguardando preparo',PREPARADO:'Preparado',INDISPONIVEL:'Indisponível'};
@@ -24,10 +25,10 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
     busy=true;buscar.disabled=true;limpar.disabled=true;
     if(!silencioso)status.textContent='Consultando designações…';
     try{
-      const r=await req('listar',{pedido});
+      const [r,a]=await Promise.all([req('listar',{pedido}),req('avulsas',{pedido})]);
       if(!vivo())return;
       if(r.modo!=='GESTAO_ACOUGUE'||!Array.isArray(r.itens))throw Error('Consulta não confirmada.');
-      rows=r.itens;podeEnviar=r.pode_enviar===true;filtro=pedido;render();status.textContent='Atualizado · '+new Date().toLocaleTimeString('pt-BR');
+      if(a.modo!=='AVULSAS_ACOUGUE'||!Array.isArray(a.avulsas))throw Error('Consulta de avulsas não confirmada.');rows=r.itens;avulsas=a.avulsas;lojas=a.lojas||[];destinatarios=a.destinatarios||[];podeEnviar=a.pode_enviar===true;nova.hidden=!podeEnviar;filtro=pedido;render();status.textContent='Atualizado · '+new Date().toLocaleTimeString('pt-BR');
     }catch(e){if(vivo())status.textContent=e.message||'Não foi possível consultar.';}
     finally{busy=false;buscar.disabled=false;limpar.disabled=false;}
   }
@@ -35,7 +36,8 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
     resultado.replaceChildren();
     const grupos=new Map();
     for(const i of rows){const k=i.loja+':'+i.pedido_id;if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(i);}
-    if(!grupos.size){resultado.append(el('p','Nenhum pedido do açougue localizado.','nota'));return;}
+    if(!grupos.size&&!avulsas.length){resultado.append(el('p','Nenhum pedido ou sugestão localizado.','nota'));return;}
+    if(avulsas.length){const b=el('section',null,'painel');b.append(el('h3','Sugestões avulsas'));for(const s of avulsas){const linha=el('article',null,'gestao-acougue-item'),a=el('div'),st=el('div',null,'gestao-acougue-estado');a.append(el('strong','Pedido #'+s.pedido_id+' · '+s.descricao),el('p','SKU '+s.sku+' · EAN '+s.ean+' · '+fmt(s.quantidade,s.unidade),'nota'),el('p','Loja '+s.loja+' · '+s.separador,'nota'),el('p',s.observacao||'Sem observação'));st.append(el('strong',estados[s.situacao]||s.situacao),el('p','Enviada '+new Date(s.criado_em).toLocaleString('pt-BR'),'nota'));if(s.concluido_em)st.append(el('p','Resolvida '+new Date(s.concluido_em).toLocaleString('pt-BR'),'nota'));linha.append(a,st);b.append(linha);}resultado.append(b);}
     for(const grupo of grupos.values()){
       const box=el('section',null,'painel gestao-acougue-pedido'), first=grupo[0];
       const pend=grupo.filter(i=>i.situacao_separacao==='DESIGNADO').length,ok=grupo.filter(i=>i.situacao_separacao==='SEPARADO').length,falta=grupo.filter(i=>i.situacao_separacao==='DIVERGENCIA').length;
@@ -56,34 +58,24 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
   }
   function enviar(i){
     if(dialogo||busy||!podeEnviar)return;
-    const d=el('dialog',null,'gestao-acougue-dialog'), codigo=el('input'), lista=el('div'), obs=el('textarea'), qtd=el('input'), aviso=el('p','','nota');let produto=null,ocupado=false;
-    codigo.placeholder='Nome, SKU ou EAN';codigo.maxLength=100;obs.maxLength=300;obs.rows=3;qtd.inputMode='decimal';qtd.placeholder='Quantidade';qtd.hidden=true;
-    const base={designacao_id:i.designacao_id,item_id:i.item_id};
-    const buscarProduto=bot('Buscar produto',async()=>{
-      if(ocupado||codigo.value.trim().length<2)return;
-      ocupado=true;produto=null;qtd.hidden=true;lista.textContent='Consultando…';
-      try{
-        const r=await req('buscar',{...base,codigo:codigo.value.trim()});
-        if(dialogo!==d||!vivo())return;
-        lista.replaceChildren();
-        if(!r.produtos?.length){lista.textContent='Nenhum produto localizado.';return;}
-        for(const p of r.produtos)lista.append(bot(p.descricao+' · SKU '+p.sku+' · EAN '+p.ean,()=>{
-          produto=p;lista.textContent=p.descricao+' · SKU '+p.sku+' · EAN '+p.ean;qtd.hidden=false;qtd.placeholder='Quantidade ('+p.unidade+')';
-          qtd.value=p.unidade===i.unidade_designada?String(Number(i.quantidade_designada)-Number(i.quantidade_separada||0)).replace('.',','):'';
-        }));
-      }catch(e){if(dialogo===d)lista.textContent=e.message||'Consulta indisponível.';}finally{ocupado=false;}
-    });
-    codigo.oninput=()=>{produto=null;lista.replaceChildren();qtd.hidden=true;};
+    const d=el('dialog',null,'gestao-acougue-dialog'), pedido=el('input'), loja=el('select'), sep=el('select'), produto=el('input'),sku=el('input'),ean=el('input'),un=el('select'),qtd=el('input'),valor=el('input'),obs=el('textarea'),aviso=el('p','','nota');
+    let ocupado=false;const chave=crypto.randomUUID();
+    const opt=(s,v,t)=>{const o=el('option',t);o.value=v;s.append(o);};
+    pedido.inputMode='numeric';pedido.maxLength=24;pedido.value=i?.pedido_id||input.value.trim();produto.maxLength=200;sku.maxLength=64;ean.maxLength=64;qtd.inputMode='decimal';valor.inputMode='decimal';obs.maxLength=300;obs.rows=3;
+    opt(loja,'','Selecione a loja');for(const l of lojas)opt(loja,l.id,l.rotulo);if(lojas.length===1)loja.value=lojas[0].id;
+    function destinos(){sep.replaceChildren();opt(sep,'','Selecione o açougueiro');const ds=destinatarios.filter(x=>x.lojas.includes(loja.value));for(const x of ds)opt(sep,x.id,x.nome);if(ds.length===1)sep.value=ds[0].id;}
+    loja.onchange=destinos;destinos();opt(un,'KG','Quilograma (kg)');opt(un,'UN','Unidade (UN)');
+    const campos=[pedido,loja,sep,produto,sku,ean,un,qtd,valor,obs];
     const salvar=bot('Enviar ao açougueiro',async()=>{
-      const n=qtd.value.trim().replace(',','.');
-      if(ocupado||!produto)return;
-      if(!/^\d+(?:\.\d{1,3})?$/.test(n)||Number(n)<=0||(produto.unidade==='UN'&&!Number.isInteger(Number(n)))){aviso.textContent='Informe a quantidade válida da sugestão.';return;}
-      ocupado=true;salvar.disabled=true;buscarProduto.disabled=true;
-      try{const r=await req('enviar',{...base,sugestao:produto.sku,motivo:obs.value.trim(),quantidade_sugestao:n});if(r.modo!=='SUGESTAO_ENVIADA'||!r.sugestao_id)throw Error('Envio não confirmado.');if(vivo()&&dialogo===d){d.close();status.textContent='Sugestão enviada.';}}
-      catch(e){if(dialogo===d)aviso.textContent=e.message||'Envio não confirmado.';}
-      finally{ocupado=false;salvar.disabled=false;buscarProduto.disabled=false;}
+      if(ocupado)return;
+      const n=qtd.value.trim().replace(',','.'),v=valor.value.trim().replace(',','.');
+      if(!/^\d{1,24}$/.test(pedido.value.trim())||!loja.value||!sep.value||!produto.value.trim()||!sku.value.trim()||!ean.value.trim()||!/^\d{1,11}(?:\.\d{1,3})?$/.test(n)||Number(n)<=0||(un.value==='UN'&&!Number.isInteger(Number(n)))||(v&&!/^\d{1,10}(?:\.\d{1,2})?$/.test(v))){aviso.textContent='Preencha pedido, loja, açougueiro, produto, SKU, EAN e quantidade válida.';return;}
+      ocupado=true;salvar.disabled=true;campos.forEach(x=>x.disabled=true);
+      try{const r=await req('enviar_avulsa',{chave,pedido:pedido.value.trim(),loja:loja.value,separador:sep.value,descricao:produto.value.trim(),sku:sku.value.trim(),ean:ean.value.trim(),unidade:un.value,quantidade:n,valor_unitario:v,observacao:obs.value.trim()});if(r.modo!=='AVULSA_ENVIADA'||!r.id)throw Error('Envio não confirmado.');if(vivo()&&dialogo===d){input.value=pedido.value.trim();d.close();status.textContent='Sugestão avulsa enviada.';}}
+      catch(e){if(dialogo===d)aviso.textContent=(e.message||'Envio não confirmado.')+' Consulte a fila antes de criar outra sugestão.';}
+      finally{ocupado=false;salvar.disabled=false;campos.forEach(x=>x.disabled=false);}
     },'');
-    d.append(el('h2','Enviar sugestão'),el('p','Pedido #'+i.pedido_id+' · '+i.descricao),label('Produto sugerido',codigo),buscarProduto,lista,qtd,label('Observação de preparo',obs),aviso,salvar,bot('Voltar',()=>{if(!ocupado)d.close();}));
+    d.append(el('h2','Nova sugestão avulsa'),el('p','Informe o pedido manualmente. Nenhuma designação ou pedido será criado.','nota'),label('Número do pedido',pedido),label('Loja',loja),label('Açougueiro',sep),label('Produto',produto),label('SKU',sku),label('EAN',ean),label('Unidade',un),label('Quantidade / peso',qtd),label('Valor do kg / unidade (opcional)',valor),label('Observação de preparo',obs),aviso,salvar,bot('Voltar',()=>{if(!ocupado)d.close();}));
     d.addEventListener('cancel',e=>{if(ocupado)e.preventDefault();});
     d.addEventListener('close',()=>{dialogo=null;d.remove();if(vivo())carregar();});
     root.append(d);dialogo=d;d.showModal();

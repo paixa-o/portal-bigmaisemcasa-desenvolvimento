@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 97,
-    "migracoes": 124,
-    "arquivosComCorrespondencia": 74,
-    "arquivosExatos": 74,
+    "arquivos": 98,
+    "migracoes": 125,
+    "arquivosComCorrespondencia": 75,
+    "arquivosExatos": 75,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -778,6 +778,27 @@
       ],
       "candidatosPorNome": [
         "sincronizar_chapa_entregas_v1"
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/acougue-avulsas-dev.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "a4c33192e001c88bb53980d67d87fb685edf1a00",
+      "bytes": 9295,
+      "correspondencias": [
+        {
+          "versao": "20261215170820",
+          "nome": "acougue_avulsas_e_canal_legado_dev",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        {
+          "versao": "20261215170820",
+          "nome": "acougue_avulsas_e_canal_legado_dev"
+        }
       ],
       "situacao": "correspondencia-exata"
     },
@@ -2635,6 +2656,15 @@
       "sha256": "54e20ebb99a80b1fd65e5fa8ae1ac326b2ce0385f8218ea81663e474432b2703",
       "git_blob": "90da0a99b5017ccac421cfabd6ddccb1b5e57a63",
       "git_blob_lf": "90da0a99b5017ccac421cfabd6ddccb1b5e57a63"
+    },
+    {
+      "version": "20261215170820",
+      "name": "acougue_avulsas_e_canal_legado_dev",
+      "comandos": 1,
+      "bytes": 9295,
+      "sha256": "241c2c462c71347521978582605bd0a1ab48c2f5e6bd5858e745fa74dd61ccc9",
+      "git_blob": "a4c33192e001c88bb53980d67d87fb685edf1a00",
+      "git_blob_lf": "a4c33192e001c88bb53980d67d87fb685edf1a00"
     }
   ]
 }

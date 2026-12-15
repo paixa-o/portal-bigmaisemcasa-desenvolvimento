@@ -1,6 +1,6 @@
-import { abrirAcougue } from '../producao/acougue-ui.mjs?v=3-gestao';
+import { abrirAcougue } from '../producao/acougue-ui.mjs?v=4-avulsas';
 import { abrirColetor } from '../producao/coletor-ui.mjs?v=29-revalidar';
-import { criarOffline, permiteRetomadaOffline, falhaComunicacaoRetomavel } from './offline.mjs?v=11-contingencia';
+import { criarOffline, permiteRetomadaOffline, falhaComunicacaoRetomavel } from './offline.mjs?v=12-avulsas';
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co',
   KEY = 'sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk',
   $ = (id) => document.getElementById(id);
@@ -352,8 +352,28 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     return r;
   };
   const remotoAcougue = (op, dados, signal) => {
-    if (!navigator.onLine || offline?.pendentes()) throw Error('Conecte e sincronize os registros do coletor antes de preparar.');
-    return remoto(op.replace(/^coletor_/, 'acougue_'), dados, signal);
+    if (!navigator.onLine) throw Error('Conecte à internet para preparar.');
+    const pendentes = offline?.designacoesPendentes() || [];
+    const nome=op.replace(/^coletor_/, 'acougue_');
+    if(dados.designacao_id&&pendentes.includes(String(dados.designacao_id)))throw Error('Esta designação tem registros locais aguardando conciliação.');
+    return remoto(nome,dados,signal).then(r=>nome==='acougue_listar'?{...r,itens:r.itens.filter(i=>!pendentes.includes(String(i.designacao_id))),bloqueadas:pendentes}:r);
+  };
+  // Reconciliação da fila antiga no próprio equipamento, sem descarte ou mudança de autorização.
+  let canaisSincronizacao=new Map();
+  const remotoSincronizacao=async(op,dados,signal)=>{
+    if(op==='coletor_listar'){
+      const c=await remoto(op,dados,signal),a=await remoto('acougue_listar',{},signal);
+      const itens=new Map(c.itens.map(i=>[i.designacao_id+':'+i.item_id,i]));
+      for(const i of a.itens)if(i.canal_inicio==='ACOUGUE')itens.set(i.designacao_id+':'+i.item_id,i);
+      canaisSincronizacao=new Map([...itens.values()].map(i=>[String(i.designacao_id),i.canal_inicio]));
+      return {...c,itens:[...itens.values()]};
+    }
+    const did=String(dados.designacao_id??dados.registro?.designacao_id??'');
+    if(canaisSincronizacao.get(did)==='ACOUGUE'){
+      if(!['coletor_baixar','coletor_finalizar'].includes(op))throw Error('Registro antigo exige revisão; preservado no equipamento.');
+      return remoto(op.replace(/^coletor_/,'acougue_'),op==='coletor_baixar'?{...dados,quantidade:String(dados.quantidade)}:dados,signal);
+    }
+    return remoto(op,dados,signal);
   };
   if (!retomarLocal) {
     try {
@@ -386,7 +406,7 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
   offline = await criarOffline({
     uid: identidade.sub,
     designacaoRetomada: retomarLocal ? s.designacao : '',
-    remoto,
+    remoto: modoAcougue ? remotoSincronizacao : remoto,
     atual,
     notificar: (e) => {
       if (!atual()) return;
@@ -410,7 +430,7 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     return;
   }
   if (modoAcougue) {
-    if (offline.pendentes()) throw Error('Existem registros do coletor aguardando envio. Abra o coletor convencional e sincronize antes de usar o açougue.');
+    if (offline.pendentes()) msg('Registros locais preservados. Somente as designações com pendências ficam bloqueadas até a conciliação.');
     fechar = abrirAcougue({host:$('tarefas'),atual,request:remotoAcougue,...navegar});
     return;
   }

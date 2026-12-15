@@ -3,7 +3,7 @@ import { referenciaUnidadesPeso, textoReferenciaUnidadesPeso } from './coletor-u
 
 const norm = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
 const cmp = (a,b) => String(a ?? '').localeCompare(String(b ?? ''), 'pt-BR', {numeric:true,sensitivity:'base'});
-const id = i => String(i.designacao_id) + ':' + String(i.item_id) + (i._sug ? ':s'+i._sug.id : '');
+const id = i => i._avulsa ? 'avulsa:'+i._avulsa.id : String(i.designacao_id) + ':' + String(i.item_id) + (i._sug ? ':s'+i._sug.id : '');
 const pedido = i => [i.loja_id,i.pedido_id].join(':');
 const pendente = i => ['DESIGNADO','EM_SEPARACAO'].includes(i.situacao_separacao) && !i.finalizado_em;
 const carne = i => norm(i.departamento) === 'ACOUGUE';
@@ -28,7 +28,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   const root=el('div',null,'acougue-painel');
   const top=el('div',null,'acougue-topo'), status=el('p','','acougue-status'), body=el('div');
   status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-  let rows=[], atualId='', pedidoAtual='', busy=false, encerrado=false, valido=false, modal=null, timer=null;
+  let rows=[], avulsas=[], bloqueadas=[], atualId='', pedidoAtual='', busy=false, encerrado=false, valido=false, modal=null, timer=null;
   const vivo=()=>!encerrado&&atual();
   const atualizar=bot('Atualizar',()=>carregar());
   const cheia=bot('Tela cheia',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{status.textContent='Tela cheia indisponível neste dispositivo.';}});
@@ -37,12 +37,14 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   root.append(top,status,body);host.replaceChildren(root);
   function bloquear(v){busy=v;for(const b of root.querySelectorAll('button'))b.disabled=v;atualizar.disabled=v;}
   async function ler(){
-    const r=await request('coletor_listar',{});
+    const [r,av]=await Promise.all([request('coletor_listar',{}),request('acougue_avulsas',{})]);
     if(!vivo())return false;
     if(r.modo!=='DEPARTAMENTOS'||!Array.isArray(r.itens))throw Error('Lista inválida.');
+    if(av.modo!=='AVULSAS_ACOUGUE'||!Array.isArray(av.avulsas))throw Error('Fila avulsa indisponível.');
+    avulsas=av.avulsas;bloqueadas=r.bloqueadas||[];
     rows=r.itens.filter(carne);valido=true;
     const i=fila()[0];
-    if(i && !i.canal_inicio && !i.finalizado_em){
+    if(i && !i._avulsa && !i.canal_inicio && !i.finalizado_em){
       const a=await request('coletor_abrir',{designacao_id:i.designacao_id});
       if(a.modo!=='ABERTURA'||a.designacao_id!==i.designacao_id)throw Error('Abertura não confirmada.');
       const novo=await request('coletor_listar',{});
@@ -56,7 +58,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     if(!vivo()||busy||modal)return;
     bloquear(true);
     if(!silencioso)status.textContent='Consultando designações…';
-    try{if(await ler()){status.textContent='Designações reais atualizadas.';render();}}
+    try{if(await ler()){status.textContent=bloqueadas.length?'Registros locais preservados. Designações aguardando conciliação: '+bloqueadas.map(x=>'#'+x).join(', '):'Fila atualizada.';render();}}
     catch(e){valido=false;status.textContent='Consulta não confirmada. Atualize antes de preparar.';render();}
     finally{if(vivo())bloquear(false);}
   }
@@ -68,11 +70,13 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     const alternativas=rows.filter(i=>!i.finalizado_em&&i.situacao_separacao!=='REVISAR')
       .flatMap(i=>(i.sugestoes||[]).filter(s=>s.situacao==='PENDENTE').map(s=>({...i,_sug:s,descricao:s.descricao,sku:s.sku,ean:s.ean,quantidade_designada:s.quantidade,unidade_designada:s.unidade,observacao:s.observacao})))
       .sort((a,b)=>cmp(a._sug.criado_em,b._sug.criado_em)||cmp(a._sug.id,b._sug.id));
-    const all=[...alternativas,...orig.filter(i=>!alternativas.some(s=>s.designacao_id===i.designacao_id&&s.item_id===i.item_id))];
+    const livres=avulsas.filter(s=>s.situacao==='PENDENTE').map(s=>({...s,_avulsa:s,_sug:s,designacao_id:null,item_id:null,quantidade_designada:s.quantidade,unidade_designada:s.unidade}));
+    const prioritarias=[...livres,...alternativas].sort((a,b)=>cmp(a._sug.criado_em,b._sug.criado_em)||cmp(id(a),id(b)));
+    const all=[...prioritarias,...orig.filter(i=>!alternativas.some(s=>s.designacao_id===i.designacao_id&&s.item_id===i.item_id))];
     const atual=all.find(i=>id(i)===atualId);
     if(atual){pedidoAtual=pedido(atual);return [atual,...all.filter(i=>id(i)!==atualId&&i._sug),...all.filter(i=>id(i)!==atualId&&!i._sug&&pedido(i)===pedidoAtual),...all.filter(i=>!i._sug&&pedido(i)!==pedidoAtual)];}
     const mesmo=all.filter(i=>pedido(i)===pedidoAtual);
-    const f=alternativas.length?all:mesmo.length?[...mesmo,...all.filter(i=>pedido(i)!==pedidoAtual)]:all;
+    const f=prioritarias.length?all:mesmo.length?[...mesmo,...all.filter(i=>pedido(i)!==pedidoAtual)]:all;
     atualId=f[0]?id(f[0]):'';pedidoAtual=f[0]?pedido(f[0]):'';return f;
   }
   function render(){
@@ -80,30 +84,30 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     body.replaceChildren();
     const f=fila(),i=f[0], ativos=rows.filter(x=>!x.finalizado_em);
     const resumo=el('div',null,'acougue-resumo');
-    resumo.append(card('Pendentes',String(f.length)),card('Preparados',String(ativos.filter(x=>x.situacao_separacao==='SEPARADO').length)),card('Faltas / divergências',String(ativos.filter(x=>x.situacao_separacao==='DIVERGENCIA').length)));
+    resumo.append(card('Pendentes',String(f.length)),card('Preparados',String(ativos.filter(x=>x.situacao_separacao==='SEPARADO').length+avulsas.filter(x=>x.situacao==='PREPARADO').length)),card('Faltas / divergências',String(ativos.filter(x=>x.situacao_separacao==='DIVERGENCIA').length+avulsas.filter(x=>x.situacao==='INDISPONIVEL').length)));
     body.append(resumo);
     const revisao=ativos.filter(x=>x.situacao_separacao==='REVISAR');
     if(revisao.length)body.append(el('p',revisao.length+' item(ns) em revisão de origem. Consulte a gestão antes de preparar.','acougue-alerta'));
-    if(!i){const c=el('section',null,'painel');c.append(el('h2',valido?'Nenhum preparo pendente':'Fila indisponível'),el('p','Somente designações reais de açougue atribuídas ao usuário aparecem aqui.'));body.append(c);}
+    if(!i){const c=el('section',null,'painel');c.append(el('h2',valido?'Nenhum preparo pendente':'Fila indisponível'),el('p','Aguardando designações do açougue ou sugestões avulsas enviadas ao usuário.'));body.append(c);}
     else{
       aoMudarDesignacao?.(i.iniciado_coletor_em?i.designacao_id:'');
       const layout=el('div',null,'acougue-layout'), main=el('article',null,'painel acougue-atual'), aside=el('aside',null,'painel acougue-lateral');
       const mesmos=ativos.filter(x=>pedido(x)===pedido(i));
       const cab=el('div',null,'acougue-cabecalho');
-      cab.append(el('span',i._sug?'SUGESTÃO · PRIORIDADE':'PREPARO ATUAL'),el('span','Pedido #'+i.pedido_id+' · '+(mesmos.filter(x=>x.concluido_em).length+1)+' de '+mesmos.length));
+      cab.append(el('span',i._sug?'SUGESTÃO · PRIORIDADE':'PREPARO ATUAL'),el('span','Pedido #'+i.pedido_id+(i._avulsa?' · Avulsa': ' · '+(mesmos.filter(x=>x.concluido_em).length+1)+' de '+mesmos.length)));
       main.append(cab);
       const produto=el('div',null,'acougue-produto');
       produto.append(el('h1',i.descricao),el('p','SKU '+(i.sku||'—')+' · EAN '+(i.ean||'—'),'acougue-codigo'));
-      if(i._sug)produto.append(el('p','Sugestão do '+(i._sug.origem==='GESTAO'?'portal':'açougue')+' · Original: '+(rows.find(x=>x.designacao_id===i.designacao_id&&x.item_id===i.item_id)?.descricao||'—'),'acougue-sugestao-destaque'));
+      if(i._avulsa)produto.append(el('p','Sugestão avulsa do portal · sem designação','acougue-sugestao-destaque'));else if(i._sug)produto.append(el('p','Sugestão do '+(i._sug.origem==='GESTAO'?'portal':'açougue')+' · Original: '+(rows.find(x=>x.designacao_id===i.designacao_id&&x.item_id===i.item_id)?.descricao||'—'),'acougue-sugestao-destaque'));
       const quantidade=el('div',null,'acougue-peso');
       quantidade.append(el('strong',Number(i.quantidade_designada).toLocaleString('pt-BR',{minimumFractionDigits:i.unidade_designada==='KG'?3:0,maximumFractionDigits:3})),el('span',i.unidade_designada==='KG'?'kg':i.unidade_designada));
       produto.append(quantidade);
       const unidades=i._sug?null:referenciaUnidadesPeso(i);if(unidades)produto.append(el('p',textoReferenciaUnidadesPeso(i)));
-      const v=i._sug?{unit:null,porcao:null,estimada:false}:valoresAcougue(i), precos=el('div',null,'acougue-precos');
+      const v=i._avulsa?{unit:decimal(i.valor_unitario),porcao:decimal(i.valor_unitario)===null?null:Number(i.valor_unitario)*Number(i.quantidade_designada),estimada:false}:i._sug?{unit:null,porcao:null,estimada:false}:valoresAcougue(i), precos=el('div',null,'acougue-precos');
       precos.append(card(i.unidade_designada==='KG'?'Valor do kg':'Valor unitário',moeda(v.unit)),card('Valor da porção'+(v.estimada?' (estimado)':''),moeda(v.porcao)));produto.append(precos);
       const obs=el('div',null,'acougue-obs');obs.append(el('small','OBSERVAÇÃO DE PREPARO'),el('p',i.observacao||'Sem observação informada.'));produto.append(obs);
       const meta=el('div',null,'acougue-meta');
-      meta.append(card('Pedido','#'+i.pedido_id),card('Rota',i.rota||'—'),card('Loja',i.loja||'—'),card('Designação','#'+i.designacao_id));
+      meta.append(card('Pedido','#'+i.pedido_id),card('Rota',i.rota||'—'),card('Loja',i.loja||'—'),card('Origem',i._avulsa?'Sugestão avulsa':'#'+i.designacao_id));
       produto.append(meta);main.append(produto);
       const a=el('div',null,'acougue-acoes');
       a.append(bot('Indisponível',()=>i._sug?resolver(i,'INDISPONIVEL'):indisponivel(i),'acougue-falta'),bot('Preparado',()=>i._sug?resolver(i,'PREPARADO'):confirmar(i),'acougue-ok'));main.append(a);
@@ -170,8 +174,8 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     if(!vivo()||busy||!valido)return;
     bloquear(true);valido=false;
     try{
-      const r=await request('acougue_resolver',{designacao_id:i.designacao_id,item_id:i.item_id,sugestao_id:String(i._sug.id),situacao});
-      if(r.modo!=='SUGESTAO_RESOLVIDA'||r.sugestao_id!==String(i._sug.id))throw Error('Registro não confirmado.');
+      const r=i._avulsa?await request('acougue_resolver_avulsa',{id:String(i._avulsa.id),situacao}):await request('acougue_resolver',{designacao_id:i.designacao_id,item_id:i.item_id,sugestao_id:String(i._sug.id),situacao});
+      if(i._avulsa?(r.modo!=='AVULSA_RESOLVIDA'||r.id!==String(i._avulsa.id)):(r.modo!=='SUGESTAO_RESOLVIDA'||r.sugestao_id!==String(i._sug.id)))throw Error('Registro não confirmado.');
       atualId='';if(await ler()){render();status.textContent='Sugestão registrada.';}
     }catch(e){valido=false;status.textContent=e.message||'Atualize antes de repetir.';render();}
     finally{if(vivo())bloquear(false);}
@@ -201,7 +205,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   }
   function historico(){
     const d=dialog('Histórico de preparos'), data=el('input');data.type='date';data.value=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});const lista=el('div');
-    function desenhar(){lista.replaceChildren();for(const x of rows.filter(i=>i.concluido_em&&new Date(i.concluido_em).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})===data.value)){lista.append(el('p',x.descricao+' · Pedido #'+x.pedido_id+' · '+peso(x.quantidade_separada,x.unidade_designada)+' · '+new Date(x.concluido_em).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})));}if(!lista.childNodes.length)lista.append(el('p','Nenhum registro nesta data.'));}
+    function desenhar(){lista.replaceChildren();for(const x of rows.filter(i=>i.concluido_em&&new Date(i.concluido_em).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})===data.value)){lista.append(el('p',x.descricao+' · Pedido #'+x.pedido_id+' · '+peso(x.quantidade_separada,x.unidade_designada)+' · '+new Date(x.concluido_em).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo'})));}for(const s of avulsas.filter(x=>x.concluido_em&&new Date(x.concluido_em).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})===data.value))lista.append(el('p','Avulsa · '+s.descricao+' · Pedido #'+s.pedido_id+' · '+s.situacao));if(!lista.childNodes.length)lista.append(el('p','Nenhum registro nesta data.'));}
     data.onchange=desenhar;d.append(label('Data',data),lista,bot('Fechar',()=>d.close()));desenhar();
   }
   receberAtualizacao?.(r=>{if(vivo()&&!busy&&!modal){rows=r.filter(carne);valido=true;render();}});
