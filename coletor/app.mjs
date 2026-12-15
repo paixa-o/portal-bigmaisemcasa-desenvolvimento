@@ -1,4 +1,4 @@
-import { abrirAcougue } from '../producao/acougue-ui.mjs?v=1';
+import { abrirAcougue } from '../producao/acougue-ui.mjs?v=2-layout';
 import { abrirColetor } from '../producao/coletor-ui.mjs?v=29-revalidar';
 import { criarOffline, permiteRetomadaOffline, falhaComunicacaoRetomavel } from './offline.mjs?v=11-contingencia';
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co',
@@ -10,6 +10,7 @@ if (modoAcougue) {
   document.body.classList.add('modo-acougue');
   document.title = 'Bigmais | Preparo de carnes — DEV';
   document.querySelector('header strong').textContent = 'Preparo de carnes';
+  document.querySelector('header small').textContent = 'Desenvolvimento · Açougue';
   document.querySelector('#acesso h1').textContent = 'Entrar no preparo de carnes';
 }
 const TTL = 12 * 60 * 60 * 1000,

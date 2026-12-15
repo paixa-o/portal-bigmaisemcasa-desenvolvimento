@@ -980,38 +980,3 @@ button.coletor-designacao-card.sincronizacao {
     white-space: normal;
   }
 }
-
-/* Tablet do açougue: mantém o login e a identidade visual do coletor. */
-.modo-acougue main { max-width: 1520px; }
-.modo-acougue #acesso { max-width: 560px; margin: auto; }
-.acougue-painel { display: grid; gap: 14px; }
-.acougue-topo, .acougue-resumo, .acougue-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.acougue-topo h2 { margin-right: auto; }
-.acougue-status { color: #536174; min-height: 24px; }
-.acougue-resumo { margin-bottom: 16px; }
-.acougue-dado { flex: 1; min-width: 120px; padding: 13px 16px; border: 1px solid #dce2ea; border-radius: 12px; background: #fff; }
-.acougue-dado span, .acougue-dado strong { display: block; }
-.acougue-dado span { color: #536174; font-size: 13px; font-weight: 600; }
-.acougue-dado strong { font-size: clamp(20px,2.5vw,30px); }
-.acougue-layout { display: grid; grid-template-columns: minmax(0,2.1fr) minmax(240px,1fr); gap: 16px; }
-.acougue-atual { padding: clamp(16px,3vw,30px); }
-.acougue-identificacao { font-size: 14px; font-weight: 700; color: #536174; }
-.acougue-atual h1 { color: #202b36; font-size: clamp(32px,4vw,58px); line-height: 1.08; }
-.acougue-codigo { font-size: 16px; color: #536174; }
-.acougue-peso { color: #167447; font-size: clamp(44px,6vw,80px); font-weight: 800; line-height: 1.15; margin: 18px 0; }
-.acougue-obs { border-left: 4px solid #c99436; background: #f6f4ee; border-radius: 8px; padding: 16px; margin: 16px 0; }
-.acougue-obs small { color: #82622d; font-weight: 700; }
-.acougue-obs p { font-size: clamp(18px,2.4vw,25px); font-weight: 700; color: #39352a; }
-.acougue-acoes > button { flex: 1; min-height: 85px; font-size: clamp(19px,2.5vw,25px); font-weight: 750; color: #fff; }
-button.acougue-ok { background: #167447; color: #fff; border-color: #167447; }
-button.acougue-falta { background: #b54038; color: #fff; border-color: #b54038; }
-.acougue-fila { display: grid; gap: 5px; padding: 14px 0; border-bottom: 1px solid #dce2ea; }
-.acougue-fila span { color: #536174; font-size: 13px; }
-.acougue-alerta { color: #9a382d; font-weight: 600; }
-.acougue-dialog { width: min(640px,94vw); max-height: 90vh; overflow: auto; border: 1px solid #dce2ea; border-radius: 16px; padding: 22px; }
-.acougue-dialog::backdrop { background: #16222a80; }
-.acougue-dialog label, .acougue-dialog button { margin: 10px 0; }
-.acougue-dialog button { width: 100%; }
-.acougue-dialog textarea { font: inherit; border: 1px solid #a7b2c0; border-radius: 10px; padding: 12px; width: 100%; }
-.acougue-sugestoes { margin-top: 14px; }
-@media(max-width:720px){ .acougue-layout { grid-template-columns: 1fr; } .acougue-acoes > button { min-height: 76px; } .acougue-topo h2 { width: 100%; } }

@@ -73,20 +73,37 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     if(!i){const c=el('section',null,'painel');c.append(el('h2',valido?'Nenhum preparo pendente':'Fila indisponível'),el('p','Somente designações reais de açougue atribuídas ao usuário aparecem aqui.'));body.append(c);}
     else{
       aoMudarDesignacao?.(i.iniciado_coletor_em?i.designacao_id:'');
-      const layout=el('div',null,'acougue-layout'), main=el('article',null,'painel acougue-atual'), aside=el('aside',null,'painel');
+      const layout=el('div',null,'acougue-layout'), main=el('article',null,'painel acougue-atual'), aside=el('aside',null,'painel acougue-lateral');
       const mesmos=ativos.filter(x=>pedido(x)===pedido(i));
-      main.append(el('p','PEDIDO #'+i.pedido_id+' · '+i.loja+' · Rota '+(i.rota||'—')+' · Designação #'+i.designacao_id,'acougue-identificacao'));
-      main.append(el('h1',i.descricao),el('p','SKU '+(i.sku||'—')+' · EAN '+(i.ean||'—'),'acougue-codigo'),el('div',peso(i.quantidade_designada,i.unidade_designada),'acougue-peso'));
-      const unidades=referenciaUnidadesPeso(i);if(unidades)main.append(el('p',textoReferenciaUnidadesPeso(i)));
-      const v=valoresAcougue(i), precos=el('div',null,'acougue-resumo');
-      precos.append(card(i.unidade_designada==='KG'?'Valor do kg':'Valor unitário',moeda(v.unit)),card('Valor da porção'+(v.estimada?' (estimado)':''),moeda(v.porcao)));main.append(precos);
-      const obs=el('div',null,'acougue-obs');obs.append(el('small','OBSERVAÇÃO DE PREPARO'),el('p',i.observacao||'Sem observação informada.'));main.append(obs);
+      const cab=el('div',null,'acougue-cabecalho');
+      cab.append(el('span','PREPARO ATUAL'),el('span','Pedido #'+i.pedido_id+' · '+(mesmos.filter(x=>x.concluido_em).length+1)+' de '+mesmos.length));
+      main.append(cab);
+      const produto=el('div',null,'acougue-produto');
+      produto.append(el('h1',i.descricao),el('p','SKU '+(i.sku||'—')+' · EAN '+(i.ean||'—'),'acougue-codigo'));
+      const quantidade=el('div',null,'acougue-peso');
+      quantidade.append(el('strong',Number(i.quantidade_designada).toLocaleString('pt-BR',{minimumFractionDigits:i.unidade_designada==='KG'?3:0,maximumFractionDigits:3})),el('span',i.unidade_designada==='KG'?'kg':i.unidade_designada));
+      produto.append(quantidade);
+      const unidades=referenciaUnidadesPeso(i);if(unidades)produto.append(el('p',textoReferenciaUnidadesPeso(i)));
+      const v=valoresAcougue(i), precos=el('div',null,'acougue-precos');
+      precos.append(card(i.unidade_designada==='KG'?'Valor do kg':'Valor unitário',moeda(v.unit)),card('Valor da porção'+(v.estimada?' (estimado)':''),moeda(v.porcao)));produto.append(precos);
+      const obs=el('div',null,'acougue-obs');obs.append(el('small','OBSERVAÇÃO DE PREPARO'),el('p',i.observacao||'Sem observação informada.'));produto.append(obs);
+      const meta=el('div',null,'acougue-meta');
+      meta.append(card('Pedido','#'+i.pedido_id),card('Rota',i.rota||'—'),card('Loja',i.loja||'—'),card('Designação','#'+i.designacao_id));
+      produto.append(meta);main.append(produto);
       const a=el('div',null,'acougue-acoes');
       a.append(bot('Indisponível',()=>indisponivel(i),'acougue-falta'),bot('Preparado',()=>confirmar(i),'acougue-ok'));main.append(a);
       if(!valido)main.append(el('p','Atualize a fila antes de confirmar.','acougue-alerta'));
-      aside.append(el('h2','Próximos preparos'),el('p',mesmos.filter(x=>x.concluido_em).length+' de '+mesmos.length+' itens do pedido registrados.','nota'));
-      for(const x of f.slice(1,16)){const n=el('div',null,'acougue-fila');n.append(el('strong',x.descricao),el('span',peso(x.quantidade_designada,x.unidade_designada)+' · Pedido #'+x.pedido_id));aside.append(n);}
-      if(f.length===1)aside.append(el('p','Nenhum outro preparo na fila.','nota'));
+      const cabFila=el('div',null,'acougue-lateral-topo');
+      cabFila.append(el('h2','Próximos preparos'),el('p',Math.max(0,f.length-1)+' na fila · '+mesmos.filter(x=>x.concluido_em).length+' de '+mesmos.length+' itens do pedido registrados.'));
+      const lista=el('div',null,'acougue-lista');
+      for(const [pos,x] of f.slice(1).entries()){
+        const n=el('div',null,'acougue-fila'), texto=el('div');
+        texto.append(el('strong',x.descricao),el('p','Pedido #'+x.pedido_id+' · '+(x.rota||'—')));
+        if(x.observacao)texto.append(el('p',x.observacao));
+        n.append(el('span',String(pos+2).padStart(2,'0'),'acougue-num'),texto,el('span',peso(x.quantidade_designada,x.unidade_designada),'acougue-fila-peso'));lista.append(n);
+      }
+      if(f.length===1)lista.append(el('p','Nenhum outro preparo na fila.','nota'));
+      aside.append(cabFila,lista,el('div','Por pedido · ordem alfabética dos produtos','acougue-lateral-rodape'));
       layout.append(main,aside);body.append(layout);
     }
     const comSug=ativos.filter(x=>x.sugestao_sku&&x.concluido_em);

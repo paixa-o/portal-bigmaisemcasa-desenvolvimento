@@ -153,6 +153,7 @@ jobs:
           coletor/app.mjs
           coletor/offline.mjs
           coletor/estilo.css
+          coletor/acougue.css
           coletor/sw.js
           ARQUIVOS
           # Todos os CSS, scripts e imagens locais declarados no HTML precisam estar no pacote público.
