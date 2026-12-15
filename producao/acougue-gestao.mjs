@@ -61,7 +61,7 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
         for(const s of i.sugestoes||[]){
           const alt=el('div',null,'gestao-acougue-alternativa');
           const estado=s.decisao_cliente==='RECUSADA'?'Recusada pelo cliente':s.situacao==='PENDENTE'?(s.decisao_cliente==='APROVADA'?(s.quantidade_autorizada!=null?'Autorizada · aguardando preparo':'Autorizada · confirmar quantidade e corte'):'Aguardando confirmação do cliente'):(estados[s.situacao]||s.situacao)+(s.decisao_cliente==='AGUARDANDO'?' · Sem confirmação registrada (histórico)':'');
-          alt.append(el('strong',s.descricao+' · '+estado),el('p','SKU '+s.sku+' · EAN '+s.ean+' · '+fmt(s.quantidade,s.unidade),'nota'),el('p','Quantidade sugerida: '+fmt(s.quantidade,s.unidade),'nota'),el('p','Preparo sugerido: '+(observacaoProposta(i,s)||'Não informado')),el('p',(s.origem==='GESTAO'?'Portal':'Açougue')+' · Enviada '+new Date(s.criado_em).toLocaleString('pt-BR')+(s.concluido_em?' · Resolvida '+new Date(s.concluido_em).toLocaleString('pt-BR'):''),'nota'));
+          alt.append(el('strong',s.descricao+' · '+estado),el('p','SKU '+s.sku+' · EAN '+s.ean+' · '+fmt(s.quantidade,s.unidade),'nota'),el('p',s.quantidade==null?'Quantidade a confirmar com o cliente':'Quantidade sugerida: '+fmt(s.quantidade,s.unidade),'nota'),el('p',(s.origem==='GESTAO'?'Portal':'Açougue')+' · Enviada '+new Date(s.criado_em).toLocaleString('pt-BR')+(s.concluido_em?' · Resolvida '+new Date(s.concluido_em).toLocaleString('pt-BR'):''),'nota'));
           if(s.quantidade_autorizada!=null)alt.append(el('p','Quantidade autorizada: '+fmt(s.quantidade_autorizada,s.unidade)),el('p','Preparo autorizado: '+(s.observacao_autorizada||'Sem instrução especial')));
           if(s.decisao_em)alt.append(el('p','Decisão registrada '+new Date(s.decisao_em).toLocaleString('pt-BR'),'nota'));
           if(podeEnviar&&!i.finalizado_em&&i.situacao_separacao!=='REVISAR'&&i.situacao_separacao!=='CANCELADA'&&s.situacao==='PENDENTE'&&(s.decisao_cliente==='AGUARDANDO'||s.decisao_cliente==='APROVADA'&&s.quantidade_autorizada==null)){
@@ -82,8 +82,8 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
     if(!vivo()||decidindo||dialogo||!podeEnviar)return;
     ++versaoConsulta;busy=false;buscar.disabled=false;limpar.disabled=false;
     const d=el('dialog',null,'gestao-acougue-dialog'), qtd=el('input'), obs=el('textarea'), aviso=el('p','','nota');
-    const unidade=s.unidade, valor=Number(s.quantidade_autorizada??s.quantidade);
-    qtd.inputMode='numeric';qtd.value=unidade==='KG'?valor.toFixed(3).replace('.',','):String(valor);
+    const unidade=s.unidade, referencia=s.quantidade_autorizada??s.quantidade??(unidade===i.unidade_designada?i.quantidade_designada:null), valor=referencia==null?null:Number(referencia);
+    qtd.inputMode='numeric';qtd.value=valor==null?'':unidade==='KG'?valor.toFixed(3).replace('.',','):String(valor);
     qtd.oninput=()=>{qtd.value=mascararQuantidadeAvulsa(qtd.value,unidade);};
     obs.maxLength=300;obs.rows=3;obs.placeholder='Ex.: bifes finos, cubos, moído duas vezes. Deixe vazio se não houver instrução especial.';
     obs.value=s.observacao_autorizada??observacaoProposta(i,s);
@@ -92,7 +92,7 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
       if(!/^\d{1,11}(?:\.\d{1,3})?$/.test(n)||Number(n)<=0||(unidade==='UN'&&!Number.isInteger(Number(n)))){aviso.textContent='Informe a quantidade autorizada.';return;}
       d.close();dialogo=null;decidir(i,s,'APROVADA',{quantidade_autorizada:n,observacao_autorizada:obs.value.trim()});
     },'');
-    d.append(el('h2','Confirmar preparo autorizado'),el('p','Pedido #'+i.pedido_id+' · '+s.descricao),el('p','Original: '+i.descricao+' · '+fmt(i.quantidade_designada,i.unidade_designada),'nota'),el('p','Preparo original: '+(i.observacao||'Não informado'),'nota'),el('p','Proposta: '+fmt(s.quantidade,s.unidade),'nota'),label('Quantidade / peso autorizado ('+unidade+')',qtd),label('Corte e instruções autorizadas pelo cliente',obs),el('p','Confira com o cliente. Em branco significa sem instrução especial.','nota'),aviso,enviar,bot('Voltar',()=>d.close()));
+    d.append(el('h2','Confirmar preparo autorizado'),el('p','Pedido #'+i.pedido_id+' · '+s.descricao),el('p','Original: '+i.descricao+' · '+fmt(i.quantidade_designada,i.unidade_designada),'nota'),el('p','Preparo original: '+(i.observacao||'Não informado'),'nota'),el('p',s.quantidade==null?'Quantidade a definir com o cliente.':'Proposta: '+fmt(s.quantidade,s.unidade),'nota'),label('Quantidade / peso autorizado ('+unidade+')',qtd),label('Corte e instruções autorizadas pelo cliente',obs),el('p','Confira com o cliente. Em branco significa sem instrução especial.','nota'),aviso,enviar,bot('Voltar',()=>d.close()));
     d.addEventListener('close',()=>{if(dialogo===d)dialogo=null;d.remove();});
     root.append(d);dialogo=d;d.showModal();qtd.focus();
   }

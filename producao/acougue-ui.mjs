@@ -143,10 +143,9 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   }
   function indisponivel(i){
     if(!valido||busy)return;
-    const d=dialog('Produto indisponível'), codigo=el('input'), obs=el('textarea'), preparo=el('textarea'), result=el('div',null,'acougue-catalogo'), aviso=el('p','','acougue-alerta'), qtd=el('input');
-    codigo.placeholder='Nome, SKU, EAN ou código de balança';codigo.maxLength=100;obs.maxLength=300;obs.rows=2;preparo.maxLength=300;preparo.rows=2;preparo.placeholder='Corte ou preparo sugerido (opcional)';qtd.inputMode='decimal';qtd.hidden=true;
+    const d=dialog('Produto indisponível'), codigo=el('input'), result=el('div',null,'acougue-catalogo'), aviso=el('p','','acougue-alerta');
+    codigo.placeholder='Nome, SKU, EAN ou código de balança';codigo.maxLength=100;
     result.setAttribute('aria-live','polite');
-    const preparoLabel=label('Corte / preparo sugerido (opcional)',preparo);preparoLabel.hidden=true;
     let sugestao=null, buscando=false, espera=null, revisao=0, repetir=false;
     const vigente=()=>vivo()&&modal===d&&d.open;
     d.append(el('p',i.descricao+' · '+peso(i.quantidade_designada,i.unidade_designada)+' · Pedido #'+i.pedido_id));
@@ -170,8 +169,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
           const n=bot('',()=>{
             revisao++;clearTimeout(espera);repetir=false;sugestao=p;
             result.replaceChildren(el('strong',p.descricao),el('p','SKU '+p.sku+' · EAN '+p.ean,'nota'));
-            preparoLabel.hidden=false;qtd.hidden=false;qtd.placeholder='Quantidade da sugestão ('+p.unidade+')';qtd.setAttribute('aria-label',qtd.placeholder);
-            qtd.value=p.unidade===i.unidade_designada?String(i.quantidade_designada).replace('.',','):'';aviso.textContent='';
+            aviso.textContent='';
           },'sec acougue-catalogo-item');
           n.append(el('strong',p.descricao),el('span','SKU '+p.sku+' · EAN '+p.ean+(p.prioridade===1?' · Código de balança':'')));
           result.append(n);
@@ -181,17 +179,15 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     }
     const buscar=bot('Buscar novamente',()=>{clearTimeout(espera);espera=null;consultar();});
     codigo.addEventListener('input',()=>{
-      revisao++;sugestao=null;repetir=false;clearTimeout(espera);espera=null;qtd.hidden=true;qtd.value='';preparoLabel.hidden=true;preparo.value='';aviso.textContent='';
+      revisao++;sugestao=null;repetir=false;clearTimeout(espera);espera=null;aviso.textContent='';
       result.textContent=codigo.value.trim().length<2?'Digite ao menos dois caracteres.':'Buscando produtos…';agendar();
     });
     codigo.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();buscar.click();}});
     d.addEventListener('close',()=>{revisao++;clearTimeout(espera);repetir=false;});
-    d.append(label('Sugestão (opcional)',codigo),el('p','A busca começa automaticamente. Para produtos de peso, digite também o EAN sem o último dígito.','nota'),result,buscar,qtd,preparoLabel,label('Motivo da indisponibilidade (opcional)',obs),aviso);
+    d.append(label('Sugestão (opcional)',codigo),el('p','A busca começa automaticamente. Para produtos de peso, digite também o EAN sem o último dígito.','nota'),result,buscar,el('p','A gestão confirmará a quantidade e o preparo com o cliente.','nota'),aviso);
     d.append(bot('Registrar indisponibilidade',()=>{
       if(codigo.value.trim()&&!sugestao){aviso.textContent='Selecione um produto ou limpe o código para registrar sem sugestão.';return;}
-      const quantidade=qtd.value.trim().replace(',','.');
-      if(sugestao&&(!/^\d+(?:\.\d{1,3})?$/.test(quantidade)||Number(quantidade)<=0||(sugestao.unidade==='UN'&&!Number.isInteger(Number(quantidade))))){aviso.textContent='Informe a quantidade da alternativa.';return;}
-      const s=sugestao?.sku||'';d.close();baixar(i,'0',obs.value.trim()||'Indisponível no açougue',s,quantidade,s?preparo.value.trim():'');
+      const s=sugestao?.sku||'';d.close();baixar(i,'0','Indisponível no açougue',s,'','');
     },'acougue-falta'),bot('Voltar',()=>d.close()));
     codigo.focus();
   }

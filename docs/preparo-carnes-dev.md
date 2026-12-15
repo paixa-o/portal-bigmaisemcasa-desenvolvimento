@@ -17,3 +17,6 @@ Fila normal por data de criação da designação, ID como desempate, pedido e n
 
 ## Detalhes da autorização
 Motivo da falta permanece no original. Observação da proposta é distinta; gestão confirma peso/unidade e instruções acordadas antes de liberar a alternativa. Sem instruções especiais, registra vazio explicitamente. Alternativas antigas aprovadas mas pendentes sem detalhes ficam bloqueadas até completar confirmação; as já concluídas preservam histórico. Tablet usa exclusivamente valores autorizados e valida a versão da autorização no servidor. Nenhuma autorização de teste criada.
+
+## Sugestão simplificada
+Açougueiro seleciona somente o produto alternativo, ou registra falta sem sugestão. Quantidade da proposta pode ser nula; gestão confirma quantidade e preparo, sem inferir conversão entre KG e UN. Mantém histórico anterior.

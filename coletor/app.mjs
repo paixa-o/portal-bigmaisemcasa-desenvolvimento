@@ -1,4 +1,4 @@
-import { abrirAcougue } from '../producao/acougue-ui.mjs?v=9-detalhes';
+import { abrirAcougue } from '../producao/acougue-ui.mjs?v=10-simples';
 import { abrirColetor } from '../producao/coletor-ui.mjs?v=29-revalidar';
 import { criarOffline, permiteRetomadaOffline, falhaComunicacaoRetomavel } from './offline.mjs?v=12-avulsas';
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co',
