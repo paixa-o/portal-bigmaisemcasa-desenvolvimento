@@ -146,6 +146,7 @@ jobs:
           producao/grupos-separacao.mjs
           producao/producao.css
           producao/coletor-ui.mjs
+          producao/acougue-ui.mjs
           coletor/index.html
           coletor/acesso-qr.svg
           coletor/manifest.json

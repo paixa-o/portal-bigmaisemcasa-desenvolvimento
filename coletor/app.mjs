@@ -1,8 +1,17 @@
+import { abrirAcougue } from '../producao/acougue-ui.mjs?v=1';
 import { abrirColetor } from '../producao/coletor-ui.mjs?v=29-revalidar';
 import { criarOffline, permiteRetomadaOffline, falhaComunicacaoRetomavel } from './offline.mjs?v=11-contingencia';
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co',
   KEY = 'sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk',
   $ = (id) => document.getElementById(id);
+const modoAcougue = new URLSearchParams(location.search).get('modo') === 'acougue';
+const abrirInterface = modoAcougue ? abrirAcougue : abrirColetor;
+if (modoAcougue) {
+  document.body.classList.add('modo-acougue');
+  document.title = 'Bigmais | Preparo de carnes — DEV';
+  document.querySelector('header strong').textContent = 'Preparo de carnes';
+  document.querySelector('#acesso h1').textContent = 'Entrar no preparo de carnes';
+}
 const TTL = 12 * 60 * 60 * 1000,
   INATIVO = 60 * 60 * 1000;
 let offline = null;
@@ -361,7 +370,7 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     c.classList.add('pendente');
     c.textContent =
       'Este navegador não suporta armazenamento offline seguro. Separação disponível somente com internet.';
-    fechar = abrirColetor({ host: $('tarefas'), atual, request: remoto, ...navegar });
+    fechar = abrirInterface({ host: $('tarefas'), atual, request: remoto, ...navegar });
     return;
   }
   offline = await criarOffline({
@@ -390,7 +399,7 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     offline = null;
     return;
   }
-  fechar = abrirColetor({
+  fechar = abrirInterface({
     host: $('tarefas'),
     atual,
     request: offline.request,
