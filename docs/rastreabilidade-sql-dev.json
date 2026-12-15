@@ -5,10 +5,10 @@
   "metodo": "Git blob SHA-1 do conteúdo SQL registrado, comparado ao blob do GitHub. statements unidos por LF; variante somente LF final. SHA-256 do conteúdo registrado para rastreabilidade. Nenhum SQL operacional lido ou executado.",
   "limite": "Igualdade com histórico não comprova estado atual dos objetos, nem autoriza reaplicação. Ausência de igualdade não significa ausência de aplicação.",
   "resumo": {
-    "arquivos": 104,
-    "migracoes": 131,
-    "arquivosComCorrespondencia": 81,
-    "arquivosExatos": 81,
+    "arquivos": 105,
+    "migracoes": 132,
+    "arquivosComCorrespondencia": 82,
+    "arquivosExatos": 82,
     "arquivosSemCorrespondencia": 23,
     "migracoesSemCorrespondencia": 50
   },
@@ -945,6 +945,27 @@
         {
           "versao": "20261215165922",
           "nome": "acougue_origem_consulta_designacoes_dev"
+        }
+      ],
+      "situacao": "correspondencia-exata"
+    },
+    {
+      "arquivo": "supabase/producao/acougue-pereciveis-balcao-dev.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "aplicada-dev",
+      "gitBlob": "a3bfa826aecac70dd6113fda330319253a7bfea4",
+      "bytes": 2472,
+      "correspondencias": [
+        {
+          "versao": "20261215175009",
+          "nome": "acougue_pereciveis_balcao_dev",
+          "comparacao": "exata"
+        }
+      ],
+      "candidatosPorNome": [
+        {
+          "versao": "20261215175009",
+          "nome": "acougue_pereciveis_balcao_dev"
         }
       ],
       "situacao": "correspondencia-exata"
@@ -2845,6 +2866,15 @@
       "sha256": "36cae449450ea2cd1784155494ea71c94d451306cda35a6c96fac72089889643",
       "git_blob": "1470480610b3c3537bcb7fc5a3edeadd3d5836bb",
       "git_blob_lf": "1470480610b3c3537bcb7fc5a3edeadd3d5836bb"
+    },
+    {
+      "version": "20261215175009",
+      "name": "acougue_pereciveis_balcao_dev",
+      "comandos": 1,
+      "bytes": 2472,
+      "sha256": "d54e5fab265d20cbfe5f14c52f83ee2b1cf3eb6507695149143fa0decf012f91",
+      "git_blob": "a3bfa826aecac70dd6113fda330319253a7bfea4",
+      "git_blob_lf": "a3bfa826aecac70dd6113fda330319253a7bfea4"
     }
   ]
 }

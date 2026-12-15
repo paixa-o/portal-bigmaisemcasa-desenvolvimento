@@ -635,6 +635,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/producao/acougue-pereciveis-balcao-dev.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/producao/acougue-sugestao-simplificada-dev.sql",
       "categoria": "alteracao-documentada",
       "aplicacao": "aplicada-dev"

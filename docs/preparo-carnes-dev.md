@@ -20,3 +20,6 @@ Motivo da falta permanece no original. Observação da proposta é distinta; ges
 
 ## Sugestão simplificada
 Açougueiro seleciona somente o produto alternativo, ou registra falta sem sugestão. Quantidade da proposta pode ser nula; gestão confirma quantidade e preparo, sem inferir conversão entre KG e UN. Mantém histórico anterior.
+
+## Balcão e conclusão automática
+Painel aceita departamento ACOUGUE e designações de PERECIVEIS cujo grupo congelado no envio é PERECÍVEIS DE BALCÃO; demais perecíveis permanecem no coletor. Canal ainda é definido na primeira abertura, sem transferir designações em execução. O painel conclui automaticamente designações integralmente registradas durante consultas e baixas, pela RPC existente, respeitando sugestões e revisão. Falhas de encerramento ficam visíveis e são reavaliadas na próxima atualização. Não finaliza o pedido comercial.

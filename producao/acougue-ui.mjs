@@ -6,7 +6,7 @@ const cmp = (a,b) => String(a ?? '').localeCompare(String(b ?? ''), 'pt-BR', {nu
 const id = i => i._avulsa ? 'avulsa:'+i._avulsa.id : String(i.designacao_id) + ':' + String(i.item_id) + (i._sug ? ':s'+i._sug.id : '');
 const pedido = i => [i.loja_id,i.pedido_id].join(':');
 const pendente = i => ['DESIGNADO','EM_SEPARACAO'].includes(i.situacao_separacao) && !i.finalizado_em;
-const carne = i => norm(i.departamento) === 'ACOUGUE';
+const carne = i => i.painel_preparo === true || norm(i.departamento) === 'ACOUGUE';
 const decimal = v => v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) && Number(v)>=0 ? Number(v) : null;
 const moeda = v => v === null ? 'Não informado' : v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const peso = (v,u) => Number(v).toLocaleString('pt-BR',{minimumFractionDigits:u==='KG'?3:0,maximumFractionDigits:3})+' '+(u==='KG'?'kg':u);
@@ -23,6 +23,15 @@ export function filaAcougue(rows) {
     cmp(a.descricao,b.descricao)||cmp(a.item_id,b.item_id));
 }
 
+// O servidor continua sendo a autoridade sobre o encerramento integral da designação.
+export function designacoesProntas(rows){
+  const grupos=new Map();
+  for(const x of rows.filter(i=>!i.finalizado_em)){
+    if(!grupos.has(x.designacao_id))grupos.set(x.designacao_id,[]);
+    grupos.get(x.designacao_id).push(x);
+  }
+  return [...grupos].filter(([d,g])=>d&&g.every(x=>x.canal_inicio==='ACOUGUE'&&['SEPARADO','DIVERGENCIA'].includes(x.situacao_separacao))&&!g.some(x=>x.aguardando_cliente||(x.sugestoes||[]).some(s=>s.situacao==='PENDENTE'))).map(([d])=>d);
+}
 export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesignacao}) {
   const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;if(cls)n.className=cls;return n;};
   const bot=(t,fn,cls='sec')=>{const n=el('button',t,cls);n.type='button';n.onclick=fn;return n;};
@@ -59,7 +68,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     if(!vivo()||busy||modal)return;
     bloquear(true);
     if(!silencioso)status.textContent='Consultando designações…';
-    try{if(await ler()){status.textContent=bloqueadas.length?'Registros locais preservados. Designações aguardando conciliação: '+bloqueadas.map(x=>'#'+x).join(', '):'Fila atualizada.';render();}}
+    try{if(await ler()){const conclusao=await concluirProntas();status.textContent=conclusao||(bloqueadas.length?'Registros locais preservados. Designações aguardando conciliação: '+bloqueadas.map(x=>'#'+x).join(', '):'Fila atualizada.');render();}}
     catch(e){valido=false;status.textContent='Consulta não confirmada. Atualize antes de preparar.';render();}
     finally{if(vivo())bloquear(false);}
   }
@@ -89,7 +98,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     const esperando=ativos.filter(x=>x.aguardando_cliente===true);if(esperando.length)body.append(el('p',esperando.length+' sugestão(ões) aguardando confirmação do cliente ou dos detalhes na gestão. Continue os outros preparos.','acougue-sugestao-destaque'));
     const revisao=ativos.filter(x=>x.situacao_separacao==='REVISAR');
     if(revisao.length)body.append(el('p',revisao.length+' item(ns) em revisão de origem. Consulte a gestão antes de preparar.','acougue-alerta'));
-    if(!i){const c=el('section',null,'painel');c.append(el('h2',valido?'Nenhum preparo pendente':'Fila indisponível'),el('p','Aguardando designações do açougue ou sugestões avulsas enviadas ao usuário.'));body.append(c);}
+    if(!i){const c=el('section',null,'painel');c.append(el('h2',valido?'Nenhum preparo pendente':'Fila indisponível'),el('p','Aguardando designações de açougue, perecíveis de balcão ou sugestões avulsas enviadas ao usuário.'));body.append(c);}
     else{
       aoMudarDesignacao?.(i.iniciado_coletor_em?i.designacao_id:'');
       const layout=el('div',null,'acougue-layout'), main=el('article',null,'painel acougue-atual'), aside=el('aside',null,'painel acougue-lateral');
@@ -128,8 +137,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     }
     const comSug=ativos.flatMap(x=>(x.sugestoes||[]).filter(s=>s.situacao!=='PENDENTE').map(s=>({x,s})));
     if(comSug.length){const n=el('section',null,'painel acougue-sugestoes');n.append(el('h2','Sugestões registradas'));for(const {x,s} of comSug)n.append(el('p','Pedido #'+x.pedido_id+' · '+s.descricao+' · '+s.situacao+' · SKU '+s.sku+' · EAN '+s.ean+' · '+(s.observacao_autorizada||'Sem instrução especial')));body.append(n);}
-    const grupos=new Map();for(const x of ativos){if(!grupos.has(x.designacao_id))grupos.set(x.designacao_id,[]);grupos.get(x.designacao_id).push(x);}
-    for(const [d,g] of grupos)if(g.every(x=>['SEPARADO','DIVERGENCIA'].includes(x.situacao_separacao))&&!g.some(x=>x.aguardando_cliente||(x.sugestoes||[]).some(s=>s.situacao==='PENDENTE'))){body.append(bot('Finalizar designação #'+d,()=>finalizar(d),'sec'));}
+
   }
   function dialog(titulo){
     if(modal)modal.close();
@@ -197,7 +205,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     try{
       const r=i._avulsa?await request('acougue_resolver_avulsa',{id:String(i._avulsa.id),situacao}):await request('acougue_resolver',{designacao_id:i.designacao_id,item_id:i.item_id,sugestao_id:String(i._sug.id),situacao,decisao_em:i._sug.decisao_em});
       if(i._avulsa?(r.modo!=='AVULSA_RESOLVIDA'||r.id!==String(i._avulsa.id)):(r.modo!=='SUGESTAO_RESOLVIDA'||r.sugestao_id!==String(i._sug.id)))throw Error('Registro não confirmado.');
-      atualId='';if(await ler()){render();status.textContent='Sugestão registrada.';}
+      atualId='';if(await ler()){const conclusao=await concluirProntas();render();status.textContent=conclusao||'Sugestão registrada.';}
     }catch(e){valido=false;status.textContent=e.message||'Atualize antes de repetir.';render();}
     finally{if(vivo())bloquear(false);}
   }
@@ -213,16 +221,22 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
       const r=await request('coletor_baixar',{designacao_id:x.designacao_id,item_id:x.item_id,quantidade:String(quantidade),motivo,sugestao,quantidade_sugestao,observacao_sugestao});
       if(r.modo!=='EXECUCAO'||r.item_id!==x.item_id||r.designacao_id!==x.designacao_id)throw Error('Registro não confirmado.');
       atualId='';valido=false;
-      if(await ler()){render();status.textContent=r.local?'Registro salvo no equipamento, aguardando sincronização.':(sugestao?'Sugestão enviada à gestão. Aguarde a autorização do cliente.':'Registro confirmado no portal.');}
+      if(await ler()){const conclusao=await concluirProntas();render();status.textContent=conclusao||(r.local?'Registro salvo no equipamento, aguardando sincronização.':(sugestao?'Sugestão enviada à gestão. Aguarde a autorização do cliente.':'Registro confirmado no portal.'));}
     }catch(e){valido=false;status.textContent=e.message||'Registro não confirmado. Atualize antes de repetir.';render();}
     finally{if(vivo())bloquear(false);}
   }
-  async function finalizar(d){
-    if(busy||!valido||!confirm('Finalizar somente a etapa operacional da designação #'+d+'?'))return;
-    bloquear(true);valido=false;
-    try{const r=await request('coletor_finalizar',{designacao_id:d});if(r.modo!=='FINALIZACAO'||r.designacao_id!==d||!r.finalizado_em)throw Error('Finalização não confirmada.');if(await ler()){render();status.textContent=r.local?'Finalização aguardando sincronização.':'Designação finalizada.';}}
-    catch(e){status.textContent=e.message||'Confira a lista antes de repetir.';render();}
-    finally{if(vivo())bloquear(false);}
+  async function concluirProntas(){
+    const encerradas=[], falhas=[];
+    for(const d of designacoesProntas(rows)){
+      if(!vivo())break;
+      try{
+        const r=await request('coletor_finalizar',{designacao_id:d});
+        if(r.modo!=='FINALIZACAO'||String(r.designacao_id)!==String(d)||!r.finalizado_em||r.local)throw Error('Finalização não confirmada pelo servidor.');
+        encerradas.push(d);
+      }catch(e){falhas.push('#'+d+': '+(e.message||'Encerramento não confirmado.'));}
+    }
+    if(encerradas.length&&vivo())await ler();
+    return [encerradas.length?'Designações concluídas automaticamente: '+encerradas.map(x=>'#'+x).join(', ')+'.':'',falhas.length?'Encerramento pendente — '+falhas.join(' · '):''].filter(Boolean).join(' ');
   }
   function historico(){
     const d=dialog('Histórico de preparos'), data=el('input');data.type='date';data.value=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});const lista=el('div');
