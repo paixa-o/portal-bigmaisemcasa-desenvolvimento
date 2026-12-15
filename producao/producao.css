@@ -1123,3 +1123,8 @@
 #painelProducao .gestao-acougue-qr .gestao-acougue-acoes{justify-content:center;}
 #painelProducao .gestao-acougue-qr .gestao-acougue-acoes button{width:auto;}
 #painelProducao .gestao-acougue-filtros label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:650;}
+
+/* Acesso direto ao painel: mesmo padrão de botão usado pelo QR Code. */
+#painelProducao .gestao-acougue-acoes > button.gestao-acougue-acesso { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; width:auto; margin:0; padding:9px 15px; white-space:nowrap; }
+#painelProducao .gestao-acougue-icone-externo { font-size:17px; line-height:1; font-weight:700; }
+#painelProducao .gestao-acougue-abrir:focus-visible { outline:2px solid #296ed2; outline-offset:2px; }

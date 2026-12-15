@@ -1,4 +1,4 @@
-import { noPeriodoAcougue, opcoesPeriodoAcougue } from './acougue-periodo.mjs?v=1';
+import { noPeriodoAcougue, opcoesPeriodoAcougue } from './acougue-periodo.mjs?v=2';
 // Painel de preparo DEV. Reutiliza as designações e operações autorizadas do coletor.
 import { referenciaUnidadesPeso, textoReferenciaUnidadesPeso } from './coletor-ui.mjs?v=29-revalidar';
 
@@ -86,7 +86,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   document.addEventListener('keydown',escaparFoco);
   const hist=bot('Histórico',()=>historico());
   const periodo=el('select',null,'acougue-periodo');periodo.setAttribute('aria-label','Previsão de entrega ou retirada');
-  for(const [v,t] of opcoesPeriodoAcougue){const o=el('option',t);o.value=v;periodo.append(o);}
+  for(const [v,t] of opcoesPeriodoAcougue){const o=el('option',t);o.value=v;periodo.append(o);}periodo.value='hoje';
   const recorte=i=>noPeriodoAcougue(i,periodo.value);periodo.onchange=()=>{atualId='';carregar();};
   top.append(el('h2','Preparo de carnes'),filaCompacta,periodo,atualizar,hist,cheia);
   root.append(top,status,body);host.replaceChildren(root);
