@@ -254,3 +254,13 @@ body.modo-acougue:not(.print53Ativo, .producaoConferenciaImprimindo) {
   .modo-acougue .acougue-foco .acougue-foco-fila{ flex:1 1 100%; }
   .modo-acougue .acougue-foco .acougue-cabecalho{font-size:12px;}
 }
+
+/* Metadados e preços integram a superfície do preparo, sem cartões brancos isolados. */
+.modo-acougue .acougue-atual :is(.acougue-meta,.acougue-precos) .acougue-dado,
+.modo-acougue .acougue-atual :is(.acougue-meta,.acougue-precos) .acougue-dado > :is(span,strong) {
+  background: transparent;
+  box-shadow: none;
+}
+.modo-acougue .acougue-atual :is(.acougue-meta,.acougue-precos) .acougue-dado {
+  padding: 0; border: 0; gap: 5px; flex-direction: column;
+}

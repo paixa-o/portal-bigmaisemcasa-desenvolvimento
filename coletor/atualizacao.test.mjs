@@ -8,7 +8,7 @@ test('service worker aguarda fechamento de clientes e entrega HTML da versão at
  const cache={addAll:async a=>{urls.push(...a.map(r=>r.url));assert.ok(a.every(r=>r.cache==='reload'));instalou=true;},match:async u=>String(u).endsWith('/index.html')?pagina:null};
  const self={registration:{scope},location:{origin:new URL(scope).origin},addEventListener:(k,f)=>handlers[k]=f,clients:{claim:async()=>{}},skipWaiting:()=>{throw Error('ativação forçada');}};
  vm.runInNewContext(read('./sw.js'),{self,URL,Request,caches:{open:async()=>cache,keys:async()=>[],delete:async()=>{}},fetch:async()=>{rede++;return {};}});
- let p;handlers.install({waitUntil:v=>p=v});await p;assert.ok(instalou);assert.ok(urls.includes(new URL('./app.mjs?v=52-acougue-foco',scope).href));assert.ok(urls.includes(new URL('./acougue.css?v=5',scope).href));
+ let p;handlers.install({waitUntil:v=>p=v});await p;assert.ok(instalou);assert.ok(urls.includes(new URL('./app.mjs?v=52-acougue-foco',scope).href));assert.ok(urls.includes(new URL('./acougue.css?v=6',scope).href));
  handlers.fetch({request:{method:'GET',mode:'navigate',url:scope},respondWith:v=>p=v});assert.equal(await p,pagina);assert.equal(rede,0);
  let chamou=false;handlers.fetch({request:{method:'POST',mode:'cors',url:scope},respondWith:()=>chamou=true});assert.equal(chamou,false);
  const src=read('./app.mjs');assert.doesNotMatch(src,/\.skipWaiting\(|location\.reload\(|postMessage\(['"]SKIP_WAITING/);assert.match(src,/offline\?\.pendentes\(\)/);assert.match(src,/sessao\?\.designacao/);
@@ -20,7 +20,7 @@ test('monitoramento do coletor limita dados e só acompanha consulta',()=>{
 
  test('painel do açougue carrega CSS próprio depois do tema global e mantém versões coerentes',()=>{
  const html=read('./index.html'),sw=read('./sw.js'),css=read('./acougue.css'),app=read('./app.mjs');
- const url='./acougue.css?v=5';assert.ok(html.indexOf(url)>html.indexOf('conforto-visual.css'));assert.ok(sw.includes(url));
+ const url='./acougue.css?v=6';assert.ok(html.indexOf(url)>html.indexOf('conforto-visual.css'));assert.ok(sw.includes(url));
  assert.match(css,/\.modo-acougue > main\s*\{[^}]*max-width:\s*1600px/);
  assert.match(css,/grid-template-columns:\s*minmax\(0,2\.2fr\) minmax\(260px,1fr\)/);
  assert.match(css,/button\.acougue-ok\s*\{[^}]*#167447/);assert.match(css,/button\.acougue-falta\s*\{[^}]*#b54038/);
@@ -53,3 +53,5 @@ test('monitoramento do coletor limita dados e só acompanha consulta',()=>{
  test('gestão distingue original, alternativa, espera e falta',async()=>{const {resultadoItemAcougue}=await import('../producao/acougue-gestao.mjs');const base={situacao_separacao:'DIVERGENCIA'};assert.equal(resultadoItemAcougue(base),'falta');assert.equal(resultadoItemAcougue({...base,sugestoes:[{situacao:'PENDENTE',decisao_cliente:'AGUARDANDO'}]}),'cliente');assert.equal(resultadoItemAcougue({...base,sugestoes:[{situacao:'PENDENTE',decisao_cliente:'APROVADA',quantidade_autorizada:1}]}),'liberado');assert.equal(resultadoItemAcougue({...base,sugestoes:[{situacao:'PREPARADO'}]}),'substituido');});
 
  test('tela cheia do açougue foca o preparo atual e restaura o painel',()=>{const t=read('../producao/acougue-ui.mjs'),css=read('./acougue.css');assert.match(t,/root\.requestFullscreen\(\)/);assert.doesNotMatch(t,/document\.documentElement\.requestFullscreen/);assert.match(t,/root\.classList\.toggle\('acougue-foco',ativo\)/);assert.match(t,/fullscreenchange',mudouTelaCheia/);assert.match(t,/removeEventListener\('fullscreenchange',mudouTelaCheia\)/);assert.match(t,/Sair da tela cheia/);assert.match(css,/\.acougue-foco :is\(\.acougue-lateral,\.acougue-resumo,\.acougue-contador-nota,\.acougue-sugestoes\) \{ display:none/);assert.match(css,/\.acougue-foco \.acougue-layout\s*\{\s*grid-template-columns:minmax\(0,1fr\)/);assert.match(css,/\.acougue-foco \.acougue-peso \{ justify-content:center/);});
+
+ test('metadados e preços do preparo não têm fundo branco isolado',()=>{const css=read('./acougue.css');assert.match(css,/\.acougue-atual :is\(\.acougue-meta,\.acougue-precos\) \.acougue-dado > :is\(span,strong\) \{\s*background: transparent/);});
