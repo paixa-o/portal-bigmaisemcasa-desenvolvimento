@@ -264,3 +264,5 @@ body.modo-acougue:not(.print53Ativo, .producaoConferenciaImprimindo) {
 .modo-acougue .acougue-atual :is(.acougue-meta,.acougue-precos) .acougue-dado {
   padding: 0; border: 0; gap: 5px; flex-direction: column;
 }
+
+.modo-acougue .acougue-periodo{min-height:42px;border:1px solid #a7b4c0;border-radius:8px;background:#fff;color:#202b36;padding:8px 12px;font:inherit;max-width:100%;}

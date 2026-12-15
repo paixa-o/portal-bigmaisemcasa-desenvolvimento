@@ -29,3 +29,6 @@ Responsável designa; açougueiro prepara ou registra falta e sugestão opcional
 
 ## Modo de foco
 Tela cheia usa a raiz do painel, com cartão atual centralizado, nome, peso, preparo e ações ampliados. Oculta fila lateral e resumo detalhado, mantém fila compacta, avisos, atualização e histórico. Esc ou botão de saída restauram a interface; navegadores sem Fullscreen API usam foco CSS. Nenhuma mudança na fila ou nos registros operacionais.
+
+## Período operacional e QR Code
+Gestão e tablet exibem hoje e amanhã pela previsão de entrega/retirada; seletor permite hoje, amanhã, ontem e todas as datas disponíveis. Pesquisa de pedido na gestão ignora o recorte. Avulsas usam a previsão inequívoca do pedido ou a data de envio. Histórico permanece independente; encerramento automático considera todos os itens da designação, inclusive os ocultos pelo filtro. QR local aponta exclusivamente ao painel DEV, sem credenciais; aba Açougue antes de Acesso ao coletor.

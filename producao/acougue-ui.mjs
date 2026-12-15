@@ -1,3 +1,4 @@
+import { noPeriodoAcougue, opcoesPeriodoAcougue } from './acougue-periodo.mjs?v=1';
 // Painel de preparo DEV. Reutiliza as designações e operações autorizadas do coletor.
 import { referenciaUnidadesPeso, textoReferenciaUnidadesPeso } from './coletor-ui.mjs?v=29-revalidar';
 
@@ -84,9 +85,12 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   document.addEventListener('fullscreenchange',mudouTelaCheia);
   document.addEventListener('keydown',escaparFoco);
   const hist=bot('Histórico',()=>historico());
-  top.append(el('h2','Preparo de carnes'),filaCompacta,atualizar,hist,cheia);
+  const periodo=el('select',null,'acougue-periodo');periodo.setAttribute('aria-label','Previsão de entrega ou retirada');
+  for(const [v,t] of opcoesPeriodoAcougue){const o=el('option',t);o.value=v;periodo.append(o);}
+  const recorte=i=>noPeriodoAcougue(i,periodo.value);periodo.onchange=()=>{atualId='';carregar();};
+  top.append(el('h2','Preparo de carnes'),filaCompacta,periodo,atualizar,hist,cheia);
   root.append(top,status,body);host.replaceChildren(root);
-  function bloquear(v){busy=v;for(const b of root.querySelectorAll('button'))if(b!==cheia)b.disabled=v;atualizar.disabled=v;}
+  function bloquear(v){busy=v;for(const b of root.querySelectorAll('button'))if(b!==cheia)b.disabled=v;atualizar.disabled=v;periodo.disabled=v;}
   async function ler(){
     const [r,av]=await Promise.all([request('coletor_listar',{}),request('acougue_avulsas',{})]);
     if(!vivo())return false;
@@ -118,11 +122,11 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     const n=el('div',null,'acougue-dado');n.append(el('span',label),el('strong',value));return n;
   }
   function fila(){
-    const orig=filaAcougue(rows);
-    const alternativas=rows.filter(i=>!i.finalizado_em&&i.situacao_separacao!=='REVISAR')
+    const orig=filaAcougue(rows.filter(recorte));
+    const alternativas=rows.filter(recorte).filter(i=>!i.finalizado_em&&i.situacao_separacao!=='REVISAR')
       .flatMap(i=>(i.sugestoes||[]).filter(s=>s.situacao==='PENDENTE'&&s.decisao_cliente==='APROVADA'&&s.quantidade_autorizada!=null).map(s=>({...i,_sug:s,descricao:s.descricao,sku:s.sku,ean:s.ean,quantidade_designada:s.quantidade_autorizada,unidade_designada:s.unidade,observacao:s.observacao_autorizada})))
       .sort((a,b)=>cmp(a._sug.decisao_em||a._sug.criado_em,b._sug.decisao_em||b._sug.criado_em)||cmp(a._sug.id,b._sug.id));
-    const livres=avulsas.filter(s=>s.situacao==='PENDENTE').map(s=>({...s,_avulsa:s,_sug:s,designacao_id:null,item_id:null,quantidade_designada:s.quantidade,unidade_designada:s.unidade}));
+    const livres=avulsas.filter(recorte).filter(s=>s.situacao==='PENDENTE').map(s=>({...s,_avulsa:s,_sug:s,designacao_id:null,item_id:null,quantidade_designada:s.quantidade,unidade_designada:s.unidade}));
     const prioritarias=[...livres,...alternativas].sort((a,b)=>cmp(a._sug.decisao_em||a._sug.criado_em,b._sug.decisao_em||b._sug.criado_em)||cmp(id(a),id(b)));
     const all=[...prioritarias,...orig.filter(i=>!alternativas.some(s=>s.designacao_id===i.designacao_id&&s.item_id===i.item_id))];
     const atual=all.find(i=>id(i)===atualId);
@@ -133,16 +137,18 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   function render(){
     if(!vivo())return;
     body.replaceChildren();
-    const f=fila(),i=f[0], ativos=rows.filter(x=>!x.finalizado_em);
+    const f=fila(),i=f[0], ativos=rows.filter(recorte).filter(x=>!x.finalizado_em);
     filaCompacta.textContent=i?'Na fila: '+f.length+' · '+Math.max(0,f.length-1)+' depois deste':'Nenhum preparo na fila';
     const resumo=el('div',null,'acougue-resumo');
     const totais=eventosDia===null?null:resumoHistoricoAcougue(eventosDia);
     resumo.append(card('Na fila agora',String(f.length)),card('Preparados hoje',totais?String(totais.preparados):'—'),card('Indisponíveis / parciais hoje',totais?String(totais.faltas):'—'));
     body.append(resumo,el('p','Fila atual: inclui o preparo em andamento e alternativas liberadas. Os totais do dia incluem designações encerradas, sugestões e avulsas; recusas são registradas à parte no histórico.','acougue-contador-nota'));
+    const fora=rows.filter(x=>!recorte(x)&&!x.finalizado_em&&(pendente(x)||x.aguardando_cliente||(x.sugestoes||[]).some(s=>s.situacao==='PENDENTE')||x.situacao_separacao==='REVISAR')).length+avulsas.filter(x=>!recorte(x)&&x.situacao==='PENDENTE').length;
+    if(fora)body.append(el('p',fora+' registro(s) em aberto fora do período. Se necessário, selecione todas as datas.','acougue-alerta'));
     const esperando=ativos.filter(x=>x.aguardando_cliente===true);if(esperando.length)body.append(el('p',esperando.length+' sugestão(ões) aguardando confirmação do cliente ou dos detalhes na gestão. Continue os outros preparos.','acougue-sugestao-destaque'));
     const revisao=ativos.filter(x=>x.situacao_separacao==='REVISAR');
     if(revisao.length)body.append(el('p',revisao.length+' item(ns) em revisão de origem. Consulte a gestão antes de preparar.','acougue-alerta'));
-    if(!i){const c=el('section',null,'painel acougue-sem-preparo');c.append(el('h2',valido?'Nenhum preparo pendente':'Fila indisponível'),el('p','Aguardando designações de açougue, perecíveis de balcão ou sugestões avulsas enviadas ao usuário.'));body.append(c);}
+    if(!i){const c=el('section',null,'painel acougue-sem-preparo');c.append(el('h2',valido?'Nenhum preparo pendente':'Fila indisponível'),el('p','Nenhum item para o período selecionado. Novas designações e sugestões aparecerão automaticamente.'));body.append(c);}
     else{
       aoMudarDesignacao?.(i.iniciado_coletor_em?i.designacao_id:'');
       const layout=el('div',null,'acougue-layout'), main=el('article',null,'painel acougue-atual'), aside=el('aside',null,'painel acougue-lateral');
@@ -161,7 +167,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
       if(!i._sug){precos.append(card(i.unidade_designada==='KG'?'Valor do kg':'Valor unitário',moeda(v.unit)),card('Valor da porção'+(v.estimada?' (estimado)':''),moeda(v.porcao)));produto.append(precos);}
       const obs=el('div',null,'acougue-obs');obs.append(el('small',i._sug?'PREPARO AUTORIZADO PELO CLIENTE':'OBSERVAÇÃO DE PREPARO'),el('p',i.observacao||(i._sug?'Sem instrução especial de corte ou preparo.':'Sem observação informada.')));produto.append(obs);
       const meta=el('div',null,'acougue-meta');
-      meta.append(card('Pedido','#'+i.pedido_id),card('Rota',i.rota||'—'),card('Loja',i.loja||'—'),card('Origem',i._avulsa?'Sugestão avulsa':'#'+i.designacao_id));
+      meta.append(card('Pedido','#'+i.pedido_id),card('Rota',i.rota||'—'),card('Previsão',i.data_prevista?String(i.data_prevista).slice(0,10).split('-').reverse().join('/'):'—'),card('Loja',i.loja||'—'),card('Origem',i._avulsa?'Sugestão avulsa':'#'+i.designacao_id));
       produto.append(meta);main.append(produto);
       const a=el('div',null,'acougue-acoes');
       a.append(bot('Indisponível',()=>i._sug?resolver(i,'INDISPONIVEL'):indisponivel(i),'acougue-falta'),bot('Preparado',()=>i._sug?resolver(i,'PREPARADO'):confirmar(i),'acougue-ok'));main.append(a);

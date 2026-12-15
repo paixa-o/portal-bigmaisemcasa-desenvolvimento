@@ -1,3 +1,4 @@
+import { noPeriodoAcougue, opcoesPeriodoAcougue } from './acougue-periodo.mjs?v=1';
 // Gestão do açougue. Nenhuma informação de cliente ou catálogo fictício.
 // Mantém três casas decimais no peso, com a vírgula deslocando-se à digitação.
 export function mascararQuantidadeAvulsa(valor,unidade) {
@@ -24,15 +25,21 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
   const root=el('div',null,'gestao-acougue');
   const cab=el('section',null,'painel'), h=el('h2','Gestão do açougue'), form=el('form',null,'gestao-acougue-filtros'), input=el('input');
   input.placeholder='Número do pedido';input.inputMode='numeric';input.maxLength=24;input.value=pedidoInicial;input.setAttribute('aria-label','Número do pedido');
-  const buscar=bot('Pesquisar',()=>carregar()), limpar=bot('Limpar',()=>{input.value='';situacao.value='';carregar();});
+  const buscar=bot('Pesquisar',()=>carregar()), limpar=bot('Limpar',()=>{input.value='';situacao.value='';periodo.value='hoje_amanha';carregar();});
   const situacao=el('select');situacao.setAttribute('aria-label','Situação do atendimento');
   const categorias={cliente:'Aguardando cliente',falta:'Indisponível / parcial',liberado:'Alternativa liberada',pendente:'Pendente de preparo',atendido:'Original preparado',substituido:'Alternativa preparada',revisao:'Revisão / cancelamento'};
   for(const [v,t] of [['','Todas as situações'],...Object.entries(categorias)]){const o=el('option',t);o.value=v;situacao.append(o);}situacao.onchange=()=>render();
-  const acesso=el('a','Abrir painel do açougue ↗','coletor-acesso-link');acesso.href='./coletor/index.html?modo=acougue';acesso.target='_blank';acesso.rel='noopener noreferrer';
+  const urlPainel=new URL('./coletor/index.html?modo=acougue',document.baseURI).href;
+  const acesso=el('a','Abrir painel','gestao-acougue-acesso sec');acesso.href=urlPainel;acesso.target='_blank';acesso.rel='noopener noreferrer';
+  const qr=bot('QR Code para tablet',abrirQR,'sec gestao-acougue-acesso');qr.setAttribute('aria-haspopup','dialog');
+  const periodo=el('select');periodo.setAttribute('aria-label','Previsão de entrega ou retirada');
+  for(const [v,t] of opcoesPeriodoAcougue){const o=el('option',t);o.value=v;periodo.append(o);}periodo.onchange=()=>render();
+  const notaPeriodo=el('p','','nota');
   const status=el('p','','nota'), feedback=el('p','','nota'), resultado=el('div',null,'gestao-acougue-pedidos');status.setAttribute('role','status');feedback.setAttribute('role','status');feedback.hidden=true;
-  form.append(input,situacao,buscar,limpar);form.onsubmit=e=>{e.preventDefault();carregar();};
+  form.append(label('Previsão de entrega / retirada',periodo),input,situacao,buscar,limpar);form.onsubmit=e=>{e.preventDefault();carregar();};
   const nova=bot('Nova sugestão avulsa',()=>enviar(),'');nova.hidden=true;
-  cab.append(h,el('p','Confira o que foi preparado, trate faltas com o cliente e libere alternativas autorizadas. As conclusões de hoje permanecem nesta consulta.','nota'),form,nova,acesso);
+  const acoes=el('div',null,'gestao-acougue-acoes');acoes.append(nova,qr,acesso);
+  cab.append(h,el('p','Confira o que foi preparado, trate faltas com o cliente e libere alternativas autorizadas.','nota'),form,notaPeriodo,acoes);
   root.append(cab,status,feedback,resultado);host.replaceChildren(root);
   let fechado=false,busy=false,decidindo=false,versaoConsulta=0,dialogo=null,timer=null,rows=[],avulsas=[],lojas=[],destinatarios=[],podeEnviar=false,filtro='';
   const vivo=()=>!fechado&&atual();
@@ -56,15 +63,19 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
   }
   function render(){
     resultado.replaceChildren();
+    const recorte=i=>Boolean(filtro)||noPeriodoAcougue(i,periodo.value);
+    const visiveis=rows.filter(recorte), avulsasVisiveis=avulsas.filter(recorte);
+    const fora=rows.filter(i=>!recorte(i)&&!i.finalizado_em).length+avulsas.filter(i=>!recorte(i)&&i.situacao==='PENDENTE').length;
+    notaPeriodo.textContent=filtro?'Pesquisa por pedido: todas as datas disponíveis.': 'Previsão de entrega / retirada: '+periodo.options[periodo.selectedIndex].text+(fora?' · '+fora+' registro(s) em aberto fora do período. Consulte todas as datas se necessário.':'');
     const grupos=new Map();
-    for(const i of rows.filter(i=>!situacao.value||resultadoItemAcougue(i)===situacao.value)){const k=i.loja+':'+i.pedido_id;if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(i);}
-    if(!grupos.size&&(!avulsas.length||situacao.value)){resultado.append(el('p','Nenhum pedido ou sugestão localizado.','nota'));return;}
-    if(avulsas.length&&!situacao.value){const b=el('section',null,'painel');b.append(el('h3','Sugestões avulsas'));for(const s of avulsas){const linha=el('article',null,'gestao-acougue-item'),a=el('div'),st=el('div',null,'gestao-acougue-estado');a.append(el('strong','Pedido #'+s.pedido_id+' · '+s.descricao),el('p','SKU '+s.sku+' · EAN '+s.ean+' · '+fmt(s.quantidade,s.unidade),'nota'),el('p','Loja '+s.loja+' · '+s.separador,'nota'),el('p',s.observacao||'Sem observação'));st.append(el('strong',estados[s.situacao]||s.situacao),el('p','Enviada '+new Date(s.criado_em).toLocaleString('pt-BR'),'nota'));if(s.concluido_em)st.append(el('p','Resolvida '+new Date(s.concluido_em).toLocaleString('pt-BR'),'nota'));linha.append(a,st);b.append(linha);}resultado.append(b);}
+    for(const i of visiveis.filter(i=>!situacao.value||resultadoItemAcougue(i)===situacao.value)){const k=i.loja+':'+i.pedido_id;if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(i);}
+    if(!grupos.size&&(!avulsasVisiveis.length||situacao.value)){resultado.append(el('p','Nenhum pedido ou sugestão localizado.','nota'));return;}
+    if(avulsasVisiveis.length&&!situacao.value){const b=el('section',null,'painel');b.append(el('h3','Sugestões avulsas'));for(const s of avulsasVisiveis){const linha=el('article',null,'gestao-acougue-item'),a=el('div'),st=el('div',null,'gestao-acougue-estado');a.append(el('strong','Pedido #'+s.pedido_id+' · '+s.descricao),el('p','SKU '+s.sku+' · EAN '+s.ean+' · '+fmt(s.quantidade,s.unidade),'nota'),el('p','Loja '+s.loja+' · '+s.separador,'nota'),el('p',s.observacao||'Sem observação'));st.append(el('strong',estados[s.situacao]||s.situacao),el('p','Enviada '+new Date(s.criado_em).toLocaleString('pt-BR'),'nota'));if(s.concluido_em)st.append(el('p','Resolvida '+new Date(s.concluido_em).toLocaleString('pt-BR'),'nota'));linha.append(a,st);b.append(linha);}resultado.append(b);}
     for(const grupo of grupos.values()){
       const box=el('section',null,'painel gestao-acougue-pedido'), first=grupo[0];
       const cabPedido=el('div',null,'gestao-acougue-pedido-cab');
-      cabPedido.append(el('h3','Pedido #'+first.pedido_id+' · Loja '+first.loja));
-      const total=rows.filter(x=>x.loja===first.loja&&x.pedido_id===first.pedido_id);
+      cabPedido.append(el('h3','Pedido #'+first.pedido_id+' · Loja '+first.loja),el('p','Previsão: '+(first.data_prevista?String(first.data_prevista).slice(0,10).split('-').reverse().join('/'):'Não informada'),'nota'));
+      const total=visiveis.filter(x=>x.loja===first.loja&&x.pedido_id===first.pedido_id);
       const resumo=el('div',null,'gestao-acougue-indicadores');
       for(const [k,t] of Object.entries(categorias)){const n=total.filter(x=>resultadoItemAcougue(x)===k).length;if(n){const c=el('span',null,'gestao-acougue-selo estado-'+k);c.textContent=n+' '+t.toLowerCase();resumo.append(c);}}
       cabPedido.append(resumo);box.append(cabPedido);
@@ -96,6 +107,17 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
       }
       resultado.append(box);
     }
+  }
+  function abrirQR(){
+    if(!vivo()||dialogo||decidindo)return;
+    const d=el('dialog',null,'gestao-acougue-dialog gestao-acougue-qr'), img=el('img'), endereco=el('input'), msg=el('p','','nota');
+    img.src=new URL('./coletor/acesso-acougue-qr.svg?v=1',document.baseURI).href;img.width=280;img.height=280;img.alt='QR Code para abrir o painel de preparo de carnes no desenvolvimento';
+    endereco.value=urlPainel;endereco.readOnly=true;endereco.setAttribute('aria-label','Endereço do painel');
+    const copiar=bot('Copiar link',async()=>{try{await navigator.clipboard.writeText(urlPainel);msg.textContent='Link copiado.';}catch{endereco.focus();endereco.select();msg.textContent='Endereço selecionado. Copie pelo navegador.';}});
+    const abrir=el('a','Abrir em nova guia','gestao-acougue-acesso sec');abrir.href=urlPainel;abrir.target='_blank';abrir.rel='noopener noreferrer';
+    const botoes=el('div',null,'gestao-acougue-acoes');botoes.append(copiar,abrir);
+    d.append(el('h2','Acesso ao açougue no tablet'),el('p','Desenvolvimento · leia com a câmera do tablet e entre com seu próprio usuário e senha.','nota'),img,endereco,msg,botoes,bot('Fechar',()=>d.close()));
+    d.addEventListener('close',()=>{if(dialogo===d)dialogo=null;d.remove();});root.append(d);dialogo=d;d.showModal();
   }
   function observacaoProposta(i,s){
     const o=String(s.observacao||'').trim();return o&&o!=='Indisponível no açougue'&&o!==String(i.motivo_divergencia||'').trim()?o:'';

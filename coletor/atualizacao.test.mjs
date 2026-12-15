@@ -8,7 +8,7 @@ test('service worker aguarda fechamento de clientes e entrega HTML da versão at
  const cache={addAll:async a=>{urls.push(...a.map(r=>r.url));assert.ok(a.every(r=>r.cache==='reload'));instalou=true;},match:async u=>String(u).endsWith('/index.html')?pagina:null};
  const self={registration:{scope},location:{origin:new URL(scope).origin},addEventListener:(k,f)=>handlers[k]=f,clients:{claim:async()=>{}},skipWaiting:()=>{throw Error('ativação forçada');}};
  vm.runInNewContext(read('./sw.js'),{self,URL,Request,caches:{open:async()=>cache,keys:async()=>[],delete:async()=>{}},fetch:async()=>{rede++;return {};}});
- let p;handlers.install({waitUntil:v=>p=v});await p;assert.ok(instalou);assert.ok(urls.includes(new URL('./app.mjs?v=52-acougue-foco',scope).href));assert.ok(urls.includes(new URL('./acougue.css?v=6',scope).href));
+ let p;handlers.install({waitUntil:v=>p=v});await p;assert.ok(instalou);assert.ok(urls.includes(new URL('./app.mjs?v=53-acougue-periodo',scope).href));assert.ok(urls.includes(new URL('./acougue.css?v=7',scope).href));
  handlers.fetch({request:{method:'GET',mode:'navigate',url:scope},respondWith:v=>p=v});assert.equal(await p,pagina);assert.equal(rede,0);
  let chamou=false;handlers.fetch({request:{method:'POST',mode:'cors',url:scope},respondWith:()=>chamou=true});assert.equal(chamou,false);
  const src=read('./app.mjs');assert.doesNotMatch(src,/\.skipWaiting\(|location\.reload\(|postMessage\(['"]SKIP_WAITING/);assert.match(src,/offline\?\.pendentes\(\)/);assert.match(src,/sessao\?\.designacao/);
@@ -20,11 +20,11 @@ test('monitoramento do coletor limita dados e só acompanha consulta',()=>{
 
  test('painel do açougue carrega CSS próprio depois do tema global e mantém versões coerentes',()=>{
  const html=read('./index.html'),sw=read('./sw.js'),css=read('./acougue.css'),app=read('./app.mjs');
- const url='./acougue.css?v=6';assert.ok(html.indexOf(url)>html.indexOf('conforto-visual.css'));assert.ok(sw.includes(url));
+ const url='./acougue.css?v=7';assert.ok(html.indexOf(url)>html.indexOf('conforto-visual.css'));assert.ok(sw.includes(url));
  assert.match(css,/\.modo-acougue > main\s*\{[^}]*max-width:\s*1600px/);
  assert.match(css,/grid-template-columns:\s*minmax\(0,2\.2fr\) minmax\(260px,1fr\)/);
  assert.match(css,/button\.acougue-ok\s*\{[^}]*#167447/);assert.match(css,/button\.acougue-falta\s*\{[^}]*#b54038/);
- assert.ok(app.includes('acougue-ui.mjs?v=13-foco'));assert.ok(sw.includes('acougue-ui.mjs?v=13-foco'));
+ assert.ok(app.includes('acougue-ui.mjs?v=14-periodo'));assert.ok(sw.includes('acougue-ui.mjs?v=14-periodo'));
  });
 
  test('máscara de quantidade avulsa mantém três casas em KG e inteiros em UN',async()=>{
@@ -55,3 +55,6 @@ test('monitoramento do coletor limita dados e só acompanha consulta',()=>{
  test('tela cheia do açougue foca o preparo atual e restaura o painel',()=>{const t=read('../producao/acougue-ui.mjs'),css=read('./acougue.css');assert.match(t,/root\.requestFullscreen\(\)/);assert.doesNotMatch(t,/document\.documentElement\.requestFullscreen/);assert.match(t,/root\.classList\.toggle\('acougue-foco',ativo\)/);assert.match(t,/fullscreenchange',mudouTelaCheia/);assert.match(t,/removeEventListener\('fullscreenchange',mudouTelaCheia\)/);assert.match(t,/Sair da tela cheia/);assert.match(css,/\.acougue-foco :is\(\.acougue-lateral,\.acougue-resumo,\.acougue-contador-nota,\.acougue-sugestoes\) \{ display:none/);assert.match(css,/\.acougue-foco \.acougue-layout\s*\{\s*grid-template-columns:minmax\(0,1fr\)/);assert.match(css,/\.acougue-foco \.acougue-peso \{ justify-content:center/);});
 
  test('metadados e preços do preparo não têm fundo branco isolado',()=>{const css=read('./acougue.css');assert.match(css,/\.acougue-atual :is\(\.acougue-meta,\.acougue-precos\) \.acougue-dado > :is\(span,strong\) \{\s*background: transparent/);});
+
+ test('período do açougue usa previsão local e preserva consulta de outros dias',async()=>{const {noPeriodoAcougue,faixaPeriodoAcougue}=await import('../producao/acougue-periodo.mjs');const agora=new Date('2026-12-16T01:00:00Z');assert.deepEqual(faixaPeriodoAcougue('hoje_amanha',agora),['2026-12-15','2026-12-16']);for(const dia of ['2026-12-15','2026-12-16'])assert.ok(noPeriodoAcougue({data_prevista:dia},'hoje_amanha',agora));assert.equal(noPeriodoAcougue({data_prevista:'2026-12-14'},'hoje_amanha',agora),false);assert.ok(noPeriodoAcougue({data_prevista:'2026-12-14'},'ontem',agora));assert.ok(noPeriodoAcougue({},'todos',agora));assert.equal(noPeriodoAcougue({},'hoje',agora),false);const t=read('../producao/acougue-ui.mjs');assert.match(t,/designacoesProntas\(rows\)/);assert.match(t,/filaAcougue\(rows\.filter\(recorte\)\)/);});
+ test('atalho do tablet é local e aba açougue precede acesso ao coletor',()=>{const html=read('../index.html'),g=read('../producao/acougue-gestao.mjs');assert.ok(html.indexOf('id="producaoAcougueGestao"')<html.indexOf('id="producaoColetorAcesso"'));assert.match(g,/coletor\/index\.html\?modo=acougue/);assert.match(g,/acesso-acougue-qr\.svg/);assert.match(g,/clipboard\.writeText/);assert.match(read('./acesso-acougue-qr.svg'),/viewBox="0 0 49 49"/);});

@@ -148,8 +148,10 @@ jobs:
           producao/coletor-ui.mjs
           producao/acougue-ui.mjs
           producao/acougue-gestao.mjs
+          producao/acougue-periodo.mjs
           coletor/index.html
           coletor/acesso-qr.svg
+          coletor/acesso-acougue-qr.svg
           coletor/manifest.json
           coletor/app.mjs
           coletor/offline.mjs
@@ -177,6 +179,7 @@ jobs:
           console.log('Recursos CSS/JS e imagens locais presentes no pacote.');
           VALIDAR_ASSETS
           test -s _site/coletor/acesso-qr.svg
+          test -s _site/coletor/acesso-acougue-qr.svg
           # Ambiente, versão e rota pública: validação independente de formatação.
           node scripts/validar-contratos-publicacao.mjs _site
           # Contrato de instalação: Portal abre a entrada principal; Minhas Entregas mantém identidade própria.

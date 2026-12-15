@@ -1115,3 +1115,11 @@
 #painelProducao .gestao-acougue-dialog :is(input,textarea,select):focus{outline:2px solid #296ed2;outline-offset:2px;}
 #painelProducao .gestao-acougue-dialog label{font-weight:650;}
 #painelProducao .gestao-acougue-filtros select{min-height:42px;max-width:280px;}
+
+#painelProducao .gestao-acougue-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;}
+#painelProducao .gestao-acougue-acesso{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 15px;border:1px solid #b2becb;border-radius:10px;text-decoration:none;font-weight:650;color:inherit;}
+#painelProducao .gestao-acougue-qr{text-align:center;width:min(500px,94vw);}
+#painelProducao .gestao-acougue-qr img{display:block;width:min(280px,100%);height:auto;margin:12px auto;background:white;border:1px solid #cbd5e1;border-radius:8px;}
+#painelProducao .gestao-acougue-qr .gestao-acougue-acoes{justify-content:center;}
+#painelProducao .gestao-acougue-qr .gestao-acougue-acoes button{width:auto;}
+#painelProducao .gestao-acougue-filtros label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:650;}
