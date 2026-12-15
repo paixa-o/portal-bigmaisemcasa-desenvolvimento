@@ -1082,3 +1082,14 @@
 #painelProducao .gestao-acougue-dialog { width: min(640px,94vw); max-height: 88vh; overflow: auto; padding: 22px; border: 1px solid #cbd5e1; border-radius: 14px; }
 #painelProducao .gestao-acougue-dialog :is(label,button,input,textarea) { display: block; width: 100%; margin: 8px 0; }
 @media(max-width:650px){ #painelProducao .gestao-acougue-item { grid-template-columns: 1fr; } #painelProducao .gestao-acougue-estado { text-align: left; } }
+
+/* Janela compacta de sugestão avulsa. */
+#painelProducao .gestao-acougue-dialog-compacto { width: min(760px,94vw); }
+#painelProducao .gestao-acougue-busca { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 10px; }
+#painelProducao .gestao-acougue-busca > button { width: auto; margin-bottom: 16px; }
+#painelProducao .gestao-acougue-duas-colunas { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:10px; }
+#painelProducao .gestao-acougue-catalogo { max-height:180px; overflow:auto; }
+#painelProducao .gestao-acougue-catalogo:empty, #painelProducao .gestao-acougue-produto-escolhido:empty { display:none; }
+#painelProducao .gestao-acougue-produto-escolhido { background:#eef5f0; color:#204b34; padding:12px; border-radius:8px; }
+#painelProducao .gestao-acougue-produto-escolhido p { margin:4px 0 0; }
+@media(max-width:500px){ #painelProducao .gestao-acougue-busca,#painelProducao .gestao-acougue-duas-colunas { grid-template-columns:1fr; gap:0; } #painelProducao .gestao-acougue-busca > button { width:100%; margin:0 0 8px; } }

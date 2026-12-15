@@ -122,7 +122,7 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
     if(c.area!==area||typeof c.administrador!=='boolean'||!Array.isArray(c.acoes)||c.acoes.some(k=>typeof k!=='string')||new Set(c.acoes).size!==c.acoes.length||!c.lojas.length||new Set(c.lojas.map(l=>l.id)).size!==c.lojas.length)falhar(403,'Contexto de produção inválido.');
     return c;
    };
-   if(d&&typeof d==='object'&&!Array.isArray(d)&&typeof d.op==='string'&&/^(acougue_(listar|abrir|baixar|buscar|resolver|finalizar|avulsas|resolver_avulsa)|gestao_acougue_(listar|buscar|enviar|avulsas|enviar_avulsa))$/.test(d.op)){
+   if(d&&typeof d==='object'&&!Array.isArray(d)&&typeof d.op==='string'&&/^(acougue_(listar|abrir|baixar|buscar|resolver|finalizar|avulsas|resolver_avulsa)|gestao_acougue_(listar|buscar|enviar|avulsas|enviar_avulsa|consultar_avulsa))$/.test(d.op)){
     if(Object.keys(d).some(k=>!['op','dados'].includes(k))||!d.dados||typeof d.dados!=='object'||Array.isArray(d.dados)||JSON.stringify(d.dados).length>4096)falhar(400,'Requisição inválida.');
     const gestor=d.op.startsWith('gestao_'),op=d.op.replace(/^(gestao_)?acougue_/,'');
     const r=await api('/rest/v1/rpc/bigmais_exp_acougue_v1',secret,null,{p_auth_id:u.id,p_session_id:cl.session_id,p_operacao:op,p_dados:d.dados,p_canal:gestor?'GESTAO':'ACOUGUE'},30000);

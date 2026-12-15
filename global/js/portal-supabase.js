@@ -7972,7 +7972,7 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
   };
   const validarServidor = (body, signal) => {
     if (modo === 'acougue') {
-      if (!['gestao_acougue_listar','gestao_acougue_buscar','gestao_acougue_enviar','gestao_acougue_avulsas','gestao_acougue_enviar_avulsa'].includes(body.op)) throw Error('Operação inválida.');
+      if (!['gestao_acougue_listar','gestao_acougue_buscar','gestao_acougue_enviar','gestao_acougue_avulsas','gestao_acougue_enviar_avulsa','gestao_acougue_consultar_avulsa'].includes(body.op)) throw Error('Operação inválida.');
       return portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, body, signal);
     }
     if (delegado) {
@@ -8012,7 +8012,7 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
       },
     };
     if (modo === 'acougue') {
-      const m=await import('../../producao/acougue-gestao.mjs?v=2-avulsas');
+      const m=await import('../../producao/acougue-gestao.mjs?v=3-catalogo');
       if(!atual())return;
       previaProducaoFecharV1=m.abrirGestaoAcougue({...opcoes,pedidoInicial:navegacao?.pedido||''});
     } else if (modo === 'importacao') {

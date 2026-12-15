@@ -104,7 +104,7 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
       produto.append(quantidade);
       const unidades=i._sug?null:referenciaUnidadesPeso(i);if(unidades)produto.append(el('p',textoReferenciaUnidadesPeso(i)));
       const v=i._avulsa?{unit:decimal(i.valor_unitario),porcao:decimal(i.valor_unitario)===null?null:Number(i.valor_unitario)*Number(i.quantidade_designada),estimada:false}:i._sug?{unit:null,porcao:null,estimada:false}:valoresAcougue(i), precos=el('div',null,'acougue-precos');
-      precos.append(card(i.unidade_designada==='KG'?'Valor do kg':'Valor unitário',moeda(v.unit)),card('Valor da porção'+(v.estimada?' (estimado)':''),moeda(v.porcao)));produto.append(precos);
+      if(!i._avulsa){precos.append(card(i.unidade_designada==='KG'?'Valor do kg':'Valor unitário',moeda(v.unit)),card('Valor da porção'+(v.estimada?' (estimado)':''),moeda(v.porcao)));produto.append(precos);}
       const obs=el('div',null,'acougue-obs');obs.append(el('small','OBSERVAÇÃO DE PREPARO'),el('p',i.observacao||'Sem observação informada.'));produto.append(obs);
       const meta=el('div',null,'acougue-meta');
       meta.append(card('Pedido','#'+i.pedido_id),card('Rota',i.rota||'—'),card('Loja',i.loja||'—'),card('Origem',i._avulsa?'Sugestão avulsa':'#'+i.designacao_id));

@@ -1,4 +1,12 @@
 // Gestão do açougue. Nenhuma informação de cliente ou catálogo fictício.
+// Mantém três casas decimais no peso, com a vírgula deslocando-se à digitação.
+export function mascararQuantidadeAvulsa(valor,unidade) {
+  const digitos=String(valor??'').replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,unidade==='KG'?14:11);
+  if(!digitos)return '';
+  if(unidade!=='KG')return digitos;
+  const n=digitos.padStart(4,'0');
+  return n.slice(0,-3)+','+n.slice(-3);
+}
 export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}) {
   const el=(tag,t,cls)=>{const n=document.createElement(tag);if(t!=null)n.textContent=t;if(cls)n.className=cls;return n;};
   const bot=(t,f,cls='sec')=>{const n=el('button',t,cls);n.type='button';n.onclick=f;return n;};
@@ -58,27 +66,78 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
   }
   function enviar(i){
     if(dialogo||busy||!podeEnviar)return;
-    const d=el('dialog',null,'gestao-acougue-dialog'), pedido=el('input'), loja=el('select'), sep=el('select'), produto=el('input'),sku=el('input'),ean=el('input'),un=el('select'),qtd=el('input'),valor=el('input'),obs=el('textarea'),aviso=el('p','','nota');
-    let ocupado=false;const chave=crypto.randomUUID();
+    const d=el('dialog',null,'gestao-acougue-dialog gestao-acougue-dialog-compacto'), pedido=el('input'), loja=el('select'), sep=el('select'), codigo=el('input'), lista=el('div',null,'gestao-acougue-catalogo'), resumo=el('div',null,'gestao-acougue-produto-escolhido'), qtd=el('input'),obs=el('textarea'),aviso=el('p','','nota'),pedidoMsg=el('p','','nota'),sepMsg=el('p','','nota'),qtdLabel=el('span','Quantidade / peso');
+    let ocupado=false,consultandoPedido=false,consultandoProduto=false,selecionado=null,ultimoPedido='',autoLoja=false;const chave=crypto.randomUUID();
     const opt=(s,v,t)=>{const o=el('option',t);o.value=v;s.append(o);};
-    pedido.inputMode='numeric';pedido.maxLength=24;pedido.value=i?.pedido_id||input.value.trim();produto.maxLength=200;sku.maxLength=64;ean.maxLength=64;qtd.inputMode='decimal';valor.inputMode='decimal';obs.maxLength=300;obs.rows=3;
+    const campos=[pedido,loja,sep,codigo,qtd,obs];
+    const vigente=()=>dialogo===d&&vivo();
+    const atualizarBotao=()=>{salvar.disabled=ocupado||consultandoPedido||consultandoProduto||!selecionado;};
+    pedido.inputMode='numeric';pedido.maxLength=24;pedido.value=i?.pedido_id||input.value.trim();codigo.maxLength=100;codigo.placeholder='Pesquisar por nome, SKU ou EAN';qtd.inputMode='numeric';qtd.disabled=true;qtd.placeholder='Selecione um produto';obs.maxLength=300;obs.rows=3;
     opt(loja,'','Selecione a loja');for(const l of lojas)opt(loja,l.id,l.rotulo);if(lojas.length===1)loja.value=lojas[0].id;
-    function destinos(){sep.replaceChildren();opt(sep,'','Selecione o açougueiro');const ds=destinatarios.filter(x=>x.lojas.includes(loja.value));for(const x of ds)opt(sep,x.id,x.nome);if(ds.length===1)sep.value=ds[0].id;}
-    loja.onchange=destinos;destinos();opt(un,'KG','Quilograma (kg)');opt(un,'UN','Unidade (UN)');
-    const campos=[pedido,loja,sep,produto,sku,ean,un,qtd,valor,obs];
+    function destinos(){
+      const anterior=sep.value;sep.replaceChildren();opt(sep,'','Selecione o açougueiro');
+      const ds=destinatarios.filter(x=>x.lojas.includes(loja.value));for(const x of ds)opt(sep,x.id,x.nome);
+      if(ds.some(x=>x.id===anterior))sep.value=anterior;else if(ds.length===1)sep.value=ds[0].id;
+      sep.disabled=!loja.value||!ds.length;
+      sepMsg.textContent=!loja.value?'Escolha a loja para listar os separadores.':!ds.length?'Nenhum separador habilitado para esta loja.':'A sugestão será enviada apenas ao usuário selecionado.';
+    }
+    loja.onchange=()=>{autoLoja=false;destinos();};destinos();
+    async function consultarPedido(){
+      const n=pedido.value.trim();if(ocupado||consultandoPedido||n===ultimoPedido||!/^\d{1,24}$/.test(n))return;
+      consultandoPedido=true;atualizarBotao();pedidoMsg.textContent='Consultando pedido…';
+      try{
+        const r=await req('consultar_avulsa',{pedido:n});if(!vigente()||pedido.value.trim()!==n)return;
+        if(r.modo!=='PEDIDO_AVULSA'||!Array.isArray(r.pedidos))throw Error('Consulta não confirmada.');
+        ultimoPedido=n;
+        if(r.pedidos.length===1&&lojas.some(l=>l.id===r.pedidos[0].loja_id)){
+          loja.value=r.pedidos[0].loja_id;autoLoja=true;destinos();pedidoMsg.textContent='Loja identificada pelo pedido.';
+        }else if(r.pedidos.length>1){pedidoMsg.textContent='Pedido encontrado em mais de uma loja. Selecione a correta.';}
+        else pedidoMsg.textContent='Pedido não localizado na base. Selecione a loja manualmente.';
+      }catch(e){if(vigente())pedidoMsg.textContent='Não foi possível identificar a loja; selecione manualmente.';}
+      finally{consultandoPedido=false;if(vigente())atualizarBotao();}
+    }
+    pedido.oninput=()=>{ultimoPedido='';pedidoMsg.textContent='';if(autoLoja){loja.value='';autoLoja=false;destinos();}};pedido.onchange=consultarPedido;
+    const consultar=bot('Consultar pedido',consultarPedido);
+    function escolher(p){
+      selecionado=p;lista.replaceChildren();resumo.replaceChildren(el('strong',p.descricao),el('p','SKU '+p.sku+' · EAN '+p.ean+' · '+(p.unidade==='KG'?'Quilograma (kg)':'Unidade (UN)'),'nota'));
+      qtd.disabled=false;qtd.value='';qtd.placeholder=p.unidade==='KG'?'0,000':'0';qtdLabel.textContent=p.unidade==='KG'?'Peso (kg)':'Quantidade (UN)';atualizarBotao();qtd.focus();
+    }
+    const buscarProduto=bot('Buscar produto',async()=>{
+      const c=codigo.value.trim();if(ocupado||consultandoProduto||c.length<2)return;
+      consultandoProduto=true;selecionado=null;qtd.disabled=true;qtd.value='';resumo.replaceChildren();lista.textContent='Consultando catálogo…';atualizarBotao();buscarProduto.disabled=true;
+      try{
+        const r=await req('consultar_avulsa',{codigo:c});if(!vigente()||codigo.value.trim()!==c)return;
+        if(r.modo!=='CATALOGO_AVULSA'||!Array.isArray(r.produtos))throw Error('Consulta não confirmada.');
+        lista.replaceChildren();if(!r.produtos.length){lista.textContent='Nenhum produto localizado.';return;}
+        if(r.produtos.length===1){escolher(r.produtos[0]);return;}
+        for(const p of r.produtos)lista.append(bot(p.descricao+' · SKU '+p.sku+' · EAN '+p.ean,()=>escolher(p)));
+      }catch(e){if(vigente())lista.textContent=e.message||'Consulta indisponível.';}
+      finally{consultandoProduto=false;buscarProduto.disabled=false;if(vigente())atualizarBotao();}
+    });
+    codigo.oninput=()=>{selecionado=null;lista.replaceChildren();resumo.replaceChildren();qtd.value='';qtd.disabled=true;atualizarBotao();};
+    codigo.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();buscarProduto.click();}};
+    pedido.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();consultarPedido();}};
+    qtd.oninput=()=>{if(selecionado)qtd.value=mascararQuantidadeAvulsa(qtd.value,selecionado.unidade);};
     const salvar=bot('Enviar ao açougueiro',async()=>{
-      if(ocupado)return;
-      const n=qtd.value.trim().replace(',','.'),v=valor.value.trim().replace(',','.');
-      if(!/^\d{1,24}$/.test(pedido.value.trim())||!loja.value||!sep.value||!produto.value.trim()||!sku.value.trim()||!ean.value.trim()||!/^\d{1,11}(?:\.\d{1,3})?$/.test(n)||Number(n)<=0||(un.value==='UN'&&!Number.isInteger(Number(n)))||(v&&!/^\d{1,10}(?:\.\d{1,2})?$/.test(v))){aviso.textContent='Preencha pedido, loja, açougueiro, produto, SKU, EAN e quantidade válida.';return;}
-      ocupado=true;salvar.disabled=true;campos.forEach(x=>x.disabled=true);
-      try{const r=await req('enviar_avulsa',{chave,pedido:pedido.value.trim(),loja:loja.value,separador:sep.value,descricao:produto.value.trim(),sku:sku.value.trim(),ean:ean.value.trim(),unidade:un.value,quantidade:n,valor_unitario:v,observacao:obs.value.trim()});if(r.modo!=='AVULSA_ENVIADA'||!r.id)throw Error('Envio não confirmado.');if(vivo()&&dialogo===d){input.value=pedido.value.trim();d.close();status.textContent='Sugestão avulsa enviada.';}}
-      catch(e){if(dialogo===d)aviso.textContent=(e.message||'Envio não confirmado.')+' Consulte a fila antes de criar outra sugestão.';}
-      finally{ocupado=false;salvar.disabled=false;campos.forEach(x=>x.disabled=false);}
+      if(ocupado||consultandoPedido||consultandoProduto||!selecionado)return;
+      const n=qtd.value.trim().replace(',','.');
+      if(!/^\d{1,24}$/.test(pedido.value.trim())||!loja.value||!sep.value||!/^\d{1,11}(?:\.\d{1,3})?$/.test(n)||Number(n)<=0||(selecionado.unidade==='UN'&&!Number.isInteger(Number(n)))){aviso.textContent='Preencha pedido, loja, açougueiro, produto e quantidade válida.';return;}
+      ocupado=true;atualizarBotao();campos.forEach(x=>x.disabled=true);consultar.disabled=true;buscarProduto.disabled=true;
+      try{
+        const r=await req('enviar_avulsa',{chave,pedido:pedido.value.trim(),loja:loja.value,separador:sep.value,descricao:selecionado.descricao,sku:selecionado.sku,ean:selecionado.ean,unidade:selecionado.unidade,quantidade:n,observacao:obs.value.trim()});
+        if(r.modo!=='AVULSA_ENVIADA'||!r.id)throw Error('Envio não confirmado.');if(vigente()){input.value=pedido.value.trim();d.close();status.textContent='Sugestão avulsa enviada.';}
+      }catch(e){if(vigente())aviso.textContent=(e.message||'Envio não confirmado.')+' Consulte a fila antes de criar outra sugestão.';}
+      finally{ocupado=false;campos.forEach(x=>x.disabled=false);consultar.disabled=false;buscarProduto.disabled=false;qtd.disabled=!selecionado;destinos();atualizarBotao();}
     },'');
-    d.append(el('h2','Nova sugestão avulsa'),el('p','Informe o pedido manualmente. Nenhuma designação ou pedido será criado.','nota'),label('Número do pedido',pedido),label('Loja',loja),label('Açougueiro',sep),label('Produto',produto),label('SKU',sku),label('EAN',ean),label('Unidade',un),label('Quantidade / peso',qtd),label('Valor do kg / unidade (opcional)',valor),label('Observação de preparo',obs),aviso,salvar,bot('Voltar',()=>{if(!ocupado)d.close();}));
+    const pedidoLinha=el('div',null,'gestao-acougue-busca');pedidoLinha.append(label('Número do pedido',pedido),consultar);
+    const destinoLinha=el('div',null,'gestao-acougue-duas-colunas');destinoLinha.append(label('Loja',loja),label('Açougueiro',sep));
+    const produtoLinha=el('div',null,'gestao-acougue-busca');produtoLinha.append(label('Produto',codigo),buscarProduto);
+    const qlabel=el('label');qlabel.append(qtdLabel,qtd);
+    const rodape=el('div',null,'gestao-acougue-duas-colunas');rodape.append(bot('Voltar',()=>{if(!ocupado)d.close();}),salvar);
+    d.append(el('h2','Nova sugestão avulsa'),el('p','Consulte os dados existentes ou informe o número de um pedido ainda não importado.','nota'),pedidoLinha,pedidoMsg,destinoLinha,sepMsg,produtoLinha,lista,resumo,qlabel,label('Observação de preparo',obs),aviso,rodape);
     d.addEventListener('cancel',e=>{if(ocupado)e.preventDefault();});
     d.addEventListener('close',()=>{dialogo=null;d.remove();if(vivo())carregar();});
-    root.append(d);dialogo=d;d.showModal();
+    root.append(d);dialogo=d;d.showModal();atualizarBotao();if(pedido.value.trim())consultarPedido();
   }
   carregar();timer=setInterval(()=>{if(document.visibilityState==='visible')carregar(true);},15000);
   const fechar=()=>{fechado=true;clearInterval(timer);dialogo?.close();root.remove();};
