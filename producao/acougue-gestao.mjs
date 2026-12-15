@@ -60,12 +60,13 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
         linha.append(a,st);
         for(const s of i.sugestoes||[]){
           const alt=el('div',null,'gestao-acougue-alternativa');
-          const estado=s.decisao_cliente==='RECUSADA'?'Recusada pelo cliente':s.situacao==='PENDENTE'?(s.decisao_cliente==='APROVADA'?'Autorizada · aguardando preparo':'Aguardando confirmação do cliente'):(estados[s.situacao]||s.situacao)+(s.decisao_cliente==='AGUARDANDO'?' · Sem confirmação registrada (histórico)':'');
-          alt.append(el('strong',s.descricao+' · '+estado),el('p','SKU '+s.sku+' · EAN '+s.ean+' · '+fmt(s.quantidade,s.unidade),'nota'),el('p',s.observacao||'Sem observação'),el('p',(s.origem==='GESTAO'?'Portal':'Açougue')+' · Enviada '+new Date(s.criado_em).toLocaleString('pt-BR')+(s.concluido_em?' · Resolvida '+new Date(s.concluido_em).toLocaleString('pt-BR'):''),'nota'));
+          const estado=s.decisao_cliente==='RECUSADA'?'Recusada pelo cliente':s.situacao==='PENDENTE'?(s.decisao_cliente==='APROVADA'?(s.quantidade_autorizada!=null?'Autorizada · aguardando preparo':'Autorizada · confirmar quantidade e corte'):'Aguardando confirmação do cliente'):(estados[s.situacao]||s.situacao)+(s.decisao_cliente==='AGUARDANDO'?' · Sem confirmação registrada (histórico)':'');
+          alt.append(el('strong',s.descricao+' · '+estado),el('p','SKU '+s.sku+' · EAN '+s.ean+' · '+fmt(s.quantidade,s.unidade),'nota'),el('p','Quantidade sugerida: '+fmt(s.quantidade,s.unidade),'nota'),el('p','Preparo sugerido: '+(observacaoProposta(i,s)||'Não informado')),el('p',(s.origem==='GESTAO'?'Portal':'Açougue')+' · Enviada '+new Date(s.criado_em).toLocaleString('pt-BR')+(s.concluido_em?' · Resolvida '+new Date(s.concluido_em).toLocaleString('pt-BR'):''),'nota'));
+          if(s.quantidade_autorizada!=null)alt.append(el('p','Quantidade autorizada: '+fmt(s.quantidade_autorizada,s.unidade)),el('p','Preparo autorizado: '+(s.observacao_autorizada||'Sem instrução especial')));
           if(s.decisao_em)alt.append(el('p','Decisão registrada '+new Date(s.decisao_em).toLocaleString('pt-BR'),'nota'));
-          if(podeEnviar&&!i.finalizado_em&&i.situacao_separacao!=='REVISAR'&&i.situacao_separacao!=='CANCELADA'&&s.situacao==='PENDENTE'&&s.decisao_cliente==='AGUARDANDO'){
+          if(podeEnviar&&!i.finalizado_em&&i.situacao_separacao!=='REVISAR'&&i.situacao_separacao!=='CANCELADA'&&s.situacao==='PENDENTE'&&(s.decisao_cliente==='AGUARDANDO'||s.decisao_cliente==='APROVADA'&&s.quantidade_autorizada==null)){
             const a=el('div',null,'gestao-acougue-duas-colunas');
-            a.append(bot('Cliente autorizou',()=>decidir(i,s,'APROVADA'),''),bot('Cliente recusou',()=>decidir(i,s,'RECUSADA')));alt.append(a);
+            a.append(bot(s.decisao_cliente==='APROVADA'?'Confirmar quantidade e corte':'Cliente autorizou',()=>detalhar(i,s),''));if(s.decisao_cliente==='AGUARDANDO')a.append(bot('Cliente recusou',()=>decidir(i,s,'RECUSADA')));alt.append(a);
           }
           linha.append(alt);
         }
@@ -74,7 +75,28 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
       resultado.append(box);
     }
   }
-  async function decidir(i,s,decisao){
+  function observacaoProposta(i,s){
+    const o=String(s.observacao||'').trim();return o&&o!=='Indisponível no açougue'&&o!==String(i.motivo_divergencia||'').trim()?o:'';
+  }
+  function detalhar(i,s){
+    if(!vivo()||decidindo||dialogo||!podeEnviar)return;
+    ++versaoConsulta;busy=false;buscar.disabled=false;limpar.disabled=false;
+    const d=el('dialog',null,'gestao-acougue-dialog'), qtd=el('input'), obs=el('textarea'), aviso=el('p','','nota');
+    const unidade=s.unidade, valor=Number(s.quantidade_autorizada??s.quantidade);
+    qtd.inputMode='numeric';qtd.value=unidade==='KG'?valor.toFixed(3).replace('.',','):String(valor);
+    qtd.oninput=()=>{qtd.value=mascararQuantidadeAvulsa(qtd.value,unidade);};
+    obs.maxLength=300;obs.rows=3;obs.placeholder='Ex.: bifes finos, cubos, moído duas vezes. Deixe vazio se não houver instrução especial.';
+    obs.value=s.observacao_autorizada??observacaoProposta(i,s);
+    const enviar=bot('Confirmar autorização e liberar preparo',()=>{
+      const n=qtd.value.trim().replace(',','.');
+      if(!/^\d{1,11}(?:\.\d{1,3})?$/.test(n)||Number(n)<=0||(unidade==='UN'&&!Number.isInteger(Number(n)))){aviso.textContent='Informe a quantidade autorizada.';return;}
+      d.close();dialogo=null;decidir(i,s,'APROVADA',{quantidade_autorizada:n,observacao_autorizada:obs.value.trim()});
+    },'');
+    d.append(el('h2','Confirmar preparo autorizado'),el('p','Pedido #'+i.pedido_id+' · '+s.descricao),el('p','Original: '+i.descricao+' · '+fmt(i.quantidade_designada,i.unidade_designada),'nota'),el('p','Preparo original: '+(i.observacao||'Não informado'),'nota'),el('p','Proposta: '+fmt(s.quantidade,s.unidade),'nota'),label('Quantidade / peso autorizado ('+unidade+')',qtd),label('Corte e instruções autorizadas pelo cliente',obs),el('p','Confira com o cliente. Em branco significa sem instrução especial.','nota'),aviso,enviar,bot('Voltar',()=>d.close()));
+    d.addEventListener('close',()=>{if(dialogo===d)dialogo=null;d.remove();});
+    root.append(d);dialogo=d;d.showModal();qtd.focus();
+  }
+  async function decidir(i,s,decisao,detalhes={}){
     if(!vivo()||decidindo||dialogo||!podeEnviar)return;
     // The explicit decision button is the confirmation. Do not discard clicks during automatic polling.
     decidindo=true;++versaoConsulta;busy=false;
@@ -82,11 +104,11 @@ export function abrirGestaoAcougue({host,atual,validarServidor,pedidoInicial=''}
     botoes.forEach(b=>b.disabled=true);
     feedback.hidden=false;feedback.textContent='Registrando resposta do cliente para o pedido #'+i.pedido_id+'…';
     try{
-      const r=await req('decidir_sugestao',{designacao_id:String(i.designacao_id),item_id:String(i.item_id),sugestao_id:String(s.id),decisao});
+      const r=await req('decidir_sugestao',{designacao_id:String(i.designacao_id),item_id:String(i.item_id),sugestao_id:String(s.id),decisao,...detalhes});
       if(r.modo!=='DECISAO_CLIENTE'||r.sugestao_id!==String(s.id))throw Error('Decisão não confirmada.');
       feedback.textContent=decisao==='APROVADA'?'Cliente autorizou. Sugestão liberada ao açougueiro — pedido #'+i.pedido_id+'.':'Recusa registrada — pedido #'+i.pedido_id+'.';
       // Immediate local feedback; refresh authoritative data below.
-      s.decisao_cliente=decisao;
+      s.decisao_cliente=decisao;if(decisao==='APROVADA')Object.assign(s,detalhes);
       if(decisao==='RECUSADA')s.situacao='INDISPONIVEL';
       if(vivo())render();
     }catch(e){feedback.textContent='Pedido #'+i.pedido_id+': '+(e.message||'Decisão não confirmada. Consulte a situação e tente novamente.');}

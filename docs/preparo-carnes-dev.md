@@ -14,3 +14,6 @@ A sugestão do açougueiro permanece na gestão até confirmação manual do cli
 
 ## Ordem de envio e decisões
 Fila normal por data de criação da designação, ID como desempate, pedido e nome do produto. Apenas o item já apresentado permanece em preparo; sugestões autorizadas e avulsas liberadas entram depois dele por horário de liberação. O painel mostra a designação em cada item. Gestão registra diretamente o botão explícito de autorização/recusa sem confirmação nativa; consulta concorrente é invalidada, feedback permanece visível e estado é reconsultado. Nenhuma autorização registrada em nome do cliente durante a correção.
+
+## Detalhes da autorização
+Motivo da falta permanece no original. Observação da proposta é distinta; gestão confirma peso/unidade e instruções acordadas antes de liberar a alternativa. Sem instruções especiais, registra vazio explicitamente. Alternativas antigas aprovadas mas pendentes sem detalhes ficam bloqueadas até completar confirmação; as já concluídas preservam histórico. Tablet usa exclusivamente valores autorizados e valida a versão da autorização no servidor. Nenhuma autorização de teste criada.

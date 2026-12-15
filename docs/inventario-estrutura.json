@@ -615,6 +615,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/producao/acougue-detalhes-autorizados-dev.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/producao/acougue-gestao-dev.sql",
       "categoria": "alteracao-documentada",
       "aplicacao": "aplicada-dev"
