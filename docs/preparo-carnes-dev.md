@@ -23,3 +23,6 @@ Açougueiro seleciona somente o produto alternativo, ou registra falta sem suges
 
 ## Balcão e conclusão automática
 Painel aceita departamento ACOUGUE e designações de PERECIVEIS cujo grupo congelado no envio é PERECÍVEIS DE BALCÃO; demais perecíveis permanecem no coletor. Canal ainda é definido na primeira abertura, sem transferir designações em execução. O painel conclui automaticamente designações integralmente registradas durante consultas e baixas, pela RPC existente, respeitando sugestões e revisão. Falhas de encerramento ficam visíveis e são reavaliadas na próxima atualização. Não finaliza o pedido comercial.
+
+## Gestão visual e histórico diário
+Responsável designa; açougueiro prepara ou registra falta e sugestão opcional; atendimento consulta o cliente externamente e registra decisão, peso e corte; alternativa autorizada retorna à fila prioritária. Gestão agrupa por resultado do item, preserva original e alternativa e mantém encerramentos de hoje consultáveis. Histórico diário do tablet consulta eventos reais por data, separador e lojas autorizadas, agrupados por pedido, com filtros locais. Contadores de preparados/faltas incluem encerrados e avulsas; recusas separadas; fila atual é independente. Nenhuma mensagem ao cliente enviada automaticamente.

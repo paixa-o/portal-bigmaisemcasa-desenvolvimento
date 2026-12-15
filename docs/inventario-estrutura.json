@@ -12,7 +12,7 @@
     },
     {
       "arquivo": "coletor/acougue.css",
-      "bytes": 9314
+      "bytes": 11651
     },
     {
       "arquivo": "coletor/estilo.css",
@@ -128,7 +128,7 @@
     },
     {
       "arquivo": "producao/producao.css",
-      "bytes": 25134
+      "bytes": 33348
     },
     {
       "arquivo": "solicitacoes/consulta.css",
@@ -621,6 +621,11 @@
     },
     {
       "arquivo": "supabase/producao/acougue-gestao-dev.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "aplicada-dev"
+    },
+    {
+      "arquivo": "supabase/producao/acougue-historico-diario-dev.sql",
       "categoria": "alteracao-documentada",
       "aplicacao": "aplicada-dev"
     },
