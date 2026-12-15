@@ -1,4 +1,4 @@
-import { noPeriodoAcougue, opcoesPeriodoAcougue } from './acougue-periodo.mjs?v=2';
+import { noPeriodoAcougue } from './acougue-periodo.mjs?v=2';
 // Painel de preparo DEV. Reutiliza as designações e operações autorizadas do coletor.
 import { referenciaUnidadesPeso, textoReferenciaUnidadesPeso } from './coletor-ui.mjs?v=29-revalidar';
 
@@ -85,12 +85,11 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
   document.addEventListener('fullscreenchange',mudouTelaCheia);
   document.addEventListener('keydown',escaparFoco);
   const hist=bot('Histórico',()=>historico());
-  const periodo=el('select',null,'acougue-periodo');periodo.setAttribute('aria-label','Previsão de entrega ou retirada');
-  for(const [v,t] of opcoesPeriodoAcougue){const o=el('option',t);o.value=v;periodo.append(o);}periodo.value='hoje';
-  const recorte=i=>noPeriodoAcougue(i,periodo.value);periodo.onchange=()=>{atualId='';carregar();};
-  top.append(el('h2','Preparo de carnes'),filaCompacta,periodo,atualizar,hist,cheia);
+  // Tablet: somente a previsão do dia vigente em São Paulo, recalculada a cada atualização.
+  const recorte=i=>noPeriodoAcougue(i,'hoje');
+  top.append(el('h2','Preparo de carnes'),filaCompacta,atualizar,hist,cheia);
   root.append(top,status,body);host.replaceChildren(root);
-  function bloquear(v){busy=v;for(const b of root.querySelectorAll('button'))if(b!==cheia)b.disabled=v;atualizar.disabled=v;periodo.disabled=v;}
+  function bloquear(v){busy=v;for(const b of root.querySelectorAll('button'))if(b!==cheia)b.disabled=v;atualizar.disabled=v;}
   async function ler(){
     const [r,av]=await Promise.all([request('coletor_listar',{}),request('acougue_avulsas',{})]);
     if(!vivo())return false;
@@ -143,12 +142,10 @@ export function abrirAcougue({host,atual,request,receberAtualizacao,aoMudarDesig
     const totais=eventosDia===null?null:resumoHistoricoAcougue(eventosDia);
     resumo.append(card('Na fila agora',String(f.length)),card('Preparados hoje',totais?String(totais.preparados):'—'),card('Indisponíveis / parciais hoje',totais?String(totais.faltas):'—'));
     body.append(resumo,el('p','Fila atual: inclui o preparo em andamento e alternativas liberadas. Os totais do dia incluem designações encerradas, sugestões e avulsas; recusas são registradas à parte no histórico.','acougue-contador-nota'));
-    const fora=rows.filter(x=>!recorte(x)&&!x.finalizado_em&&(pendente(x)||x.aguardando_cliente||(x.sugestoes||[]).some(s=>s.situacao==='PENDENTE')||x.situacao_separacao==='REVISAR')).length+avulsas.filter(x=>!recorte(x)&&x.situacao==='PENDENTE').length;
-    if(fora)body.append(el('p',fora+' registro(s) em aberto fora do período. Se necessário, selecione todas as datas.','acougue-alerta'));
     const esperando=ativos.filter(x=>x.aguardando_cliente===true);if(esperando.length)body.append(el('p',esperando.length+' sugestão(ões) aguardando confirmação do cliente ou dos detalhes na gestão. Continue os outros preparos.','acougue-sugestao-destaque'));
     const revisao=ativos.filter(x=>x.situacao_separacao==='REVISAR');
     if(revisao.length)body.append(el('p',revisao.length+' item(ns) em revisão de origem. Consulte a gestão antes de preparar.','acougue-alerta'));
-    if(!i){const c=el('section',null,'painel acougue-sem-preparo');c.append(el('h2',valido?'Nenhum preparo pendente':'Fila indisponível'),el('p','Nenhum item para o período selecionado. Novas designações e sugestões aparecerão automaticamente.'));body.append(c);}
+    if(!i){const c=el('section',null,'painel acougue-sem-preparo');c.append(el('h2',valido?'Nenhum preparo pendente':'Fila indisponível'),el('p','Nenhum preparo pendente para hoje. Novas designações e sugestões aparecerão automaticamente.'));body.append(c);}
     else{
       aoMudarDesignacao?.(i.iniciado_coletor_em?i.designacao_id:'');
       const layout=el('div',null,'acougue-layout'), main=el('article',null,'painel acougue-atual'), aside=el('aside',null,'painel acougue-lateral');
