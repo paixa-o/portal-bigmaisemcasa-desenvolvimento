@@ -8,3 +8,6 @@ Loja identificada pelo pedido quando encontrado sem ambiguidade dentro do escopo
 
 ## Busca dinâmica
 Tablet e gestão consultam após 350 ms sem digitação, a partir de dois caracteres, ignorando respostas antigas e exigindo seleção do produto. Aceita SKU, EAN, nome e código de balança (EAN de produto de peso sem dígito final, inclusive zeros à esquerda). Correspondências exatas primeiro, código de balança depois. Nenhum dado operacional criado para teste.
+
+## Confirmação do cliente
+A sugestão do açougueiro permanece na gestão até confirmação manual do cliente. Aprovação e recusa registram usuário e horário; apenas aprovada entra na fila. Sugestão avulsa da gestão exige declaração explícita de autorização antes do envio. Histórico anterior preservado sem inventar autorização; não altera pedido comercial. Não foram realizados preparos ou aprovações de teste.

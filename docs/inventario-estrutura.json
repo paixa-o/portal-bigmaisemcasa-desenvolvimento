@@ -610,6 +610,11 @@
       "aplicacao": "aplicada-dev"
     },
     {
+      "arquivo": "supabase/producao/acougue-confirmacao-cliente-dev.sql",
+      "categoria": "alteracao-documentada",
+      "aplicacao": "aplicada-dev"
+    },
+    {
       "arquivo": "supabase/producao/acougue-gestao-dev.sql",
       "categoria": "alteracao-documentada",
       "aplicacao": "aplicada-dev"
