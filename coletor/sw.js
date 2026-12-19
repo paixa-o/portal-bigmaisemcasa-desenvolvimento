@@ -1,5 +1,5 @@
 // Cache exclusivo dos arquivos estáticos do coletor; nunca cacheia chamadas de autenticação/API.
-const CACHE = 'bigmais-coletor-prod-static-7.3.4-dom-r1';
+const CACHE = 'bigmais-coletor-dev-static-7.3.4-dom-r1';
 const ASSETS = [
   './index.html',
   './manifest.json',
@@ -37,7 +37,7 @@ self.addEventListener('activate', (e) =>
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('bigmais-coletor-prod-static-') && k !== CACHE)
+            .filter((k) => k.startsWith('bigmais-coletor-dev-static-') && k !== CACHE)
             .map((k) => caches.delete(k))
         )
       )

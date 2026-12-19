@@ -143,7 +143,7 @@ export function reconciliar(rs, e) {
 }
 function abrirDB() {
   return new Promise((ok, no) => {
-    const r = indexedDB.open('bigmais-coletor-prod-offline', 1);
+    const r = indexedDB.open('bigmais-coletor-dev-offline', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('usuarios');
     r.onsuccess = () => ok(r.result);
     r.onerror = () => no(r.error);
@@ -198,7 +198,7 @@ export function navegadorListaInicialValida(inicial, agora=Date.now()) {
 export async function adquirirBloqueioColetor(locks, uid, restaurando = false) {
   const opcoes = restaurando ? {signal:AbortSignal.timeout(3000)} : {ifAvailable:true};
   const liberar = await new Promise(resolve=>{
-    locks.request('bigmais-coletor-prod:' + uid, opcoes, async l=>{
+    locks.request('bigmais-coletor-dev:' + uid, opcoes, async l=>{
       if (!l) {resolve(null);return;}
       await new Promise(r=>resolve(r));
     }).catch(()=>resolve(null));

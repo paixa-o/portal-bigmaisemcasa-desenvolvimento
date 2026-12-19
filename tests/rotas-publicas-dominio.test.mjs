@@ -3,14 +3,17 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const ler = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const dominio = 'portalbigmaisemcasa.com.br';
+const desenvolvimento = ler('global/js/config.js').includes('"desenvolvimento"');
+const basePublica = desenvolvimento ? 'https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento' : 'https://portalbigmaisemcasa.com.br';
 const antigo = 'bigmaisemcasa.github.io/portal-bigmaisemcasa';
 
 test('primeiro acesso do coletor admite retorno exato no dominio novo e mantém URL legada', () => {
   const app = ler('coletor/app.mjs');
   assert.match(app, /new URL\('\.\.\/recuperar-senha\.html', location\.href\)/);
-  assert.ok(app.includes('https://' + dominio + '/recuperar-senha.html'));
-  assert.ok(app.includes('https://' + antigo + '/recuperar-senha.html'));
+  assert.ok(app.includes(basePublica + '/recuperar-senha.html'));
+  if (desenvolvimento) assert.doesNotMatch(app, /portalbigmaisemcasa\.com\.br/);
+  if (!desenvolvimento) assert.ok(app.includes('https://' + antigo + '/recuperar-senha.html'));
+  else assert.doesNotMatch(app, /bigmaisemcasa\.github\.io\/portal-bigmaisemcasa/);
   assert.match(app, /link\.searchParams\.get\('redirect_to'\) !== callback\.href/);
 });
 
@@ -21,15 +24,16 @@ test('cache novo do coletor e tablet usa mesmo modulo, sem apagar dados offline'
     assert.ok(ler(path).includes(q), 'versão do módulo no HTML: ' + path);
   }
   assert.ok(sw.includes(q));
-  assert.match(sw, /const CACHE = 'bigmais-coletor-prod-static-7\.3\.4-dom-r1'/);
+  assert.match(sw, desenvolvimento ? /const CACHE = 'bigmais-coletor-dev-static-7\.3\.4-dom-r1'/ : /const CACHE = 'bigmais-coletor-prod-static-7\.3\.4-dom-r1'/);
+  if (desenvolvimento) assert.match(ler('coletor/offline.mjs'),/bigmais-coletor-dev-offline/);
   assert.doesNotMatch(sw, /indexedDB\.deleteDatabase|localStorage\.clear\(|caches\.delete\(.*offline/i);
 });
 
 test('compartilhamento e QR Codes usam o dominio proprio', () => {
   const entrada = ler('index.html');
   const consulta = ler('consulta-separacao/index.html');
-  assert.ok(entrada.includes('https://' + dominio + '/coletor/index.html'));
-  assert.ok(consulta.includes('https://' + dominio + '/consulta-separacao/'));
+  assert.ok(entrada.includes(basePublica + '/coletor/index.html'));
+  assert.ok(consulta.includes(basePublica + '/consulta-separacao/'));
   assert.ok(consulta.includes('consulta.js?v=4'));
   assert.doesNotMatch(entrada, /bigmaisemcasa\.github\.io\/portal-bigmaisemcasa\/coletor\/index\.html/);
   assert.doesNotMatch(consulta, /bigmaisemcasa\.github\.io\/portal-bigmaisemcasa\/consulta-separacao/);
@@ -38,8 +42,8 @@ test('compartilhamento e QR Codes usam o dominio proprio', () => {
     ['consulta-separacao/acesso-qr.svg','/consulta-separacao/'],
   ]) {
     const qr = ler(file);
-    assert.ok(qr.includes('QR Code — https://' + dominio + destination));
-    assert.match(qr, /viewBox="0 0 41 41"/);
+    assert.ok(qr.includes('QR Code — ' + basePublica + destination));
+    assert.match(qr, desenvolvimento ? /viewBox="0 0 [0-9]+ [0-9]+"/ : /viewBox="0 0 41 41"/);
     assert.match(qr, /<path fill="#000" d="M/);
     assert.doesNotMatch(qr, /bigmaisemcasa\.github\.io/);
   }

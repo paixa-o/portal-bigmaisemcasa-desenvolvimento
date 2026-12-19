@@ -3,8 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const ler = (caminho) => readFileSync(new URL('../' + caminho, import.meta.url), 'utf8');
+const desenvolvimento = ler('global/js/config.js').includes('"desenvolvimento"');
 
-test('sincronizacao injeta CNAME no espelho antes do push oficial', () => {
+test('sincronizacao injeta CNAME no espelho antes do push oficial', {skip: desenvolvimento}, () => {
   const workflow = ler('.github/workflows/sync-bigmais.yml');
   assert.match(workflow, /printf 'portalbigmaisemcasa\.com\.br\\n' > CNAME/);
   assert.match(workflow, /git add -f CNAME/);
@@ -25,7 +26,7 @@ test('CNAME pertence somente ao espelho oficial e e preservado nas publicacoes',
 
 test('primeiro acesso permite callback do dominio personalizado', () => {
   const codigo = ler('global/js/portal-supabase.js');
-  assert.match(codigo, /https:\/\/portalbigmaisemcasa\.com\.br\/recuperar-senha\.html/);
+  assert.ok(codigo.includes(desenvolvimento ? 'https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/recuperar-senha.html' : 'https://portalbigmaisemcasa.com.br/recuperar-senha.html'));
   assert.match(codigo, /const callback = new URL\('\.\/recuperar-senha\.html', location\.href\)\.href/);
 });
 
