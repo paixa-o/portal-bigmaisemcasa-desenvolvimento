@@ -1,49 +1,67 @@
-# Portal Bigmais em Casa — Desenvolvimento
+# Portal Bigmais em Casa
 
-Ambiente de desenvolvimento do portal. Referência da auditoria de 10/12/2026: versão v6.0.16, com revisões posteriores (branch de publicação `develop-v5.0.8`). O site oficial e seu banco são independentes. Nunca utilize dados reais de clientes em testes sem autorização.
+Portal operacional da Bigmais em Casa. Aplicação web estática (GitHub Pages) integrada ao Supabase para dados, autenticação, permissões e rotinas de Produção. A versão oficial é identificada por `versao.json` e `global/js/config.js`.
 
-## Estrutura
+> Este repositório contém o código da operação real. Mudanças de consulta, cache, permissões e designações devem ser validadas sem apagar histórico ou pendências locais.
 
-- `index.html`: entrada do portal administrativo.
-- `global/css/`: identidade visual, componentes, layout, estilos dos módulos e impressão.
-- `global/js/`: controlador do portal, configuração, validações, autenticação e utilitários.
-- `solicitacoes/`: comunicação e estilos de consulta.
-- `entregas/motorista/`: consulta individual de entregas.
-- `horas/`: cálculo e relatório de horas.
-- `producao/`: importação, gestão de produção, designações, mapas e coletor.
-- `coletor/`: aplicativo de separação e fila offline.
-- `supabase/`: funções de servidor e scripts SQL de produção (módulo funcional; não implica ambiente oficial).
-- `docs/`: decisões, histórico e scripts de administração e migração.
-- `scripts/`: ferramentas de manutenção; não são publicados no site.
-- `.github/workflows/`: validação e publicação do ambiente de desenvolvimento.
+## Por onde começar
 
-## Execução local
+| Objetivo | Leia / abra |
+|---|---|
+| Aprender a usar o portal | [Manual de utilização](docs/MANUAL-DO-USUARIO.md) |
+| Entender como o sistema funciona | [Arquitetura e mapa dos arquivos](docs/ARQUITETURA-E-MAPA.md) |
+| Localizar a implementação de cada guia | [Catálogo de módulos e fluxos](docs/CATALOGO-DE-MODULOS-E-FLUXOS.md) |
+| Descobrir a ordem dos scripts e entradas do portal | [Mapa de carregamento](docs/MAPA-DE-CARREGAMENTO.md) |
+| Ver o que deve ser melhorado | [Auditoria e plano](docs/AUDITORIA-E-PLANO.md) |
+| Medir a carga da Produção | [Diagnóstico de janela operacional](docs/PRODUCAO-OTIMIZACAO-JANELA.md) |
+| Saber o que mudou por versão | [Histórico das mudanças](docs/CHANGELOG.md) |
+| Adicionar nova funcionalidade | [Política de documentação](docs/POLITICA-DOCUMENTACAO.md) |
+| Entender cada solicitação de mudança | Pull requests e verificações em `.github/workflows/` |
 
-Requer Node.js 22 para verificações JavaScript. Sirva o diretório raiz por HTTP, por exemplo `python -m http.server 8788` (se Python 3 estiver instalado), e abra `http://localhost:8788/`. O portal se comunica com o Supabase experimental, inclusive em execução local. Não altere dados reais para testar. A execução local não substitui a homologação no GitHub Pages.
+## Estrutura do código
 
-## Desenvolvimento e manutenção
+- **`index.html`**: entrada principal, regiões e diálogos do portal.
+- **`global/js/portal-supabase.js`**: coordenação da sessão e das áreas. Arquivo extenso que precisa de modularização controlada.
+- **`global/js/administracao/`**: usuários, colaboradores, agenda, férias, registros e permissões.
+- **`global/js/entregas/relatorios.js`**: cálculos puros de relatórios e Excel RH; funções `devRelatorios` e `devRH`, carregadas antes do orquestrador.
+- **`producao/`**: separação, mapas, designações, filtros, açougue e interfaces.
+- **`coletor/`**: aplicação instalada, autenticação e fila offline; não limpar armazenamento sem sincronizar.
+- **`solicitacoes/`** e **`entregas/`**: fluxos específicos de atendimento e entregadores.
+- **`supabase/functions/`**: API de Produção e importação.
+- **`supabase/producao/`**: scripts SQL e reversões; verificar estado real do banco antes de aplicar.
+- **`tests/`**: testes automatizados de regras e regressões.
+- **`.github/workflows/`**: validações e sincronização entre a origem e o repositório publicado.
 
-Use nomes descritivos em português, minúsculos e separados por hífen para arquivos novos. Não adicione números de revisão ao nome de arquivos de funcionamento; use commits e tags. Mantenha IDs, classes e contratos de servidor existentes até uma migração testada. Indentação de dois espaços, UTF-8 e fim de linha LF. Evite compactar os arquivos-fonte.
+## Como rastrear uma funcionalidade
 
-A configuração do Prettier é uma referência para novas alterações. O código legado ainda está sendo migrado. Com Node e acesso ao registro npm, instale as ferramentas usando `npm ci --ignore-scripts`; utilize `npm run format:check -- caminho/do/arquivo` ou diretamente `npx prettier --check caminho/do/arquivo`. Para formatar um arquivo específico, use `npx prettier --write caminho/do/arquivo`. Revise o diff antes de publicar, especialmente HTML e JavaScript. Não aplique formatação global sem regressão.
+1. Localize o título do botão ou elemento no HTML da área.
+2. Procure o manipulador JavaScript correspondente e identifique permissões e estado da sessão.
+3. Identifique a operação enviada à Edge Function ou RPC do Supabase.
+4. Localize no SQL a função, os filtros por loja, a autorização e as tabelas alteradas ou consultadas.
+5. Consulte os testes e migrações da versão. Não assuma que apenas existir um arquivo SQL significa que a migração está ativa.
+6. Registre qualquer mudança na documentação e rode os testes relevantes antes de publicar.
 
-Execute `npm ci --ignore-scripts`, `npm test` (todos os testes cadastrados) e `npm run audit:estrutura` (inventário e candidatos CSS). O teste isolado do coletor continua disponível em `node --test coletor/offline.test.mjs`. A publicação verifica sintaxe, testes e recursos locais referenciados no HTML. Testes funcionais e visuais no portal ainda são necessários.
+## Regras operacionais que não podem ser perdidas
+
+- A designação registra o que foi enviado para separação; atualizações comerciais posteriores não podem reescrever sua composição.
+- Um pedido cancelado deve ser tratado pelo fluxo autorizado, preservando os registros históricos.
+- O sistema real de processamento do pedido continua sendo a referência comercial; o portal facilita conferências e atividades.
+- Perfis só podem atuar nas lojas e funcionalidades explicitamente habilitadas.
+- Registros offline pendentes devem ser sincronizados antes de limpeza do navegador, atualização problemática ou troca de equipamento.
+- Produção consulta comercialmente **hoje e amanhã** por padrão no backend; designações ativas históricas permanecem acessíveis. Solicitações e consultas históricas têm escopo próprio.
+
+## Verificação local do código
+
+Com Node.js, os testes de JavaScript podem ser executados na raiz:
+```bash
+node --test tests/*.test.mjs
+```
+Os testes de banco e de dispositivos são uma etapa distinta. Não executar scripts SQL de migração na produção sem verificar dependências, estado do banco, procedimento de reversão e janela operacional.
 
 ## Publicação
 
-A branch `develop-v5.0.8` é a origem do site de desenvolvimento. O workflow utiliza uma lista explícita de recursos públicos. Qualquer mudança de caminho precisa ser refletida nessa lista. Não publicar SQL, documentação, segredos ou ferramentas de manutenção. Verifique o resultado do workflow antes de validar no navegador.
+A origem do código é o repositório pessoal `paixa-o/portal-bigmaisemcasa`, sincronizado para `bigmaisemcasa/portal-bigmaisemcasa`. O GitHub Pages hospeda a interface publicada. Não editar o repositório de destino isoladamente nem utilizar a sincronização como substituto de homologação.
 
-Não execute scripts históricos do Supabase em bloco: eles representam etapas, backups e ensaios distintos. A promoção ao ambiente oficial requer revisão, backup, autorização e homologação separada.
+### Plano de otimização da Produção
 
-## Documentação
-
-- [Organização do código](docs/organizacao-do-codigo.md): mapa de nomes antigos/novos e etapas de refatoração.
-- [Cadastro unificado](docs/cadastro-unificado-lojas-permissoes.md): regras de funcionários, acessos e lojas.
-- [Coletor offline](docs/producao-coletor-offline.md): contexto da fila local.
-- [Histórico da revisão 8](LEIA-ME.txt): registro legado; não utilizar como instrução atual de instalação.
-
-O controlador e o HTML já passaram por ciclos de formatação e modularização. A auditoria de 10/12/2026 identificou desvios posteriores de formatação; a normalização é preparada em branch isolada, sem alterar a lógica. O controlador central ainda concentra coordenação e fluxos legados. A reconstrução integral do banco e os testes visuais permanecem pendentes.
-
-## Guia de transferência técnica
-
-Consulte [guia de transferência](docs/guia-transferencia-ti.md), [rastreabilidade SQL](docs/rastreabilidade-sql-dev.md) e [auditoria de segurança](docs/auditoria-grants-dev.md). A publicação oficial permanece condicionada à homologação.
+A investigação de carregamentos desnecessários está em [Produção — diagnóstico de janela](docs/PRODUCAO-OTIMIZACAO-JANELA.md). O script `supabase/producao/diagnostico-janelas-dia-v1.sql` é somente leitura; não altera dados. Consulte também os testes da política de atualização do manual: `python3 tests/validar_documentacao_pr_test.py`.

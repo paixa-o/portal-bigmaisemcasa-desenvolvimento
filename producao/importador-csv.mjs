@@ -1,5 +1,5 @@
 // Módulo Produção — normalizador e prévia sem gravação. Não incluir no site antes da revisão de permissões.
-function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente, pedidoAlvo, filtrarEscopo) {
+function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente, pedidoAlvo, filtrarEscopo, statusElegiveis) {
   'use strict';
   // O mapa legado mantém o contrato com o servidor de homologação implantado.
   // Na prévia local, o catálogo autorizado substitui o mapa por completo.
@@ -27,13 +27,15 @@ function prepararImportacao(completo, rotas, lojasAutorizadas, incluirCliente, p
     'ENTREGUE',
     'CANCELADO',
     'PAGAMENTO AUTORIZADO',
+    'PAGAMENTO PENDENTE',
     'PRONTO PARA ENTREGA',
     'EM SEPARACAO',
     'EM FATURAMENTO',
     'DISPONIVEL PARA RETIRADA',
     'AGUARDANDO LIBERACAO',
+    'EM ANALISE',
   ]);
-  const ATIVOS = new Set(['PAGAMENTO AUTORIZADO', 'EM SEPARACAO']);
+  const ATIVOS = new Set((statusElegiveis || ['PAGAMENTO AUTORIZADO','EM SEPARACAO','AGUARDANDO LIBERACAO']).filter(s=>STATUS.has(s)&&!['ENTREGUE','CANCELADO','PAGAMENTO PENDENTE','EM ANALISE'].includes(s)));
   const falha = (arq, linha, msg) => {
     throw new Error(arq + ' — linha ' + linha + ': ' + msg);
   };

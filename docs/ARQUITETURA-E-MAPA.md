@@ -1,0 +1,52 @@
+# Arquitetura e mapa de manutenção
+
+## Visão geral
+O portal é um frontend estático hospedado no GitHub Pages, com JavaScript e CSS por áreas. A persistência e regras de autorização/negócio usam Supabase (PostgreSQL, RPC e Edge Functions). Existem interfaces especializadas para produção, coletor e açougue. Integrações de agenda e automações complementam o sistema.
+
+Para rastreamento por **guia visível → arquivo → API → regras → teste**, consulte também o [Catálogo de módulos e fluxos](CATALOGO-DE-MODULOS-E-FLUXOS.md). O catálogo separa código realmente carregado das entradas legadas ainda dependentes de verificação.
+
+## Entradas principais
+| Caminho | Responsabilidade | Cuidados |
+|---|---|---|
+| `index.html` | Estrutura e diálogos da aplicação principal | Alterações podem afetar várias áreas. |
+| `global/js/portal-supabase.js` | Orquestração do portal e integração de módulos | Arquivo grande; dividir progressivamente, sem alterar contratos públicos. |
+| `global/js/administracao/` | Colaboradores, registros, agenda, cadastros e permissões | Verificar hierarquia e lojas. |
+| `global/js/entregas/relatorios.js` | Filtrar/validar/paginar lançamentos, consolidar comissões e gerar o Excel OOXML local para RH. Declara `devRelatorios` e `devRH`, carregados antes do JS principal. | Não consulta Supabase nem controla permissões; manter a validação dos registros e valores antes do Excel. |
+| `global/css/` | Estilos compartilhados | Evitar sobrescritas e regressões em mobile. |
+| `producao/` | Gestão, designações, mapas, importação, açougue e filtros | Respeitar elegibilidade, data e imutabilidade. |
+| `coletor/` | Aplicação do coletor, cache e operação offline | Não descartar fila local nem misturar versões do cache. |
+| `solicitacoes/` | DEV/TRC, estornos e documentos | Manter consultas históricas próprias. |
+| `supabase/functions/bigmais-producao/` | API de produção | Filtrar na origem; medir latência por operação. |
+| `supabase/producao/` | SQL e histórico de correções | Conferir migrações efetivamente aplicadas no banco antes de repetir. |
+| `tests/` | Testes de regressão JavaScript | Complementar com testes RPC e equipamentos. |
+| `.github/workflows/` | Validação, sincronização e publicação | Evitar publicação automática de candidato sem homologação. |
+
+## Consultas temporais de Produção
+O contrato aplicado de corte de dados está em `supabase/producao/proposta-janela-hoje-amanha-v733.sql` e sua reversão em `supabase/producao/reverter-janela-hoje-amanha-v733.sql`. Ele altera apenas a leitura de pedidos operacionais por data, usando `America/Sao_Paulo`, sem alterar o calendário comercial nem as tabelas. Pedidos vinculados a designações escapam desse corte; as RPCs do coletor e do açougue não são alteradas. A interface mantém os filtros históricos nas guias apropriadas. O banco oficial foi validado transacionalmente com reversão, e a migração foi registrada como `v733_producao_janela_hoje_amanha_operacional_20261217`. Repetir testes em novas alterações e não aplicar scripts sem conferir as definições atuais.
+
+## Regras críticas
+1. Designações encerradas preservam o registro do que foi designado; edição comercial posterior não reescreve o histórico. Pedido cancelado pode ser retirado conforme o fluxo autorizado.
+2. Complementos e saldo físico exigem conferência e reserva atômica; não reutilizar saldo parcial, divergente ou com registros offline pendentes.
+3. Acesso depende de perfil, permissão e loja habilitada; não usar apenas ocultação de botões como autorização.
+4. O coletor precisa sincronizar pendências antes de limpeza de cache, troca de versão ou encerramento de sessão.
+5. Restringir o conjunto de pedidos **operacionais** de produção não deve eliminar histórico, pedidos de solicitações nem designações em andamento.
+
+## Contrato do módulo de relatórios de Entregas (7.3.4)
+`global/js/entregas/relatorios.js` é carregado como **script clássico**, imediatamente antes de `global/js/portal-supabase.js` em `index.html`. Não o carregar com `async` nem transformá-lo isoladamente em ES Module sem adaptar o consumo.
+
+| Nome | Responsabilidade | Entrada / saída |
+|---|---|---|
+| `devRelatorios.filtrar` | Filtragem de lançamentos já autorizados por período, loja, função, pessoa e busca. | Recebe registros e filtros; retorna lista ordenada, sem atualizar servidor. |
+| `devRelatorios.conferirHistorico` | Valida IDs, datas, colaborador, quantidade, tarifa e comissão antes do uso local. | Lança erro para dados duplicados/inválidos. |
+| `devRelatorios.resumir` | Agrupa quantidades e valores por função/pessoa. | Recebe lista; devolve totais e grupos. |
+| `devRelatorios.paginar` | Divide a lista local. | Recebe lista, página e tamanho. |
+| `devRH.consolidar` | Monta resumo e detalhamento diário para RH a partir de histórico conferido. | Exige competência `AAAA-MM` e histórico validado; devolve cabeçalhos, linhas e totais. |
+| `devRH.excel` | Serializa XLSX sem macros, fórmulas ou dependências externas. | Recebe o resultado de `consolidar`; devolve `Uint8Array`. |
+
+**Limites:** a autorização para exportar relatórios permanece no orquestrador e no servidor, não neste módulo. A retirada desse código de `portal-supabase.js` não altera os lançamentos, o banco ou a interface.
+
+## Como localizar uma funcionalidade
+Começar pelo texto do botão em `index.html`; procurar o handler em `global/js/` ou `producao/`; identificar a chamada RPC/Edge Function; localizar SQL em `supabase/`; conferir testes e permissões. Verificar sempre a versão efetivamente publicada e o estado do banco.
+
+## Antes de refatorar
+Registrar dependências de importação, eventos globais, cache do service worker, chamadas de RPC, parâmetros de URL e perfis de teste. Não remover arquivos só por não serem importados no `index.html`: coletor, tablet e links públicos têm entradas próprias.

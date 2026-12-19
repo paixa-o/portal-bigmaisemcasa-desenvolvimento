@@ -3,79 +3,98 @@
 // Identificador editorial independente da versão técnica. Alterar somente em mudanças significativas.
 // Manter o mesmo id em hotfixes; revisar o conteúdo na preparação de cada lançamento.
 const PORTAL_COMUNICADO_ATUAL = {
-  "id": "2026-12-atualizacao-integrada",
-  "titulo": "O Portal Bigmais em Casa está de cara nova!",
-  "introducao": "Esta atualização reúne melhorias para tornar a rotina mais organizada, rápida e segura. Confira as principais novidades. Os recursos disponíveis dependem do seu perfil e das lojas autorizadas.",
+  "id": "2026-12-v733-producao",
+  "titulo": "Novidades do Portal Bigmais em Casa — 7.3.4",
+  "introducao": "Na Produção, os pedidos previstos para hoje aparecem por padrão, e os de amanhã podem ser selecionados. Designações antigas e dados históricos permanecem preservados. As demais áreas mantêm suas consultas.",
   "blocos": [
+    ["Organização interna — 7.3.4", ["Os cálculos de entregas e o Excel de conferência do RH foram organizados em módulo próprio, sem mudança no preenchimento ou nos relatórios.", "O acesso à Produção, ao coletor, ao açougue e às demais guias permanece igual."]],
+    ["Produção mais objetiva — 7.3.3", ["Pedidos operacionais são consultados no banco apenas para hoje e amanhã, sem varrer outros dias desnecessariamente.", "O painel abre em Hoje; Amanhã é uma seleção opcional. As guias históricas mantêm suas opções para conferência.", "Produtos de designações em andamento continuam disponíveis mesmo quando o pedido está fora da janela. O coletor, o açougue e o histórico comercial não tiveram seus fluxos alterados.", "O atalho Ajuda / Manual aparece no cabeçalho do portal autenticado e abre o guia de utilização atualizado em outra guia."]],
+    ["Correções 7.3.2", ["O acesso à Consulta de separação acompanha o mesmo padrão visual dos botões de Produção.", "Colaboradores autorizados podem criar e editar eventos na própria ficha, sem obter permissão para cadastrar férias, advertências ou outros registros funcionais em seu nome."]],
+    ["Estabilidade e designações — 7.3.1", ["Consultas da produção e gestão do açougue foram otimizadas para evitar carregamentos excessivos.", "Designações registram uma cópia imutável no envio; mudanças posteriores no pedido comercial não recalculam as quantidades designadas.", "Um pedido cancelado deixa a fila ativa, sem apagar os registros históricos ou as baixas físicas.", "Sugestões vinculadas sem resposta do atendimento por 2 horas são encerradas automaticamente. Se necessário, faça um novo envio pela sugestão avulsa manual.", "As alternativas já autorizadas pelo cliente não são canceladas por essa regra."]],
+    ["Gestão do açougue", ["Acesse Produção > Açougue e use o QR Code para abrir o painel no tablet.", "O tablet apresenta os preparos do dia vigente, na ordem de envio das designações, por pedido e produto.", "Registre faltas com sugestão opcional. A gestão confirma a autorização, quantidade e corte com o cliente antes de liberar a alternativa prioritária.", "Acompanhe faltas, alternativas, contadores diários e histórico. A conclusão automática não finaliza o pedido comercial.", "Designações por pedido podem reunir rotas diferentes da mesma loja no açougue, desde que sejam elegíveis para o painel de preparo.", "Os acessos ao açougue utilizam as permissões de produção existentes; a habilitação individual de separador é feita no cadastro de colaboradores.", "O tablet retoma a sessão e atualiza a fila ao restabelecer a conexão. Quando a consulta falha, as ações de preparo são bloqueadas até nova confirmação.", "Sugestões enviadas a partir de um item indisponível permanecem vinculadas à designação; sugestões avulsas continuam disponíveis.", "O histórico de designações encerradas preserva os dados registrados no encerramento, mesmo após atualizações do pedido. Designações abertas sem execução podem ser canceladas; as parcialmente executadas podem ser encerradas com justificativa e conferência da sincronização, preservando as baixas existentes."]],
     [
-      "Produção e separação",
+      "Base compartilhada de pedidos",
       [
-        "Importação de pedidos por CSV, acompanhamento da produção e separação por departamento.",
-        "Designação de itens a diferentes separadores; grupos personalizados de produtos por loja e departamento, como balcão e fatiados.",
-        "Filtros pesquisáveis de pedidos, produtos e grupos, com seleção múltipla; pedidos elegíveis como padrão e atalhos de previsão de ontem, hoje e amanhã.",
-        "Três modelos de mapas (Completo, Detalhado e Produção), relatórios de conferência, acompanhamento das alterações de pedidos e diagnóstico operacional."
+        "Atualize todos os pedidos das lojas autorizadas com os relatórios Completo e Rotas, pela Produção ou pelas Solicitações.",
+        "Pedidos já importados podem ser consultados pelos dois módulos. Reenvios reconhecidos não duplicam pedidos; a ausência em um relatório não exclui registros anteriores.",
+        "As regras de elegibilidade, os mapas e as separações existentes permanecem preservados. Use os relatórios mais atuais da mesma extração."
       ]
     ],
     [
-      "Coletor",
+      "Trocas e devoluções",
       [
-        "Acesso individual e orientação de primeiro acesso; leitura de códigos e etiquetas de produtos de peso.",
-        "Digitação de quantidades fracionadas, indicação de unidades quando informadas, retorno automático do foco à leitura e aviso sonoro.",
-        "Continuidade de trabalho em situações de conexão instável, fila local e sincronização; acompanhamento administrativo da comunicação dos equipamentos."
+        "Pesquise pelo número do pedido nas lojas autorizadas, com identificação automática da loja e conferência pelo servidor.",
+        "Preenchimento dos dados disponíveis do cliente, endereço e nota fiscal, seleção dos produtos importados e consulta às solicitações anteriores.",
+        "Documentos incompletos com alternativas de CPF/CNPJ podem ser selecionados após conferência no cadastro de origem, sem confirmação adicional. Notas fiscais zeradas ficam pendentes.",
+        "A janela de nova solicitação abre no início do formulário. O cadastro manual permanece disponível quando não houver dados importados.",
+        "Correção 7.2.9: conclusão de estornos com comprovante PDF no ambiente oficial e mensagens específicas de rejeição do servidor."
       ]
     ],
     [
-      "Colaboradores e cargos",
+      "Produção e coletor — melhorias mantidas",
       [
-        "Gestão integrada de colaboradores, cargos funcionais, vínculos por loja e ficha individual.",
-        "Jornadas semanais com vigência, registros funcionais com histórico, filtros de situação e ações rápidas para cadastrar registros ou eventos.",
-        "Organização da administração e dos perfis, respeitando as permissões e lojas já autorizadas."
+        "Separação por departamento, grupos personalizados, designações, mapas e relatórios de produção.",
+        "Correção 7.2.3: separação por pedido gera uma única designação no portal e no coletor, mesmo com rotas, departamentos e grupos diferentes da mesma loja. As designações anteriores permanecem intactas.",
+        "Correção 7.2.4: leitura de EAN com zeros à esquerda, consulta de produtos substitutos por SKU/EAN, etiquetas de balança na busca offline e orientação vertical do coletor instalado.",
+        "Correção 7.2.18: restauração da sessão do coletor após atualização da página, com espera limitada pela trava da janela anterior e preservação dos registros locais.",
+        "Correção 7.2.17: coletor evita consultas repetidas na entrada e identifica falhas de comunicação sem confundi-las com erros de autenticação.",
+        "Correção 7.2.16: designações finalizadas preservam a execução e a listagem de conferência; novas importações atualizam somente o pedido e não reabrem a atividade.",
+        "Correção 7.2.15: importação reconhece Pagamento pendente, mantendo esses pedidos bloqueados para separação.",
+        "Correção 7.2.14: ajustes de quantidade confirmados na origem são conciliados automaticamente; decisões de substituição do atendimento não impedem a finalização da separação.",
+        "Correção 7.2.13: produtos incluídos na conferência são considerados separados pela origem; substituições confirmadas regularizam o corte original sem nova designação.",
+        "Correção 7.2.12: regularização de cortes confirmados sem saldo físico, mantendo substituições e retiradas reais sujeitas à conferência.",
+        "Correção 7.2.11: filtros de rota/retirada e departamento mostram apenas opções compatíveis com os itens da consulta atual, incluindo data, status e situação.",
+        "Correção 7.2.10: elegibilidade de separação configurável pelo administrador, inicialmente com Pagamento autorizado, Em separação e Aguardando liberação; entregues e cancelados bloqueados.",
+        "Correção 7.2.8: o coletor não reabre designações finalizadas em dias anteriores ao retomar uma sessão; os registros pendentes de sincronização são preservados.",
+        "Correção 7.2.7: histórico de designações acompanha a previsão selecionada, inclui pedidos não elegíveis por padrão e impressão por pedido reúne várias rotas sem quebra obrigatória de página.",
+        "Correção 7.2.6: mapas respeitam a seleção de grupos, encerramento administrativo de designações com pedidos fora da separação e histórico do coletor restrito às finalizadas de hoje.",
+        "Correção 7.2.5: reforço da orientação vertical com tentativa de bloqueio durante o uso e botão Fixar tela vertical para equipamentos compatíveis. Quando o navegador não permitir, o coletor orienta a desativar a rotação no Android.",
+        "Correção 7.2.2: administradores podem acessar Gerenciar grupos de separação nas abas Separação e Designações, inclusive após navegar pelos mapas e relatórios.",
+        "Coletor com leitura de etiquetas, quantidades fracionadas, retorno automático do foco, aviso sonoro e fila de sincronização."
+      ]
+    ],
+    [
+      "Gestão e operações — melhorias mantidas",
+      [
+        "Gestão integrada de colaboradores, cargos, vínculos por loja, jornadas e registros funcionais.",
+        "Relatórios de entregas e fechamento mensal, consulta individual de motoristas, acompanhamento de solicitações e comunicação por WhatsApp."
       ]
     ],
     [
       "Agenda interna",
       [
-        "Agenda mensal e lista de eventos, prévia na página inicial e consulta sem sair da ficha do colaborador.",
-        "Cadastro de eventos recorrentes, edição ou cancelamento de ocorrências e séries, com integração aos registros funcionais."
+        "Novo visual com superfícies neutras, datas destacadas e indicadores discretos por categoria.",
+        "O dia atual tem borda especial e marcador Hoje, no computador e no celular.",
+        "Feriados nacionais e municipais de Governador Valadares, além de pontos facultativos informativos, nos próximos anos."
       ]
     ],
     [
-      "Entregas e fechamento",
+      "Google Agenda",
       [
-        "Seleção pesquisável de entregadores e melhorias nos filtros, relatórios e consultas.",
-        "Fechamento mensal por loja, diagnóstico de inconsistências, preenchimento de chapa ausente quando permitido, reabertura controlada e situação para o RH."
+        "Preparação da integração de convites da agenda pessoal com o portal. A ativação depende da configuração institucional em produção.",
+        "Administradores podem autorizar ou desvincular o e-mail na ficha do colaborador, independentemente da permissão de gerenciar eventos internos.",
+        "Os eventos recebidos são somente para consulta e devem ser alterados na agenda de origem. Somente convites de remetentes autorizados são importados; calendários particulares não são acessados."
       ]
     ],
     [
-      "Solicitações e comunicação",
+      "Férias e colaboradores",
       [
-        "Melhorias nas devoluções, trocas e estornos, horários dos registros, documentos e canhotos.",
-        "Acompanhamento simplificado das solicitações e consulta completa quando disponível; link de acompanhamento separado da mensagem, com opção de copiar.",
-        "Melhorias nos filtros e na comunicação por WhatsApp."
+        "Regras configuráveis de início de férias, repousos, feriados, datas especiais, vigência e histórico de alterações.",
+        "Validação de novos períodos, sugestão de data permitida e cálculo de retorno previsto e prazos de aviso e pagamento. O controle integral de períodos aquisitivos e fracionamento ainda depende de conferência pelo RH.",
+        "Impressão de relatórios de férias e identificação de férias marcadas, conforme permissões existentes.",
+        "Correção 7.1.1: a ficha e os filtros de colaboradores agora identificam o acesso efetivamente habilitado, preservando o histórico.",
+        "Correção 7.1.2: mensagens da interface oficial revisadas, inclusive em Produção, nos mapas e no coletor."
       ]
     ],
     [
-      "Acesso e segurança",
+      "Jornada e acesso",
       [
-        "Cadastro e recuperação de acesso, renovação de sessão e retorno à área autorizada após recarregar a página.",
-        "Permissões conforme perfil e loja, com proteção dos documentos e registros; novas funcionalidades não concedem acesso automaticamente."
-      ]
-    ],
-    [
-      "Interface e desempenho",
-      [
-        "Melhor organização de telas, menus, janelas, botões, filtros e contraste em computador e celular.",
-        "Consultas e listas otimizadas, pesquisa mais fluida, paginação e reaproveitamento dos dados em memória para reduzir processamento desnecessário."
-      ]
-    ],
-    [
-      "Novidades do portal",
-      [
-        "A partir desta atualização, mudanças significativas serão apresentadas neste aviso. Consulte-o novamente pelo botão Novidades do portal."
+        "Calculadora adequada à jornada semanal de 42 horas, com referência de 8h24 por dia, intervalo de 1h30 e limite de horas extras de 1h36.",
+        "Consulta de dados pelo Meu perfil e acesso ao coletor dentro de Produção."
       ]
     ]
   ],
-  "encerramento": "Obrigado por utilizar o Portal Bigmais em Casa. Em caso de dúvidas ou dificuldades, procure o responsável pelo portal."
+  "encerramento": "Em caso de dúvidas ou dificuldades, procure o responsável pelo portal."
 };
 
 function portalChaveNovidades(ambiente, uid, id) {

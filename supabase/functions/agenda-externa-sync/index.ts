@@ -1,4 +1,4 @@
-// Ponte de homologação. Sem segredo configurado, todas as chamadas são recusadas.
+// Ponte de produção. Sem segredo configurado, todas as chamadas são recusadas.
 const SECRET = Deno.env.get("AGENDA_SYNC_SECRET") || "";
 const URL = Deno.env.get("SUPABASE_URL") || "";
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";

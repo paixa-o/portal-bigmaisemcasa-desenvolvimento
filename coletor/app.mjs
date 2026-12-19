@@ -1,17 +1,22 @@
-import { abrirAcougue } from '../producao/acougue-ui.mjs?v=16-dia-vigente';
-import { abrirColetor } from '../producao/coletor-ui.mjs?v=29-revalidar';
-import { criarOffline, permiteRetomadaOffline, falhaComunicacaoRetomavel } from './offline.mjs?v=12-avulsas';
+import { bloquearVertical, ativarVertical } from './orientacao.mjs?v=v7.2.5';
+import { abrirAcougue } from '../producao/acougue-ui.mjs?v=v7.3.2-r13';
+import { abrirColetor } from '../producao/coletor-ui.mjs?v=v7.3.2-r9';
+import { criarOffline, permiteRetomadaOffline, falhaComunicacaoRetomavel, navegadorListaInicialValida } from './offline.mjs?v=v7.3.2';
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co',
   KEY = 'sb_publishable_G0evilg_wK4-Plt52KQYtA_BJ-PbVgk',
   $ = (id) => document.getElementById(id);
-const modoAcougue = new URLSearchParams(location.search).get('modo') === 'acougue';
-const abrirInterface = modoAcougue ? abrirAcougue : abrirColetor;
-if (modoAcougue) {
+const paginaAcougue = location.pathname.endsWith('/acougue.html');
+const modoAcougue = paginaAcougue || new URLSearchParams(location.search).get('modo') === 'acougue';
+if(modoAcougue&&!paginaAcougue)location.replace(new URL('./acougue.html?modo=acougue',location.href).href);
+if(modoAcougue){
   document.body.classList.add('modo-acougue');
-  document.title = 'Bigmais | Preparo de carnes — DEV';
-  document.querySelector('header strong').textContent = 'Preparo de carnes';
-  document.querySelector('header small').textContent = 'Desenvolvimento · Açougue';
-  document.querySelector('#acesso h1').textContent = 'Entrar no preparo de carnes';
+  document.title='Bigmais Açougue';
+  document.querySelector('link[rel="manifest"]').href='./manifest-acougue.json';
+  $('instalar').textContent='Instalar açougue';
+  document.querySelector('#atualizacaoColetor strong').textContent='Atualização do açougue';
+  document.querySelector('header strong').textContent='Preparo de carnes';
+  document.querySelector('header small').textContent='Produção · Açougue';
+  document.querySelector('#acesso h1').textContent='Entrar no preparo de carnes';
 }
 const TTL = 12 * 60 * 60 * 1000,
   INATIVO = 60 * 60 * 1000;
@@ -96,7 +101,7 @@ function prazo(s) {
   return Math.min(s.inicio + TTL, s.atividade + INATIVO, s.retomadaOffline ? s.expira : Infinity);
 }
 // Sessão restrita à aba, separada da sessão do portal. Nunca guarda senha.
-const CHAVE_SESSAO = 'bigmais:coletor:dev:session:v1';
+const CHAVE_SESSAO = 'bigmais:coletor:dev:session:v1'+(modoAcougue?':acougue':'');
 function validarSessaoGuardada(raw, now = Date.now()) {
   const v = JSON.parse(raw);
   if (!v || !jwt(v.token) || !/^[a-z0-9][a-z0-9._@-]{0,119}$/.test(v.login || '') ||
@@ -245,10 +250,9 @@ $('ativacao').addEventListener('submit', async (e) => {
   }
   const callback = new URL('../recuperar-senha.html', location.href);
   if (
-    callback.href !==
-    'https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/recuperar-senha.html'
+    !['https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento-desenvolvimento/recuperar-senha.html','https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento-desenvolvimento/recuperar-senha.html','https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/recuperar-senha.html'].includes(callback.href)
   ) {
-    msg('Primeiro acesso disponível no coletor de desenvolvimento publicado.');
+    msg('Primeiro acesso disponível no coletor publicado no endereço autorizado.');
     return;
   }
   ocupado = true;
@@ -296,10 +300,11 @@ function equipamentoMonitor() {
   } catch { return null; }
 }
 async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
-  if (modoAcougue) {
-    if (!navigator.onLine) throw Error('O preparo de carnes precisa de conexão para receber sugestões.');
-    retomarLocal = false;
-    permitirFallback = false;
+  const restaurando = permitirFallback;
+  // A fila do açougue é online; nunca gravar alternativas na fila offline convencional.
+  if(modoAcougue){
+    if(!navigator.onLine)throw Error('O preparo precisa de conexão para receber autorizações.');
+    retomarLocal=false;permitirFallback=false;
   }
   const identidade = claims(s.token);
   if (retomarLocal && (!navigator.locks || !globalThis.indexedDB ||
@@ -327,13 +332,13 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     let r;
     const medir = equipamento && op === 'coletor_listar' && Date.now()-ultimaMedicao >= 30000;
     const falhasSnapshot = falhasMedidas;
-    const enviado = medir ? {monitor:{equipamento,revisao:39,pendentes:pendentesMedidos,falha:falhasSnapshot>falhasEnviadas}} : dados;
+    const enviado = medir ? {monitor:{equipamento,revisao:42,pendentes:pendentesMedidos,falha:falhasSnapshot>falhasEnviadas}} : dados;
     try {
       r = await api('/functions/v1/bigmais-producao-dev', { op, dados:enviado }, t, signal);
     } catch (e) {
-      if (atual() && op === 'coletor_listar' && [401, 403].includes(e.status)) {
+      if (atual() && ['coletor_listar','acougue_listar'].includes(op) && [401, 403].includes(e.status)) {
         const m =
-          'Acesso ao coletor não autorizado. Solicite a habilitação à gestão. Registros locais preservados.';
+          (modoAcougue ? 'Acesso ao açougue não autorizado.' : 'Acesso ao coletor não autorizado.') + ' Solicite a habilitação à gestão. Registros locais preservados.';
         encerrar(m);
         throw Error(m);
       }
@@ -341,7 +346,7 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     }
     if (!atual() || r.homologacao !== true) throw Error('Operação não confirmada.');
     if (medir && r.modo==='DEPARTAMENTOS' && Array.isArray(r.itens)) { ultimaMedicao=Date.now(); falhasEnviadas=falhasSnapshot; }
-    if (op === 'coletor_listar' && r.modo === 'DEPARTAMENTOS' && Array.isArray(r.itens)) {
+    if (['coletor_listar','acougue_listar'].includes(op) && r.modo === 'DEPARTAMENTOS' && Array.isArray(r.itens)) {
       const c = claims(s.token);
       s.confirmado = {uid:c.sub,sid:c.session_id,em:Date.now()};
       s.retomadaOffline = false;
@@ -351,35 +356,26 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     }
     return r;
   };
-  const remotoAcougue = (op, dados, signal) => {
-    if (!navigator.onLine) throw Error('Conecte à internet para preparar.');
-    const pendentes = offline?.designacoesPendentes() || [];
-    const nome=op.replace(/^coletor_/, 'acougue_');
-    if(dados.designacao_id&&pendentes.includes(String(dados.designacao_id)))throw Error('Esta designação tem registros locais aguardando conciliação.');
-    return remoto(nome,dados,signal).then(r=>nome==='acougue_listar'?{...r,itens:r.itens.filter(i=>!pendentes.includes(String(i.designacao_id))),bloqueadas:pendentes}:r);
+  let listaInicialAcougue = null;
+  const remotoAcougue=async(op,dados,signal)=>{
+    if(!navigator.onLine)throw Error('Conecte à internet para preparar.');
+    const pendentes=offline?.designacoesPendentes()||[];
+    if(dados.designacao_id&&pendentes.includes(String(dados.designacao_id)))throw Error('Designação com registros locais aguardando conciliação.');
+    const nome=op.replace(/^coletor_/,'acougue_');
+    const inicial = nome==='acougue_listar' ? listaInicialAcougue : null;
+    if(nome==='acougue_listar')listaInicialAcougue=null;
+    const r=nome==='acougue_listar' && Object.keys(dados).length===0 && atual() && navegadorListaInicialValida(inicial)
+      ? inicial.resposta : await remoto(nome,dados,signal);
+    return nome==='acougue_listar'?{...r,itens:r.itens.filter(i=>!pendentes.includes(String(i.designacao_id))),bloqueadas:pendentes}:r;
   };
-  // Reconciliação da fila antiga no próprio equipamento, sem descarte ou mudança de autorização.
-  let canaisSincronizacao=new Map();
-  const remotoSincronizacao=async(op,dados,signal)=>{
-    if(op==='coletor_listar'){
-      const c=await remoto(op,dados,signal),a=await remoto('acougue_listar',{},signal);
-      const itens=new Map(c.itens.map(i=>[i.designacao_id+':'+i.item_id,i]));
-      for(const i of a.itens)if(i.canal_inicio==='ACOUGUE')itens.set(i.designacao_id+':'+i.item_id,i);
-      canaisSincronizacao=new Map([...itens.values()].map(i=>[String(i.designacao_id),i.canal_inicio]));
-      return {...c,itens:[...itens.values()]};
-    }
-    const did=String(dados.designacao_id??dados.registro?.designacao_id??'');
-    if(canaisSincronizacao.get(did)==='ACOUGUE'){
-      if(!['coletor_baixar','coletor_finalizar'].includes(op))throw Error('Registro antigo exige revisão; preservado no equipamento.');
-      return remoto(op.replace(/^coletor_/,'acougue_'),op==='coletor_baixar'?{...dados,quantidade:String(dados.quantidade)}:dados,signal);
-    }
-    return remoto(op,dados,signal);
-  };
+  let listaInicial = null;
   if (!retomarLocal) {
     try {
-      const acesso = await (modoAcougue ? remotoAcougue : remoto)('coletor_listar', {}, AbortSignal.timeout(10000));
+      const acesso = await (modoAcougue?remotoAcougue:remoto)('coletor_listar', {}, AbortSignal.timeout(10000));
       if (acesso.modo !== 'DEPARTAMENTOS' || !Array.isArray(acesso.itens))
         throw Error('Acesso ao coletor não confirmado.');
+      if(modoAcougue)listaInicialAcougue = {resposta:acesso, em:Date.now()};
+      else listaInicial = {resposta:acesso, em:Date.now()};
     } catch (e) {
       // Apenas restauração da mesma aba; falhas de autenticação nunca autorizam contingência.
       if (!permitirFallback || !atual() || !falhaComunicacaoRetomavel(e) ||
@@ -400,13 +396,21 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     c.classList.add('pendente');
     c.textContent =
       'Este navegador não suporta armazenamento offline seguro. Separação disponível somente com internet.';
-    fechar = abrirInterface({ host: $('tarefas'), atual, request: modoAcougue ? remotoAcougue : remoto, ...navegar });
+    const requestInicial = (op,dados,signal) => {
+      const inicial=listaInicial;
+      listaInicial=null;
+      if(op==='coletor_listar' && atual() && navegadorListaInicialValida(inicial)) return Promise.resolve(inicial.resposta);
+      return remoto(op,dados,signal);
+    };
+    fechar = modoAcougue?abrirAcougue({host:$('tarefas'),atual,request:remotoAcougue,...navegar}):abrirColetor({ host: $('tarefas'), atual, request: requestInicial, ...navegar });
     return;
   }
   offline = await criarOffline({
     uid: identidade.sub,
     designacaoRetomada: retomarLocal ? s.designacao : '',
-    remoto: modoAcougue ? remotoSincronizacao : remoto,
+    listaInicial,
+    restaurando,
+    remoto,
     atual,
     notificar: (e) => {
       if (!atual()) return;
@@ -429,12 +433,13 @@ async function abrirSessao(s, retomarLocal = false, permitirFallback = false) {
     offline = null;
     return;
   }
-  if (modoAcougue) {
-    if (offline.pendentes()) msg('Registros locais preservados. Somente as designações com pendências ficam bloqueadas até a conciliação.');
-    fechar = abrirAcougue({host:$('tarefas'),atual,request:remotoAcougue,...navegar});
+  if(modoAcougue){
+    // A fila convencional continua protegida e sincronizada por suas próprias operações.
+    // Não redirecionar registros físicos antigos para o açougue.
+    fechar=abrirAcougue({host:$('tarefas'),atual,request:remotoAcougue,...navegar});
     return;
   }
-  fechar = abrirInterface({
+  fechar = abrirColetor({
     host: $('tarefas'),
     atual,
     request: offline.request,
@@ -460,10 +465,14 @@ async function restaurarSessao() {
     await abrirSessao(s, !navigator.onLine, true);
   } catch (e) {
     if (sessao === s) {
-      const definitivo = [400,401,403].includes(e.status) || /Identidade/.test(e.message || '');
-      encerrar(definitivo ? 'Sessão indisponível. Entre novamente.' :
-        'Conexão indisponível. Seus registros estão preservados. Retome quando houver internet.',
-        false, !definitivo);
+      // A renovação e a consulta de acesso já invalidam sessões rejeitadas.
+      // Uma falha na lista ou na abertura do armazenamento não equivale a logout.
+      const definitivo = [401,403].includes(e.status) || /Identidade/.test(e.message || '');
+      if (!definitivo) salvarSessao(s);
+      const detalhe = /outra janela|Armazenamento ocupado/.test(e.message || '')
+        ? 'A janela anterior ainda está liberando o coletor. Feche outra janela, se houver, e toque em Retomar sessão.'
+        : 'Não foi possível restaurar agora. Toque em Retomar sessão. Registros locais preservados.';
+      encerrar(definitivo ? 'Sessão indisponível. Entre novamente.' : detalhe, false, !definitivo);
     } else if (!sessao && lerSessaoGuardada()) {
       $('retomarSessao').hidden = false;
       msg('Retomada local indisponível. Conecte à internet. Registros preservados.');
@@ -501,7 +510,14 @@ $('login').addEventListener('submit', async (e) => {
       s = { ...authDados(d, login), inicio: now, atividade: now };
     await abrirSessao(s);
   } catch (e) {
-    encerrar(e.message || 'Não foi possível entrar.', !!sessao);
+    const mensagem = falhaComunicacaoRetomavel(e)
+      ? (sessao ? 'Login confirmado, mas não foi possível consultar as tarefas. Verifique a conexão e tente novamente. Registros locais preservados.' : 'Não foi possível confirmar o login pela internet. Verifique a conexão e tente novamente.')
+      : e.message || 'Não foi possível entrar.';
+    if (sessao && falhaComunicacaoRetomavel(e)) {
+      // Credenciais já confirmadas: manter a sessão da aba para uma nova consulta.
+      salvarSessao(sessao);
+      encerrar('Login confirmado. Toque em Retomar sessão quando houver conexão. Registros locais preservados.',false,true);
+    } else encerrar(mensagem, !!sessao);
   } finally {
     senha = '';
     ocupado = false;
@@ -536,6 +552,12 @@ for (const tipo of ['pointerdown', 'keydown', 'input'])
   );
 document.addEventListener('visibilitychange', () => {
   if (sessao && Date.now() >= prazo(sessao)) encerrar('Sessão expirada. Entre novamente.');
+});
+// F5 não é logout. Preservar a sessão desta aba e liberar a trava da fila
+// quando o documento for descartado, sem limpar IndexedDB ou revogar o token.
+window.addEventListener('pagehide', e=>{
+  if(sessao) salvarSessao(sessao);
+  if(!e.persisted) offline?.fechar();
 });
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
@@ -597,4 +619,36 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// Orientação: tentativa silenciosa ao abrir e retornar ao aplicativo.
+const controleVertical=$('fixarVertical');
+const avisoVertical=$('avisoVertical');
+const mobileVertical=()=> !modoAcougue && (/Android|Mobile/i.test(navigator.userAgent) ||
+  window.matchMedia('(display-mode: standalone)').matches);
+let travandoVertical=false;
+async function tentarVertical() {
+  if (!mobileVertical() || travandoVertical || document.visibilityState==='hidden') return;
+  travandoVertical=true;
+  try {
+    const ok=await bloquearVertical();
+    controleVertical.hidden=ok;
+    if (ok) avisoVertical.hidden=true;
+  } finally { travandoVertical=false; }
+}
+controleVertical.hidden=!mobileVertical();
+controleVertical.addEventListener('click',async()=>{
+  if(travandoVertical)return;
+  travandoVertical=true;
+  controleVertical.disabled=true;
+  try {
+    const ok=await ativarVertical();
+    controleVertical.hidden=ok;
+    avisoVertical.hidden=ok;
+    avisoVertical.textContent=ok?'':'O equipamento não permitiu bloquear a tela pelo aplicativo. Desative Rotação automática nas configurações do Android e mantenha a posição vertical.';
+  } finally {controleVertical.disabled=false;travandoVertical=false;}
+});
+document.addEventListener('visibilitychange',()=>{void tentarVertical();});
+document.addEventListener('fullscreenchange',()=>{void tentarVertical();});
+document.addEventListener('webkitfullscreenchange',()=>{void tentarVertical();});
+window.addEventListener('orientationchange',()=>{void tentarVertical();});
+void tentarVertical();
 void restaurarSessao();

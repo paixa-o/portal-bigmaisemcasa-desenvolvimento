@@ -1,18 +1,22 @@
 // Cache exclusivo dos arquivos estáticos do coletor; nunca cacheia chamadas de autenticação/API.
-const CACHE = 'bigmais-coletor-dev-static-57';
+const CACHE = 'bigmais-coletor-prod-static-7.3.4-dom-r1';
 const ASSETS = [
   './index.html',
   './manifest.json',
-  './app.mjs?v=55-acougue-dia-vigente',
-  './estilo.css?v=14',
-  '../global/css/foco-formularios.css?v=1',
-  '../global/css/conforto-visual.css?v=2',
-  './acougue.css?v=8',
-  './offline.mjs?v=12-avulsas',
-  '../producao/coletor-ui.mjs?v=29-revalidar',
-  '../producao/acougue-ui.mjs?v=16-dia-vigente',
+  './acougue.html',
+  './manifest-acougue.json',
+  './app.mjs?v=v7.3.4-dominio-r1',
+  './orientacao.mjs?v=v7.2.5',
+  './estilo.css?v=v7.0.0',
+  '../global/css/foco-formularios.css?v=v7.0.0',
+  '../global/css/conforto-visual.css?v=v7.0.0',
+  './offline.mjs?v=v7.3.2',
+  '../producao/coletor-ui.mjs?v=v7.3.2-r9',
+  './acougue.css?v=v7.3.2-r11',
+  '../producao/acougue-ui.mjs?v=v7.3.2-r13',
   '../producao/acougue-periodo.mjs?v=2',
-  '../producao/mapas-producao.mjs?v=v6.0.16-unidades1',
+  '../producao/mapas-producao.mjs?v=v7.3.2-r9',
+  '../producao/grupos-separacao.mjs?v=v7.0.0',
   '../global/assets/logo-bigmais.png',
   '../global/assets/icon.svg',
   '../global/assets/icon-192.png',
@@ -33,7 +37,7 @@ self.addEventListener('activate', (e) =>
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('bigmais-coletor-dev-static-') && k !== CACHE)
+            .filter((k) => k.startsWith('bigmais-coletor-prod-static-') && k !== CACHE)
             .map((k) => caches.delete(k))
         )
       )
@@ -46,10 +50,17 @@ self.addEventListener('fetch', (e) => {
     e.request.mode === 'navigate' &&
     new URL(e.request.url).pathname.startsWith(new URL(self.registration.scope).pathname)
   ) {
+    const url = new URL(e.request.url);
+    const destinoAcougue = new URL('./acougue.html',self.registration.scope);
+    if(url.pathname!==destinoAcougue.pathname&&url.searchParams.get('modo')==='acougue'){
+      destinoAcougue.searchParams.set('modo','acougue');
+      e.respondWith(Promise.resolve(Response.redirect(destinoAcougue.href,302)));return;
+    }
+    const entrada = url.pathname===destinoAcougue.pathname?'./acougue.html':'./index.html';
     e.respondWith(
       // O HTML deve pertencer à mesma versão dos módulos em cache, mesmo durante F5.
       caches.open(CACHE).then(async c =>
-        (await c.match(new URL('./index.html', self.registration.scope).href)) ||
+        (await c.match(new URL(entrada, self.registration.scope).href)) ||
         fetch(e.request, { cache: 'no-store' })
       )
     );

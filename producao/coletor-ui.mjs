@@ -1,4 +1,4 @@
-import { unidadesNaObservacao } from './mapas-producao.mjs?v=v6.0.16-unidades1';
+import { unidadesNaObservacao } from './mapas-producao.mjs?v=v7.3.0-r9';
 // Formato observado: 2 + identificação de 6 + campo variável de 5 + DV.
 // O campo variável pode representar preço ou peso: nunca usá-lo para preencher quantidade.
 export function interpretarEtiquetaBalanca(codigo) {
@@ -15,13 +15,6 @@ export function interpretarEtiquetaBalanca(codigo) {
     codigo,
   };
 }
-// Vínculos exclusivos da massa fictícia, não são o cadastro oficial de PLUs.
-// A RPC de sugestões aplica os mesmos critérios ao código bruto (sem confiar no cliente).
-const vinculosEtiquetaDEV = Object.freeze({
-  '084770': '990031',
-  '000090': '990032',
-  '000680': '990033',
-});
 // Alguns equipamentos imprimem 2 + PLU de 5 dígitos + campo variável de 6 + DV.
 // O último dígito do EAN curto cadastrado não compõe o PLU.
 export function eanCurtoCorrespondeEtiqueta(ean, etiqueta) {
@@ -37,9 +30,17 @@ export function eanCurtoCorrespondeEtiqueta(ean, etiqueta) {
     normalizar(ean.slice(0, -1)) === plu
   );
 }
+// EAN/GTIN pode chegar com zeros de preenchimento. Nunca normalizar SKU.
+export function eanEquivalente(a,b) {
+  return typeof a==='string' && typeof b==='string' &&
+    /^[0-9]{8,14}$/.test(a) && /^[0-9]{8,14}$/.test(b) &&
+    a.replace(/^0+/,'')!=='' && a.replace(/^0+/,'')===b.replace(/^0+/,'');
+}
 export function localizarBipe(grupos, codigo) {
   const exatos = grupos.filter((g) => g.some((i) => i.sku === codigo || i.ean === codigo));
   if (exatos.length) return { grupos: exatos, etiqueta: null };
+  const equivalentes=grupos.filter(g=>g.some(i=>eanEquivalente(i.ean,codigo)));
+  if (equivalentes.length) return { grupos: equivalentes, etiqueta: null };
   const etiqueta = interpretarEtiquetaBalanca(codigo);
   if (!etiqueta?.valida)
     return {
@@ -47,19 +48,13 @@ export function localizarBipe(grupos, codigo) {
       etiqueta,
       erro: etiqueta ? 'Etiqueta inválida: confira o código de barras.' : null,
     };
-  const sku = vinculosEtiquetaDEV[etiqueta.identificacao];
   const encontrados = grupos.filter(
     (g) =>
       g.length &&
       g.every(
         (i) =>
           i.unidade_designada === 'KG' &&
-          (i.piloto_real === true
-            ? eanCurtoCorrespondeEtiqueta(i.ean, etiqueta)
-            : i.ean === etiqueta.identificacao &&
-              sku &&
-              i.sku === sku &&
-              i.loja_id === 'loja-9-5181')
+          i.piloto_real === true && eanCurtoCorrespondeEtiqueta(i.ean, etiqueta)
       )
   );
   return {
@@ -138,6 +133,26 @@ export function totalUnidadesPeso(grupo) {
   const refs = grupo.map(referenciaUnidadesPeso);
   if (!refs.every((r) => r?.inteira)) return null;
   return refs.reduce((n, r) => n + r.unidades, 0);
+}
+// Somar peças somente de linhas integrais e sem revisão; as demais
+// podem ter quantidades alteradas e não devem gerar instruções imprecisas.
+export function resumoUnidadesPesoParcial(grupo) {
+  let unidades=0, pesoMil=0;
+  if (!grupo.length) return null;
+  for (const i of grupo) {
+    if (i?.unidade_designada !== 'KG' || i.complemento_de || i.item_cortado || i.situacao_separacao==='REVISAR') return null;
+    const ref=referenciaUnidadesPeso(i);
+    if (ref) {
+      if (!ref.inteira) return null;
+      unidades+=ref.unidades;
+    } else {
+      const q=Number(i.quantidade_designada);
+      if (!/^\d{1,11}(?:\.\d{1,3})?$/.test(String(i.quantidade_designada)) || !Number.isFinite(q) || q<=0) return null;
+      pesoMil+=Math.round(q*1000);
+    }
+    if (!Number.isSafeInteger(unidades)||!Number.isSafeInteger(pesoMil)) return null;
+  }
+  return unidades>0 && pesoMil>0 ? {unidades,pesoSemUnidades:pesoMil/1000} : null;
 }
 export function textoReferenciaUnidadesPeso(i) {
   const r = referenciaUnidadesPeso(i);
@@ -252,9 +267,25 @@ export function situacaoDesignacao(g) {
     return 'andamento';
   return 'pendentes';
 }
-export function listarDesignacoes(itens, filtro = 'ativas') {
+export function designacaoVisivelColetor(g, agora = new Date()) {
+  if (!g.length) return false;
+  if (g.some(i => i.finalizacao_pendente || i.sincronizacao_pendente)) return true;
+  if (situacaoDesignacao(g) !== 'finalizadas') return true;
+  const dataLocal = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'});
+  const fim = new Date(g[0].finalizado_em);
+  return !Number.isNaN(fim.getTime()) && dataLocal.format(fim) === dataLocal.format(agora);
+}
+export function filtrarDesignacoesColetor(itens, agora = new Date()) {
   const m = new Map();
   for (const i of itens) {
+    if (!m.has(i.designacao_id)) m.set(i.designacao_id, []);
+    m.get(i.designacao_id).push(i);
+  }
+  return [...m.values()].filter(g => designacaoVisivelColetor(g, agora)).flat();
+}
+export function listarDesignacoes(itens, filtro = 'ativas', agora = new Date()) {
+  const m = new Map();
+  for (const i of filtrarDesignacoesColetor(itens, agora)) {
     if (!m.has(i.designacao_id)) m.set(i.designacao_id, []);
     m.get(i.designacao_id).push(i);
   }
@@ -472,7 +503,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
   async function abrirDesignacao(id) {
     if (!listaValida || ocupado) return;
     const g = itens.filter((i) => i.designacao_id === id);
-    if (!g.length) return;
+    if (!designacaoVisivelColetor(g)) { renderEscolha(); return; }
     const sit = situacaoDesignacao(g);
     if (
       sit === 'pendentes' ||
@@ -737,7 +768,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       b.disabled = ocupado || !listaValida;
       const topo = el('span', null, 'coletor-designacao-topo');
       topo.append(
-        el('strong', i.departamento || 'Departamento'),
+        el('strong', i.modo_separacao === 'PEDIDO' ? 'POR PEDIDO' : i.departamento || 'Departamento'),
         el(
           'span',
           sit === 'finalizadas' && g.some((x) => x.situacao_separacao === 'REVISAR')
@@ -749,7 +780,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       const loja = (String(i.loja || '').match(/^Loja\s+\d+/i) || [])[0] || i.loja || '';
       const linha = el(
         'span',
-        [i.rota || 'Sem rota', loja, i.complemento_de ? 'Complemento #' + i.complemento_de : '']
+        [i.modo_separacao === 'PEDIDO' ? new Set(g.map(x=>x.pedido_id)).size + ' pedido(s)' : i.rota || 'Sem rota', loja, i.complemento_de ? 'Complemento #' + i.complemento_de : '']
           .filter(Boolean)
           .join(' · '),
         'coletor-designacao-rota'
@@ -843,6 +874,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
       );
       card.append(top, el('p', 'EAN: ' + (i.ean || '—'), 'nota'), el('h3', i.descricao));
       const unidadesGrupo = totalUnidadesPeso(g);
+      const parcialUnidades = resumoUnidadesPesoParcial(g);
       if (unidadesGrupo !== null)
         card.append(
           el(
@@ -851,6 +883,8 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
             'coletor-unidades coletor-pecas'
           )
         );
+      else if (parcialUnidades)
+        card.append(el('p', 'Total solicitado nos pedidos: ' + parcialUnidades.unidades + ' un + ' + fmt(parcialUnidades.pesoSemUnidades, 'kg') + ' sem unidades informadas · ' + total(g) + ' previstos', 'coletor-unidades coletor-pecas'));
       else if (g.some((x) => referenciaUnidadesPeso(x)))
         card.append(
           el('p', 'Confira as unidades de cada pedido abaixo.', 'coletor-unidades coletor-pecas')
@@ -1293,7 +1327,11 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
           confirmada = null;
           mostrarSug(
             null,
-            'Não foi possível consultar a sugestão. Confira a conexão e tente novamente.'
+            e?.status === 401 || e?.status === 403
+              ? 'Consulta não autorizada. Atualize as tarefas e confira a sessão.'
+              : e?.status >= 400 && e?.status < 500
+                ? 'Servidor recusou a consulta. Atualize as tarefas e tente novamente.'
+                : 'Não foi possível consultar a sugestão. Confira a conexão e tente novamente.'
           );
         }
       } finally {
@@ -1497,7 +1535,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     const r = await chamada('coletor_listar', {});
     if (!vivo()) return false;
     if (r.modo !== 'DEPARTAMENTOS' || !Array.isArray(r.itens)) throw Error('Lista inválida.');
-    itens = r.itens;
+    itens = filtrarDesignacoesColetor(r.itens);
     listaValida = true;
     if (designacao && !daDesignacao().length) {
       designacao = '';
@@ -1523,7 +1561,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
           retomarDesignacao = '';
           const g = itens.filter((i) => i.designacao_id === id);
           // A retomada só navega; nunca inicia ou grava uma designação por conta própria.
-          if (g.length && (g[0].iniciado_coletor_em || g[0].finalizado_em)) {
+          if (designacaoVisivelColetor(g) && (g[0].iniciado_coletor_em || g[0].finalizado_em)) {
             designacao = id;
             filtro = ['finalizadas', 'concluidas', 'sincronizacao'].includes(situacaoDesignacao(g)) ? 'concluidos' : 'pendentes';
             inicio.hidden = true;
@@ -1601,7 +1639,7 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     if (vivo() && !ocupado && !modal) {
       const focoInterno =
         root.contains(document.activeElement) || document.activeElement === document.body;
-      itens = rows;
+      itens = filtrarDesignacoesColetor(rows);
       listaValida = true;
       if (designacao && !daDesignacao().length) voltarDesignacoes();
       renderEscolha();
@@ -1611,6 +1649,10 @@ export function abrirColetor({ host, atual, request, receberAtualizacao, modoOff
     }
   });
   const retomarLeitura = () => {
+    if (document.visibilityState === 'visible' && !ocupado && !modal) {
+      if (designacao && !designacaoVisivelColetor(daDesignacao())) voltarDesignacoes();
+      renderEscolha();
+    }
     if (document.activeElement === document.body || root.contains(document.activeElement)) {
       if (document.activeElement !== busca) foco(false);
     }
