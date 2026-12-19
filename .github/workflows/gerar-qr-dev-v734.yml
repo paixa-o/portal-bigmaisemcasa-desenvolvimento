@@ -1,0 +1,42 @@
+name: Regenerar QR Codes exclusivos de DEV
+on:
+  push:
+    branches:
+      - sync/paridade-candidata-v734-20261219
+    paths:
+      - scripts/gerar-qr-dev-v734.py
+permissions:
+  contents: write
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --disable-pip-version-check qrcode==8.2
+      - name: Reconstruir codigos QR sem dominio de producao
+        run: python scripts/gerar-qr-dev-v734.py
+      - name: Validar que os QR Codes so apontam para DEV
+        shell: bash
+        run: |
+          set -euo pipefail
+          for arq in coletor/acesso-qr.svg coletor/acesso-acougue-qr.svg consulta-separacao/acesso-qr.svg; do
+            grep -Fq 'https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/' "$arq"
+            if grep -Eq 'portalbigmaisemcasa.com.br|vhjmucuhtgljqskxuhim|bigmaisemcasa.github.io' "$arq"; then exit 1; fi
+          done
+      - name: Registrar na candidata sem publicar
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add coletor/acesso-qr.svg coletor/acesso-acougue-qr.svg consulta-separacao/acesso-qr.svg
+          if ! git diff --cached --quiet; then
+            git commit -m 'fix(dev): gerar QR Codes reais para links de desenvolvimento'
+            git push origin HEAD:refs/heads/sync/paridade-candidata-v734-20261219
+          fi
