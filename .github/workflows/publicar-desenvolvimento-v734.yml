@@ -1,7 +1,7 @@
 name: Validar e publicar portal de Desenvolvimento 7.3.4
 on:
   push:
-    branches: [develop-v5.0.8]
+    branches: [develop-v5.0.8, sync/paridade-candidata-v734-20261219]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   validar:
-    if: github.repository == 'paixa-o/portal-bigmaisemcasa-desenvolvimento' && github.ref == 'refs/heads/develop-v5.0.8'
+    if: github.repository == 'paixa-o/portal-bigmaisemcasa-desenvolvimento' && (github.ref == 'refs/heads/develop-v5.0.8' || github.ref == 'refs/heads/sync/paridade-candidata-v734-20261219')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
