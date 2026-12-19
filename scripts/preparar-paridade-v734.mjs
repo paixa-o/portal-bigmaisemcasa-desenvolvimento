@@ -35,6 +35,7 @@ for(const arquivo of [...arquivosRaiz.flatMap(listar),...pastas.flatMap(listar)]
   .replaceAll('https://portalbigmaisemcasa.com.br',dominioDev)
   .replaceAll('https://bigmaisemcasa.github.io/portal-bigmaisemcasa',dominioDev)
   .replaceAll('https://paixa-o.github.io/portal-bigmaisemcasa',dominioDev)
+  .replaceAll('-desenvolvimento-desenvolvimento','-desenvolvimento')
   .replace(/bigmais-producao(?!-dev)/g,'bigmais-producao-dev')
   .replace(/bigmais-consulta-cliente(?!-dev)/g,'bigmais-consulta-cliente-dev');
  if(n!==v){fs.writeFileSync(arquivo,n);alterados++;}
@@ -69,6 +70,7 @@ for(const arq of [...arquivosRaiz.flatMap(listar),...pastas.flatMap(listar)]){
  assert(!s.includes(origem),'Referência à base oficial em '+arq);
  assert(!s.includes(prodKeys[0]),'Chave oficial em '+arq);
  assert(!s.includes('portalbigmaisemcasa.com.br'),'Domínio oficial em '+arq);
+ assert(!s.includes('-desenvolvimento-desenvolvimento'),'URL DEV duplicada em '+arq);
  assert(!s.includes('bigmaisemcasa.github.io/portal-bigmaisemcasa'),'GitHub Pages oficial em '+arq);
  assert(!/bigmais-producao(?!-dev)/.test(s),'Endpoint de Produção oficial em '+arq);
 }
