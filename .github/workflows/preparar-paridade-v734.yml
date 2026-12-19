@@ -43,7 +43,12 @@ jobs:
           cp scripts/preparar-paridade-v734.mjs "$RUNNER_TEMP/preparar-paridade-v734.mjs"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git checkout -b sync/paridade-candidata-v734-20261219
+          if git ls-remote --exit-code --heads origin sync/paridade-candidata-v734-20261219 >/dev/null; then
+            git fetch origin refs/heads/sync/paridade-candidata-v734-20261219
+            git checkout -b sync/paridade-candidata-v734-20261219 FETCH_HEAD
+          else
+            git checkout -b sync/paridade-candidata-v734-20261219
+          fi
           find . -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
           rsync -a --exclude='.git' "$RUNNER_TEMP/portal-fonte/" ./
           rm -rf .github
