@@ -21,8 +21,9 @@ nomes de função, privilégios e contratos RPC.
    à Produção; instalar apenas migrações validadas, sem copiar dados reais.
 2. Preparar Edge Functions experimentais compatíveis com as operações da v7.3.4,
    incluindo consulta v3 delegada e v4 Admin (ou fallback comprovado).
-3. Atualizar o workflow de publicação DEV antigo (seletor de arquivos
-   e testes) para a estrutura v7.3.4.
+3. Workflow de publicação DEV v7.3.4 preparado na candidata, com isolamento de
+   domínio e validação de arquivos; só será acionado após a integração aprovada.
+   Workflows antigos incompatíveis com a árvore atual foram removidos da candidata.
 4. Validar login, lojas 8/9, DEV/TRC, importação, Separação, Mapas, Designações,
    Coletor, Açougue, Consulta e PWA em contas e dados de homologação.
 5. Conferir todos os links/QR codes; a implantação não pode apontar para
