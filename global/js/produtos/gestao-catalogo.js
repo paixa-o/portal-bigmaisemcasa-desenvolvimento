@@ -5,7 +5,19 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   let dialog,corpo,aviso,aba='consulta',cesta=null,itens=[],marcas=new Map(),csv=[],executando=false,abertura=0;
   const $=s=>dialog?.querySelector(s);
   const el=(tag,text,classe)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(classe)n.className=classe;return n;};
-  const rpc=(nome,dados)=>post('/rest/v1/rpc/'+nome,dados,true).then(r=>r.data);
+  const rpc=async(nome,dados)=>{
+    try{return (await post('/rest/v1/rpc/'+nome,dados,true)).data;}
+    catch(e){
+      if(e?.status===400||/HTTP 400/i.test(e?.message||'')){
+        if(/consultar_catalogo|catalogo_filtros/.test(nome))
+          throw Error('A consulta foi rejeitada: confira o termo, departamento e unidade selecionados.');
+        if(/cestas_gravar/.test(nome))
+          throw Error('A composição foi rejeitada: confira descrição, quantidades, pesos e versão da cesta.');
+        throw Error('Os dados enviados foram rejeitados pelo banco experimental. Confira os campos antes de tentar novamente.');
+      }
+      throw e;
+    }
+  };
   const podeLer=()=>podeAcessar()&&['admin','atendimento'].includes(contexto()?.perfil)&&contexto()?.acoes?.includes('consultar');
   const podeEditar=()=>podeLer()&&contexto()?.perfil==='admin';
   const msg=(s,erro=false)=>{if(aviso){aviso.textContent=s;aviso.dataset.erro=String(erro);}};
