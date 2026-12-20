@@ -254,6 +254,9 @@ function clearSession() {
   gestaoCargos.limpar();
   gestaoEquipeColaboradores.limpar();
   gestaoAgendaReal.limpar();
+  gestaoProdutos.fechar();
+  $('painelProdutos').hidden = true;
+  $('tabProdutos').hidden = true;
   $('painelAgendaReal').hidden = true;
   $('painelColaboradoresReal').hidden = true;
   fecharColetorDev();
@@ -1155,7 +1158,9 @@ async function restaurarSessaoDev83() {
   } else if (v.modulo === 'agenda' && temAcao('consultar_agenda')) {
     setModule('agenda');
     gestaoAgendaReal.abrir('todos', v.navegacao);
-  } else if (v.modulo === 'coletor') await abrirColetorDev();
+  } else if (v.modulo === 'produtos' && temAcao('consultar')
+    && ['admin','atendimento'].includes(permissions?.perfil)) setModule('produtos');
+  else if (v.modulo === 'coletor') await abrirColetorDev();
 }
 $('filtros').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -2472,7 +2477,8 @@ function syncEntControls() {
   $('semModulos48').hidden = !token || !!permissions?.acoes?.length || minDisponivel48;
   $('tabSolicitacoes').hidden = !temAcao('consultar');
   $('tabEntregas').hidden = !temAcao('consultar_entregas');
-  for (const id of ['tabSolicitacoes', 'tabEntregas', 'tabMinhas48']) $(id).disabled = busy;
+  $('tabProdutos').hidden = !(temAcao('consultar') && ['admin','atendimento'].includes(permissions?.perfil));
+  for (const id of ['tabSolicitacoes', 'tabEntregas', 'tabProdutos', 'tabMinhas48']) $(id).disabled = busy;
   for (const id of entFields) $(id).disabled = busy || entAcesso === false;
   $('entPessoasAlternar').disabled = busy || entAcesso === false;
   if (busy || entAcesso === false || !token || !temAcao('consultar_entregas')) fecharHistDev2();
@@ -2485,6 +2491,11 @@ function syncEntControls() {
 function setModule(deliveries) {
   moduloNovidadesAtual = deliveries === 'home' ? 'home' : deliveries === false ? 'solicitacoes' : deliveries === true ? 'entregas' : deliveries === 'ac' || deliveries === 'cad' ? 'acessos' : String(deliveries || 'home');
   novidadesPortal.atualizarEscopo();
+  const podeAbrirProdutos = deliveries === 'produtos' && temAcao('consultar')
+    && ['admin','atendimento'].includes(permissions?.perfil);
+  $('painelProdutos').hidden = !podeAbrirProdutos;
+  if (podeAbrirProdutos) gestaoProdutos.abrir();
+  else gestaoProdutos.fechar();
   if (deliveries !== 'producao') fecharAcessoColetor();
   $('painelAgendaReal').hidden = deliveries !== 'agenda' || !temAcao('consultar_agenda');
   $('agendaRealNovo').hidden = !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores');
@@ -2518,6 +2529,7 @@ function setModule(deliveries) {
   for (const [id, active] of [
     ['tabSolicitacoes', deliveries === false],
     ['tabEntregas', deliveries === true],
+    ['tabProdutos', podeAbrirProdutos],
     ['tabCadastros', cad],
     ['tabAcessos', ac],
     ['tabMinhas48', deliveries === 'min'],
@@ -8239,7 +8251,7 @@ function renderHome54() {
     titulo.textContent='Produtos';
     descricao.textContent='Consulta de cadastro, composições e etiquetas';
     b.append(titulo,descricao);
-    b.addEventListener('click',()=>gestaoProdutos.abrir());
+    b.addEventListener('click',()=>setModule('produtos'));
     root.append(b);
   }
   if (producao) {
@@ -8300,6 +8312,10 @@ function renderHome54() {
     root.append(colaboradores);
   }
 }
+$('tabProdutos').addEventListener('click', () => {
+  if (!busy && token && temAcao('consultar')
+    && ['admin','atendimento'].includes(permissions?.perfil)) setModule('produtos');
+});
 $('tabHome54').addEventListener('click', () => {
   if (token && !busy) {
     if (
@@ -10583,6 +10599,7 @@ for (const id of [
   'painelAcessos',
   'painelMinhas',
   'painelHome54',
+  'painelProdutos',
   'painelProducao',
 ])
   obsAtualizacao6.observe($(id), { attributes: true, attributeFilter: ['hidden'] });

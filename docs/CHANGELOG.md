@@ -1,5 +1,12 @@
 # Histórico de mudanças documentadas
 
+## Ajuste de navegação de Produtos — desenvolvimento, 20/12/2026
+- Substituído o modal independente de Produtos por um painel nativo do portal, no mesmo padrão de Agenda, Produção e Colaboradores.
+- A área mantém as abas Consultar, Cadastrar/importar e Cestas e etiquetas. O cartão da tela inicial e a navegação superior abrem o mesmo painel; ← Início retorna à tela principal.
+- Preservados os contratos do banco experimental, as autorizações já existentes, a consulta paginada, as composições genéricas e a impressão A4/Argox. Nenhuma migração ou alteração de produto, cesta ou pedido.
+- O link de impressão de volumes enviado pela operação é uma referência de modelo; a etiqueta de cesta continua sem informações pessoais de clientes. O formato físico da mídia Argox segue pendente de confirmação no equipamento.
+- Documentação, ajuda contextual, cache e testes de regressão da navegação atualizados. Somente DEV; nada alterado no portal oficial.
+
 ## Publicação para testes reais no desenvolvimento — 20/12/2026 (não publicada no oficial)
 - Janela **Produtos**, com catálogo paginado, cadastro individual e importação CSV com conferência prévia. Inclusões restritas à autorização administrativa; os registros anteriores não são sobrescritos.
 - Cestas com composição genérica sem marcas, quantidades, peso individual, volumes, totais e versionamento isolado do sistema de pedidos.

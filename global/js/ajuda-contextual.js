@@ -57,7 +57,7 @@
   const btn=document.getElementById('portalManualAjuda');if(!btn)return;
   let dlg=null,caixa=null;
   const titulo=()=>{
-    if(document.getElementById('gestaoProdutosDialog')?.open)return 'produtos';
+    if(document.getElementById('painelProdutos')?.hidden===false)return 'produtos';
     const pares=[['painelAgendaReal','agenda'],['painelColaboradoresReal','colaboradores'],['painelProducao','producao'],['painelEntregas','entregas'],['painelSolicitacoes','solicitacoes'],['painelAcessos','acessos'],['painelHorasIntegrado','horas']];
     for(const [id,pagina] of pares)if(document.getElementById(id)?.hidden===false)return pagina;
     return 'home';
