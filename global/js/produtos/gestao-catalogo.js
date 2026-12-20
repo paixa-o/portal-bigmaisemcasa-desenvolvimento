@@ -193,7 +193,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   }
   // A capa-fardo é embalagem necessária à montagem, mas NÃO é produto/volume da cesta.
   // Mantemos a linha no cadastro legado e na impressão; apenas excluímos seus indicadores.
-  const capaFardo=descricao=>/^capa\\s+(?:(?:de|do)\\s+)?fardo\\b/i.test(trim(descricao));
+  const capaFardo=descricao=>/^capa\s+(?:(?:de|do)\s+)?fardo\b/i.test(trim(descricao));
   function resumoCesta(dados) {
     const produtos=dados.filter(x=>!capaFardo(x.descricao_generica));
     return {
@@ -236,7 +236,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
           input.className='prod-peso-editor';
           input.addEventListener('focus',()=>input.select());
           input.addEventListener('blur',()=>{
-            const bruto=trim(input.value),valido=/^\\d{1,4}(?:[,.]\\d{1,3})?$/.test(bruto);
+            const bruto=trim(input.value),valido=/^\d{1,4}(?:[,.]\d{1,3})?$/.test(bruto);
             const valor=bruto===''?0:kg(bruto);
             if(!valido&&bruto!==''||!Number.isFinite(valor)||valor<0||valor>1000){
               input.setAttribute('aria-invalid','true');
@@ -252,7 +252,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
         input.setAttribute('aria-label',c+' do item '+(i+1));
         input.oninput=()=>{
           if(c==='peso_individual_kg'){
-            const valor=trim(input.value),digitacaoValida=valor===''||/^\\d{1,4}(?:[,.]\\d{0,3})?$/.test(valor);
+            const valor=trim(input.value),digitacaoValida=valor===''||/^\d{1,4}(?:[,.]\d{0,3})?$/.test(valor);
             input.setAttribute('aria-invalid',String(!digitacaoValida));
             if(!digitacaoValida)return;
           }
