@@ -39,32 +39,72 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     if(tipo==='cestas')composicoes();
   }
   function consulta() {
-    corpo.innerHTML='<form id="prodConsultaForm" class="prod-filtros"><label>Campo<select id="prodFiltro"><option value="TODOS">Todos</option><option value="SKU">SKU</option><option value="EAN">EAN</option><option value="DESCRICAO">Descrição</option></select></label><label class="prod-largo">Buscar<input id="prodBusca" maxlength="160" placeholder="SKU, EAN ou descrição"></label><button type="submit">Consultar</button></form><p id="prodResumo" class="nota">Consulte o cadastro existente.</p><div id="prodResultado" class="prod-tabela tableWrap"></div><div class="prod-rodape"><button class="sec" id="prodProximo" disabled type="button">Próxima página</button></div>';
-    let modo='TODOS',termo='',cursor=null;
-    async function carregar(pagina=false) {
-      const aberto=abertura;
+    // Filtros obtidos do banco real. A API retorna somente uma página em ordem alfabética.
+    corpo.innerHTML='<form id="prodConsultaForm" class="prod-filtros prod-consulta-filtros"><label>Pesquisar por<select id="prodFiltro"><option value="TODOS">Nome, SKU ou EAN</option><option value="DESCRICAO">Nome / descrição</option><option value="SKU">SKU</option><option value="EAN">EAN</option></select></label><label class="prod-largo">Buscar<input id="prodBusca" maxlength="160" placeholder="Digite o nome ou código do produto" autocomplete="off"></label><label>Departamento<select id="prodDepartamento"><option value="">Todos os departamentos</option></select></label><label>Unidade<select id="prodUnidade"><option value="">Todas as unidades</option></select></label><button type="submit">Consultar</button><button type="button" id="prodLimpar" class="sec">Limpar</button></form><p id="prodResumo" class="nota">Consultando produtos em ordem alfabética…</p><div id="prodResultado" class="prod-tabela tableWrap"></div><div class="prod-rodape"><button class="sec" id="prodProximo" disabled type="button">Próxima página</button></div>';
+    const form=$('#prodConsultaForm'),resumo=$('#prodResumo'),resultado=$('#prodResultado'),proximo=$('#prodProximo');
+    let filtros={modo:'TODOS',busca:'',departamento:'',unidade:''},cursor=null,sequencia=0;
+    async function carregar(avancar=false) {
+      const termo=trim(filtros.busca);
+      if(filtros.modo!=='TODOS'&&!termo) {
+        msg('Informe um nome, SKU ou EAN, ou selecione a busca por todos os campos.',true);
+        return;
+      }
+      const seq=++sequencia,atual=abertura,alvoCursor=avancar?cursor:null;
       await executar(async()=>{
-        msg('Consultando catálogo...');
-        const r=await rpc('bigmais_exp_consultar_catalogo',{p_modo:modo,p_busca:termo||null,p_departamento:null,p_limite:25,
-          p_cursor_sku:pagina?cursor?.sku||null:null,p_cursor_id:pagina?cursor?.id||null:null});
-        if(aberto!==abertura||aba!=='consulta')return;
-        if(!r||!Array.isArray(r.registros))throw Error('Resposta inválida do catálogo');
-        cursor=r.proximoCursor||null;$('#prodProximo').disabled=!cursor;
-        $('#prodResumo').textContent=r.total+' produto(s) · até 25 por página';
-        const table=el('table'),h=table.createTHead().insertRow(),body=table.createTBody();
+        msg('Consultando catálogo…');
+        const r=await rpc('bigmais_exp_consultar_catalogo_v2',{
+          p_modo:filtros.modo,p_busca:termo||null,
+          p_departamento:filtros.departamento||null,p_unidade:filtros.unidade||null,
+          p_limite:25,p_cursor_descricao:alvoCursor?.descricao||null,
+          p_cursor_sku:alvoCursor?.sku||null,p_cursor_id:alvoCursor?.id||null
+        });
+        if(atual!==abertura||seq!==sequencia||aba!=='consulta'||!form.isConnected)return;
+        if(!r||!Array.isArray(r.registros))throw Error('Não foi possível consultar o catálogo. Reabra a página e tente novamente.');
+        cursor=r.proximoCursor||null;
+        proximo.disabled=!cursor;
+        resumo.textContent=r.total+' produto(s) encontrados · exibição alfabética · até 25 por página';
+        const t=el('table'),h=t.createTHead().insertRow(),body=t.createTBody();
         for(const c of ['SKU','EAN','Descrição','Unidade','Departamento','Composição'])h.append(el('th',c));
-        for(const item of r.registros){
+        for(const item of r.registros) {
           const tr=body.insertRow();
           for(const c of ['sku','ean','descricao','unidade','departamento'])tr.insertCell().textContent=item[c]||'—';
-          const btn=el('button','Abrir','sec');btn.type='button';btn.onclick=()=>executar(()=>carregarCesta(item.id));
-          tr.insertCell().append(btn);
+          const td=tr.insertCell();
+          if(/\b(cesta|kit|combo)\b/i.test(item.descricao||'')) {
+            const b=el('button','Compor','sec');
+            b.type='button';b.onclick=()=>executar(()=>carregarCesta(item.id));td.append(b);
+          } else td.textContent='—';
         }
-        $('#prodResultado').replaceChildren(table);msg('');
+        if(!r.registros.length) {
+          const tr=body.insertRow();const td=tr.insertCell();td.colSpan=6;td.textContent='Nenhum produto encontrado com esses filtros.';
+        }
+        resultado.replaceChildren(t);
+        msg('');
       });
     }
-    $('#prodConsultaForm').onsubmit=e=>{e.preventDefault();modo=$('#prodFiltro').value;termo=trim($('#prodBusca').value);cursor=null;carregar(false);};
-    $('#prodProximo').onclick=()=>carregar(true);
-    carregar(false);
+    form.onsubmit=e=>{
+      e.preventDefault();
+      filtros={modo:$('#prodFiltro').value,busca:trim($('#prodBusca').value),
+        departamento:$('#prodDepartamento').value,unidade:$('#prodUnidade').value};
+      cursor=null;
+      carregar();
+    };
+    $('#prodLimpar').onclick=()=>{
+      form.reset();filtros={modo:'TODOS',busca:'',departamento:'',unidade:''};
+      cursor=null;carregar();
+    };
+    proximo.onclick=()=>carregar(true);
+    // Não envie modo SKU sem termo: a RPC rejeita essa combinação com HTTP 400.
+    carregar().then(()=>executar(async()=>{
+      const opcoes=await rpc('bigmais_exp_catalogo_filtros_v1',{});
+      if(!form.isConnected||aba!=='consulta'||!opcoes||!Array.isArray(opcoes.departamentos)||!Array.isArray(opcoes.unidades))return;
+      for(const [id,valores] of [['prodDepartamento',opcoes.departamentos],['prodUnidade',opcoes.unidades]]) {
+        const select=$('#'+id);
+        for(const nome of valores) {
+          if(typeof nome!=='string'||!nome||nome.length>120)continue;
+          select.add(new Option(nome,nome));
+        }
+      }
+    }));
   }
   function validarProduto(p) {
     if(!/^[0-9a-z._-]{1,80}$/i.test(trim(p.sku))||trim(p.descricao).length<2||trim(p.descricao).length>240||
@@ -175,35 +215,72 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     host.replaceChildren(t);
   }
   function composicoes() {
-    corpo.innerHTML='<form id="prodAbrirCesta" class="prod-filtros"><label>SKU do produto cesta<input id="prodCestaSku" maxlength="80" placeholder="SKU da cesta" inputmode="numeric"></label><button type="submit">Abrir composição</button></form><div id="prodCestasLista" class="prod-cestas-existentes"></div><h3>Composição genérica da cesta</h3><div id="prodDetalhe"></div>';
-    $('#prodAbrirCesta').onsubmit=e=>{e.preventDefault();const sku=trim($('#prodCestaSku').value);if(!sku)return msg('Informe o SKU.',true);
-      executar(async()=>{const r=await rpc('bigmais_exp_consultar_catalogo',{p_modo:'SKU',p_busca:sku,p_limite:3,p_departamento:null,p_cursor_sku:null,p_cursor_id:null});
-        const achados=(r?.registros||[]).filter(p=>p.sku===sku);if(achados.length!==1)throw Error('SKU não localizado de forma única.');
-        await carregarCesta(achados[0].id);});
+    corpo.innerHTML='<form id="prodAbrirCesta" class="prod-filtros prod-busca-cesta"><label class="prod-largo">Buscar cesta pelo nome ou SKU<input id="prodCestaSku" maxlength="160" placeholder="Ex.: Cesta básica ou SKU cadastrado" autocomplete="off"></label><button type="submit">Buscar cesta</button></form><div id="prodResultadoCestas" class="prod-resultado-cestas" aria-live="polite"></div><div id="prodCestasLista" class="prod-cestas-existentes"></div><h3>Composição genérica da cesta</h3><div id="prodDetalhe"></div>';
+    const form=$('#prodAbrirCesta'),resultados=$('#prodResultadoCestas');
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const termo=trim($('#prodCestaSku').value);
+      if(!termo)return msg('Digite um nome ou SKU para encontrar a cesta.',true);
+      executar(async()=>{
+        const r=await rpc('bigmais_exp_consultar_catalogo_v2',{
+          p_modo:'TODOS',p_busca:termo,p_departamento:null,p_unidade:null,p_limite:60,
+          p_cursor_descricao:null,p_cursor_sku:null,p_cursor_id:null
+        });
+        if(!r||!Array.isArray(r.registros))throw Error('Busca de cestas indisponível.');
+        // Não confundir um produto comum com uma cesta: composição só para cesta, kit ou combo.
+        const candidatos=r.registros.filter(p=>/\b(cesta|kit|combo)\b/i.test(p.descricao||''));
+        resultados.replaceChildren();
+        if(!candidatos.length){
+          resultados.append(el('p','Nenhuma cesta encontrada. Pesquise por parte do nome ou pelo SKU exato.','nota'));
+          msg('A busca por cesta também aceita nomes, não apenas números de SKU.');return;
+        }
+        const lista=el('div',null,'prod-cesta-resultados');
+        lista.append(el('p',candidatos.length+' cesta(s) encontradas. Selecione a composição desejada.','nota'));
+        const tabela=el('table'),head=tabela.createTHead().insertRow(),body=tabela.createTBody();
+        for(const c of ['SKU','Descrição','Ação'])head.append(el('th',c));
+        for(const item of candidatos) {
+          const linha=body.insertRow();
+          linha.insertCell().textContent=item.sku;
+          linha.insertCell().textContent=item.descricao;
+          const b=el('button','Abrir composição','sec');b.type='button';
+          b.onclick=()=>executar(()=>carregarCesta(item.id));
+          linha.insertCell().append(b);
+        }
+        lista.append(tabela);resultados.append(lista);
+        msg(r.total>60?'Mostrando as primeiras 60 correspondências. Refine o nome para localizar outras.':'');
+      });
     };
     if(!cesta){
-      $('#prodDetalhe').textContent='Selecione um produto cadastrado para vincular a composição genérica, sem marca.';
-      executar(async()=>{const d=await rpc('bigmais_exp_cestas_listar_v1',{p_busca:null});
-        if(!Array.isArray(d))throw Error('Lista de cestas indisponível.');
+      $('#prodDetalhe').textContent='Busque por nome ou SKU e selecione a cesta antes de cadastrar sua composição.';
+      executar(async()=>{
+        const d=await rpc('bigmais_exp_cestas_listar_v1',{p_busca:null});
+        if(!Array.isArray(d))throw Error('Não foi possível consultar as composições cadastradas.');
         const box=$('#prodCestasLista');if(!box)return;
-        box.replaceChildren(el('p',d.length?'Composições já cadastradas:':'Não há composições cadastradas.','nota'));
-        for(const item of d.slice(0,100)){const b=el('button',item.sku+' · '+item.descricao,'sec');b.type='button';b.onclick=()=>executar(()=>carregarCesta(item.produto_id));box.append(b);}
+        box.replaceChildren(el('p',d.length?'Composições já cadastradas:':'Ainda não existem composições cadastradas.','nota'));
+        for(const item of d.slice(0,60)){
+          const b=el('button',item.sku+' · '+item.descricao,'sec');
+          b.type='button';b.onclick=()=>executar(()=>carregarCesta(item.produto_id));
+          box.append(b);
+        }
       });
       return;
     }
-    $('#prodCestaSku').value=cesta.sku;
+    $('#prodCestaSku').value=cesta.descricao;
     const detalhe=$('#prodDetalhe');
-    detalhe.innerHTML='<p class="prod-cesta-nome" id="prodNomeCesta"></p><p class="prod-totais" id="prodTotais"></p><div class="prod-tabela tableWrap" id="prodItens"></div><div class="prod-acoes"><button class="sec" type="button" id="prodAdicionar">+ Adicionar item</button><button type="button" id="prodSalvar">Salvar composição</button></div><h3>Etiquetas — produtos com marca apenas para impressão</h3><p class="nota">Preencha o SKU comercial de cada item depois da montagem. Essa escolha não será salva no banco. A descrição comercial vem do catálogo existente.</p><div class="prod-impressao" id="prodMarcas"></div><div class="prod-filtros"><label>Quantidade de cestas / etiquetas<input type="number" min="1" max="100" value="1" id="prodQtd"></label><button type="button" id="prodConferir">Conferir SKUs</button><button type="button" class="sec" id="prodA4">Imprimir A4 (uma folha)</button><button type="button" class="sec" id="prodArgox">Etiquetas Argox</button></div>';
-    $('#prodNomeCesta').textContent=cesta.descricao+' • SKU '+cesta.sku+' • versão '+cesta.versao;
+    detalhe.innerHTML='<p class="prod-cesta-nome" id="prodNomeCesta"></p><p class="prod-totais" id="prodTotais"></p><div class="prod-tabela tableWrap" id="prodItens"></div><div class="prod-acoes"><button class="sec" type="button" id="prodAdicionar">+ Adicionar item</button><button type="button" id="prodSalvar">Salvar composição</button></div><h3>Etiquetas — produtos com marca apenas para impressão</h3><p class="nota">Após montar fisicamente as cestas, informe e confira o SKU da marca utilizada para cada componente. Esses SKUs não serão salvos na composição.</p><div class="prod-impressao" id="prodMarcas"></div><div class="prod-etiquetas-acoes"><label class="prod-qtd-etiquetas">Quantidade de cestas / etiquetas<input type="number" min="1" max="100" step="1" value="1" id="prodQtd"></label><div class="prod-etiquetas-botoes"><button type="button" id="prodConferir">Conferir SKUs</button><button type="button" class="sec" id="prodA4">Imprimir A4 (uma folha)</button><button type="button" class="sec" id="prodArgox">Etiquetas Argox</button></div></div>';
+    $('#prodNomeCesta').textContent=cesta.descricao+' · SKU '+cesta.sku+' · versão '+cesta.versao;
     $('#prodAdicionar').hidden=!podeEditar();$('#prodSalvar').hidden=!podeEditar();
     $('#prodAdicionar').onclick=()=>{itens.push({descricao_generica:'',quantidade:1,peso_individual_kg:0,volumes_por_unidade:1});marcas.clear();desenhoItens();};
     $('#prodSalvar').onclick=()=>{
       let dados;try{dados=validarItens();}catch(err){return msg(err.message,true);}
       if(!confirm('Atualizar composição genérica da cesta '+cesta.sku+'? Os pedidos existentes não serão alterados.'))return;
-      executar(async()=>{const r=await rpc('bigmais_exp_cestas_gravar_v1',{p_produto_id:cesta.produto_id,p_versao:cesta.versao,p_itens:dados});
+      executar(async()=>{
+        const r=await rpc('bigmais_exp_cestas_gravar_v1',{p_produto_id:cesta.produto_id,p_versao:cesta.versao,p_itens:dados});
         if(!r?.sucesso)throw Error('Gravação não confirmada.');
-        cesta.versao=r.versao;marcas.clear();desenhoMarcas();$('#prodNomeCesta').textContent=cesta.descricao+' • SKU '+cesta.sku+' • versão '+cesta.versao;
-        msg('Composição salva. '+r.itens+' itens · '+r.volumes+' volumes · '+pt(r.peso_kg)+' kg');});
+        cesta.versao=r.versao;marcas.clear();desenhoMarcas();
+        $('#prodNomeCesta').textContent=cesta.descricao+' · SKU '+cesta.sku+' · versão '+cesta.versao;
+        msg('Composição salva: '+r.itens+' itens · '+r.volumes+' volumes · '+pt(r.peso_kg)+' kg');
+      });
     };
     $('#prodConferir').onclick=()=>executar(async()=>{
       const campos=[...$('#prodMarcas').querySelectorAll('input')],novos=new Map();
@@ -213,7 +290,8 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
         if(!r?.encontrado||r.ambiguo||r.produto?.sku!==sku)throw Error('SKU inválido ou ambíguo na linha '+(i+1)+': '+sku);
         novos.set(i,{sku:r.produto.sku,descricao:r.produto.descricao});
       }
-      marcas=novos;desenhoMarcas();msg('SKUs conferidos; seleção de marcas apenas para esta impressão.');
+      marcas=novos;desenhoMarcas();
+      msg('SKUs conferidos. A seleção de marcas vale somente para esta impressão.');
     });
     $('#prodA4').onclick=()=>imprimir(false);
     $('#prodArgox').onclick=()=>imprimir(true);
@@ -222,24 +300,41 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   function imprimir(argox) {
     let validos;try{validos=validarItens();}catch(e){return msg(e.message,true);}
     const qtd=Number($('#prodQtd')?.value);
-    if(!Number.isInteger(qtd)||qtd<1||qtd>100)return msg('Informe uma quantidade entre 1 e 100.',true);
-    if(argox&&marcas.size!==validos.length)return msg('Confirme os SKUs reais de todos os itens antes de imprimir as etiquetas.',true);
-    const marcaCompleta=marcas.size===validos.length;
-    const sortidos=validos.map((v,i)=>({quantidade:v.quantidade,sku:marcaCompleta?marcas.get(i).sku:'—',
-      descricao:marcaCompleta?marcas.get(i).descricao:v.descricao_generica}))
-      .sort((a,b)=>a.descricao.localeCompare(b.descricao,'pt-BR',{sensitivity:'base'}));
-    const cab='<h1>'+escapar(cesta.descricao)+'</h1><p>SKU da cesta: '+escapar(cesta.sku)+' · '+validos.length+' itens · '+
-      validos.reduce((s,v)=>s+v.quantidade*v.volumes_por_unidade,0)+' volumes · '+
-      pt(validos.reduce((s,v)=>s+v.quantidade*v.peso_individual_kg,0))+' kg</p>';
-    const tabela='<table><thead><tr><th>Qtd.</th><th>SKU</th><th>Descrição</th></tr></thead><tbody>'+
-      sortidos.map(x=>'<tr><td>'+x.quantidade+'</td><td>'+escapar(x.sku)+'</td><td>'+escapar(x.descricao)+'</td></tr>').join('')+'</tbody></table>';
-    const folha='<section class="folha">'+cab+tabela+'</section>';
-    const folhas=argox?Array.from({length:qtd},()=>folha).join(''):folha;
-    const css='@page{size:'+(argox?'100mm 150mm':'A4')+';margin:'+(argox?'3mm':'9mm')+'}body{font-family:Arial,sans-serif;color:#1d2939;margin:0}h1{font-size:'+(argox?'12':'18')+'pt;margin:0 0 4px}p{font-size:9pt}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:'+(argox?'7':'10')+'pt}td,th{border-bottom:1px solid #ddd;text-align:left;padding:3px;overflow-wrap:anywhere}td:first-child,th:first-child{width:11%}td:nth-child(2),th:nth-child(2){width:21%}.folha{break-after:page}.folha:last-child{break-after:auto}';
-    const w=window.open('','_blank');if(!w)return msg('Autorize a janela de impressão no navegador.',true);
-    w.document.open();w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Composição da cesta</title><style>'+css+'</style></head><body>'+folhas+'</body></html>');
-    w.document.close();w.focus();w.print();
-    msg(argox?'Preparadas '+qtd+' etiquetas. Ajustar dimensões ao modelo físico Argox enviado posteriormente.':'Impressão A4 preparada com uma única folha.');
+    if(!Number.isInteger(qtd)||qtd<1||qtd>100)return msg('Informe uma quantidade de 1 a 100 cestas.',true);
+    if(argox&&marcas.size!==validos.length)return msg('Antes de imprimir etiquetas, confira os SKUs reais de todos os itens.',true);
+    const conferido=marcas.size===validos.length;
+    const sortidos=validos.map((v,i)=>({
+      quantidade:v.quantidade,sku:conferido?marcas.get(i).sku:'—',
+      descricao:conferido?marcas.get(i).descricao:v.descricao_generica
+    })).sort((a,b)=>a.descricao.localeCompare(b.descricao,'pt-BR',{sensitivity:'base'}));
+    if(argox&&sortidos.length>40)return msg('Esta composição tem mais de 40 itens. Confira o uso em A4; não será gerada uma etiqueta truncada.',true);
+    const titulo=escapar(cesta.descricao),sku=escapar(cesta.sku);
+    const informacoes=validos.length+' itens · '+validos.reduce((s,v)=>s+v.quantidade*v.volumes_por_unidade,0)+
+      ' volumes · '+pt(validos.reduce((s,v)=>s+v.quantidade*v.peso_individual_kg,0))+' kg';
+    const linhas=sortidos.map(x=>'<tr><td class="qtd">'+x.quantidade+'×</td><td class="sku">'+escapar(x.sku)+'</td><td>'+escapar(x.descricao)+'</td></tr>').join('');
+    const tabela='<table><thead><tr><th>Qtd.</th><th>SKU</th><th>Produto</th></tr></thead><tbody>'+linhas+'</tbody></table>';
+    const folha=n=>'<section class="etiqueta"><header><h1>'+titulo+'</h1><div class="subtitulo">'+
+      (argox?'Cesta '+n+' de '+qtd:'Composição da cesta')+' · SKU '+sku+'</div><div class="resumo">'+
+      escapar(informacoes)+'</div></header>'+tabela+'</section>';
+    const folhas=argox?Array.from({length:qtd},(_,i)=>folha(i+1)).join(''):folha(1);
+    // Cada seção da Argox equivale a UMA etiqueta física e UMA página de impressão.
+    const fonte=sortidos.length<=15?'9pt':sortidos.length<=25?'7.5pt':'6.5pt';
+    const css='@page{size:'+(argox?'100mm 150mm':'A4')+';margin:0}*{box-sizing:border-box}html,body{padding:0;margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff}'+
+      '.etiqueta{width:'+(argox?'100mm':'210mm')+';min-height:'+(argox?'150mm':'297mm')+';padding:'+(argox?'3mm 4mm':'13mm')+';break-after:page;page-break-after:always;break-inside:avoid}'+
+      '.etiqueta:last-child{break-after:auto;page-break-after:auto}header{text-align:center;margin:0 0 2mm}h1{font-size:'+(argox?'11':'19')+'pt;margin:0 0 2mm;font-weight:800;line-height:1.12}'+
+      '.subtitulo{font-size:'+(argox?'8':'11')+'pt;font-weight:700}.resumo{font-size:'+(argox?'7':'9')+'pt;margin-top:1mm}'+
+      'table{table-layout:fixed;width:100%;border-collapse:collapse;font-size:'+(argox?fonte:'10pt')+';line-height:1.18}td,th{text-align:left;vertical-align:top;padding:'+(argox?'1.1mm .5mm':'1.7mm 1mm')+';overflow-wrap:anywhere;border-bottom:1px solid #ddd}th{font-weight:800}'+
+      'td.qtd,th:first-child{width:12%;font-weight:700}td.sku,th:nth-child(2){width:22%;font-weight:700}'+
+      '@media screen{body{background:#eff2f5;padding:12px}.etiqueta{min-height:0;'+(argox?'height:150mm;':'')+'margin:0 auto 12px;background:white;box-shadow:0 1px 6px #0002}}'+
+      '@media print{body{background:white}.etiqueta{margin:0;box-shadow:none}thead{display:table-header-group}}';
+    const w=window.open('','_blank');
+    if(!w)return msg('Autorize a abertura da janela de impressão no navegador.',true);
+    w.document.open();
+    w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Etiquetas da cesta '+sku+'</title><style>'+css+'</style></head><body>'+folhas+'</body></html>');
+    w.document.close();
+    w.focus();
+    w.print();
+    msg(argox?'Preparadas '+qtd+' páginas: uma etiqueta por cesta. Confira a mídia configurada na impressora Argox.':'Composição A4 preparada para impressão.');
   }
   return {abrir(){
     if(!podeLer()||ocupado()||document.getElementById('painelProdutos')?.hidden)return false;
