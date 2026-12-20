@@ -404,13 +404,13 @@ Este documento é a referência de treinamento da operação. **Toda nova funcio
 
 ## 17. Recursos em desenvolvimento: Produtos, Cestas e melhorias
 
-> **Publicado exclusivamente no portal de desenvolvimento em 20/12/2026 para testes reais.** As instruções a seguir não descrevem recursos disponíveis no portal oficial. A homologação prática ainda depende dos testes dos usuários, inclusive de etiquetas na impressora Argox.
+> **Publicado exclusivamente no portal de desenvolvimento em 20/12/2026 para testes reais; apresentação de Produtos padronizada no painel principal na atualização seguinte.** As instruções a seguir não descrevem recursos disponíveis no portal oficial. A homologação prática ainda depende dos testes dos usuários, inclusive de etiquetas na impressora Argox.
 
 ### Onde encontrar o Cadastro de Produtos
 
 1. Entre no portal de desenvolvimento com a sua conta.
-2. Na página inicial, abra **Produtos**.
-3. Na janela, escolha **Consultar**, **Cadastrar / importar** ou **Cestas e etiquetas**. O cadastro e a edição são exclusivos dos administradores autorizados; a consulta segue as permissões existentes.
+2. Na página inicial, clique em **Produtos**. A área ocupará o painel principal do portal, como Agenda, Produção e Colaboradores, sem abrir uma janela sobreposta.
+3. Na página de Produtos, escolha **Consultar**, **Cadastrar / importar** ou **Cestas e etiquetas**. O cadastro e a edição são exclusivos dos administradores autorizados; a consulta segue as permissões existentes.
 4. Na entrada do portal, os acessos rápidos independentes incluem **Consulta de protocolos**, **Consulta de separação**, **App do Coletor**, **App do Açougue** e **Cálculo de Horas**, além de outras opções permitidas.
 
 ### Consultar produtos
@@ -440,6 +440,10 @@ Este documento é a referência de treinamento da operação. **Toda nova funcio
 5. A composição permanece independente do sistema comercial. Não desmembra pedidos nem substitui os SKUs que serão faturados.
 
 Por exemplo, duas unidades de Macarrão 500g correspondem a **1 item diferente, 2 volumes** quando cada unidade é um volume e **1 kg** de peso total. Nenhuma marca é definida nessa etapa.
+
+### Modelo de etiqueta enviado para referência
+
+O modelo de impressão de volumes enviado pela operação em dezembro de 2026 utiliza uma página de etiqueta com parâmetros de impressão na URL. Este formato é uma referência para a experiência de prévia e impressão na Argox; ele **não altera** o conteúdo exigido para etiquetas de cestas, que deve continuar sendo modelo da cesta e produtos efetivamente montados com quantidade, SKU e descrição em ordem alfabética. **Não** reutilizar os dados de clientes de etiquetas de pedidos para imprimir cestas. O tamanho final e a quantidade de texto por etiqueta devem ser confirmados na impressora física.
 
 ### Preparar marcas e imprimir etiquetas
 
