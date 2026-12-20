@@ -1,7 +1,36 @@
-import { gerarMapasProducao } from './mapas-producao.mjs?v=v6.0.17-otimizacao3';
-import { grupoSeparacao, chaveGrupoSeparacao, rotuloGrupoSeparacao, chaveFiltroGrupoSeparacao, catalogoFiltroGruposSeparacao, criarJanelaGrupos } from './grupos-separacao.mjs?v=4';
+import { gerarMapasProducao, textoUnidadesMapa } from './mapas-producao.mjs?v=v7.3.0-r9';
+import { grupoSeparacao, chaveGrupoSeparacao, rotuloGrupoSeparacao, chaveFiltroGrupoSeparacao, catalogoFiltroGruposSeparacao, criarJanelaGrupos } from './grupos-separacao.mjs?v=v7.3.0-r7';
 
-// Explica as incompatibilidades sem alterar a regra de designação.
+// Valida e identifica os grupos dos itens selecionados.
+export function agruparDesignacaoPedidos(itens, obterGrupo = grupoSeparacao) {
+  if (!itens.length || itens.length > 1000) return [];
+  const loja = itens[0].loja_id;
+  const lotes = new Map(), ids = new Set();
+  for (const i of itens) {
+    if (!loja || i.loja_id !== loja || !i.rota || !i.departamento || !i.item_id ||
+        ids.has(i.item_id)) return [];
+    ids.add(i.item_id);
+    const grupo = obterGrupo(i);
+    const k = JSON.stringify([i.loja_id, i.rota, i.departamento, grupo.chave, grupo.revisao]);
+    if (!lotes.has(k)) lotes.set(k, {loja, rotulo:i.loja, rota:i.rota, departamento:i.departamento, grupo, itens:[]});
+    lotes.get(k).itens.push(i.item_id);
+  }
+  return [...lotes.values()].map(lote=>({...lote,itens:lote.itens.sort()}));
+}
+
+// Uma única designação por operação; no modo PEDIDO a origem de cada item é fixada pelo servidor.
+export function prepararDesignacaoProducao(itens, modo) {
+  const lotes = agruparDesignacaoPedidos(itens);
+  if (!lotes.length || !['pedido','departamento'].includes(modo)) return null;
+  if (modo === 'departamento') return lotes.length === 1 ? { ...lotes[0], modo:'DEPARTAMENTO' } : null;
+  return {
+    loja:lotes[0].loja, rotulo:lotes[0].rotulo, rota:'ROTAS DIVERSAS', departamento:'POR PEDIDO',
+    modo:'PEDIDO', itens:lotes.flatMap(l=>l.itens).sort(),
+    pedidos:new Set(itens.map(i=>i.pedido_id)).size, rotas:new Set(itens.map(i=>i.rota)).size
+  };
+}
+
+// Explica as incompatibilidades sem alterar a regra de designação por departamento.
 export function diagnosticarDesignacao(itens) {
   if (!itens.length) return '';
   const campos = [
@@ -37,6 +66,40 @@ export function diagnosticarDesignacao(itens) {
         problemas.join(' ') +
         ' Cada designação deve conter uma única loja, uma única rota/retirada, um departamento e um grupo de separação. Ajuste os filtros indicados e marque os pendentes visíveis novamente.'
     : '';
+}
+
+// Opções em cascata sobre o conjunto já filtrado por data, loja, status e situação.
+export function opcoesContextuaisProducao(itens, rota = '', depto = '') {
+  const valores = (rows, k) => [...new Set(rows.map(i=>i[k]).filter(Boolean))]
+    .sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true}));
+  if (rota && !itens.some(i=>i.rota===rota)) rota='';
+  if (depto && !itens.some(i=>i.departamento===depto)) depto='';
+  // Se uma atualização tornou a combinação incompatível, preserve a rota.
+  if (rota && depto && !itens.some(i=>i.rota===rota&&i.departamento===depto)) depto='';
+  return {
+    rota,depto,
+    rotas:valores(depto?itens.filter(i=>i.departamento===depto):itens,'rota'),
+    departamentos:valores(rota?itens.filter(i=>i.rota===rota):itens,'departamento')
+  };
+}
+
+// Inclusão confirmada pela origem, sem atribuir uma baixa a um separador.
+export function incluidoNaConferencia(i) {
+  return i.item_incluido === true && !i.designacao_id && i.situacao_separacao === 'SEPARADO';
+}
+
+// A classificação do servidor é obrigatória; a interface só explica a conciliação.
+export function ajusteConferidoNaOrigem(i) {
+  return i.situacao_separacao === 'SEPARADO' && i.item_ajustado === true &&
+    i.item_cortado !== true && !i.sugestao_sku && !i.sugestao_ean && !i.sugestao_descricao &&
+    !!i.designacao_id && i.quantidade_separada != null &&
+    Number(i.qtd_origem)>0 && Number(i.quantidade_separada)===Number(i.qtd_origem);
+}
+
+// A impressão utiliza o registro da execução, não a versão atual do pedido.
+export function registroConferenciaProducao(i) {
+  if (!i.finalizado_em || !i.registro_encerramento) return i;
+  return {...i,...i.registro_encerramento};
 }
 
 // Filtros locais sobre os itens já autorizados pelo servidor.
@@ -149,7 +212,25 @@ export function periodoPrevisaoProducao(hoje, escolha = 'hoje') {
   return { inicio: hoje, fim: hoje };
 }
 
-// Interface provisória de homologação: nenhuma tarefa é enviada ao coletor.
+// Medições locais da sessão: somente rota, período, quantidades e duração.
+// Não persiste dados de clientes, pedidos, sessões ou colaboradores.
+const ROTAS_MEDICAO = new Set(['admin-v4', 'admin-v1-fallback', 'admin-v1', 'delegado-v3', 'delegado-v2']);
+export function normalizarMedicaoConsultaProducao({rota, periodo, itens, redeMs, totalMs, em = Date.now()}) {
+  const numero = (v) => Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : 0;
+  const resposta = numero(redeMs);
+  const total = Math.max(resposta, numero(totalMs));
+  return {
+    rota: ROTAS_MEDICAO.has(rota) ? rota : 'legado',
+    periodo: ['hoje', 'amanha', 'ontem', 'todos'].includes(periodo) ? periodo : 'historico',
+    itens: numero(itens),
+    respostaMs: resposta,
+    preparacaoMs: total - resposta,
+    totalMs: total,
+    em: Number.isFinite(em) ? em : Date.now(),
+  };
+}
+
+// Interface de produção por departamento.
 export function abrirDepartamentosProducao({
   validarServidor,
   atual,
@@ -160,6 +241,8 @@ export function abrirDepartamentosProducao({
   somenteLeitura = false,
   operacoesDelegadas = [],
   configurarGrupos = null,
+  consultaOperacionalV3 = false,
+  obterRotaConsulta = () => 'legado',
 }) {
   const podeOperar = (op) => !somenteLeitura || operacoesDelegadas.includes(op);
   const el = (tag, text, cls) => {
@@ -181,7 +264,7 @@ export function abrirDepartamentosProducao({
   const situacao = (s) =>
     ({
       PENDENTE: 'Pendente',
-      DESIGNADO: 'Designado (teste)',
+      DESIGNADO: 'Designado',
       EM_SEPARACAO: 'Em separação',
       SEPARADO: 'Separado',
       DIVERGENCIA: 'Divergência',
@@ -195,7 +278,7 @@ export function abrirDepartamentosProducao({
   title.id = 'departamentosProducaoTitulo';
   const aviso = el(
     'p',
-    'Homologação: designações e execução manual de teste. Nada será enviado ao coletor.',
+    'Organize a separação por pedido ou departamento, designe itens aos colaboradores autorizados e acompanhe a execução pelo coletor.',
     'nota'
   );
   let abaAtual = abaInicial,
@@ -217,7 +300,63 @@ export function abrirDepartamentosProducao({
   const nav = el('div', undefined, 'producao-acoes-v615');
   nav.append(bot('Atualizar dados', () => carregar()));
   let janelaGrupos = null;
-  if (configurarGrupos) nav.append(bot('Grupos de separação', () => janelaGrupos?.abrir()));
+  const gerenciarGrupos = configurarGrupos
+    ? bot('Gerenciar grupos de separação', () => janelaGrupos?.abrir())
+    : null;
+  if (gerenciarGrupos) nav.append(gerenciarGrupos);
+  const statusConfiguraveis = [
+    ['PAGAMENTO AUTORIZADO','Pagamento autorizado'], ['EM SEPARACAO','Em separação'],
+    ['AGUARDANDO LIBERACAO','Aguardando liberação'], ['EM FATURAMENTO','Em faturamento'],
+    ['PRONTO PARA ENTREGA','Pronto para entrega'], ['DISPONIVEL PARA RETIRADA','Disponível para retirada'],
+    ['ENTREGUE','Entregue'], ['CANCELADO','Cancelado'], ['PAGAMENTO PENDENTE','Pagamento pendente']
+  ];
+  const elegDialog = el('dialog');
+  elegDialog.setAttribute('aria-label','Configurar elegibilidade');
+  const elegForm = el('form');
+  const elegMsg = el('p','','nota');
+  elegMsg.setAttribute('role','status');
+  const elegChecks = new Map();
+  elegForm.append(el('h3','Configurar elegibilidade'),el('p','Defina quais status do pedido autorizam a separação em todas as lojas. Entregues e cancelados permanecem bloqueados.','nota'));
+  for(const [k,rotulo] of statusConfiguraveis){
+    const l=el('label'), c=el('input');
+    c.type='checkbox';c.disabled=true;
+    l.append(c,document.createTextNode(' '+rotulo));
+    elegChecks.set(k,c);
+    const linha=el('div');linha.append(l);elegForm.append(linha);
+  }
+  let elegRevisao=null,elegOcupado=false;
+  const elegSalvar=el('button','Salvar configuração');elegSalvar.type='submit';elegSalvar.disabled=true;
+  const elegFechar=bot('Fechar',()=>{if(!elegOcupado)elegDialog.close();});
+  const elegAcoes=el('div',undefined,'producao-acoes-v615');elegAcoes.append(elegFechar,elegSalvar);
+  elegForm.append(elegMsg,elegAcoes);elegDialog.append(elegForm);dlg.append(elegDialog);
+  function elegTravar(v){
+    elegOcupado=v;elegFechar.disabled=v;elegSalvar.disabled=v||!elegRevisao;
+    for(const [k,c] of elegChecks)c.disabled=v||!elegRevisao||['ENTREGUE','CANCELADO','PAGAMENTO PENDENTE'].includes(k);
+  }
+  function elegMontar(r){
+    if(r?.modo!=='ELEGIBILIDADE'||!Array.isArray(r.status)||!/^\d+$/.test(r.revisao||''))throw Error('Configuração não confirmada.');
+    elegRevisao=r.revisao;
+    for(const [k,c] of elegChecks)c.checked=r.status.includes(k)&&!['ENTREGUE','CANCELADO','PAGAMENTO PENDENTE'].includes(k);
+  }
+  const gerenciarElegibilidade = configurarGrupos ? bot('Configurar elegibilidade',async()=>{
+    if(ocupado||encerrado||!atual()||elegDialog.open)return;
+    elegRevisao=null;elegTravar(true);elegMsg.textContent='Consultando…';elegDialog.showModal();
+    try{const r=await configurarGrupos('elegibilidade_listar',{});if(!encerrado&&atual()){elegMontar(r);elegMsg.textContent='';}}
+    catch(e){elegMsg.textContent=e.message||'Configuração indisponível.';}
+    finally{elegTravar(false);}
+  }):null;
+  if(gerenciarElegibilidade)nav.append(gerenciarElegibilidade);
+  elegDialog.addEventListener('cancel',e=>{if(elegOcupado)e.preventDefault();});
+  elegForm.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(!configurarGrupos||elegOcupado||!elegRevisao||encerrado||!atual())return;
+    const status=[...elegChecks].filter(([k,c])=>c.checked&&!['ENTREGUE','CANCELADO','PAGAMENTO PENDENTE'].includes(k)).map(([k])=>k);
+    if(!status.length){elegMsg.textContent='Selecione pelo menos um status.';return;}
+    elegTravar(true);elegMsg.textContent='Salvando…';
+    try{const r=await configurarGrupos('elegibilidade_salvar',{status,revisao:elegRevisao});if(!encerrado&&atual()){elegMontar(r);elegDialog.close();await carregar();}}
+    catch(e){elegMsg.textContent=e.message||'Alteração não confirmada.';}
+    finally{elegTravar(false);}
+  });
   const filtros = el('div', undefined, 'producao-filtros-v615'),
     fs = {};
 
@@ -269,6 +408,7 @@ export function abrirDepartamentosProducao({
   const statusPedido = campo('statusPedido', 'Status do pedido', 'select', [
     ['ELEGIVEIS', 'Elegíveis para separação'],
     ['PAGAMENTO AUTORIZADO', 'Pagamento autorizado'],
+    ['PAGAMENTO PENDENTE', 'Pagamento pendente'],
     ['EM SEPARACAO', 'Em separação'],
     ['AGUARDANDO LIBERACAO', 'Aguardando liberação'],
     ['EM FATURAMENTO', 'Em faturamento'],
@@ -277,8 +417,10 @@ export function abrirDepartamentosProducao({
     ['ENTREGUE', 'Entregue'],
     ['CANCELADO', 'Cancelado'],
   ]);
-  // O filtro de status é compartilhado por todas as abas de produção.
-  statusPedido.value = 'ELEGIVEIS';
+  // Histórico e operação têm padrões independentes.
+  const statusPorArea = { historico: '', operacional: 'ELEGIVEIS' };
+  const areaStatus = (aba) => aba === 'designacoes' ? 'historico' : 'operacional';
+  statusPedido.value = statusPorArea[areaStatus(abaAtual)];
   const sit = campo('situacao', 'Situação do item', 'select', [
     ['PENDENTE', 'Pendentes'],
     ['DESIGNADO', 'Designados'],
@@ -300,7 +442,27 @@ export function abrirDepartamentosProducao({
     );
     return partes.year + '-' + partes.month + '-' + partes.day;
   }
-  let periodoSelecionado = 'hoje';
+  // Restaurar o dia antes da primeira consulta; jamais receber Hoje e exibir Amanhã.
+  let periodoSelecionado = consultaOperacionalV3 && ['hoje','amanha'].includes(navegacaoInicial?.periodo)
+    ? navegacaoInicial.periodo : 'hoje';
+  function atualizarConjuntoPorPeriodo(anterior) {
+    if (!consultaOperacionalV3 || !['departamentos','mapas'].includes(abaAtual)
+        || anterior === periodoSelecionado) return false;
+    dados = null;
+    selecionados.clear();
+    pedidosSelecionados.clear();
+    produtosSelecionados.clear();
+    gruposSelecionados.clear();
+    pendente = null;
+    limparMapa();
+    lista.replaceChildren();
+    indicadores.replaceChildren();
+    histRows.replaceChildren();
+    relatorioConteudo.replaceChildren();
+    renderPedidos();
+    carregar();
+    return true;
+  }
   const periodoBox = el('div', undefined, 'producao-periodo-rapido');
   const periodoTitulo = el('span', 'Previsão de entrega / retirada');
   periodoTitulo.id = 'producaoPeriodoTitulo';
@@ -315,11 +477,13 @@ export function abrirDepartamentosProducao({
   ].map(([chave, rotulo]) => {
     const b = bot('', () => {
       if (ocupado || encerrado) return;
+      const anterior = periodoSelecionado;
       periodoSelecionado = chave;
       atualizarPeriodo();
       selecionados.clear();
       pendente = null;
       limparMapa();
+      if (atualizarConjuntoPorPeriodo(anterior)) return;
       renderPedidos();
       render();
     });
@@ -327,8 +491,13 @@ export function abrirDepartamentosProducao({
     return { chave, rotulo, b };
   });
   function atualizarPeriodo() {
+    const historico = abaAtual === 'designacoes' || abaAtual === 'relatorio';
+    // Fora do histórico só mostramos hoje ou amanhã.
+    // Os envios antigos continuam na consulta para permitir conferência histórica.
+    if (!historico && !['hoje','amanha'].includes(periodoSelecionado)) periodoSelecionado = 'hoje';
     const hoje = dataPrevisaoHoje();
     for (const { chave, rotulo, b } of botoesPeriodo) {
+      b.hidden = !historico && ['ontem','todos'].includes(chave);
       const { inicio, fim } = periodoPrevisaoProducao(hoje, chave);
       const ativo = chave === periodoSelecionado;
       b.textContent = rotulo + ' · ' + data(inicio).slice(0, 5) +
@@ -509,8 +678,10 @@ export function abrirDepartamentosProducao({
   document.addEventListener('pointerdown', fecharSeletoresFora);
   const limpar = bot('Limpar filtros', () => {
     for (const f of Object.values(fs)) f.value = '';
-    statusPedido.value = 'ELEGIVEIS';
-    periodoSelecionado = 'todos';
+    statusPedido.value = ['designacoes','relatorio'].includes(abaAtual) ? '' : 'ELEGIVEIS';
+    statusPorArea[areaStatus(abaAtual)] = statusPedido.value;
+    const anterior = periodoSelecionado;
+    periodoSelecionado = ['designacoes','relatorio'].includes(abaAtual) ? 'todos' : 'hoje';
     atualizarPeriodo();
     sit.value = 'PENDENTE';
     pedidosSelecionados.clear();
@@ -522,6 +693,7 @@ export function abrirDepartamentosProducao({
     selecionados.clear();
     pendente = null;
     limparMapa();
+    if (atualizarConjuntoPorPeriodo(anterior)) return;
     renderPedidos();
     render();
   });
@@ -532,7 +704,7 @@ export function abrirDepartamentosProducao({
     lista = el('section', undefined, 'painel secao-original-dev producao-bloco-v615');
   const design = el('section', undefined, 'painel secao-original-dev producao-bloco-v615');
   design.append(el('h3', 'Designação de separação'));
-  const lsep = el('label', 'Colaborador de teste');
+  const lsep = el('label', 'Colaborador responsável');
   const sep = el('select');
   sep.id = 'producaoColaboradorDesignacao';
   const contextoSep = el(
@@ -547,7 +719,21 @@ export function abrirDepartamentosProducao({
     pendente = null;
     estadoBotoes();
   });
-  design.append(lsep, contextoSep);
+  const modoLabel = el('label', 'Modo de separação');
+  const modoDesignacao = el('select');
+  modoDesignacao.id = 'producaoModoDesignacao';
+  for (const [valor, rotulo] of [['departamento','Por departamento'],['pedido','Por pedido']]) {
+    const opcao = el('option', rotulo);
+    opcao.value = valor;
+    modoDesignacao.append(opcao);
+  }
+  modoLabel.append(modoDesignacao);
+  const notaModo = el('p', '', 'nota');
+  modoDesignacao.addEventListener('change', () => {
+    pendente = null;
+    estadoBotoes();
+  });
+  design.append(modoLabel, lsep, contextoSep);
   const selecao = el('p', 'Nenhum item selecionado.', 'nota');
   const marc = bot('Marcar pendentes visíveis', () => {
     for (const i of visiveis())
@@ -560,20 +746,15 @@ export function abrirDepartamentosProducao({
     pendente = null;
     render();
   });
-  const salvar = bot('Salvar designação de teste', () => designar(), '');
+  const salvar = bot('Salvar designação', () => designar(), '');
   design.append(
     selecao,
     marc,
     desmarc,
     salvar,
-    el(
-      'p',
-      'Cada designação reúne itens de uma única loja, rota/retirada, departamento e grupo de separação. Pode incluir vários pedidos. Selecione esses filtros antes de marcar os pendentes visíveis para evitar uma seleção incompatível.',
-      'nota'
-    )
+    notaModo
   );
   const hist = el('section', undefined, 'painel secao-original-dev producao-bloco-v615');
-  hist.append(el('h3', 'Designações de teste'));
   const histRows = el('div', undefined, 'producao-designacoes-resumo');
   hist.append(
     el(
@@ -684,7 +865,8 @@ export function abrirDepartamentosProducao({
   );
   let paginaItens = 0, assinaturaItens = '';
   let paginaDesignacoes=0,paginaAlteracoes=0,paginaHabilitacoes=0;
-  let ultimaConsulta = null, falhasConsulta = 0;
+  let falhasConsulta = 0;
+  const historicoDesempenho = [];
   let ultimaRenderizacao=0,maxRenderizacao=0,totalRenderizacoes=0;
   const metricasInterface=el('p',undefined,'nota');
   const diagnostico = el('details', undefined, 'painel secao-original-dev producao-bloco-v615');
@@ -695,36 +877,50 @@ export function abrirDepartamentosProducao({
   diagnostico.addEventListener('toggle',()=>{if(diagnostico.open&&!encerrado)renderDiagnostico();});
   function renderDiagnostico() {
     const d = dados?.diagnostico;
-    diagnostico.hidden = somenteLeitura || abaAtual !== 'departamentos' || !d ||
-      !Array.isArray(d.anteriores) || !['janela_pedidos','janela_itens','sem_rota','sem_previsao','itens_sem_departamento','itens_sem_catalogo','itens_un_fracionaria'].every(k=>Number.isSafeInteger(d[k])&&d[k]>=0);
+    const completo = abaAtual === 'departamentos' && !somenteLeitura && !!d && Array.isArray(d.anteriores) &&
+      ['janela_pedidos','janela_itens','sem_rota','sem_previsao','itens_sem_departamento','itens_sem_catalogo','itens_un_fracionaria'].every(k=>Number.isSafeInteger(d[k])&&d[k]>=0);
+    diagnostico.hidden = !['departamentos', 'mapas'].includes(abaAtual) || (!completo && !historicoDesempenho.length);
     diagnosticoCorpo.replaceChildren();
     if (diagnostico.hidden) return;
-    const anteriores = d.anteriores.filter(x=>Number.isSafeInteger(x.pedidos)&&x.pedidos>0);
+    const anteriores = completo ? d.anteriores.filter(x=>Number.isSafeInteger(x.pedidos)&&x.pedidos>0) : [];
     const total = anteriores.reduce((n,x)=>n+x.pedidos,0);
-    diagnosticoTitulo.textContent = 'Diagnóstico operacional · ' + total + ' pedido(s) anteriores para conferir';
-    if(!diagnostico.open)return;
+    diagnosticoTitulo.textContent = completo
+      ? 'Diagnóstico operacional · ' + total + ' pedido(s) anteriores para conferir'
+      : 'Desempenho da consulta';
+    if (!diagnostico.open) return;
+    if (historicoDesempenho.length) {
+      const nomes = {
+        'admin-v4':'Admin v4', 'admin-v1-fallback':'Admin v1 (alternativa)',
+        'admin-v1':'Admin v1 (histórico)', 'delegado-v3':'Operacional v3',
+        'delegado-v2':'Operacional v2 (histórico)', 'legado':'Consulta anterior'
+      };
+      const periodos = {hoje:'Hoje',amanha:'Amanhã',ontem:'Ontem',todos:'Todos',historico:'Histórico'};
+      diagnosticoCorpo.append(
+        el('h4','Carregamentos desta abertura'),
+        table(['Consulta','Período','Itens','Resposta','Preparação','Total'],
+          historicoDesempenho.slice().reverse().map(m=>[
+            nomes[m.rota],periodos[m.periodo],String(m.itens),
+            m.respostaMs+' ms',m.preparacaoMs+' ms',m.totalMs+' ms'
+          ])),
+        el('p','Resposta: ida ao servidor e leitura do retorno. Preparação: validação e montagem JS/DOM. Total: até a interface terminar de montar; não mede pintura de tela nem tempo isolado SQL. Sem dados pessoais e sem envio de métricas.','nota')
+      );
+    }
+    diagnosticoCorpo.append(el('p','Falhas de consulta nesta abertura: '+falhasConsulta,'nota'));
+    if (!completo) return;
     const lot = d.ultima_importacao;
     const horario = lot?.concluido_em && Number.isFinite(Date.parse(lot.concluido_em))
       ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(lot.concluido_em))
       : 'Não informado';
-    if (ultimaConsulta) diagnosticoCorpo.append(
-      el('h4','Monitoramento desta sessão'),
-      table(['Indicador','Valor'],[
-        ['Última consulta confirmada',new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'medium',timeZone:'America/Sao_Paulo'}).format(new Date(ultimaConsulta.em))],
-        ['Tempo total de resposta (rede + servidor)',(ultimaConsulta.ms/1000).toFixed(2)+' s'],
-        ['Falhas de consulta nesta abertura',String(falhasConsulta)],
-        ['Versão da interface','otimizacao3']
-      ]),el('p','Medição local da consulta de produção; não representa latência isolada do banco nem de outros equipamentos.','nota'));
     const m = d.monitoramento_servidor;
     const linhasServidor = linhasMonitoramentoServidor(m);
-    diagnosticoCorpo.append(el('h4','Monitoramento acumulado do servidor DEV'));
+    diagnosticoCorpo.append(el('h4','Monitoramento acumulado do servidor'));
     if (linhasServidor.length) {
       const desde = Number.isFinite(Date.parse(m.desde))
         ? new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}).format(new Date(m.desde))
         : 'período não informado';
       diagnosticoCorpo.append(el('p','Estatísticas acumuladas desde '+desde+'.','nota'),
         table(['Operação','Chamadas','Tempo médio SQL','Maior tempo SQL'],linhasServidor),
-        el('p','Inclui testes e operações anteriores. Não mede falhas de rede, tempos do navegador nem registros offline não enviados. Os tempos máximos não representam o desempenho atual.','nota'));
+        el('p','Inclui operações anteriores. Não mede falhas de rede, tempos do navegador nem registros offline não enviados. Os tempos máximos não representam o desempenho atual.','nota'));
     } else diagnosticoCorpo.append(el('p','Estatísticas do servidor indisponíveis nesta consulta.','nota'));
     const equipamentos=linhasMonitoramentoColetores(d.coletores);
     diagnosticoCorpo.append(el('h4','Coletores com comunicação nas últimas 24 horas'));
@@ -771,8 +967,14 @@ export function abrirDepartamentosProducao({
   function mostrarAba(aba) {
     if (ocupado || encerrado) return false;
     const mudou = abaAtual !== aba;
-    // Preserva a escolha manual ao navegar entre abas.
+    // Uma consulta operacional parcial nunca pode virar histórico por reutilização.
+    if (consultaOperacionalV3 && mudou) return false;
+    if (mudou) {
+      statusPorArea[areaStatus(abaAtual)] = statusPedido.value;
+      statusPedido.value = statusPorArea[areaStatus(aba)];
+    }
     abaAtual = aba;
+    atualizarPeriodo();
     if (mudou) {
       limparMapa();
       selecionados.clear();
@@ -786,7 +988,7 @@ export function abrirDepartamentosProducao({
       mapas = aba === 'mapas',
       rel = aba === 'relatorio';
     title.textContent = separacao
-      ? 'Separação por departamento'
+      ? 'Separação de pedidos e departamentos'
       : mapas
         ? 'Mapas de produção'
         : rel
@@ -794,6 +996,8 @@ export function abrirDepartamentosProducao({
           : 'Designações de separação';
     filtroCard.hidden = false;
     indicadores.hidden = !separacao && !mapas;
+    if (gerenciarGrupos) gerenciarGrupos.hidden = !separacao && aba !== 'designacoes';
+    if (gerenciarElegibilidade) gerenciarElegibilidade.hidden = !separacao && aba !== 'designacoes';
     design.hidden = !podeOperar('designar') || !separacao;
     lista.hidden = !separacao;
     alteracoes.hidden = !separacao && aba !== 'designacoes';
@@ -826,6 +1030,7 @@ export function abrirDepartamentosProducao({
     seletorProdutos.box.remove();
     seletorGrupos.box.remove();
     janelaGrupos?.fechar();
+    if(elegDialog.open)elegDialog.close();
     rel.replaceChildren();
     lista.replaceChildren();
     histRows.replaceChildren();
@@ -888,8 +1093,35 @@ export function abrirDepartamentosProducao({
     seletorGrupos.estado();
     if (abaAtual === 'mapas') seletorProdutos.estado();
   }
+  function atualizarOpcoesRotaDepartamento() {
+    if (!dados) {
+      options(fs.rota, []);
+      options(fs.depto, []);
+      return;
+    }
+    const historico = abaAtual==='designacoes', relatorio = abaAtual==='relatorio';
+    let rows = visiveis(historico||relatorio,false,false,true);
+    if (historico) {
+      rows=rows.filter(i=>i.designacao_id);
+      // Preservar a consulta de designações canceladas que não têm itens ativos.
+      const {f}=contextoFiltros();
+      if (!f.statusPedido && !f.busca && !pedidosSelecionados.size && !gruposSelecionados.size) {
+        rows=rows.concat(dados.designacoes.filter(d=>d.situacao==='CANCELADA' &&
+          (!f.loja||d.loja_id===f.loja) && (!f.separador||d.separador_id===f.separador) &&
+          (d.previsoes||[]).some(dia=>(!f.inicio||dia>=f.inicio)&&(!f.fim||dia<=f.fim)))
+          .map(d=>({rota:d.rota,departamento:d.departamento})));
+      }
+    } else if (relatorio) rows=linhasConferencia(rows.filter(i=>i.designacao_id));
+    else if (abaAtual==='mapas') rows=rows.filter(elegivelMapaProducao);
+    const op=opcoesContextuaisProducao(rows,fs.rota.value,fs.depto.value);
+    options(fs.rota,op.rotas.map(x=>[x,x]));
+    options(fs.depto,op.departamentos.map(x=>[x,x]));
+    fs.rota.value=op.rota;
+    fs.depto.value=op.depto;
+  }
   function renderPedidos() {
     cancelarBusca();
+    atualizarOpcoesRotaDepartamento();
     paginaDesignacoes=0;paginaAlteracoes=0;paginaHabilitacoes=0;
     seletorPedidos.render();
     seletorGrupos.render();
@@ -903,11 +1135,11 @@ export function abrirDepartamentosProducao({
     renderPedidos();
     render();
   }
-  function visiveis(ignorarSituacao = false, ignorarPedidos = false, ignorarProdutos = false) {
+  function visiveis(ignorarSituacao = false, ignorarPedidos = false, ignorarProdutos = false, ignorarRotaDepto = false) {
     if (!dados) return [];
     const {f,chave}=contextoFiltros();
     const busca = abaAtual === 'mapas' ? '' : f.busca.toLocaleLowerCase('pt-BR');
-    return cacheFiltros(dados,chave,'itens:'+Number(ignorarSituacao)+Number(ignorarPedidos)+Number(ignorarProdutos),()=>dados.itens.filter(
+    return cacheFiltros(dados,chave,'itens:'+Number(ignorarSituacao)+Number(ignorarPedidos)+Number(ignorarProdutos)+Number(ignorarRotaDepto),()=>dados.itens.filter(
       (i) =>
         (ignorarSituacao || !i.origem_superada) &&
         correspondeSelecaoProducao(
@@ -918,12 +1150,12 @@ export function abrirDepartamentosProducao({
           ignorarProdutos || abaAtual !== 'mapas'
         ) &&
         (!f.loja || i.loja_id === f.loja) &&
-        (!f.rota || i.rota === f.rota) &&
-        (!f.depto || i.departamento === f.depto) &&
+        (ignorarRotaDepto || !f.rota || i.rota === f.rota) &&
+        (ignorarRotaDepto || !f.depto || i.departamento === f.depto) &&
         (!gruposSelecionados.size || gruposSelecionados.has(chaveFiltroGrupoSeparacao(i))) &&
         (!f.statusPedido ||
           (f.statusPedido === 'ELEGIVEIS'
-            ? ['PAGAMENTO AUTORIZADO', 'EM SEPARACAO'].includes(i.status_origem)
+            ? (dados?.status_elegiveis || []).includes(i.status_origem)
             : i.status_origem === f.statusPedido)) &&
         (ignorarSituacao || !f.situacao || i.situacao_separacao === f.situacao) &&
         (!f.separador || i.separador_id === f.separador) &&
@@ -965,7 +1197,7 @@ export function abrirDepartamentosProducao({
     return w;
   }
   const dt = (s) => (s ? new Date(s).toLocaleString('pt-BR') : '—');
-  const designados = () => visiveis(true).filter((i) => i.designacao_id);
+  const designados = () => visiveis(true).filter((i) => i.designacao_id && i.status_origem!=='CANCELADO' && i.situacao_separacao!=='CANCELADA');
   const qtdDesignada = (i) =>
     i.quantidade_designada == null ? '—' : qtd(i.quantidade_designada, i.unidade_designada);
   const qtdSeparada = (i) =>
@@ -994,17 +1226,19 @@ export function abrirDepartamentosProducao({
         Number.isFinite(Date.parse(i.concluido_em))
     );
   }
-  function gruposConferencia(linhas) {
+  function gruposConferencia(linhas, porPedido = false) {
     const grupos = new Map();
-    for (const i of linhas) {
+    for (const linha of linhas) {
+      const i=registroConferenciaProducao(linha);
       const instante = new Date(i.concluido_em),
         dia = fDiaConferencia.format(instante),
-        chave = JSON.stringify([i.separador_id || '', i.loja_id, i.rota || '', dia]);
+        chave = JSON.stringify([i.separador_id || '', i.loja_id, porPedido ? i.designacao_id : i.rota || '', dia]);
       if (!grupos.has(chave))
         grupos.set(chave, {
           nome: i.separador || 'Perfil indisponível',
           loja: i.loja || '',
-          rota: i.rota || '—',
+          rota: porPedido ? 'Várias rotas / retirada' : i.rota || '—',
+          rotas: new Set(),
           dia,
           inicio: instante,
           fim: instante,
@@ -1012,6 +1246,7 @@ export function abrirDepartamentosProducao({
         });
       const g = grupos.get(chave);
       g.itens.push(i);
+      g.rotas.add(i.rota || '—');
       if (instante < g.inicio) g.inicio = instante;
       if (instante > g.fim) g.fim = instante;
     }
@@ -1024,8 +1259,10 @@ export function abrirDepartamentosProducao({
       )
       .map((g) => ({
         ...g,
+        rota: porPedido ? [...g.rotas].sort(cmp).join(', ') : g.rota,
         itens: g.itens.sort(
           (a, b) =>
+            (porPedido ? cmp(a.rota, b.rota) : 0) ||
             cmp(a.pedido_id, b.pedido_id) ||
             cmp(a.departamento, b.departamento) ||
             cmp(a.sku, b.sku)
@@ -1036,6 +1273,7 @@ export function abrirDepartamentosProducao({
     const original = String(i.observacao ?? '').trim(),
       manual = String(i.motivo_divergencia ?? '').trim();
     let motivo = manual;
+    if (!motivo && ajusteConferidoNaOrigem(i)) motivo = 'Quantidade ajustada na origem · conferida';
     if (
       !motivo &&
       i.unidade_designada === 'KG' &&
@@ -1085,8 +1323,9 @@ export function abrirDepartamentosProducao({
   function inicioPedidoConferencia(itens, n) {
     return n === 0 || itens[n].pedido_id !== itens[n - 1].pedido_id;
   }
-  function montarConferencia(destino, linhas) {
-    const grupos = gruposConferencia(linhas);
+  function montarConferencia(destino, linhas, porPedido = false) {
+    const grupos = gruposConferencia(linhas, porPedido);
+    if (porPedido) destino.dataset.conferenciaContinua = 'true';
     for (const g of grupos) {
       const bloco = el('section', undefined, 'producao-conferencia-grupo');
       const wrap = table(
@@ -1146,7 +1385,7 @@ export function abrirDepartamentosProducao({
           linha.classList.add('producao-conferencia-inicio-pedido');
         if (
           i.situacao_separacao === 'DIVERGENCIA' ||
-          (i.unidade_designada === 'KG' &&
+          (!ajusteConferidoNaOrigem(i) && i.unidade_designada === 'KG' &&
             Number(i.quantidade_separada) > Number(i.quantidade_designada))
         ) {
           linha.cells[5].classList.add('producao-conferencia-divergencia');
@@ -1182,7 +1421,8 @@ export function abrirDepartamentosProducao({
       return;
     }
     const conteudo = el('div');
-    montarConferencia(conteudo, linhas);
+    const porPedido = dados.designacoes.find(d => d.id === id)?.modo_separacao === 'PEDIDO';
+    montarConferencia(conteudo, linhas, porPedido);
     imprimirConferenciaNaPagina(conteudo);
   }
   function imprimirConferenciaNaPagina(conteudo, ehMapa = false) {
@@ -1202,6 +1442,7 @@ export function abrirDepartamentosProducao({
     const area = el('div');
     area.id = 'producaoConferenciaImpressao';
     area.setAttribute('aria-hidden', 'true');
+    if (conteudo.dataset.conferenciaContinua === 'true') area.classList.add('producao-conferencia-continua');
     if (ehMapa) {
       area.classList.add('producao-mapa-impressao');
       area.dataset.orientacao = conteudo.dataset.orientacao === 'paisagem' ? 'paisagem' : 'retrato';
@@ -1249,7 +1490,16 @@ export function abrirDepartamentosProducao({
     }
     const visiveisIds = new Set(designados().map((i) => i.designacao_id));
     // Filtros identificam a designação, mas os contadores sempre representam a designação inteira.
-    const ds = dados.designacoes.filter((d) => d.canal_inicio !== 'ACOUGUE' && (visiveisIds.has(d.id) || d.situacao === 'CANCELADA'));
+    const {f} = contextoFiltros();
+    const ds = dados.designacoes.filter((d) => {
+      if(d.canal_inicio==='ACOUGUE')return false;
+      if (visiveisIds.has(d.id)) return true;
+      if (d.situacao !== 'CANCELADA') return false;
+      if (f.loja && d.loja_id !== f.loja || f.separador && d.separador_id !== f.separador) return false;
+      if (f.rota && d.rota !== f.rota || f.depto && d.departamento !== f.depto) return false;
+      if (f.statusPedido || f.busca || pedidosSelecionados.size || gruposSelecionados.size) return false;
+      return (d.previsoes || []).some(dia => (!f.inicio || dia >= f.inicio) && (!f.fim || dia <= f.fim));
+    });
     histRows.replaceChildren();
     if (!ds.length) {
       histRows.append(el('p', 'Nenhuma designação nos filtros selecionados.', 'nota'));
@@ -1264,24 +1514,20 @@ export function abrirDepartamentosProducao({
         concluidos = ok + div;
       const final = itens.find((i) => i.finalizado_em),
         aberta = itens.some((i) => i.iniciado_coletor_em || i.iniciado_em),
-        total = Number(d.itens),
+        total = Math.max(0,Number(d.itens)-itens.filter(i=>i.status_origem==='CANCELADO'||i.situacao_separacao==='CANCELADA').length),
         pend = Math.max(0, total - concluidos - rev);
       const st =
         d.situacao === 'CANCELADA'
-          ? 'Cancelada'
-          : final
-            ? rev
-              ? 'Encerrada para conferência'
-              : 'Finalizada'
-            : total > 0 && concluidos === total
-              ? 'Concluída'
-              : aberta || rev
-                ? 'Em andamento'
-                : 'A iniciar';
+          ? (d.motivo_encerramento_admin ? 'Encerrada administrativamente' : 'Cancelada')
+          : final || d.finalizado_em
+            ? 'Finalizada'
+            : aberta || rev || concluidos
+              ? 'Em andamento'
+              : 'Aguardando separação';
       const card = el('article', undefined, 'painel producao-designacao-card');
       const topo = el('div', undefined, 'producao-designacao-topo');
       topo.append(
-        el('strong', '#' + d.id + ' · ' + d.departamento + (itens[0] ? ' — ' + grupoSeparacao(itens[0]).nome : '')),
+        el('strong', '#' + d.id + ' · ' + d.departamento + (d.modo_separacao !== 'PEDIDO' && itens[0] ? ' — ' + grupoSeparacao(itens[0]).nome : '')),
         el('span', st, 'producao-designacao-status')
       );
       if (itens.some((i) => i.complemento_de))
@@ -1296,7 +1542,7 @@ export function abrirDepartamentosProducao({
         topo,
         el(
           'p',
-          (itens[0]?.loja || d.loja_id) + ' · ' + d.rota + ' · Separador: ' + (d.separador || '—')
+          (itens[0]?.loja || d.loja_nome || d.loja_id) + ' · ' + (d.modo_separacao === 'PEDIDO' ? (d.pedidos_total ?? new Set(itens.map(i=>i.pedido_id)).size) + ' pedido(s)' : d.rota) + ' · Separador: ' + (d.separador || '—')
         )
       );
       if (d.situacao !== 'CANCELADA') {
@@ -1328,16 +1574,27 @@ export function abrirDepartamentosProducao({
         b.dataset.indisponivel = String(!linhasConferencia(itens).length);
         b.disabled = ocupado || b.dataset.indisponivel === 'true';
         a.append(b);
-        if (
-          podeOperar('cancelar_designacao') &&
-          d.situacao === 'RASCUNHO' &&
-          !aberta &&
-          !final &&
-          !concluidos &&
-          !itens.some((i) => i.complemento_de)
-        )
-          a.append(bot('Cancelar designação', () => cancelar(d.id)));
+        const registros = itens.filter(i=>i.concluido_em).length;
+        const completa = total>0 && itens.length===total;
+        const semExecucaoPendente = itens.every(i=>!i.complemento_de && (i.concluido_em || (!i.iniciado_em && i.quantidade_separada==null)));
+        if(podeOperar('cancelar_designacao') && d.situacao==='RASCUNHO' && !final && !d.finalizado_em && completa && semExecucaoPendente){
+          const foraSeparacao=itens.every(i=>['EM FATURAMENTO','PRONTO PARA ENTREGA','DISPONIVEL PARA RETIRADA','ENTREGUE'].includes(i.status_origem));
+          if(!aberta && !registros && !concluidos && !foraSeparacao)
+            a.append(bot('Cancelar designação',()=>cancelar(d.id)));
+          else if(foraSeparacao && (aberta||rev||registros))
+            a.append(bot('Encerrar designação',()=>cancelar(d.id,'encerrar_fora_separacao')));
+          else if(registros)
+            a.append(bot('Encerrar designação',()=>cancelar(d.id,'encerrar_parcial')));
+          else if(aberta)
+            a.append(bot('Cancelar designação',()=>cancelar(d.id,'cancelar_aberta')));
+          else if(!concluidos)
+            a.append(bot('Cancelar designação',()=>cancelar(d.id)));
+        }
         card.append(a);
+      }
+      if (d.motivo_encerramento_admin) {
+        card.append(el('p', 'Encerramento administrativo em ' + dt(d.finalizado_em) + ' · ' + d.motivo_encerramento_admin, 'nota'));
+        if (linhasConferencia(itens).length) card.append(bot('Imprimir conferência', () => imprimirDesignacao(d.id)));
       }
       if (Number(d.retiradas) > 0)
         card.append(
@@ -1353,16 +1610,7 @@ export function abrirDepartamentosProducao({
     );
   }
   function contextoDesignacao(alvo) {
-    const grupos = new Map();
-    for (const i of alvo) {
-      const k = JSON.stringify([i.loja_id, i.rota, i.departamento, chaveGrupoSeparacao(i)]);
-      grupos.set(k, i);
-    }
-    if (grupos.size !== 1) return null;
-    const i = grupos.values().next().value;
-    if (!i.loja_id || !i.rota || !i.departamento) return null;
-    const grupo = grupoSeparacao(i);
-    return { loja: i.loja_id, rotulo: i.loja, rota: i.rota, departamento: i.departamento, grupo };
+    return prepararDesignacaoProducao(alvo, modoDesignacao.value);
   }
   function lojaParaColaboradores(alvo) {
     if (alvo.length) {
@@ -1399,8 +1647,9 @@ export function abrirDepartamentosProducao({
     const rotulo = dados?.itens.find((i) => i.loja_id === loja)?.loja || loja;
     contextoSep.textContent =
       alvo.length && !ctx
-        ? diagnosticarDesignacao(alvo) ||
-          'Seleção incompatível. Confira a loja, rota/retirada e departamento.'
+        ? (modoDesignacao.value === 'pedido'
+          ? 'Selecione até 1.000 itens pendentes da mesma loja, com rota e departamento válidos.'
+          : diagnosticarDesignacao(alvo) || 'Seleção incompatível. Confira a loja, rota/retirada e departamento.')
         : !loja
           ? 'Selecione uma loja ou marque itens da mesma loja para carregar os colaboradores.'
           : !pessoas.length
@@ -1409,13 +1658,10 @@ export function abrirDepartamentosProducao({
               '. A gestão pode habilitar colaboradores na aba Designações.'
             : ctx
               ? ctx.rotulo +
-                ' · ' +
-                ctx.rota +
-                ' · ' +
-                ctx.departamento + ' — ' + ctx.grupo.nome +
-                ' · ' +
-                pessoas.length +
-                ' colaborador(es) disponível(is).'
+                (modoDesignacao.value === 'pedido'
+                  ? ' · ' + ctx.pedidos + ' pedido(s) · ' + ctx.rotas + ' rota(s) · uma designação'
+                  : ' · ' + ctx.rota + ' · ' + ctx.departamento + ' — ' + ctx.grupo.nome) +
+                ' · ' + pessoas.length + ' colaborador(es) disponível(is).'
               : rotulo + ' · ' + pessoas.length + ' colaborador(es) disponível(is).';
     contextoSep.setAttribute('role', 'status');
     contextoSep.setAttribute('aria-live', 'polite');
@@ -1426,6 +1672,9 @@ export function abrirDepartamentosProducao({
     imprimir.disabled = ocupado || !mapaAtual;
     imprimirRelatorio.disabled = ocupado || abaAtual!=='relatorio' || !dados || !linhasConferencia().length;
     if(abaAtual!=='departamentos')return;
+    notaModo.textContent = modoDesignacao.value === 'pedido'
+      ? 'Selecione os pedidos no filtro Pedidos e marque os pendentes visíveis. Pode reunir rotas, departamentos e grupos diferentes da mesma loja. O portal gera uma única designação para o separador. Confira se outros filtros não ocultam itens do pedido.'
+      : 'Cada designação reúne itens de uma única loja, rota/retirada, departamento e grupo de separação. Pode incluir vários pedidos.';
     const alvo = alvoDesignacao(),
       { ctx, pessoas } = atualizarColaboradores(alvo);
     selecao.textContent =
@@ -1445,7 +1694,7 @@ export function abrirDepartamentosProducao({
   }
   function travar(v) {
     ocupado = v;
-    for (const f of [...Object.values(fs), sep, tipo, varianteMapa, habilitacoesBusca])
+    for (const f of [...Object.values(fs), sep, modoDesignacao, tipo, varianteMapa, habilitacoesBusca])
       f.disabled = v;
     for (const b of dlg.querySelectorAll('button,input[type=checkbox]'))
       b.disabled = v || b.dataset.indisponivel === 'true';
@@ -1483,12 +1732,13 @@ export function abrirDepartamentosProducao({
       mensagem('Confira a quantidade retirada.', true);
       return;
     }
+    const substituicao = i.item_cortado === true && Number(i.qtd_origem) === 0 && !!i.sugestao_sku;
     const motivo = window.prompt(
       'Informe a justificativa da conferência (até 300 caracteres).',
       i.status_origem === 'CANCELADO'
         ? 'Cancelamento do pedido'
         : i.item_cortado
-          ? 'Corte na origem'
+          ? (substituicao ? 'Corte confirmado e substituição conferida fisicamente' : 'Corte na origem')
           : 'Redução da quantidade'
     );
     if (motivo === null) return;
@@ -1506,7 +1756,11 @@ export function abrirDepartamentosProducao({
           '. Saldo após conferência: ' +
           qtd(saldo - Number(q), un) +
           '.';
-    if (!window.confirm('Pedido ' + i.pedido_id + ' — ' + i.descricao + '\n' + acao)) return;
+    const detalheSub = substituicao
+      ? '\nSubstituição sugerida: ' + (i.sugestao_descricao || i.sugestao_sku) +
+        ' (SKU ' + i.sugestao_sku + '). Confirme somente se verificou o substituto na compra e no pedido atualizado. Esta ação não registra uma nova separação.'
+      : '';
+    if (!window.confirm('Pedido ' + i.pedido_id + ' — ' + i.descricao + '\n' + acao + detalheSub)) return;
     const d = {
         designacao_id: i.designacao_id,
         item_id: i.item_id,
@@ -1541,13 +1795,16 @@ export function abrirDepartamentosProducao({
     }
   }
   function acaoAlteracao(i) {
+    if(i.finalizado_em) return 'Sem ação na designação finalizada';
     if (podeOperar('conferir_retirada') && i.situacao_separacao === 'REVISAR' && i.acao_retirada) {
       const b = bot(
         i.acao_retirada === 'LIBERAR'
           ? 'Liberar item'
           : Number(i.quantidade_retirar) > 0
             ? 'Conferir retirada: ' + qtd(i.quantidade_retirar, i.unidade_designada)
-            : 'Confirmar conferência',
+            : i.item_cortado && i.sugestao_sku
+              ? 'Conferir corte e substituição'
+              : 'Confirmar conferência',
         () => conferirRetirada(i)
       );
       b.disabled = ocupado;
@@ -1649,6 +1906,9 @@ export function abrirDepartamentosProducao({
           (i.qtd_original != null && Number(i.qtd_original) !== Number(i.qtd_origem))
       );
     const tipo = (i) =>
+      incluidoNaConferencia(i) ? 'Incluído na conferência · separado' :
+      i.finalizado_em ? 'Alteração na origem · designação preservada' :
+      ajusteConferidoNaOrigem(i) ? 'Ajuste confirmado na origem · separado' :
       i.situacao_separacao !== 'REVISAR' && i.historico_retiradas?.length
         ? 'Conferência registrada'
         : i.situacao_separacao !== 'REVISAR' && i.complemento_de
@@ -1694,6 +1954,7 @@ export function abrirDepartamentosProducao({
               i.qtd_original == null ? '—' : qtd(i.qtd_original, i.unidade),
               qtd(i.qtd_origem, i.unidade),
               qtdDesignada(i),
+              incluidoNaConferencia(i) ? qtd(i.qtd_origem,i.unidade)+' · origem' :
               i.quantidade_separada == null && !i.saldo_anterior
                 ? '—'
                 : qtd(
@@ -1834,7 +2095,7 @@ export function abrirDepartamentosProducao({
         i.sku,
         i.descricao,
         i.complemento_de ? qtdDesignada(i) + ' (complemento)' : qtd(i.qtd_origem, i.unidade),
-        situacao(i.situacao_separacao),
+        incluidoNaConferencia(i) ? 'Separado · conferência' : situacao(i.situacao_separacao),
         i.separador || '—',
       ];
     });
@@ -1900,15 +2161,18 @@ export function abrirDepartamentosProducao({
   async function carregar() {
     if (ocupado || encerrado || !atual()) return;
     const g = ++geracao;
+    const iniciouCarregamento = performance.now();
+    let tempoRespostaMs = null, consultaConfirmada = false;
     travar(true);
     mensagem('Consultando itens…');
     atualizarPeriodo();
     limparMapa();
     try {
       const iniciou = performance.now();
-      const r = await request('departamentos', {}, g);
+      const r = await request('departamentos', consultaOperacionalV3 ? { periodo: periodoSelecionado } : {}, g);
       if (!r) return;
       const duracao = Math.max(0,Math.round(performance.now()-iniciou));
+      tempoRespostaMs = duracao;
       if (
         r.modo !== 'DEPARTAMENTOS' ||
         !Array.isArray(r.itens) ||
@@ -1919,8 +2183,8 @@ export function abrirDepartamentosProducao({
         throw Error('Lista inválida.');
       if (r.itens.some(i=>!i.grupo_separacao)) throw Error('Classificação de grupos indisponível. Atualize o portal.');
       for (const i of r.itens) grupoSeparacao(i);
+      if (!Array.isArray(r.status_elegiveis) || !r.status_elegiveis.length || r.status_elegiveis.some(s=>!statusConfiguraveis.slice(0,6).some(([k])=>k===s))) throw Error('Configuração de elegibilidade indisponível.');
       dados = r;
-      ultimaConsulta = {em:Date.now(),ms:duracao};
       paginaItens=0;
       assinaturaItens='';
       selecionados.clear();
@@ -1957,6 +2221,7 @@ export function abrirDepartamentosProducao({
       }
       renderPedidos();
       mensagem('Consulta concluída.');
+      consultaConfirmada = true;
       return true;
     } catch (e) {
       if (vivo(g)) {
@@ -1979,96 +2244,89 @@ export function abrirDepartamentosProducao({
       if (vivo(g)) {
         travar(false);
         render();
+        if (consultaConfirmada && dados && tempoRespostaMs !== null) {
+          historicoDesempenho.push(normalizarMedicaoConsultaProducao({
+            rota: obterRotaConsulta(), periodo: periodoSelecionado,
+            itens: dados.itens.length, redeMs: tempoRespostaMs,
+            totalMs: performance.now() - iniciouCarregamento, em: Date.now()
+          }));
+          if (historicoDesempenho.length > 8) historicoDesempenho.shift();
+          renderDiagnostico();
+        }
       }
     }
   }
   async function designar() {
     if (!podeOperar('designar') || ocupado || !dados || !atual() || salvar.disabled) return;
-    const alvo = alvoDesignacao(),
-      ctx = contextoDesignacao(alvo),
-      itens = alvo.map((i) => i.item_id).sort();
-    if (
-      !ctx ||
-      !itens.length ||
-      itens.length > 1000 ||
-      !dados.colaboradores.some(
-        (c) => c.id === sep.value && Array.isArray(c.lojas) && c.lojas.includes(ctx.loja)
-      )
-    )
-      return;
+    const alvo = alvoDesignacao(), ctx = contextoDesignacao(alvo);
+    if (!ctx || !alvo.length || alvo.length > 1000 ||
+        !dados.colaboradores.some(c => c.id === sep.value && Array.isArray(c.lojas) && c.lojas.includes(ctx.loja))) return;
     const p = {
-      revisao: dados.revisao,
-      separador: sep.value,
-      loja: ctx.loja,
-      rota: ctx.rota,
-      departamento: ctx.departamento,
-      grupo: ctx.grupo.chave,
-      revisao_grupo: ctx.grupo.revisao,
-      itens,
+      revisao:dados.revisao, separador:sep.value, loja:ctx.loja,
+      rota:ctx.rota, departamento:ctx.departamento, modo_separacao:ctx.modo,
+      ...(ctx.grupo ? {grupo:ctx.grupo.chave,revisao_grupo:ctx.grupo.revisao} : {}),
+      itens:ctx.itens
     };
     const chave = JSON.stringify(p);
-    if (!pendente || pendente.chave !== chave) pendente = { chave, id: crypto.randomUUID() };
-    if (
-      !window.confirm(
-        'Salvar ' +
-          itens.length +
-          ' item(ns) em uma designação fictícia? Não será enviado ao coletor.'
-      )
-    )
-      return;
+    if (!pendente || pendente.chave !== chave) pendente = { chave, id:crypto.randomUUID() };
+    if (!window.confirm('Salvar ' + alvo.length + ' item(ns) em uma única designação?')) return;
     const g = ++geracao;
     travar(true);
-    mensagem('Salvando rascunho…');
+    mensagem('Salvando designação…');
     let sucesso = false;
     try {
-      const r = await request('designar', { ...p, chave: pendente.id }, g);
+      const r = await request('designar', { ...p, chave:pendente.id }, g);
       if (!r) return;
-      if (r.modo !== 'DESIGNACAO' || r.itens !== itens.length) throw Error('Resultado inválido.');
+      if (r.modo !== 'DESIGNACAO' || r.itens !== p.itens.length) throw Error('Resultado inválido.');
       sucesso = true;
-      pendente = null;
     } catch (e) {
-      if (vivo(g))
-        mensagem(
-          'Designação não confirmada. Atualize a lista para verificar antes de tentar novamente.',
-          true
-        );
+      // A operação é atômica no servidor. A consulta confirma o resultado antes de nova tentativa.
     } finally {
       if (vivo(g)) {
         travar(false);
-        if (sucesso) {
-          selecionados.clear();
-          const carregou = await carregar();
-          if (carregou && !encerrado && atual())
-            mensagem('Designação de teste salva. Nenhuma tarefa enviada ao coletor.');
+        selecionados.clear();
+        pendente = null;
+        const carregou = await carregar();
+        if (!encerrado && atual()) {
+          mensagem(sucesso
+            ? 'Designação salva com sucesso: ' + p.itens.length + ' item(ns).' + (carregou ? '' : ' Atualize a lista.')
+            : 'Designação não confirmada. ' + (carregou ? 'Confira os itens que continuam pendentes antes de repetir.' : 'Atualize a lista antes de repetir.'), !sucesso || !carregou);
         }
       }
     }
   }
-  async function cancelar(id) {
-    if (
-      !podeOperar('cancelar_designacao') ||
-      ocupado ||
-      !atual() ||
-      !window.confirm('Cancelar este rascunho e liberar seus itens?')
-    )
-      return;
+  async function cancelar(id, administrativo = false) {
+    if (!podeOperar('cancelar_designacao') || ocupado || !atual()) return;
+    let motivo;
+    const interrupcao=typeof administrativo==='string'?administrativo:null;
+    if (administrativo) {
+      const fora=interrupcao==='encerrar_fora_separacao';
+      const limite=fora?240:300;
+      const texto=fora ? 'Encerrar esta designação? Confirme no sistema real que todos os pedidos já saíram da separação, que a atividade foi interrompida e que não há separação física sem conferência. Pendências antigas de equipamentos (mais de 30 minutos sem comunicação) não serão apagadas, mas poderão permanecer sem conciliação automática. Os registros existentes serão preservados. Deseja prosseguir?' : interrupcao ? (interrupcao==='cancelar_aberta'?'Cancelar a designação aberta?':'Encerrar a designação parcialmente executada?')+' Confirme com o separador que interrompeu a execução, que não há registros locais pendentes em nenhum equipamento e que não há separação física sem baixa. Os registros concluídos serão preservados e somente itens não executados serão liberados.' : 'Encerrar esta designação? Confirme que os pedidos já saíram da separação e que não existem baixas pendentes de sincronização no coletor. Os registros existentes serão preservados.';
+      if (!window.confirm(texto)) return;
+      motivo = window.prompt('Justificativa do encerramento administrativo (até '+limite+' caracteres):', '');
+      if (motivo === null) return;
+      motivo = motivo.trim();
+      if (!motivo || motivo.length > limite) { mensagem('Informe uma justificativa válida de até '+limite+' caracteres.', true); return; }
+    } else if (!window.confirm('Cancelar esta designação e liberar seus itens?')) return;
     const g = ++geracao;
     travar(true);
     let sucesso = false;
     try {
-      const r = await request('cancelar_designacao', { id }, g);
+      const r = await request('cancelar_designacao', interrupcao ? {id,motivo,confirmacao:true,interrupcao} : administrativo ? { id, motivo } : { id }, g);
       if (!r) return;
+      if(r.modo==='CANCELAMENTO'&&String(r.id)===String(id)&&r.situacao==='BLOQUEADA')throw Error(({SINCRONIZACAO:'Há registros do coletor aguardando sincronização. Sincronize antes de interromper a designação.',SINCRONIZACAO_RECENTE:'Existe uma pendência de sincronização comunicada nos últimos 30 minutos. Sincronize antes de encerrar.',CONFIRMACAO:'Confirme a conferência dos pedidos e informe uma justificativa válida.',PEDIDOS_OU_EXECUCAO:'Há pedidos ainda elegíveis, complementos ou itens em execução sem baixa. Confira antes de encerrar.',SUGESTOES:'Resolva as sugestões pendentes antes de interromper a designação.'}[r.motivo_bloqueio]||'Encerramento bloqueado pelo servidor.'));
       if (r.modo !== 'CANCELAMENTO' || r.id !== id || r.situacao !== 'CANCELADA')
         throw Error('Cancelamento inválido.');
       sucesso = true;
     } catch (e) {
-      if (vivo(g)) mensagem('Cancelamento não confirmado. Atualize a lista.', true);
+      if (vivo(g)) mensagem((e.message||'Cancelamento não confirmado.')+' Atualize a lista.', true);
     } finally {
       if (vivo(g)) {
         travar(false);
         if (sucesso) {
           const carregou = await carregar();
-          if (carregou && !encerrado && atual()) mensagem('Rascunho cancelado. Itens liberados.');
+          if (carregou && !encerrado && atual()) mensagem(administrativo && interrupcao!=='cancelar_aberta' ? 'Designação encerrada. Histórico preservado.' : 'Designação cancelada. Itens liberados.');
         }
       }
     }
@@ -2104,7 +2362,11 @@ export function abrirDepartamentosProducao({
       const rows = visiveis().filter(elegivelMapaProducao);
       if (!rows.length) throw Error('Nenhum item elegível nos filtros atuais.');
       const m = gerarMapasProducao(
-          rows.map((i) => (i.complemento_de ? { ...i, qtd_origem: i.quantidade_designada } : i))
+          rows.map((i) => {
+            const row = i.complemento_de ? { ...i, qtd_origem: i.quantidade_designada } : { ...i };
+            if (!gruposSelecionados.size) delete row.grupo_separacao;
+            return row;
+          })
         ),
         modelo = tipo.value,
         variante = varianteMapa.value;
@@ -2130,7 +2392,7 @@ export function abrirDepartamentosProducao({
         const g = entries[0],
           bloco = el('section', undefined, 'producao-mapa-grupo');
         const departamento =
-          modelo === 'analitico' ? fs.depto.value || 'Departamentos selecionados' : rotuloGrupoSeparacao(g);
+          modelo === 'analitico' ? fs.depto.value || 'Departamentos selecionados' : gruposSelecionados.size ? rotuloGrupoSeparacao(g) : g.departamento;
         const base = [
           ['h3', 'MAPA ' + nomes[modelo] + ' — ' + departamento],
           ['p', (labels.get(g.loja_id) || g.loja_id) + ' · Previsão: ' + periodo],
@@ -2139,8 +2401,7 @@ export function abrirDepartamentosProducao({
             'Rota: ' +
               (fs.rota.value || 'Todas as selecionadas') +
               ' · Gerado: ' +
-              gerado +
-              ' · Homologação',
+              gerado,
           ],
         ];
         if (modelo === 'analitico') {
@@ -2162,7 +2423,7 @@ export function abrirDepartamentosProducao({
             i.sku,
             i.ean,
             i.descricao,
-            rotuloGrupoSeparacao(i),
+            gruposSelecionados.size ? rotuloGrupoSeparacao(i) : i.departamento,
             qtd(i.quantidade, i.unidade),
             i.observacao,
           ]);
@@ -2193,22 +2454,22 @@ export function abrirDepartamentosProducao({
           if (modelo === 'consolidado') {
             if (variante === 'unidades') {
               const ordenados = [...entries].sort(
-                (a, b) => (b.unidades ?? -1) - (a.unidades ?? -1) || cmp(a.descricao, b.descricao)
+                (a, b) => (b.unidades ?? (b.unidades_confirmadas || -1)) - (a.unidades ?? (a.unidades_confirmadas || -1)) || cmp(a.descricao, b.descricao)
               );
               bloco.append(
                 tabelaMapa(
-                  ['Tem?', 'Descrição', 'EAN', 'SKU', 'Quantidade', 'Unidades', 'Separador'],
+                  ['Tem?', 'Separador', 'Descrição', 'EAN', 'SKU', 'Quantidade', 'Unidades'],
                   ordenados.map((i) => [
                     '',
+                    i.separadores.join(', '),
                     i.descricao,
                     i.ean,
                     i.sku,
                     qtd(i.quantidade, i.unidade),
-                    i.unidades ?? '—',
-                    i.separadores.join(', '),
+                    textoUnidadesMapa(i),
                   ]),
-                  [6, 34, 14, 9, 13, 10, 14],
-                  [...base, ['p', total], ['p', 'Unidades não informadas: —']]
+                  [6, 14, 34, 14, 9, 13, 10],
+                  [...base, ['p', total], ['p', 'UN + kg: unidades informadas e peso sem contagem. —: unidades não informadas.']]
                 )
               );
             } else

@@ -147,8 +147,8 @@ function portalDependenciasSolicitacoes(prefix, admin, obter) {
 const portalAcoesProducaoCandidatas = Object.freeze(
   [
     ['consultar_separacao_producao', 'Consultar separação'],
-    ['consultar_designacoes_producao', 'Consultar designações'],
-    ['gerenciar_designacoes_producao', 'Gerenciar designações'],
+    ['consultar_designacoes_producao', 'Consultar designações e açougue'],
+    ['gerenciar_designacoes_producao', 'Gerenciar designações e açougue'],
     ['emitir_mapas_producao', 'Emitir mapas de produção'],
     ['consultar_relatorios_producao', 'Consultar relatórios'],
     ['consultar_pedidos_producao', 'Consultar pedidos'],
@@ -165,11 +165,11 @@ function portalMontarProducaoPendente(root, doc = document, ativas = []) {
   const legend = doc.createElement('legend');
   const nota = doc.createElement('p');
   legend.textContent = ativas.some((k) => portalAcoesProducaoCandidatas.some(([a]) => a === k))
-    ? 'Produção — em integração'
+    ? 'Produção — permissões indisponíveis'
     : 'Produção';
   nota.className = 'nota';
   nota.textContent =
-    'Permissões em integração no ambiente de desenvolvimento. Ainda não disponíveis para concessão.';
+    'Estas permissões ainda não estão disponíveis para concessão.';
   fs.disabled = true;
   fs.append(legend, nota);
   for (const [, nome] of pendentes) {

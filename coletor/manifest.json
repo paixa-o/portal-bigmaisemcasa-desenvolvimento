@@ -1,5 +1,5 @@
 {
-  "name": "Bigmais Coletor — Desenvolvimento",
+  "name": "Coletor Bigmais — Desenvolvimento",
   "short_name": "Coletor DEV",
   "id": "./index.html",
   "start_url": "./index.html",
@@ -7,7 +7,7 @@
   "display": "standalone",
   "background_color": "#f4f6f9",
   "theme_color": "#ce003b",
-  "orientation": "any",
+  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "../global/assets/icon-192.png",

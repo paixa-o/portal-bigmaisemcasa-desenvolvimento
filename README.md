@@ -1,49 +1,35 @@
 # Portal Bigmais em Casa — Desenvolvimento
 
-Ambiente de desenvolvimento do portal. Referência da auditoria de 10/12/2026: versão v6.0.16, com revisões posteriores (branch de publicação `develop-v5.0.8`). O site oficial e seu banco são independentes. Nunca utilize dados reais de clientes em testes sem autorização.
+Este repositório reúne o portal de testes, com Supabase **experimental separado** do Supabase oficial. Os novos recursos devem ser construídos e homologados aqui antes de qualquer promoção.
 
-## Estrutura
+## Estado e versões
+- **Portal oficial em operação:** v7.3.4, repositório `paixa-o/portal-bigmaisemcasa`, publicado em `portalbigmaisemcasa.com.br`.
+- **Desenvolvimento atualmente publicado:** branch `develop-v5.0.8`, linha antiga v6.0.16.
+- **Base candidata atualizada:** `sync/paridade-candidata-v734-20261219`, código v7.3.4 obtido da origem oficial `5738667e3bf6e0dd608a324443cf6d970f9ddd3d`, com adaptações de ambiente e testes.
+- **Candidata para revisão:** PR #6, ainda em rascunho. Não publicar antes de concluir compatibilidade do Supabase experimental e testes em equipamentos.
+- **Backup da branch antiga:** `backup/desenvolvimento-antes-paridade-20261219`.
 
-- `index.html`: entrada do portal administrativo.
-- `global/css/`: identidade visual, componentes, layout, estilos dos módulos e impressão.
-- `global/js/`: controlador do portal, configuração, validações, autenticação e utilitários.
-- `solicitacoes/`: comunicação e estilos de consulta.
-- `entregas/motorista/`: consulta individual de entregas.
-- `horas/`: cálculo e relatório de horas.
-- `producao/`: importação, gestão de produção, designações, mapas e coletor.
-- `coletor/`: aplicativo de separação e fila offline.
-- `supabase/`: funções de servidor e scripts SQL de produção (módulo funcional; não implica ambiente oficial).
-- `docs/`: decisões, histórico e scripts de administração e migração.
-- `scripts/`: ferramentas de manutenção; não são publicados no site.
-- `.github/workflows/`: validação e publicação do ambiente de desenvolvimento.
+## Isolamento obrigatório
+- Banco DEV: `lnvasplogizmwksncqhs`. **Nunca** apontar os arquivos públicos para a base oficial.
+- Função Edge de Produção no DEV: `bigmais-producao-dev`, atualmente v30, com v3/v4 aditivas de leitura e rotas anteriores preservadas.
+- Consulta pública de Separação DEV: `bigmais-consulta-separacao-dev`, v1, com RPC exclusiva, controle de limite por origem, sem chave de serviço no frontend. Publicação da página ainda pendente da integração da candidata.
+- Domínio DEV: `https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/`.
+- Publicação oficial e Supabase de produção não recebem mudanças por uma atualização nesta candidata.
+- Coletor e PWA mantêm identidades e armazenamento próprios; não limpar pendências offline nem copiar dados reais.
 
-## Execução local
+## Documentos essenciais
+- [Paridade e pendências do ambiente](docs/PARIDADE-DESENVOLVIMENTO.md) — **leitura obrigatória** antes de liberar DEV.
+- [Inventário de funções RPC](docs/AUDITORIA-FUNCOES-PARIDADE-20261220.md) — registra zero assinaturas ausentes, 26 definições divergentes e suas exigências de homologação, riscos e ordem de homologação.
+- [Manual de utilização](docs/MANUAL-DO-USUARIO.md) — funções de negócio da versão 7.3.4; o acesso e as permissões no DEV dependem de homologação.
+- [Arquitetura](docs/ARQUITETURA-E-MAPA.md) e [Catálogo de módulos](docs/CATALOGO-DE-MODULOS-E-FLUXOS.md) — explicam a referência oficial; observar as adaptações desta branch.
+- [Política de documentação](docs/POLITICA-DOCUMENTACAO.md) — toda funcionalidade nova ou mudança visível exige revisão do manual.
 
-Requer Node.js 22 para verificações JavaScript. Sirva o diretório raiz por HTTP, por exemplo `python -m http.server 8788` (se Python 3 estiver instalado), e abra `http://localhost:8788/`. O portal se comunica com o Supabase experimental, inclusive em execução local. Não altere dados reais para testar. A execução local não substitui a homologação no GitHub Pages.
+## Testes e publicação
+Execute `node --test tests/*.test.mjs` e acompanhe `.github/workflows/validar-paridade-dev-v734.yml`. O workflow `publicar-desenvolvimento-v734.yml` faz pré-validação da montagem na candidata, **sem publicar**; o deploy só pode ocorrer após liberação da branch de desenvolvimento.
 
-## Desenvolvimento e manutenção
+As **21 migrações de paridade** executadas no Supabase experimental estão registradas em `supabase/desenvolvimento/` (status, colunas, consultas v3/v4, quatro tabelas privadas, consulta pública, imutabilidade de designações, agrupamento PEDIDO, auxiliares de leitura, captura/proteção de snapshots, encerramento, contratos internos restritos, proteção de reservas/retiradas, cancelamento interno em sombra e contratos de complementação ainda sem acesso público, Coletor e Açougue em sombra, contexto de status elegíveis e modo PEDIDO na RPC pública). As outras SQLs e Edge Functions copiadas da produção são **arquivos de referência, não instrução para aplicar em lote**. Para cada mudança, conferir o banco vivo, o escopo por loja, os grants e o plano de reversão.
 
-Use nomes descritivos em português, minúsculos e separados por hífen para arquivos novos. Não adicione números de revisão ao nome de arquivos de funcionamento; use commits e tags. Mantenha IDs, classes e contratos de servidor existentes até uma migração testada. Indentação de dois espaços, UTF-8 e fim de linha LF. Evite compactar os arquivos-fonte.
+**Regra principal:** desenvolver no DEV, homologar com dados fictícios e só então promover alterações específicas ao oficial. Não editar nem sincronizar dados de produção nesta fase.
 
-A configuração do Prettier é uma referência para novas alterações. O código legado ainda está sendo migrado. Com Node e acesso ao registro npm, instale as ferramentas usando `npm ci --ignore-scripts`; utilize `npm run format:check -- caminho/do/arquivo` ou diretamente `npx prettier --check caminho/do/arquivo`. Para formatar um arquivo específico, use `npx prettier --write caminho/do/arquivo`. Revise o diff antes de publicar, especialmente HTML e JavaScript. Não aplique formatação global sem regressão.
-
-Execute `npm ci --ignore-scripts`, `npm test` (todos os testes cadastrados) e `npm run audit:estrutura` (inventário e candidatos CSS). O teste isolado do coletor continua disponível em `node --test coletor/offline.test.mjs`. A publicação verifica sintaxe, testes e recursos locais referenciados no HTML. Testes funcionais e visuais no portal ainda são necessários.
-
-## Publicação
-
-A branch `develop-v5.0.8` é a origem do site de desenvolvimento. O workflow utiliza uma lista explícita de recursos públicos. Qualquer mudança de caminho precisa ser refletida nessa lista. Não publicar SQL, documentação, segredos ou ferramentas de manutenção. Verifique o resultado do workflow antes de validar no navegador.
-
-Não execute scripts históricos do Supabase em bloco: eles representam etapas, backups e ensaios distintos. A promoção ao ambiente oficial requer revisão, backup, autorização e homologação separada.
-
-## Documentação
-
-- [Organização do código](docs/organizacao-do-codigo.md): mapa de nomes antigos/novos e etapas de refatoração.
-- [Cadastro unificado](docs/cadastro-unificado-lojas-permissoes.md): regras de funcionários, acessos e lojas.
-- [Coletor offline](docs/producao-coletor-offline.md): contexto da fila local.
-- [Histórico da revisão 8](LEIA-ME.txt): registro legado; não utilizar como instrução atual de instalação.
-
-O controlador e o HTML já passaram por ciclos de formatação e modularização. A auditoria de 10/12/2026 identificou desvios posteriores de formatação; a normalização é preparada em branch isolada, sem alterar a lógica. O controlador central ainda concentra coordenação e fluxos legados. A reconstrução integral do banco e os testes visuais permanecem pendentes.
-
-## Guia de transferência técnica
-
-Consulte [guia de transferência](docs/guia-transferencia-ti.md), [rastreabilidade SQL](docs/rastreabilidade-sql-dev.md) e [auditoria de segurança](docs/auditoria-grants-dev.md). A publicação oficial permanece condicionada à homologação.
+## Marco de prontidão para desenvolver novas funções
+A interface 7.3.4, o esquema e as assinaturas de RPC estão preparados para uso como **ambiente de desenvolvimento isolado**, sem promoção ao portal oficial. Há 26 definições de função ainda distintas e vários testes operacionais em dispositivo a cumprir **antes da promoção de qualquer nova funcionalidade à produção**. O Açougue independente v740 permanece desligado. Nenhum dado pessoal/comercial será copiado do oficial, e o backup do DEV anterior está em `backup/desenvolvimento-antes-paridade-20261219`. Os detalhes, restrições e passos de homologação estão no documento de paridade.

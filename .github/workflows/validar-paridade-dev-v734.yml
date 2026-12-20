@@ -1,0 +1,30 @@
+name: Validar paridade isolada de desenvolvimento
+on:
+  push:
+    branches:
+      - sync/paridade-candidata-v734-20261219
+  pull_request:
+    branches:
+      - develop-v5.0.8
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar isolamento do ambiente DEV
+        run: node --test tests/dev-ambiente-paridade.test.mjs
+      - name: Validar sintaxe dos recursos JavaScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' arquivo; do
+            node --check "$arquivo"
+          done < <(find global producao coletor consulta-separacao entregas solicitacoes acompanhar horas home login admin -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+      - name: Testar contratos e regressões v7.3.4
+        run: node --test tests/*.test.mjs

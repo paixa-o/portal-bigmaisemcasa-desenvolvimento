@@ -265,3 +265,43 @@ body.modo-acougue:not(.print53Ativo, .producaoConferenciaImprimindo) {
   padding: 0; border: 0; gap: 5px; flex-direction: column;
 }
 
+
+/* Sequência de preparo: seletor compacto, também disponível em tela cheia. */
+.modo-acougue .acougue-modos {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  padding: 3px;
+  background: #e8edf1;
+  border-radius: 10px;
+}
+.modo-acougue .acougue-topo .acougue-modos button.sec {
+  margin: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  border-color: transparent;
+  background: transparent;
+  font-weight: 650;
+}
+.modo-acougue .acougue-topo .acougue-modos button[aria-pressed="true"] {
+  background: #fff;
+  color: #143e2e;
+  border-color: #a3bdb0;
+  box-shadow: 0 1px 3px #0001;
+}
+
+/* Pendências de atendimento separadas da execução, recolhidas por padrão. */
+.modo-acougue .acougue-pendencias-cliente {
+  border: 1px solid #ded5ba;
+  background: #fffdf6;
+  color: #564a2a;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.modo-acougue .acougue-pendencias-cliente summary { cursor:pointer; font-weight:650; }
+.modo-acougue .acougue-pendencia-cliente { border-top:1px solid #e9e3d5; padding:8px 0; }
+.modo-acougue .acougue-pendencia-cliente p { margin:3px 0 0; }
+.modo-acougue .acougue-foco .acougue-pendencias-cliente { width:min(100%,1460px); margin:4px auto; }

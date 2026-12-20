@@ -62,6 +62,8 @@ async function portalEnviarRest({ base, chave, token, path, body, auth = false }
     );
     e.status = response.status;
     e.code = typeof data?.code === 'string' ? data.code : null;
+    // O texto bruto só é usado para correspondências explícitas com mensagens seguras.
+    e.serverMessage = typeof data?.message === 'string' ? data.message : null;
     if (Object.hasOwn(PORTAL_MENSAGENS_API, data?.message))
       e.message = PORTAL_MENSAGENS_API[data.message];
     if (response.status === 429)
@@ -110,6 +112,25 @@ async function portalEnviarEdge({ base, chave, op, payload }) {
   }
   if (op === 'entrarUsuarioExperimental' && resp.status === 429) {
     throw Error('Muitas tentativas. Aguarde um momento antes de tentar novamente.');
+  }
+  // Mensagens controladas da função de comprovantes; não exponha respostas arbitrárias.
+  if (
+    (op === 'concluirPortalExperimental' || op === 'baixarPortalExperimental') &&
+    !resp.ok &&
+    r?.ok === false
+  ) {
+    const mensagens = {
+      400: ['Dados inválidos.', 'Confira a revisão e a confirmação de produção.', 'PDF inválido.'],
+      401: ['Sessão inválida.', 'Sessão inválida ou indisponível.'],
+      403: ['Operação não autorizada ou estorno indisponível.'],
+      413: ['Requisição muito grande.'],
+      502: [
+        'Arquivo não confirmado no Drive. Confira antes de repetir.',
+        'Conclusão não confirmada. Consulte o status antes de repetir.',
+        'Operação não confirmada.',
+      ],
+    };
+    if (mensagens[resp.status]?.includes(r.mensagem)) throw Error(r.mensagem);
   }
   if (!resp.ok || !r || typeof r.ok !== 'boolean') {
     throw Error('Resposta do servidor não confirmada (HTTP ' + resp.status + ').');
@@ -236,7 +257,7 @@ async function portalValidarProducao(base, chave, obterToken, atual, body, signa
   try {
     r = await portalFetchProducao(base, chave, obterToken(), body, signal);
   } catch {
-    throw Error('Não foi possível validar no servidor experimental. Tente novamente.');
+    throw Error('Não foi possível validar no servidor. Tente novamente.');
   }
   if (!atual()) throw Error('Sessão indisponível.');
   let data;

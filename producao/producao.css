@@ -18,6 +18,33 @@
   flex: 0 1 auto;
   min-height: 42px;
 }
+/* O atalho externo mantém o mesmo formato e contraste dos botões secundários. */
+#painelProducao .producao-nav-v615 a.producao-nav-link {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid #b6c9d6;
+  border-radius: 9px;
+  background: #fff;
+  color: #24516f;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+}
+#painelProducao .producao-nav-v615 a.producao-nav-link:hover {
+  background: #f3f8fb;
+  border-color: #90b2c6;
+}
+#painelProducao .producao-nav-v615 a.producao-nav-link:focus-visible {
+  outline: 3px solid #2275bb;
+  outline-offset: 2px;
+}
 #painelProducao .producao-nav-v615 button[aria-pressed='true'] {
   background: #a8102b;
   color: #fff;
@@ -458,6 +485,11 @@
   #producaoConferenciaImpressao .producao-conferencia-grupo + .producao-conferencia-grupo {
     break-before: page;
     page-break-before: always;
+  }
+  #producaoConferenciaImpressao.producao-conferencia-continua .producao-conferencia-grupo + .producao-conferencia-grupo {
+    break-before: auto;
+    page-break-before: auto;
+    margin-top: 10px !important;
   }
   #producaoConferenciaImpressao table {
     display: table !important;
@@ -1071,7 +1103,7 @@
 #producaoColetorDialog .coletor-acesso-endereco { margin: 0; font-size: 13px; overflow-wrap: anywhere; user-select: all; }
 #producaoColetorDialog .coletor-acesso-link { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 9px 14px; border-radius: 10px; background: #bd0036; color: #fff; font-weight: 600; text-decoration: none; }
 
-/* Gestão do açougue — restrita à área de produção. */
+/* Gestão do açougue — seletores limitados ao módulo. */
 #painelProducao .gestao-acougue, #painelProducao .gestao-acougue-pedidos { display: grid; gap: 14px; }
 #painelProducao .gestao-acougue-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
 #painelProducao .gestao-acougue-filtros input { max-width: 320px; flex: 1; }
@@ -1082,8 +1114,6 @@
 #painelProducao .gestao-acougue-dialog { width: min(640px,94vw); max-height: 88vh; overflow: auto; padding: 22px; border: 1px solid #cbd5e1; border-radius: 14px; }
 #painelProducao .gestao-acougue-dialog :is(label,button,input,textarea) { display: block; width: 100%; margin: 8px 0; }
 @media(max-width:650px){ #painelProducao .gestao-acougue-item { grid-template-columns: 1fr; } #painelProducao .gestao-acougue-estado { text-align: left; } }
-
-/* Janela compacta de sugestão avulsa. */
 #painelProducao .gestao-acougue-dialog-compacto { width: min(760px,94vw); }
 #painelProducao .gestao-acougue-busca { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 10px; }
 #painelProducao .gestao-acougue-busca > button { width: auto; margin-bottom: 16px; }
@@ -1093,8 +1123,6 @@
 #painelProducao .gestao-acougue-produto-escolhido { background:#eef5f0; color:#204b34; padding:12px; border-radius:8px; }
 #painelProducao .gestao-acougue-produto-escolhido p { margin:4px 0 0; }
 @media(max-width:500px){ #painelProducao .gestao-acougue-busca,#painelProducao .gestao-acougue-duas-colunas { grid-template-columns:1fr; gap:0; } #painelProducao .gestao-acougue-busca > button { width:100%; margin:0 0 8px; } }
-
-/* Gestão: resultado operacional e ações de atendimento em primeiro plano. */
 #painelProducao .gestao-acougue-pedido{padding:18px;}
 #painelProducao .gestao-acougue-pedido-cab{padding-bottom:10px;border-bottom:1px solid #d5dde5;}
 #painelProducao .gestao-acougue-indicadores{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
@@ -1115,7 +1143,6 @@
 #painelProducao .gestao-acougue-dialog :is(input,textarea,select):focus{outline:2px solid #296ed2;outline-offset:2px;}
 #painelProducao .gestao-acougue-dialog label{font-weight:650;}
 #painelProducao .gestao-acougue-filtros select{min-height:42px;max-width:280px;}
-
 #painelProducao .gestao-acougue-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;}
 #painelProducao .gestao-acougue-acesso{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 15px;border:1px solid #b2becb;border-radius:10px;text-decoration:none;font-weight:650;color:inherit;}
 #painelProducao .gestao-acougue-qr{text-align:center;width:min(500px,94vw);}
@@ -1123,8 +1150,29 @@
 #painelProducao .gestao-acougue-qr .gestao-acougue-acoes{justify-content:center;}
 #painelProducao .gestao-acougue-qr .gestao-acougue-acoes button{width:auto;}
 #painelProducao .gestao-acougue-filtros label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:650;}
-
-/* Acesso direto ao painel: mesmo padrão de botão usado pelo QR Code. */
 #painelProducao .gestao-acougue-acoes > button.gestao-acougue-acesso { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; width:auto; margin:0; padding:9px 15px; white-space:nowrap; }
 #painelProducao .gestao-acougue-icone-externo { font-size:17px; line-height:1; font-weight:700; }
 #painelProducao .gestao-acougue-abrir:focus-visible { outline:2px solid #296ed2; outline-offset:2px; }
+#painelProducao .gestao-acougue-dialog .gestao-acougue-consentimento{width:auto;display:inline-block;margin-right:8px;}
+
+/* Relatório de conferência do açougue: A4 retrato, linhas compactas e cabeçalho repetido. */
+@page acougueConferenciaA4 { size: A4 portrait; margin: 9mm; }
+@media print {
+  body.producaoConferenciaImprimindo > #producaoConferenciaImpressao.acougue-relatorio-impressao { page: acougueConferenciaA4; }
+  #producaoConferenciaImpressao.acougue-relatorio-impressao .producao-conferencia-meta { margin-bottom: 8px; }
+  #producaoConferenciaImpressao.acougue-relatorio-impressao :is(td,th) { padding: 4px !important; height: auto; font-size: 10px !important; }
+  #producaoConferenciaImpressao.acougue-relatorio-impressao thead th:nth-child(1) { width: 15%; }
+  #producaoConferenciaImpressao.acougue-relatorio-impressao thead th:nth-child(2) { width: 38%; }
+  #producaoConferenciaImpressao.acougue-relatorio-impressao thead th:nth-child(3),
+  #producaoConferenciaImpressao.acougue-relatorio-impressao thead th:nth-child(4) { width: 12%; }
+  #producaoConferenciaImpressao.acougue-relatorio-impressao thead th:nth-child(5) { width: 17%; }
+  #producaoConferenciaImpressao.acougue-relatorio-impressao thead th:nth-child(6) { width: 6%; }
+}
+
+@media print {
+  #producaoConferenciaImpressao.acougue-relatorio-impressao .acougue-relatorio-grupo,
+  #producaoConferenciaImpressao.acougue-relatorio-impressao .acougue-relatorio-designacao { break-after: avoid; page-break-after: avoid; }
+  #producaoConferenciaImpressao.acougue-relatorio-impressao .acougue-relatorio-designacao th {
+    background: #f3f3f3 !important; border-top: 2px solid #777 !important; font-weight: 700;
+  }
+}

@@ -94,7 +94,7 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
     const [ha,hb]=await Promise.all([sha(a),sha(b)]);
     if(ha===hb||paresHomologacao.has(ha+':'+hb))falhar(400,'Selecione os relatórios reais Completo e Rotas.');
     let norm;
-    try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),inicial.lojas,true,undefined,true);}
+    try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),inicial.lojas,true,undefined,true,inicial.status_elegiveis);}
     catch{falhar(400,'Nenhum pedido autorizado ou arquivos inválidos. Confira os relatórios da mesma extração.');}
     if(!norm?.resumo||!Array.isArray(norm.pedidos)||norm.pedidos.length<1||norm.pedidos.length>2000||norm.resumo.itens>50000||norm.pedidos.some(p=>!Array.isArray(p.itens)||p.itens.length<1||p.itens.length>1000))falhar(400,'Limites da importação excedidos.');
     escopo(inicial,norm.pedidos);
@@ -102,6 +102,47 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
     if(r?.piloto_real!==true||typeof r.importacao_id!=='string'||typeof r.reenvio!=='boolean')falhar(409,'Atualização não confirmada. Consulte a base antes de reenviar.');
     return reply({ok:true,modo:'BASE_ATUALIZADA',resultado:{...r,ignorados:norm.resumo.ignorados||0}});
    }
+   // Admin v4: somente listagem de Hoje/Amanhã; não roteia alterações nem histórico.
+   // A propria RPC exige sessão Admin e a ação gerenciar_usuarios.
+   if(d?.op==='consulta_admin_operacional_v4'){
+    if(permissoesV2!==true||pilotoReal!==true)falhar(403,'Consulta administrativa indisponível.');
+    if(typeof d!=='object'||Array.isArray(d)
+      ||Object.keys(d).some(k=>!['op','periodo'].includes(k))
+      ||!['hoje','amanha'].includes(d.periodo))falhar(400,'Período administrativo inválido.');
+    const r=await api('/rest/v1/rpc/bigmais_exp_producao_admin_operacional_v4',secret,null,
+      {p_auth_id:u.id,p_session_id:cl.session_id,p_periodo:d.periodo},65000);
+    if(r?.homologacao!==true||r.modo!=='DEPARTAMENTOS'
+      ||typeof r.revisao!=='string'||!Array.isArray(r.itens)
+      ||!Array.isArray(r.designacoes)||!Array.isArray(r.colaboradores)
+      ||!Array.isArray(r.habilitacoes)||!Array.isArray(r.status_elegiveis)
+      ||!r.diagnostico||typeof r.diagnostico!=='object'||Array.isArray(r.diagnostico))
+      falhar(409,'Consulta administrativa não confirmada.');
+    return reply({ok:true,...r});
+   }
+
+   // Leitura operacional v3: mantém as RPCs de histórico e mutação anteriores intactas.
+   // A v3 também valida internamente sessão, autorização por área e escopo de lojas.
+   if(d?.op==='consulta_operacional_v3'){
+    if(permissoesV2!==true||pilotoReal!==true)falhar(403,'Consulta operacional indisponível.');
+    if(!d||typeof d!=='object'||Array.isArray(d)
+      ||Object.keys(d).some(k=>!['op','area','periodo'].includes(k))
+      ||!['departamentos','mapas'].includes(d.area)
+      ||!['hoje','amanha'].includes(d.periodo))falhar(400,'Período ou área inválidos.');
+    const c=contexto(await api('/rest/v1/rpc/bigmais_exp_producao_contexto_v2',secret,null,
+      {p_auth_id:u.id,p_session_id:cl.session_id,p_area:d.area}));
+    if(c.piloto_real!==true||c.area!==d.area||typeof c.administrador!=='boolean'
+      ||!Array.isArray(c.acoes)||c.acoes.some(k=>typeof k!=='string')
+      ||new Set(c.acoes).size!==c.acoes.length
+      ||!c.lojas.length||new Set(c.lojas.map(l=>l.id)).size!==c.lojas.length)falhar(403,'Contexto de produção inválido.');
+    const r=await api('/rest/v1/rpc/bigmais_exp_producao_consulta_operacional_v3',secret,null,
+      {p_auth_id:u.id,p_session_id:cl.session_id,p_area:d.area,p_periodo:d.periodo},65000);
+    if(r?.homologacao!==true||r.modo!=='DEPARTAMENTOS'||r.area!==d.area
+      ||typeof r.revisao!=='string'||!Array.isArray(r.itens)
+      ||!Array.isArray(r.designacoes)||!Array.isArray(r.colaboradores)
+      ||!Array.isArray(r.habilitacoes)||!Array.isArray(r.status_elegiveis))falhar(409,'Consulta operacional não confirmada.');
+    return reply({ok:true,...r});
+   }
+
    const v2=d&&typeof d==='object'&&!Array.isArray(d)&&typeof d.op==='string'&&d.op.endsWith('_v2');
    const areas=['departamentos','designacoes','mapas','relatorio','painel','importacao'];
    let area;
@@ -179,7 +220,7 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    const homologacao=real?!ficticio:ficticio;
    if(d.op==='confirmar'&&!homologacao)falhar(423,real?'Lote fictício não permitido no piloto real.':'Somente os arquivos fictícios de homologação podem ser gravados.');
    let norm;
-   try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),v2||real?inicial.lojas:undefined,real,undefined,real);}
+   try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),v2||real?inicial.lojas:undefined,real,undefined,real,inicial.status_elegiveis);}
    catch(e){const m=e instanceof Error?e.message:'';falhar(400,/^(Completo|Rotas) — linha [0-9]+:/.test(m)||/^(Completo|Rotas):/.test(m)?m:'Arquivos inválidos. Confira o formato UTF-8 e os relatórios.');}
    if(!norm?.resumo||!Array.isArray(norm.pedidos)||norm.pedidos.length<1||norm.pedidos.length>2000||norm.resumo.itens>50000||norm.pedidos.some(p=>!Array.isArray(p.itens)||p.itens.length<1||p.itens.length>1000))falhar(400,'Limites da importação excedidos.');
    escopo(inicial,norm.pedidos);

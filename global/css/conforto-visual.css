@@ -1249,6 +1249,16 @@
     --registro-texto: #166534;
     --registro-borda: #16a34a;
   }
+  [data-cor-registro='feriado'] {
+    --registro-fundo: #fee2e2;
+    --registro-texto: #991b1b;
+    --registro-borda: #dc2626;
+  }
+  [data-cor-registro='facultativo'] {
+    --registro-fundo: #fef3c7;
+    --registro-texto: #92400e;
+    --registro-borda: #d97706;
+  }
   [data-cor-registro='folga'] {
     --registro-fundo: #f3e8ff;
     --registro-texto: #6b21a8;
@@ -1433,13 +1443,6 @@
     body[data-vista59='home'] > header .acoes-cabecalho #verificarVersao6 { order: 3; }
     body[data-vista59='home'] > header .acoes-cabecalho #estadoVersao6 { grid-column: 1 / -1; text-align: left; }
   }
-}
-
-/* Feriados legais: identidade distinta de férias, folgas e eventos. */
-@media screen {
-  [data-cor-registro='feriado'] { --registro-fundo: #fce7f3; --registro-texto: #831843; --registro-borda: #be185d; }
-  #agendaCalendario .agenda-dia-feriado { border-color: #be185d; }
-  #agendaCalendario .agenda-dia-feriado > strong { color: #831843; }
 }
 
 /* Agenda: superfícies neutras e indicadores semânticos discretos.

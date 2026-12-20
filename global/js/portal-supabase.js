@@ -241,6 +241,7 @@ function clearSession() {
   limparMeuPerfil();
   fecharAcessoColetor();
   $('meuPerfilAbrir').hidden = true;
+  $('portalManualAjuda').hidden = true;
   previaAgendaHome.limpar();
   gestaoCargos.limpar();
   gestaoEquipeColaboradores.limpar();
@@ -567,7 +568,7 @@ async function edgeDev(op, payload) {
   return portalEnviarEdge({ base: BASE, chave: EDGE_PUBLIC_KEY, op, payload });
 }
 // Sessão por aba: renovação rotativa, limite local de jornada e inatividade.
-const SESSAO_DEV83 = 'bigmais:desenvolvimento:lnvasplogizmwksncqhs:session:v1';
+const SESSAO_DEV83 = 'bigmais:producao:lnvasplogizmwksncqhs:session:v1';
 
 let sessaoDev83 = null,
   sessaoRenovando606 = false,
@@ -891,6 +892,7 @@ async function abrirSessaoDev83(tipo, ms) {
       $('painelMinhas').hidden = true;
       $('sair').hidden = false;
       $('meuPerfilAbrir').hidden = false;
+      $('portalManualAjuda').hidden = false;
       msg('Ainda não existem lançamentos de entregas para sua chapa.');
       return;
     }
@@ -904,6 +906,7 @@ async function abrirSessaoDev83(tipo, ms) {
     $('painelMinhas').hidden = false;
     $('sair').hidden = false;
     $('meuPerfilAbrir').hidden = false;
+    $('portalManualAjuda').hidden = false;
     msg();
     return;
   }
@@ -954,6 +957,7 @@ async function abrirSessaoDev83(tipo, ms) {
   $('portal').hidden = false;
   $('sair').hidden = false;
   $('meuPerfilAbrir').hidden = false;
+  $('portalManualAjuda').hidden = false;
   msg();
 }
 // Consulta de dados próprios sob demanda, sem armazenar informações pessoais no navegador.
@@ -1451,7 +1455,7 @@ $('cancelarNova').addEventListener('click', () => {
 $('nova').addEventListener('cancel', (e) => {
   if (busy) e.preventDefault();
 });
-async function refreshAfterWrite(loja, tipo, success, activeToken) {
+async function refreshAfterWrite(loja, tipo, success, activeToken, alerta = false) {
   const draft = currentFilters(),
     applied = filters
       ? { ...filters }
@@ -1508,7 +1512,7 @@ async function refreshAfterWrite(loja, tipo, success, activeToken) {
       ])
         $(id).value = draft[k] || '';
       syncBuscaManual59();
-      msg(success);
+      msg(success, alerta);
     }
   } catch {
     if (token === activeToken) {
@@ -1691,7 +1695,7 @@ let editSelected = null;
 const ed = (id) => $('ed_' + id);
 function syncEditControls() {
   ed('novaCampos').disabled = busy;
-  ed('salvarNova').disabled = busy;
+  ed('salvarNova').disabled = busy || !editSelected;
   ed('cancelarNova').disabled = busy;
   ed('novaTipo').disabled = busy;
   ed('novaLoja').disabled = true;
@@ -1784,14 +1788,19 @@ ed('nova').addEventListener('cancel', (e) => {
   e.preventDefault();
   if (!busy) clearEditSession();
 });
+// A validação nativa pode impedir o evento submit; neste caso, explicar o motivo na janela.
+ed('novaForm').addEventListener('invalid', () => {
+  ed('novaMsg').textContent =
+    'Há um campo obrigatório vazio ou inválido. Confira o campo destacado antes de salvar.';
+}, true);
 ed('novaForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (busy || !token || !editSelected || !canConvert(editSelected.r)) return;
   let payload;
   try {
     payload = editPayload();
-  } catch (e) {
-    ed('novaMsg').textContent = e.message;
+  } catch (erro) {
+    ed('novaMsg').textContent = erro.message;
     return;
   }
   const activeToken = token,
@@ -1805,8 +1814,8 @@ ed('novaForm').addEventListener('submit', async (e) => {
         labels[payload.p_tipo] +
         '? Um novo protocolo será gerado, mantendo o histórico da alteração.'
     )
-  )
-    return;
+  ) return;
+
   setBusy(true);
   ed('novaMsg').textContent = 'Salvando alterações...';
   try {
@@ -1825,41 +1834,45 @@ ed('novaForm').addEventListener('submit', async (e) => {
           !data.protocolo.startsWith(payload.p_tipo + '-')) ||
       typeof data.alterado !== 'boolean' ||
       !/^[a-f0-9]{32}$/.test(data.revisao ?? '')
-    )
-      throw Error('Resposta inesperada.');
+    ) throw Error('Resposta inesperada.');
+
+    // Verifica no próprio banco a modalidade e o endereço retornados pela gravação.
+    // Falha de releitura NÃO autoriza repetir automaticamente uma edição já processada.
+    let confirmado = false;
+    try {
+      const { data: leitura } = await post(
+        '/rest/v1/rpc/bigmais_exp_ler_edicao_dev_trc',
+        { p_protocolo: data.protocolo },
+        true
+      );
+      if (token !== activeToken) return;
+      confirmado = portalConfirmarPersistenciaEdicao(payload, data, leitura);
+    } catch {}
+    if (token !== activeToken) return;
+
     clearEditSession();
     await refreshAfterWrite(
       r.loja,
       payload.p_tipo,
-      data.alterado
-        ? 'Alterações salvas: ' + data.protocolo + '.'
-        : 'Nenhuma alteração necessária.',
-      activeToken
+      confirmado
+        ? data.alterado
+          ? 'Alterações salvas e conferidas: ' + data.protocolo + '.'
+          : 'Nenhuma alteração necessária. Registro conferido.'
+        : 'O servidor respondeu à gravação, mas não foi possível confirmar a modalidade e o endereço. Confira a solicitação antes de repetir.',
+      activeToken,
+      !confirmado
     );
-  } catch (e) {
+  } catch (erro) {
     if (token !== activeToken) return;
-    if (e.code === '22023') {
-      ed('novaMsg').textContent =
-        'Dados rejeitados pelo servidor. Confira os campos, SKU e quantidades.';
-    } else {
+    if (erro.status === 401) {
       clearEditSession();
-      if (e.status === 401) {
-        clearSession();
-        msg('Sessão inválida. Entre novamente e confira o registro antes de repetir.', true);
-      } else {
-        try {
-          await page(filters, [null]);
-        } catch {}
-        if (token === activeToken)
-          msg(
-            e.code === '40001'
-              ? 'Outro usuário alterou a solicitação. Abra novamente e confira os dados atuais.'
-              : e.code === '23514' || e.code === '42501'
-                ? 'Edição bloqueada pelo servidor. Confira o status, vínculo com estorno e permissões.'
-                : 'Não foi possível confirmar a gravação. Reabra e confira os dados antes de repetir.',
-            true
-          );
-      }
+      clearSession();
+      msg('Sessão inválida. Entre novamente e confira o registro antes de repetir.', true);
+    } else {
+      // Mantém o conteúdo digitado. Conflitos e resultados indeterminados exigem reabertura,
+      // para não reenviar a mesma alteração com uma revisão possivelmente desatualizada.
+      ed('novaMsg').textContent = portalMensagemErroEdicao(erro);
+      if (erro.code !== '22023') editSelected = null;
     }
   } finally {
     setBusy(false);
@@ -2377,7 +2390,7 @@ $('pdfForm').addEventListener('submit', async (e) => {
       token: active,
       protocolo: r.protocolo,
       revisao: rev,
-      confirmacao: 'EXP',
+      confirmacao: 'PROD',
       pdf: encoded,
     });
     if (token !== active || pdfSelected !== r) return;
@@ -7480,7 +7493,7 @@ function protegerLink609(link, callback) {
   if (!/^[A-Za-z0-9_-]{16,512}$/.test(tokenHash))
     throw Error('Link de recuperação inválido. Solicite um novo link.');
   const destino = new URL(callback);
-  destino.searchParams.set('v', 'v6.0.16');
+  destino.searchParams.set('v', 'v7.2.4');
   destino.hash = 'bigmais_recovery=' + encodeURIComponent(tokenHash);
   return destino.href;
 }
@@ -7634,11 +7647,12 @@ $('ativar51Form').addEventListener('submit', async (e) => {
   if (
     ![
       'https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/recuperar-senha.html',
-      'http://127.0.0.1:8765/recuperar-senha.html',
+      'https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/recuperar-senha.html',
+      'https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/recuperar-senha.html',
     ].includes(callback)
   ) {
     $('ativar51Msg').textContent =
-      'Primeiro acesso disponível no endereço oficial ou na homologação local autorizada.';
+      'Primeiro acesso disponível no endereço oficial autorizado.';
     return;
   }
   setBusy(true);
@@ -7886,16 +7900,16 @@ let previaProducaoFecharV1 = null,
 const producaoAbas615 = [
   ['departamentos', 'producaoSeparacao615'],
   ['designacoes', 'producaoDesignacoes615'],
-  ['acougue', 'producaoAcougueGestao'],
   ['mapas', 'producaoMapas615'],
   ['relatorio', 'producaoRelatorio616'],
   ['painel', 'producaoPedidos615'],
   ['importacao', 'producaoImportacao615'],
+  ['acougue','producaoAcougueGestao'],
 ];
 function producaoAbasPermitidas() {
   if (!token || minMode) return [];
-  const abas = portalAbasProducaoAutorizadas(permissions, acRoot54());
-  return abas.includes('designacoes') ? [...abas,'acougue'] : abas;
+  const abas=portalAbasProducaoAutorizadas(permissions, acRoot54());
+  return abas.includes('designacoes')?[...abas,'acougue']:abas;
 }
 function producaoAba615(modo) {
   for (const [m, id] of producaoAbas615) {
@@ -7920,6 +7934,12 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
   if (busy || !abas.length || previaProducaoAbrindoV1) return;
   if (!abas.includes(modo)) modo = abas[0];
   const delegado = !acRoot54();
+  // Liberação gradual: somente leitores delegados em Separação/Mapas usam v3.
+  // Admin, Designações e Relatórios continuam com seus contratos completos.
+  const consultaV3Delegada = delegado && ['departamentos','mapas'].includes(modo);
+  const consultaAdminV4 = !delegado && ['departamentos','mapas'].includes(modo);
+  // Apenas a rota efetivamente utilizada; não armazena identidades nem dados comerciais.
+  let rotaUltimaConsulta = delegado ? 'delegado-v2' : 'admin-v1';
   let operacoesDelegadas = [];
   const status = $('producaoStatus615');
   if (previaProducaoFecharV1?.podeNavegar && !previaProducaoFecharV1.podeNavegar()) {
@@ -7930,7 +7950,10 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
     !delegado &&
     !$('painelProducao').hidden &&
     previaProducaoFecharV1?.mostrarAba &&
-    ['departamentos', 'designacoes', 'mapas', 'relatorio'].includes(modo)
+    ['departamentos', 'designacoes', 'mapas', 'relatorio'].includes(modo) &&
+    // A resposta v4 e so operacional. Abrir nova instancia ao entrar ou sair da visao diaria.
+    !['departamentos','mapas'].includes(modo) &&
+    !['departamentos','mapas'].includes(previaProducaoFecharV1?.estadoNavegacao?.()?.aba)
   ) {
     if (previaProducaoFecharV1.mostrarAba(modo)) {
       producaoAba615(modo);
@@ -7955,31 +7978,48 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
     !$('portal').hidden;
   const autorizar = async () => {
     if (!atual()) throw Error('Sessão indisponível.');
-    const data = delegado
+    const data = delegado || modo==='acougue'
       ? await portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, {
           op: 'contexto_v2',
-          area: modo === 'acougue' ? 'designacoes' : modo,
+          area: modo==='acougue'?'designacoes':modo,
         })
       : (await post('/rest/v1/rpc/bigmais_exp_producao_contexto_v1', {}, true)).data;
     if (
       !atual() ||
       data?.modo !== 'PREVIA' ||
       data.gravacao_liberada !== false ||
-      (delegado && data.area !== (modo === 'acougue' ? 'designacoes' : modo))
+      ((delegado||modo==='acougue') && data.area !== (modo==='acougue'?'designacoes':modo))
     )
       throw Error('Acesso à prévia indisponível.');
     return data;
   };
   const validarServidor = (body, signal) => {
-    if (modo === 'acougue') {
-      if (!['gestao_acougue_listar','gestao_acougue_buscar','gestao_acougue_enviar','gestao_acougue_avulsas','gestao_acougue_enviar_avulsa','gestao_acougue_consultar_avulsa','gestao_acougue_decidir_sugestao'].includes(body.op)) throw Error('Operação inválida.');
-      return portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, body, signal);
+    if(modo==='acougue'){
+      if(!['gestao_acougue_listar','gestao_acougue_buscar','gestao_acougue_enviar','gestao_acougue_avulsas','gestao_acougue_enviar_avulsa','gestao_acougue_consultar_avulsa','gestao_acougue_decidir_sugestao','cancelar_designacao_v2'].includes(body.op))throw Error('Operação inválida.');
+      return portalValidarProducao(BASE,EDGE_PUBLIC_KEY,()=>token,atual,body,signal);
+    }
+    if (consultaAdminV4 && body.op === 'departamentos') {
+      rotaUltimaConsulta = 'admin-v4';
+      return portalValidarProducao(BASE,EDGE_PUBLIC_KEY,()=>token,atual,
+        {op:'consulta_admin_operacional_v4',periodo:body.dados?.periodo},signal)
+        .catch((erro)=>{
+          if(signal?.aborted||!atual())throw erro;
+          // Retorno compatível: o listar da v1 NÃO aceita parametros adicionais.
+          // O modulo continua filtrando Hoje/Amanha localmente quando o fallback ocorrer.
+          rotaUltimaConsulta = 'admin-v1-fallback';
+          return portalValidarProducao(BASE,EDGE_PUBLIC_KEY,()=>token,atual,
+            {op:'departamentos',dados:{}},signal);
+        });
     }
     if (delegado) {
       if (modo === 'painel' && ['painel', 'detalhe'].includes(body.op))
         body = { ...body, op: body.op + '_v2' };
-      else if (modo !== 'painel' && body.op === 'departamentos')
-        body = { op: 'consulta_area_v2', area: modo };
+      else if (modo !== 'painel' && body.op === 'departamentos') {
+        rotaUltimaConsulta = consultaV3Delegada ? 'delegado-v3' : 'delegado-v2';
+        body = consultaV3Delegada
+          ? { op: 'consulta_operacional_v3', area: modo, periodo: body.dados?.periodo }
+          : { op: 'consulta_area_v2', area: modo };
+      }
       else if (
         operacoesDelegadas.includes(body.op) &&
         portalProducaoOperacoesDelegadas(permissions, modo).includes(body.op)
@@ -7987,6 +8027,8 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
         body = { ...body, op: body.op + '_v2' };
       else throw Error('Operação não autorizada para esta área.');
     }
+    if(body.op==='cancelar_designacao')body={...body,op:'cancelar_designacao_v2'};
+    if (!delegado && body.op === 'departamentos') rotaUltimaConsulta = 'admin-v1';
     return portalValidarProducao(BASE, EDGE_PUBLIC_KEY, () => token, atual, body, signal);
   };
 
@@ -8005,18 +8047,19 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
     const opcoes = {
       autorizar,
       validarServidor,
+      obterRotaConsulta: () => rotaUltimaConsulta,
       atual,
       host: $('producaoConteudo615'),
       onClose: () => {
         if (g === previaProducaoGeracaoV1) previaProducaoFecharV1 = null;
       },
     };
-    if (modo === 'acougue') {
-      const m=await import('../../producao/acougue-gestao.mjs?v=11-hoje');
+    if(modo==='acougue'){
+      const m=await import('../../producao/acougue-gestao.mjs?v=v7.3.2-r13');
       if(!atual())return;
       previaProducaoFecharV1=m.abrirGestaoAcougue({...opcoes,pedidoInicial:navegacao?.pedido||''});
     } else if (modo === 'importacao') {
-      const m = await import('../../producao/previa-ui.mjs?v=v6.0.17-documentos2');
+      const m = await import('../../producao/previa-ui.mjs?v=20261218-em-analise-1');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPreviaProducao({
         ...opcoes,
@@ -8024,11 +8067,11 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
         pilotoReal: contexto.piloto_real === true,
       });
     } else if (modo === 'painel') {
-      const m = await import('../../producao/painel-ui.mjs?v=v6.0.17-retomar6');
+      const m = await import('../../producao/painel-ui.mjs?v=v7.3.4-painel-hoje-20261219');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirPainelProducao({...opcoes, navegacaoInicial: navegacao?.aba === 'painel' ? navegacao : null});
     } else {
-      const m = await import('../../producao/departamentos-ui.mjs?v=v6.0.17-acougue1');
+      const m = await import('../../producao/departamentos-ui.mjs?v=v7.3.4-metricas-consulta-20261219');
       if (!atual()) return;
       previaProducaoFecharV1 = m.abrirDepartamentosProducao({
         ...opcoes,
@@ -8036,7 +8079,9 @@ async function abrirPreviaProducaoV1(modo = null, navegacao = null) {
         navegacaoInicial: navegacao?.aba === modo ? navegacao : null,
         somenteLeitura: delegado,
         operacoesDelegadas,
-        configurarGrupos: !delegado && ['departamentos','designacoes'].includes(modo) ? async (op, dados) => {
+        consultaOperacionalV3: consultaV3Delegada || consultaAdminV4,
+        // A mesma instância é reutilizada ao navegar entre as quatro abas.
+        configurarGrupos: !delegado ? async (op, dados) => {
           if (!atual() || !token || permissions?.perfil !== 'admin') throw Error('Configuração não autorizada.');
           const {data} = await post('/rest/v1/rpc/bigmais_exp_producao_grupos_v1',{p_operacao:op,p_dados:dados},true);
           if (!atual()) throw Error('Sessão alterada.');
@@ -8101,7 +8146,7 @@ async function abrirColetorDev() {
     !$('portal').hidden;
   host.textContent = 'Abrindo coletor de teste…';
   try {
-    const m = await import('../../producao/coletor-ui.mjs?v=29-revalidar');
+    const m = await import('../../producao/coletor-ui.mjs?v=v7.3.2-r9');
     if (!atual()) return;
     fecharColetorUI = m.abrirColetor({
       host,
@@ -8249,503 +8294,9 @@ $('tabHome54').addEventListener('click', () => {
   }
 });
 
-// D3: cálculos locais sobre lançamentos já autorizados. Sem rede, persistência ou recálculo de tarifa.
-const devRelatorios = (() => {
-  const normalizar = (v) =>
-    String(v ?? '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLocaleLowerCase('pt-BR')
-      .trim();
-  const dataBR = (d) => d.split('-').reverse().join('/');
-  function filtrar(registros, f = {}, historico = false) {
-    if (f.inicio && f.fim && f.inicio > f.fim) throw Error('Data inicial posterior à final.');
-    const busca = normalizar(f.busca);
-    return registros
-      .filter(
-        (r) =>
-          (!f.inicio || r.data >= f.inicio) &&
-          (!f.fim || r.data <= f.fim) &&
-          (!f.loja || r.loja === f.loja) &&
-          (!f.funcao || r.funcao === f.funcao) &&
-          (!f.chapa || (historico ? r.entregadorId : r.chapa) === f.chapa) &&
-          (!busca || normalizar(r.nome).includes(busca) || normalizar(r.chapa).includes(busca))
-      )
-      .sort(
-        (a, b) =>
-          (f.ordem === 'ASC' ? 1 : -1) * a.data.localeCompare(b.data) ||
-          a.nome.localeCompare(b.nome, 'pt-BR') ||
-          a.id.localeCompare(b.id)
-      );
-  }
-  function centavos(v) {
-    const n = Math.round(v * 100);
-    if (typeof v !== 'number' || !Number.isSafeInteger(n) || n < 0 || Math.abs(v * 100 - n) > 1e-6)
-      throw Error('Comissão inválida.');
-    return n;
-  }
-  function soma(a, b) {
-    const n = a + b;
-    if (!Number.isSafeInteger(n)) throw Error('Total fora do limite.');
-    return n;
-  }
-  // A resposta do servidor precisa ser coerente antes de substituir o estado exibido.
-  function conferirHistorico(registros, historico = false) {
-    if (!Array.isArray(registros)) throw Error('Histórico indisponível.');
-    const ids = new Set();
-    for (const r of registros) {
-      if (!r || typeof r.id !== 'string' || !r.id.trim() || ids.has(r.id))
-        throw Error('Identificador de lançamento inválido ou repetido.');
-      ids.add(r.id);
-      if (
-        typeof r.data !== 'string' ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(r.data) ||
-        !Number.isFinite(Date.parse(r.data)) ||
-        new Date(r.data).toISOString().slice(0, 10) !== r.data
-      )
-        throw Error('Data de lançamento inválida.');
-      if (
-        ![r.loja, r.nome, historico ? r.entregadorId : r.chapa].every(
-          (v) => typeof v === 'string' && v.trim()
-        ) ||
-        typeof r.chapa !== 'string' ||
-        !['Motorista', 'Ajudante'].includes(r.funcao) ||
-        !quantidadeValida(r.quantidade, historico)
-      )
-        throw Error('Lançamento incompleto.');
-      const esperado = centavos(r.tarifa) * r.quantidade,
-        gravado = centavos(r.comissao);
-      if (!Number.isSafeInteger(esperado) || gravado !== esperado)
-        throw Error('Comissão histórica inconsistente.');
-    }
-    return true;
-  }
-  function quantidadeValida(n, historico) {
-    return (
-      typeof n === 'number' &&
-      Number.isFinite(n) &&
-      n > 0 &&
-      n <= Number.MAX_SAFE_INTEGER &&
-      Number.isSafeInteger(n)
-    );
-  }
-  // Soma decimal sem arredondar a quantidade armazenada; comissão continua em centavos inteiros.
-  function somaQuantidade(a, b, historico) {
-    if (!historico) return soma(a, b);
-    const partes = (n) => {
-      const [m, e = '0'] = String(n).toLowerCase().split('e'),
-        [i, f = ''] = m.split('.');
-      return [BigInt(i + f), f.length - Number(e)];
-    };
-    const [x, s] = partes(a),
-      [y, t] = partes(b),
-      k = Math.max(0, s, t);
-    const z = x * 10n ** BigInt(k - s) + y * 10n ** BigInt(k - t);
-    const n = Number(z.toString() + 'e-' + k);
-    if (!Number.isFinite(n) || n > Number.MAX_SAFE_INTEGER)
-      throw Error('Total de quantidade fora do limite.');
-    return n;
-  }
-  function resumir(registros, agrupar = true, historico = false) {
-    const grupos = new Map(),
-      total = {
-        registros: 0,
-        motoristas: 0,
-        ajudantes: 0,
-        centavos: 0,
-        centavosMotoristas: 0,
-        centavosAjudantes: 0,
-      };
-    for (const r of registros) {
-      if (
-        !['Motorista', 'Ajudante'].includes(r.funcao) ||
-        !quantidadeValida(r.quantidade, historico)
-      )
-        throw Error('Lançamento inválido.');
-      const c = centavos(r.comissao),
-        motorista = r.funcao === 'Motorista',
-        q = motorista ? 'motoristas' : 'ajudantes',
-        v = motorista ? 'centavosMotoristas' : 'centavosAjudantes';
-      total.registros++;
-      total[q] = somaQuantidade(total[q], r.quantidade, historico);
-      total[v] = soma(total[v], c);
-      total.centavos = soma(total.centavos, c);
-      // Nome e função históricos podem variar para a mesma chapa; não misturar funções.
-      if (!agrupar) continue;
-      const chave = JSON.stringify([historico ? r.entregadorId : r.chapa, r.nome, r.funcao]);
-      if (!grupos.has(chave))
-        grupos.set(chave, {
-          chapa: r.chapa,
-          nome: r.nome,
-          funcao: r.funcao,
-          dias: new Set(),
-          quantidade: 0,
-          centavos: 0,
-        });
-      const g = grupos.get(chave);
-      g.dias.add(r.data);
-      g.quantidade = somaQuantidade(g.quantidade, r.quantidade, historico);
-      g.centavos = soma(g.centavos, c);
-    }
-    return {
-      ...total,
-      grupos: [...grupos.values()]
-        .map((g) => ({ ...g, dias: g.dias.size }))
-        .sort(
-          (a, b) =>
-            a.nome.localeCompare(b.nome, 'pt-BR') ||
-            a.chapa.localeCompare(b.chapa) ||
-            a.funcao.localeCompare(b.funcao)
-        ),
-    };
-  }
-  function paginar(registros, pagina = 1, tamanho = 10) {
-    if (!Number.isSafeInteger(tamanho) || tamanho < 1) throw Error('Tamanho inválido.');
-    const paginas = Math.max(1, Math.ceil(registros.length / tamanho));
-    const atual = Math.max(1, Math.min(paginas, Number.isSafeInteger(pagina) ? pagina : 1));
-    return { atual, paginas, itens: registros.slice((atual - 1) * tamanho, atual * tamanho) };
-  }
-  return Object.freeze({
-    filtrar,
-    resumir,
-    paginar,
-    dataBR,
-    conferirHistorico,
-    somaQuantidade,
-    quantidadeValida,
-  });
-})();
-if (typeof module !== 'undefined' && module.exports) module.exports = devRelatorios;
-
-// 10.14C1 — exportação local de comissões, sem rede ou bibliotecas externas.
-const devRH = (() => {
-  const aviso = 'RELATÓRIO DE CONFERÊNCIA — VALIDAR ANTES DO PAGAMENTO';
-  const resumoCab = [
-    'Competencia',
-    'Loja',
-    'CHAPA',
-    'Nome',
-    'Funcao',
-    'CPF',
-    'Qtd_Entregas',
-    'Tarifa_Unitaria',
-    'Valor_Comissao',
-    'Lancado_Por',
-    'Conferencia',
-  ];
-  const diarioCab = [
-    'Data',
-    'Loja',
-    'CHAPA',
-    'Nome',
-    'Funcao',
-    'Qtd_Entregas',
-    'Tarifa_Unitaria',
-    'Valor_Comissao',
-    'Lancado_Por',
-    'Observacao',
-    'Conferencia',
-  ];
-  const dinheiro = (n) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  const cent = (v) => {
-    const n = Math.round(v * 100);
-    if (typeof v !== 'number' || !Number.isSafeInteger(n) || n < 0 || Math.abs(v * 100 - n) > 1e-6)
-      throw Error('Valor monetário inválido.');
-    return n;
-  };
-  const soma = (a, b) => {
-    const n = a + b;
-    if (!Number.isSafeInteger(n)) throw Error('Total excedido.');
-    return n;
-  };
-  const ordem = (a, b) => a.localeCompare(b, 'pt-BR');
-  function consolidar(registros, mes, loja = '', historico = false) {
-    const R =
-      typeof devRelatorios !== 'undefined'
-        ? devRelatorios
-        : typeof require === 'function'
-          ? require('./relatorios-dev.js')
-          : null;
-    if (historico) {
-      if (!R) throw Error('Validação indisponível.');
-      R.conferirHistorico(registros, true);
-    }
-    const somaQ = (a, b) => (historico ? R.somaQuantidade(a, b, true) : soma(a, b));
-    const aviso = historico
-      ? 'RELATÓRIO DE CONFERÊNCIA — VALIDAR ANTES DO PAGAMENTO'
-      : 'RELATÓRIO DE CONFERÊNCIA — VALIDAR ANTES DO PAGAMENTO';
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes) || typeof loja !== 'string')
-      throw Error('Informe uma competência válida.');
-    const itens = registros
-      .filter((r) => r.data.startsWith(mes + '-') && (!loja || r.loja === loja))
-      .sort(
-        (a, b) =>
-          ordem(a.loja, b.loja) ||
-          ordem(a.nome, b.nome) ||
-          ordem(a.data, b.data) ||
-          ordem(a.id, b.id)
-      );
-    const grupos = new Map(),
-      lojas = new Map(),
-      ids = new Set();
-    let total = 0,
-      motoristas = 0,
-      ajudantes = 0;
-    const diario = [diarioCab];
-    for (const r of itens) {
-      if (
-        !historico &&
-        (!/^DEV\d{6}$/.test(r.chapa) ||
-          !/^DEV Teste\s+\S/.test(r.nome) ||
-          !['Motorista', 'Ajudante'].includes(r.funcao) ||
-          !Number.isSafeInteger(r.quantidade) ||
-          r.quantidade < 1 ||
-          typeof r.lancadoPor !== 'string' ||
-          !r.lancadoPor.trim() ||
-          r.observacao !== 'Registro fictício de desenvolvimento' ||
-          ids.has(r.id))
-      )
-        throw Error(
-          'Dados incompletos ou incompatíveis com a exportação. Atualize os lançamentos.'
-        );
-      ids.add(r.id);
-      const c = cent(r.comissao),
-        t = cent(r.tarifa);
-      if (!historico && c !== t * r.quantidade) throw Error('Comissão histórica inconsistente.');
-      const chave = JSON.stringify([
-        r.loja,
-        historico ? r.entregadorId : r.chapa,
-        r.nome,
-        r.funcao,
-      ]);
-      if (!grupos.has(chave))
-        grupos.set(chave, { r, q: 0, c: 0, tarifas: new Set(), autores: new Set() });
-      const g = grupos.get(chave);
-      g.q = somaQ(g.q, r.quantidade);
-      g.c = soma(g.c, c);
-      g.tarifas.add(t);
-      g.autores.add(r.lancadoPor);
-      if (!lojas.has(r.loja)) lojas.set(r.loja, { motoristas: 0, ajudantes: 0, c: 0 });
-      const l = lojas.get(r.loja),
-        k = r.funcao === 'Motorista' ? 'motoristas' : 'ajudantes';
-      l[k] = somaQ(l[k], r.quantidade);
-      l.c = soma(l.c, c);
-      total = soma(total, c);
-      if (k === 'motoristas') motoristas = somaQ(motoristas, r.quantidade);
-      else ajudantes = somaQ(ajudantes, r.quantidade);
-      diario.push([
-        r.data.split('-').reverse().join('/'),
-        r.loja,
-        r.chapa,
-        r.nome,
-        r.funcao,
-        r.quantidade,
-        t / 100,
-        c / 100,
-        r.lancadoPor,
-        r.observacao,
-        aviso,
-      ]);
-    }
-    const resumo = [
-      resumoCab,
-      ...Array.from(grupos.values(), (g) => [
-        mes,
-        g.r.loja,
-        g.r.chapa,
-        g.r.nome,
-        g.r.funcao,
-        '',
-        g.q,
-        g.tarifas.size === 1 ? [...g.tarifas][0] / 100 : 'Variável',
-        g.c / 100,
-        [...g.autores].sort(ordem).join(', '),
-        aviso,
-      ]),
-      [
-        'TOTAL GERAL',
-        loja || 'Todas autorizadas',
-        '',
-        '',
-        '',
-        '',
-        null,
-        null,
-        total / 100,
-        'Quantidades por função: motoristas ' + motoristas + '; ajudantes ' + ajudantes,
-        aviso,
-      ],
-    ];
-    const assunto =
-      'Relatório de Comissão de Entregas - ' +
-      (loja || 'Todas as lojas autorizadas') +
-      ' - Competência ' +
-      mes;
-    const corpo = [
-      'Olá,',
-      '',
-      'Segue o relatório de comissões de entregas referente à competência ' + mes + '.',
-      '',
-      'Registros consolidados: ' + grupos.size,
-      'Quantidade de motoristas: ' + motoristas,
-      'Quantidade de ajudantes: ' + ajudantes,
-      'Comissão total: ' + dinheiro(total / 100),
-      '',
-      ...Array.from(
-        lojas,
-        ([n, l]) =>
-          n +
-          ': motoristas ' +
-          l.motoristas +
-          ' | ajudantes ' +
-          l.ajudantes +
-          ' | ' +
-          dinheiro(l.c / 100)
-      ),
-      '',
-      'Atenciosamente,',
-    ].join('\n');
-    return {
-      resumo,
-      diario,
-      assunto,
-      corpo,
-      total,
-      motoristas,
-      ajudantes,
-      registros: itens.length,
-      grupos: grupos.size,
-    };
-  }
-  // OOXML mínimo: células de texto inline, sem fórmulas, macros, links ou conexões externas.
-  const xml = (s) =>
-    String(s)
-      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  const decl = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
-    rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-  function sheet(rows, moedas) {
-    return (
-      decl +
-      `<worksheet xmlns="${ns}"><cols>${[14, 26, 14, 34, 16, 16, 17, 18, 22, 42, 55].map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>` +
-      rows
-        .map(
-          (r, i) =>
-            `<row r="${i + 1}">` +
-            r
-              .map((v, j) => {
-                if (v === null) return '';
-                const ref = String.fromCharCode(65 + j) + (i + 1),
-                  style =
-                    i === 0
-                      ? ' s="1"'
-                      : moedas.includes(j) && typeof v === 'number'
-                        ? ' s="2"'
-                        : '';
-                return typeof v === 'number'
-                  ? `<c r="${ref}"${style}><v>${v}</v></c>`
-                  : `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
-              })
-              .join('') +
-            '</row>'
-        )
-        .join('') +
-      '</sheetData></worksheet>'
-    );
-  }
-  const enc = (s) => new TextEncoder().encode(s);
-  const crcTabela = Uint32Array.from({ length: 256 }, (_, i) => {
-    let c = i;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  function crc(b) {
-    let c = 0xffffffff;
-    for (const v of b) c = crcTabela[(c ^ v) & 255] ^ (c >>> 8);
-    return (c ^ 0xffffffff) >>> 0;
-  }
-  function zip(files) {
-    const partes = [],
-      central = [];
-    let off = 0,
-      cd = 0;
-    for (const [name, txt] of Object.entries(files)) {
-      const n = enc(name),
-        b = enc(txt),
-        c = crc(b),
-        h = new Uint8Array(30 + n.length),
-        v = new DataView(h.buffer);
-      v.setUint32(0, 0x04034b50, true);
-      v.setUint16(4, 20, true);
-      v.setUint16(12, 33, true);
-      v.setUint32(14, c, true);
-      v.setUint32(18, b.length, true);
-      v.setUint32(22, b.length, true);
-      v.setUint16(26, n.length, true);
-      h.set(n, 30);
-      partes.push(h, b);
-      const z = new Uint8Array(46 + n.length),
-        w = new DataView(z.buffer);
-      w.setUint32(0, 0x02014b50, true);
-      w.setUint16(4, 20, true);
-      w.setUint16(6, 20, true);
-      w.setUint16(14, 33, true);
-      w.setUint32(16, c, true);
-      w.setUint32(20, b.length, true);
-      w.setUint32(24, b.length, true);
-      w.setUint16(28, n.length, true);
-      w.setUint32(42, off, true);
-      z.set(n, 46);
-      central.push(z);
-      off += h.length + b.length;
-      cd += z.length;
-    }
-    const end = new Uint8Array(22),
-      v = new DataView(end.buffer);
-    v.setUint32(0, 0x06054b50, true);
-    v.setUint16(8, central.length, true);
-    v.setUint16(10, central.length, true);
-    v.setUint32(12, cd, true);
-    v.setUint32(16, off, true);
-    const out = new Uint8Array(off + cd + 22);
-    let p = 0;
-    for (const b of [...partes, ...central, end]) {
-      out.set(b, p);
-      p += b.length;
-    }
-    return out;
-  }
-  function excel(d) {
-    if (!d.registros) throw Error('Nenhum lançamento na competência.');
-    const pkg = 'http://schemas.openxmlformats.org/package/2006/relationships';
-    return zip({
-      '[Content_Types].xml':
-        decl +
-        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
-      '_rels/.rels':
-        decl +
-        `<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-      'xl/workbook.xml':
-        decl +
-        `<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="Resumo_RH" sheetId="1" r:id="rId1"/><sheet name="Detalhamento_Diario" sheetId="2" r:id="rId2"/></sheets></workbook>`,
-      'xl/_rels/workbook.xml.rels':
-        decl +
-        `<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
-      'xl/styles.xml':
-        decl +
-        `<styleSheet xmlns="${ns}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
-      'xl/worksheets/sheet1.xml': sheet(d.resumo, [7, 8]),
-      'xl/worksheets/sheet2.xml': sheet(d.diario, [6, 7]),
-    });
-  }
-  return Object.freeze({ consolidar, excel });
-})();
-if (typeof module !== 'undefined' && module.exports) module.exports = devRH;
-
+// Relatórios de Entregas e XLSX do RH foram isolados em
+// global/js/entregas/relatorios.js (carregado antes deste arquivo).
+// devRelatorios e devRH conservam suas APIs e validações originais.
 function rh57Montar(d, f, preview = false) {
   return portalMontarRelatorioRh(d, f, preview, podeLoja, devRH);
 }
@@ -10056,8 +9607,8 @@ async function openComDev4(r, mode) {
     setBusy(false);
   }
 }
-const PORTAL_COMUNICACAO_PRODUCAO = false;
-const PORTAL_ENSAIO = true;
+const PORTAL_COMUNICACAO_PRODUCAO = document.querySelector('meta[name="portal-comunicacao"]')?.content === 'producao';
+const PORTAL_ENSAIO = !PORTAL_COMUNICACAO_PRODUCAO;
 $('comDev4Fechar').onclick = clearComDev4;
 $('comDev4').addEventListener('cancel', (e) => {
   e.preventDefault();
@@ -10454,7 +10005,7 @@ function preencheJanelaDev6(w, source, titulo) {
   }
   const css = d.createElement('link');
   css.rel = 'stylesheet';
-  css.href = new URL('global/css/impressao.css?v=dev8', document.baseURI).href;
+  css.href = new URL('global/css/impressao.css?v=v7.0.0', document.baseURI).href;
   d.head.append(css);
   d.body.className = 'janela-impressao-dev6';
   const bar = d.createElement('div');

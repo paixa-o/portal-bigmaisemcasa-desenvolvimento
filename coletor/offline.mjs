@@ -1,13 +1,11 @@
 // Fila persistente por usuário autenticado; sem armazenamento de credenciais.
-import { localizarBipe, estadoFisico, assinaturaFisica } from '../producao/coletor-ui.mjs?v=29-revalidar';
+import { localizarBipe, estadoFisico, assinaturaFisica } from '../producao/coletor-ui.mjs?v=v7.2.18';
 function cacheProduto(catalogo, loja, codigo, produto) {
   const n = { ...catalogo, [loja + '|' + codigo]: produto, [loja + '|' + produto.sku]: produto };
   if (produto.ean) n[loja + '|' + produto.ean] = produto;
   return n;
 }
-function sugestaoLocal(catalogo, loja, codigo) {
-  const direto = catalogo[loja + '|' + codigo];
-  if (direto) return direto;
+export function sugestaoLocal(catalogo, loja, codigo) {
   const lista = [
     ...new Map(
       Object.entries(catalogo)
@@ -15,7 +13,7 @@ function sugestaoLocal(catalogo, loja, codigo) {
         .map(([, p]) => [p.sku, p])
     ).values(),
   ];
-  const gs = lista.map((p) => [{ ...p, loja_id: loja, unidade_designada: p.unidade }]);
+  const gs = lista.map((p) => [{ ...p, loja_id: loja, unidade_designada: p.unidade, piloto_real: true }]);
   const l = localizarBipe(gs, codigo);
   return l.grupos.length === 1 ? lista.find((p) => p.sku === l.grupos[0][0].sku) : null;
 }
@@ -189,18 +187,30 @@ export function itensRetomadaOffline(s, id) {
   const g = projetar(s).filter(i => i.designacao_id === id);
   return g.length && g.every(i => i.iniciado_coletor_em) ? g : [];
 }
-export async function criarOffline({ uid, remoto, atual, notificar, designacaoRetomada = '' }) {
+// Reutilização exclusiva da consulta autenticada da mesma abertura, por até 5 segundos.
+export function navegadorListaInicialValida(inicial, agora=Date.now()) {
+  return !!inicial && Number.isFinite(inicial.em) && agora>=inicial.em &&
+    agora-inicial.em<=5000 && inicial.resposta?.modo==='DEPARTAMENTOS' &&
+    inicial.resposta.homologacao===true && Array.isArray(inicial.resposta.itens);
+}
+// Durante F5, a página anterior pode ainda estar liberando sua trava exclusiva.
+// Aguardar por prazo limitado não permite duas filas concorrentes.
+export async function adquirirBloqueioColetor(locks, uid, restaurando = false) {
+  const opcoes = restaurando ? {signal:AbortSignal.timeout(3000)} : {ifAvailable:true};
+  const liberar = await new Promise(resolve=>{
+    locks.request('bigmais-coletor-dev:' + uid, opcoes, async l=>{
+      if (!l) {resolve(null);return;}
+      await new Promise(r=>resolve(r));
+    }).catch(()=>resolve(null));
+  });
+  if (!liberar) throw Error('Coletor já aberto em outra janela ou ainda encerrando a anterior.');
+  return liberar;
+}
+export async function criarOffline({ uid, remoto, atual, notificar, designacaoRetomada = '', listaInicial = null, restaurando = false }) {
   if (!navigator.locks || !globalThis.indexedDB)
     throw Error('Este navegador não suporta a fila offline segura.');
-  let liberar, obteve;
-  const adquirido = new Promise((r) => (obteve = r));
-  navigator.locks
-    .request('bigmais-coletor-dev:' + uid, { ifAvailable: true }, async (l) => {
-      obteve(!!l);
-      if (l) await new Promise((r) => (liberar = r));
-    })
-    .catch(() => obteve(false));
-  if (!(await adquirido)) throw Error('Coletor já aberto em outra janela.');
+  const liberar = await adquirirBloqueioColetor(navigator.locks,uid,restaurando);
+  if (!atual()) {liberar();throw Error('Sessão encerrada.');}
   // Melhor esforço contra descarte automático de armazenamento; não é garantia de persistência.
   try {
     navigator.storage?.persist?.().catch(() => {});
@@ -408,7 +418,7 @@ export async function criarOffline({ uid, remoto, atual, notificar, designacaoRe
       const i = item(projetar(s), dados);
       if (!i) throw Error('Item indisponível.');
       const k = i.loja_id + '|' + dados.codigo;
-      if (navigator.onLine && rede) {
+      if (navigator.onLine) {
         try {
           const r = await chamar(op, dados);
           if (r.produto?.sku)
@@ -420,7 +430,7 @@ export async function criarOffline({ uid, remoto, atual, notificar, designacaoRe
             );
           return r;
         } catch (e) {
-          if (e.status && e.status < 500) throw e;
+          if (!falhaComunicacaoRetomavel(e)) throw e;
           rede = false;
           aviso();
         }
@@ -483,8 +493,10 @@ export async function criarOffline({ uid, remoto, atual, notificar, designacaoRe
   // Novo login online deve atualizar a lista; fila não enviada jamais é descartada.
   try {
     if (!restricaoLocal && !s.fila.length) {
-      const rs = await listar();
+      const rs = navegadorListaInicialValida(listaInicial) && vivo()
+        ? listaInicial.resposta.itens : await listar();
       await persistir({ ...s, base: rs, carregado: true });
+      ultimo=Date.now();
     }
   } catch (e) {
     window.removeEventListener('online', online);
@@ -493,11 +505,12 @@ export async function criarOffline({ uid, remoto, atual, notificar, designacaoRe
     liberar();
     throw e;
   }
-  agendar();
+  // Fila pendente exige sincronização imediata; uma lista recém-confirmada não.
+  agendar(!restricaoLocal && !s.fila.length && ultimo ? 30000 : 0);
   return {
     request,
     pendentes: () => s.fila.length,
-    designacoesPendentes: () => [...new Set(s.fila.map(e=>String(e.dados.designacao_id)))],
+    designacoesPendentes:()=>[...new Set(s.fila.map(e=>String(e.dados?.designacao_id??'')).filter(Boolean))],
     fechar() {
       fechado = true;
       clearTimeout(timer);
