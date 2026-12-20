@@ -3,14 +3,14 @@
 // Identificador editorial independente da versão técnica. Alterar somente em mudanças significativas.
 // Manter o mesmo id em hotfixes; revisar o conteúdo na preparação de cada lançamento.
 const PORTAL_COMUNICADO_ATUAL = {
-  "id": "2026-12-dev-produtos-cestas",
+  "id": "2026-12-dev-produtos-cestas-filtros-etiquetas",
   "titulo": "Novidades do portal — candidata de desenvolvimento",
   "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
     ["Produtos e cestas — DEV", [
-      "Produtos agora abre em uma página interna padronizada do portal, como Agenda e Produção, com consulta paginada e cadastro individual ou CSV para administradores autorizados.",
-      "Cestas possuem composições genéricas sem marca, com quantidade, peso e volumes calculados, independentes dos itens faturados.",
-      "Marca e SKU comercial são usados somente para impressão A4 ou etiquetas Argox. A dimensão Argox definitiva depende de homologação da mídia."
+      "Produtos abre em página interna padronizada, com busca por nome/SKU/EAN, filtros por departamento e unidade e ordenação alfabética. Cadastro individual ou CSV permanece restrito a administradores autorizados.",
+      "Cestas possuem composições genéricas sem marca, com quantidade, peso e volumes calculados, independentes dos itens faturados. A cesta agora pode ser encontrada pelo nome ou SKU.",
+      "A Argox gera uma página por cesta com a lista de itens em ordem alfabética. A quantidade é compacta, e as marcas/SKUs comerciais são usados apenas para impressão."
     ]],
     ["Agenda e colaboradores — DEV", [
       "Os detalhes do evento mostram seu responsável e participantes adicionais. Colaboradores autorizados podem vincular pessoas da mesma loja preservando o responsável principal.",
@@ -18,7 +18,7 @@ const PORTAL_COMUNICADO_ATUAL = {
     ]],
     ["Acesso rápido e ajuda — DEV", [
       "A entrada permite acesso direto às páginas independentes de consulta de protocolos, Consulta de Separação, Coletor e Açougue.",
-      "Ajuda contextual passou a explicar a página aberta e mantém o manual completo no GitHub.",
+      "Ajuda contextual preserva o manual no GitHub; as cores do botão agora se adaptam ao cabeçalho branco ou vermelho.",
       "Novidades globais aparecem na tela inicial; nos módulos, apenas as novidades relacionadas àquela área."
     ]],
     ["Organização interna — 7.3.4", ["Os cálculos de entregas e o Excel de conferência do RH foram organizados em módulo próprio, sem mudança no preenchimento ou nos relatórios.", "O acesso à Produção, ao coletor, ao açougue e às demais guias permanece igual."]],
