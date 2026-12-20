@@ -94,7 +94,7 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
     const [ha,hb]=await Promise.all([sha(a),sha(b)]);
     if(ha===hb||paresHomologacao.has(ha+':'+hb))falhar(400,'Selecione os relatórios reais Completo e Rotas.');
     let norm;
-    try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),inicial.lojas,true,undefined,true);}
+    try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),inicial.lojas,true,undefined,true,inicial.status_elegiveis);}
     catch{falhar(400,'Nenhum pedido autorizado ou arquivos inválidos. Confira os relatórios da mesma extração.');}
     if(!norm?.resumo||!Array.isArray(norm.pedidos)||norm.pedidos.length<1||norm.pedidos.length>2000||norm.resumo.itens>50000||norm.pedidos.some(p=>!Array.isArray(p.itens)||p.itens.length<1||p.itens.length>1000))falhar(400,'Limites da importação excedidos.');
     escopo(inicial,norm.pedidos);
@@ -220,7 +220,7 @@ export function criarHandler({env,fetcher,cryptoImpl,normalizar,now=()=>Date.now
    const homologacao=real?!ficticio:ficticio;
    if(d.op==='confirmar'&&!homologacao)falhar(423,real?'Lote fictício não permitido no piloto real.':'Somente os arquivos fictícios de homologação podem ser gravados.');
    let norm;
-   try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),v2||real?inicial.lojas:undefined,real,undefined,real);}
+   try{const dec=new TextDecoder('utf-8',{fatal:true});norm=normalizar(dec.decode(a),dec.decode(b),v2||real?inicial.lojas:undefined,real,undefined,real,inicial.status_elegiveis);}
    catch(e){const m=e instanceof Error?e.message:'';falhar(400,/^(Completo|Rotas) — linha [0-9]+:/.test(m)||/^(Completo|Rotas):/.test(m)?m:'Arquivos inválidos. Confira o formato UTF-8 e os relatórios.');}
    if(!norm?.resumo||!Array.isArray(norm.pedidos)||norm.pedidos.length<1||norm.pedidos.length>2000||norm.resumo.itens>50000||norm.pedidos.some(p=>!Array.isArray(p.itens)||p.itens.length<1||p.itens.length>1000))falhar(400,'Limites da importação excedidos.');
    escopo(inicial,norm.pedidos);
