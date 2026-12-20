@@ -8,7 +8,7 @@ const PORTAL_COMUNICADO_ATUAL = {
   "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
     ["Produtos e cestas — DEV", [
-      "Nova janela de produtos na tela inicial com consultas paginadas e cadastro individual ou CSV para administradores autorizados.",
+      "Produtos agora abre em uma página interna padronizada do portal, como Agenda e Produção, com consulta paginada e cadastro individual ou CSV para administradores autorizados.",
       "Cestas possuem composições genéricas sem marca, com quantidade, peso e volumes calculados, independentes dos itens faturados.",
       "Marca e SKU comercial são usados somente para impressão A4 ou etiquetas Argox. A dimensão Argox definitiva depende de homologação da mídia."
     ]],
