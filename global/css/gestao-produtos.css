@@ -72,3 +72,54 @@
 #painelProdutos .prod-departamento-criar button{min-height:38px;max-width:100%}
 #painelProdutos .prod-peso-editor{font-variant-numeric:tabular-nums}
 @media(max-width:650px){#painelProdutos #prodNovo .prod-departamento-acao{align-items:stretch}#painelProdutos .prod-departamento-criar{width:100%;box-sizing:border-box}}
+
+
+/* Produtos: ações compactas alinhadas ao formulário e gestão contextual na consulta. */
+#painelProdutos #prodNovo .prod-cadastro-acoes{
+  flex:1 1 100%;width:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:1px 0 0;min-width:0
+}
+#painelProdutos #prodNovo .prod-cadastro-acoes button{min-height:39px;white-space:nowrap}
+#painelProdutos #prodNovo .prod-departamento-criar{flex:1 1 100%;margin-top:0}
+#painelProdutos .prod-gestao-registro{
+  margin:16px 0;padding:16px 18px;border:1px solid #cbd7e3;
+  border-left:4px solid #c90045;border-radius:12px;background:#f8fafc;
+  color:#24364a;max-width:100%;box-sizing:border-box
+}
+#painelProdutos .prod-gestao-registro[hidden],
+#painelProdutos .prod-editar-form[hidden],
+#painelProdutos #prodExcluirArea[hidden]{display:none!important}
+#painelProdutos .prod-gestao-registro h3{margin:0 0 8px}
+#painelProdutos .prod-gestao-registro .nota{margin:4px 0 14px;line-height:1.45}
+#painelProdutos .prod-editar-form{margin:8px 0 0}
+#painelProdutos .prod-editar-form input[readonly]{
+  background:#e9eef3;color:#455b71;cursor:not-allowed
+}
+#painelProdutos .prod-gestao-botoes{
+  display:flex;gap:10px;align-items:center;flex:1 1 100%;flex-wrap:wrap;margin-top:6px
+}
+#painelProdutos .prod-lista-acoes{white-space:nowrap;min-width:135px}
+#painelProdutos .prod-lista-acoes button{margin:2px 6px 2px 0;min-height:34px}
+#painelProdutos button.prod-perigo-link{color:#a61e35;border-color:#d6aab3;background:#fff7f8}
+#painelProdutos button.prod-perigo{
+  background:#a91f3e;color:#fff;border:1px solid #a91f3e;
+  min-height:39px;border-radius:8px;font-weight:700
+}
+#painelProdutos button.prod-perigo:hover:not(:disabled){background:#861831}
+#painelProdutos button.prod-perigo:disabled{opacity:.46;cursor:not-allowed}
+#painelProdutos .prod-excluir-aviso{
+  background:#fff0f1;border-left:3px solid #ad2241;padding:10px 12px;
+  border-radius:5px;line-height:1.5
+}
+#painelProdutos .prod-excluir-confirmacao{
+  display:flex;flex-direction:column;gap:6px;font-weight:700;max-width:350px;margin:12px 0
+}
+#painelProdutos .prod-excluir-confirmacao input{
+  border:1px solid #99aabc;background:#fff;padding:9px 10px;border-radius:8px
+}
+@media(max-width:650px){
+  #painelProdutos #prodNovo .prod-cadastro-acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #painelProdutos #prodNovo .prod-cadastro-acoes button{white-space:normal;padding:8px;min-width:0}
+  #painelProdutos .prod-gestao-registro{padding:12px}
+  #painelProdutos .prod-lista-acoes{white-space:normal}
+}
