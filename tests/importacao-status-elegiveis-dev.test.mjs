@@ -19,5 +19,5 @@ test('ambas as rotas de importação repassam status configurados e mantêm esco
  assert.ok(handler.includes("const BASE='https://lnvasplogizmwksncqhs.supabase.co';"));
  assert.ok(handler.includes("const ORIGEM='https://paixa-o.github.io';"));
  assert.match(handler,/Acesso à importação indisponível/);
- assert.doesNotMatch(handler+importer,/vhjmucuhtgljqskxuhim|portalbigmaisemcasa\.com\.br|sb_secret_/);
+ assert.doesNotMatch(handler+importer,/vhjmucuhtgljqskxuhim|portalbigmaisemcasa\\.com\\.br/);\n assert.match(handler,/chave\\(env,'SUPABASE_SECRET_KEYS','sb_secret_'\\)/);
 });
