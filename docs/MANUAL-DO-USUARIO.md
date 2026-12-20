@@ -418,14 +418,24 @@ Este documento é a referência de treinamento da operação. **Toda nova funcio
 1. Em **Consultar**, escolha o campo de busca: **Nome, SKU ou EAN**, **Nome / descrição**, **SKU** ou **EAN**. Você também pode filtrar por **Departamento** e **Unidade**, com opções carregadas do cadastro real.
 2. Digite o nome ou código e clique em **Consultar**. Para buscar todos os produtos sem preencher o termo, utilize **Nome, SKU ou EAN**. Se selecionar exclusivamente SKU, EAN ou descrição, informe um termo válido para evitar uma requisição rejeitada.
 3. Confira SKU, EAN, descrição, unidade e departamento. Os resultados são classificados em **ordem alfabética pela descrição**; a busca retorna até **25 produtos por página**. Use **Próxima página** para continuar, ou **Limpar** para remover os filtros.
-4. Use **Compor** nos produtos identificados como cesta, kit ou combo quando precisar editar sua composição. Produtos comuns permanecem disponíveis para consulta, sem abertura incorreta de composição.
+4. Use **Compor** nos produtos identificados como cesta, kit ou combo. Na coluna **Ações**, os administradores autorizados também podem escolher **Editar** ou **Excluir** para gerir o cadastro do produto selecionado. As ações ficam na própria página, sem abrir outra guia.
 5. Atenção aos zeros à esquerda nos códigos. A pesquisa não modifica produtos.
+
+### Editar ou excluir produtos cadastrados
+
+1. Acesse **Produtos > Consultar**, filtre pelo nome, SKU ou EAN e localize o produto existente.
+2. Na coluna **Ações**, clique em **Editar**. Confira o SKU (somente leitura), altere **EAN, descrição, Unidade ou Kg e departamento** e clique em **Salvar alterações**. O SKU permanece fixo para proteger os vínculos existentes. O sistema avisa quando o registro mudou após sua consulta, exigindo reabertura antes de salvar.
+3. Para solicitar a exclusão, clique em **Excluir**. O sistema verifica os relacionamentos com pedidos, composições de cesta, grupos de produção e açougue. Se houver vínculos, a exclusão é **bloqueada** e o motivo aparece na tela.
+4. Somente produtos sem vínculos conhecidos poderão ser excluídos. Para confirmar uma exclusão permitida, digite o **SKU exato** e confirme a operação. A remoção é definitiva no banco experimental e registrada no histórico de auditoria.
+5. Edição e exclusão exigem perfil administrativo autorizado. Usuários de consulta não visualizam os botões. A operação não cria produtos novos, não altera o portal oficial e não reprocessa pedidos ou designações.
+
+**Atenção:** não exclua um produto apenas para corrigir a descrição ou o departamento; use **Editar**. Um produto utilizado por pedidos ou composições permanece preservado, mesmo que seu cadastro precise de correção.
 
 ### Cadastrar novos produtos, um a um ou por lote
 
 1. Com permissão de administrador, abra **Cadastrar / importar**.
 2. No cadastro individual, preencha **SKU**, **Descrição**, **EAN** (se existir), selecione a **Unidade** na lista (**Unidade** para produtos em unidades, **Kg** para produtos vendidos por peso) e escolha o **Departamento** entre as opções existentes. O banco mantém os códigos originais **UNIDADE** e **PESO**, respectivamente.
-3. Para criar um departamento ainda não cadastrado, clique em **+ Novo departamento**, informe o nome e confirme em **Adicionar departamento**. Apenas administradores autorizados podem realizar esta ação. O departamento passa a aparecer nas listas mesmo antes de cadastrar produtos nele, sem alterar produtos existentes.
+3. Para criar um departamento ainda não cadastrado, clique em **+ Novo departamento**, ao lado de **Cadastrar produto**. Informe o nome e confirme em **Adicionar departamento**. Apenas administradores autorizados podem realizar esta ação. O departamento passa a aparecer nas listas mesmo antes de cadastrar produtos nele, sem alterar produtos existentes.
 4. No cadastro em lote, clique em **Modelo CSV vazio**. Preencha o arquivo CSV UTF-8 com cabeçalho `sku;ean;descricao;unidade;departamento`. Na coluna unidade, use **UNIDADE** ou **PESO**; o importador também interpreta `Unidade` e `Kg`. Selecione até **100 produtos** e confira a prévia, SKU por SKU.
 5. Clique em **Confirmar importação**. Se houver dado inválido ou SKU já existente, o lote inteiro é rejeitado sem inclusão parcial. Corrija o arquivo e confira o cadastro antes de tentar novamente. Para EAN, insira apenas dígitos e preserve zeros à esquerda.
 
@@ -472,4 +482,4 @@ Validar autenticação real, administrador e atendimento, escopo por loja, teste
 
 ### PDF completo e imagens demonstrativas
 
-O **Manual do Usuário em PDF** reproduz as orientações deste documento, com tabelas formatadas em colunas, títulos destacados e ilustrações esquemáticas das funcionalidades. Elas são exemplos visuais e **não** correspondem a cadastros de teste ou a dados de clientes. O PDF é publicado em `docs/MANUAL-DO-USUARIO.pdf` apenas no ambiente de desenvolvimento; o conteúdo-fonte continua registrado nesta página do GitHub. Toda alteração funcional deverá atualizar ambos.
+O **Manual do Usuário em PDF** reproduz as orientações deste documento, com tabelas formatadas em colunas, títulos destacados e ilustrações esquemáticas das funcionalidades. Inclui instruções sobre edição e exclusão protegida de produtos. Elas são exemplos visuais e **não** correspondem a cadastros de teste ou a dados de clientes. O PDF é publicado em `docs/MANUAL-DO-USUARIO.pdf` apenas no ambiente de desenvolvimento; o conteúdo-fonte continua registrado nesta página do GitHub. Toda alteração funcional deverá atualizar ambos.
