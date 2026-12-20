@@ -61,11 +61,78 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   }
   function consulta() {
     // Filtros obtidos do banco real. A API retorna somente uma página em ordem alfabética.
-    corpo.innerHTML='<form id="prodConsultaForm" class="prod-filtros prod-consulta-filtros"><label>Pesquisar por<select id="prodFiltro"><option value="TODOS">Nome, SKU ou EAN</option><option value="DESCRICAO">Nome / descrição</option><option value="SKU">SKU</option><option value="EAN">EAN</option></select></label><label class="prod-largo">Buscar<input id="prodBusca" maxlength="160" placeholder="Digite o nome ou código do produto" autocomplete="off"></label><label>Departamento<select id="prodDepartamento"><option value="">Todos os departamentos</option></select></label><label>Unidade<select id="prodUnidade"><option value="">Todas as unidades</option></select></label><button type="submit">Consultar</button><button type="button" id="prodLimpar" class="sec">Limpar</button></form><p id="prodResumo" class="nota">Consultando produtos em ordem alfabética…</p><div id="prodResultado" class="prod-tabela tableWrap"></div><div class="prod-rodape"><button class="sec" id="prodProximo" disabled type="button">Próxima página</button></div>';
-    const form=$('#prodConsultaForm'),resumo=$('#prodResumo'),resultado=$('#prodResultado'),proximo=$('#prodProximo');
+    corpo.innerHTML='<form id="prodConsultaForm" class="prod-filtros prod-consulta-filtros"><label>Pesquisar por<select id="prodFiltro"><option value="TODOS">Nome, SKU ou EAN</option><option value="DESCRICAO">Nome / descrição</option><option value="SKU">SKU</option><option value="EAN">EAN</option></select></label><label class="prod-largo">Buscar<input id="prodBusca" maxlength="160" placeholder="Digite o nome ou código do produto" autocomplete="off"></label><label>Departamento<select id="prodDepartamento"><option value="">Todos os departamentos</option></select></label><label>Unidade<select id="prodUnidade"><option value="">Todas as unidades</option></select></label><button type="submit">Consultar</button><button type="button" id="prodLimpar" class="sec">Limpar</button></form><p id="prodResumo" class="nota">Consultando produtos em ordem alfabética…</p><div id="prodResultado" class="prod-tabela tableWrap"></div><section id="prodGestaoProduto" class="prod-gestao-registro" hidden aria-labelledby="prodGestaoTitulo"><h3 id="prodGestaoTitulo"></h3><p id="prodGestaoResumo" class="nota"></p><form id="prodEditarForm" class="prod-filtros prod-editar-form" hidden><label>SKU (identificador fixo)<input id="prodEditarSku" readonly></label><label>EAN<input name="ean" id="prodEditarEan" inputmode="numeric" maxlength="80" pattern="[0-9]*"></label><label class="prod-largo">Descrição *<input name="descricao" id="prodEditarDescricao" maxlength="240" required></label><label>Unidade *<select id="prodEditarUnidade" name="unidade" required><option value="UNIDADE">Unidade</option><option value="PESO">Kg</option></select></label><label>Departamento *<select name="departamento" id="prodEditarDepartamento" required></select></label><div class="prod-gestao-botoes"><button type="submit">Salvar alterações</button><button type="button" class="sec" id="prodEditarCancelar">Cancelar</button></div></form><div id="prodExcluirArea" hidden><p id="prodExcluirBloqueios" class="prod-excluir-aviso"></p><label class="prod-excluir-confirmacao">Confirme digitando o SKU do produto<input id="prodExcluirConfirmacao" autocomplete="off" spellcheck="false"></label><div class="prod-gestao-botoes"><button type="button" id="prodExcluirConfirmar" class="prod-perigo" disabled>Excluir produto</button><button type="button" class="sec" id="prodExcluirCancelar">Cancelar</button></div></div></section><div class="prod-rodape"><button class="sec" id="prodProximo" disabled type="button">Próxima página</button></div>';
+    const form=$('#prodConsultaForm'),resumo=$('#prodResumo'),resultado=$('#prodResultado'),proximo=$('#prodProximo'),gestao=$('#prodGestaoProduto');
+    const fecharGestao=()=>{gestao.hidden=true;$('#prodEditarForm').hidden=true;$('#prodExcluirArea').hidden=true;$('#prodExcluirConfirmacao').value='';};
+    async function abrirGestaoProduto(id,acao){
+      if(!podeEditar()||!id||!gestao.isConnected||aba!=='consulta')return;
+      const r=await rpc('bigmais_exp_produto_detalhar_v1',{p_id:id});
+      if(!r||!r.produto||!gestao.isConnected||aba!=='consulta')throw Error('Não foi possível abrir o cadastro atualizado.');
+      const atual=r.produto;
+      fecharGestao();
+      gestao.hidden=false;
+      $('#prodGestaoTitulo').textContent=acao==='excluir'?'Excluir produto':'Editar cadastro';
+      $('#prodGestaoResumo').textContent='SKU '+atual.sku+' · '+atual.descricao+'. O SKU não pode ser alterado.';
+      if(acao==='editar'){
+        const f=$('#prodEditarForm');f.hidden=false;
+        $('#prodEditarSku').value=atual.sku;
+        $('#prodEditarEan').value=atual.ean||'';
+        $('#prodEditarDescricao').value=atual.descricao||'';
+        $('#prodEditarUnidade').value=/^(PESO|KG)$/i.test(atual.unidade||'')?'PESO':'UNIDADE';
+        const dep=$('#prodEditarDepartamento');
+        const op=await rpc('bigmais_exp_catalogo_filtros_v1',{});
+        if(!f.isConnected||aba!=='consulta')return;
+        const deps=[...new Set([...(Array.isArray(op?.departamentos)?op.departamentos:[]),atual.departamento]
+          .filter(Boolean).map(x=>trim(x).toLocaleUpperCase('pt-BR')))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+        dep.replaceChildren(...deps.map(x=>new Option(x,x)));
+        dep.value=trim(atual.departamento).toLocaleUpperCase('pt-BR');
+        $('#prodEditarCancelar').onclick=fecharGestao;
+        f.onsubmit=e=>{
+          e.preventDefault();
+          if(!podeEditar())return;
+          let dados;
+          try{dados=validarProduto({sku:atual.sku,ean:$('#prodEditarEan').value,
+            descricao:$('#prodEditarDescricao').value,unidade:$('#prodEditarUnidade').value,
+            departamento:dep.value});}catch(err){return msg(err.message,true);}
+          if(!confirm('Salvar alterações no cadastro do SKU '+atual.sku+' no desenvolvimento?'))return;
+          executar(async()=>{
+            const salvo=await rpc('bigmais_exp_produto_atualizar_v1',{p_id:atual.id,p_original:atual,p_novos:dados});
+            if(!salvo?.sucesso)throw Error('A alteração não foi confirmada.');
+            fecharGestao();msg('Cadastro do SKU '+atual.sku+' atualizado. Os vínculos históricos foram preservados.');
+            setTimeout(()=>{if(form.isConnected&&aba==='consulta')carregar();},0);
+          });
+        };
+      }else{
+        const excluir=$('#prodExcluirArea');excluir.hidden=false;
+        const bloq=Array.isArray(r.bloqueios)?r.bloqueios:[];
+        const campo=$('#prodExcluirConfirmacao'),botao=$('#prodExcluirConfirmar');
+        const seguro=!!r.pode_excluir&&bloq.length===0;
+        $('#prodExcluirBloqueios').textContent=seguro?
+          'Exclusão permanente do cadastro experimental. Não há vínculos conhecidos. Esta ação será registrada na auditoria.':
+          'Exclusão indisponível: produto vinculado a '+(bloq.join(', ')||'registros operacionais')+'. Os vínculos precisam ser preservados.';
+        campo.disabled=!seguro;campo.maxLength=80;
+        campo.value='';botao.disabled=true;
+        campo.oninput=()=>{botao.disabled=!seguro||trim(campo.value)!==atual.sku;};
+        $('#prodExcluirCancelar').onclick=fecharGestao;
+        botao.onclick=()=>{
+          if(!podeEditar()||!seguro||trim(campo.value)!==atual.sku)return;
+          if(!confirm('EXCLUSÃO DEFINITIVA do SKU '+atual.sku+' no banco de desenvolvimento. Confirmar?'))return;
+          executar(async()=>{
+            const salvo=await rpc('bigmais_exp_produto_excluir_v1',{
+              p_id:atual.id,p_original:atual,p_sku_confirmacao:trim(campo.value)
+            });
+            if(!salvo?.sucesso)throw Error('Exclusão não confirmada.');
+            fecharGestao();msg('Produto '+atual.sku+' excluído do cadastro experimental. Auditoria registrada.');
+            setTimeout(()=>{if(form.isConnected&&aba==='consulta')carregar();},0);
+          });
+        };
+      }
+      gestao.scrollIntoView({block:'nearest',behavior:'smooth'});
+    }
     let filtros={modo:'TODOS',busca:'',departamento:'',unidade:''},cursor=null,sequencia=0;
     async function carregar(avancar=false) {
       const termo=trim(filtros.busca);
+      fecharGestao();
       if(filtros.modo!=='TODOS'&&!termo) {
         msg('Informe um nome, SKU ou EAN, ou selecione a busca por todos os campos.',true);
         return;
@@ -85,7 +152,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
         proximo.disabled=!cursor;
         resumo.textContent=r.total+' produto(s) encontrados · exibição alfabética · até 25 por página';
         const t=el('table'),h=t.createTHead().insertRow(),body=t.createTBody();
-        for(const c of ['SKU','EAN','Descrição','Unidade','Departamento','Composição'])h.append(el('th',c));
+        for(const c of ['SKU','EAN','Descrição','Unidade','Departamento','Composição',...(podeEditar()?['Ações']:[])])h.append(el('th',c));
         for(const item of r.registros) {
           const tr=body.insertRow();
           for(const c of ['sku','ean','descricao','unidade','departamento'])tr.insertCell().textContent=item[c]||'—';
@@ -94,9 +161,17 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
             const b=el('button','Compor','sec');
             b.type='button';b.onclick=()=>executar(()=>carregarCesta(item.id));td.append(b);
           } else td.textContent='—';
+          if(podeEditar()){
+            const acoes=tr.insertCell();acoes.className='prod-lista-acoes';
+            const editar=el('button','Editar','sec');
+            editar.type='button';editar.onclick=()=>executar(()=>abrirGestaoProduto(item.id,'editar'));
+            const excluir=el('button','Excluir','sec prod-perigo-link');
+            excluir.type='button';excluir.onclick=()=>executar(()=>abrirGestaoProduto(item.id,'excluir'));
+            acoes.append(editar,excluir);
+          }
         }
         if(!r.registros.length) {
-          const tr=body.insertRow();const td=tr.insertCell();td.colSpan=6;td.textContent='Nenhum produto encontrado com esses filtros.';
+          const tr=body.insertRow();const td=tr.insertCell();td.colSpan=podeEditar()?7:6;td.textContent='Nenhum produto encontrado com esses filtros.';
         }
         resultado.replaceChildren(t);
         msg('');
@@ -166,7 +241,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   }
   function cadastro() {
     if(!podeEditar())return;
-    corpo.innerHTML='<p class="nota">O modelo do banco não muda: SKU, EAN, descrição, unidade e departamento. Nenhum produto existente será sobrescrito. Todo lote é confirmado por inteiro ou rejeitado por inteiro.</p><h3>Cadastro individual</h3><form id="prodNovo" class="prod-filtros"><label>SKU *<input name="sku" required maxlength="80"></label><label>EAN<input name="ean" maxlength="80" inputmode="numeric" pattern="[0-9]*" title="EAN numérico; zeros à esquerda são preservados"></label><label class="prod-largo">Descrição *<input name="descricao" required maxlength="240"></label><label>Unidade *<select id="prodUnidadeCadastro" name="unidade" required><option value="">Selecione a unidade</option><option value="UNIDADE">Unidade</option><option value="PESO">Kg</option></select></label><label>Departamento *<select id="prodDepartamentoCadastro" name="departamento" required disabled><option value="">Carregando departamentos…</option></select></label><div class="prod-departamento-acao"><button type="button" class="sec" id="prodDepartamentoNovoBtn">+ Novo departamento</button><div class="prod-departamento-criar" id="prodDepartamentoCriar" hidden><label>Novo departamento<input id="prodDepartamentoNome" maxlength="120" autocomplete="off" placeholder="Nome do departamento"></label><button type="button" id="prodDepartamentoSalvar">Adicionar departamento</button><button type="button" class="sec" id="prodDepartamentoCancelar">Cancelar</button></div></div><button type="submit">Cadastrar produto</button></form><h3>Cadastro em lote</h3><p class="nota">CSV UTF-8: sku;ean;descricao;unidade;departamento. Máximo de 100 linhas por envio. Confira a prévia antes de confirmar.</p><div class="prod-filtros"><button type="button" class="sec" id="prodModelo">Modelo CSV vazio</button><label>Selecionar arquivo<input type="file" id="prodArquivo" accept=".csv,text/csv"></label></div><div class="prod-tabela tableWrap" id="prodPrevia"></div><div class="prod-rodape"><button type="button" id="prodImportar" disabled>Confirmar importação</button></div>';
+    corpo.innerHTML='<p class="nota">O modelo do banco não muda: SKU, EAN, descrição, unidade e departamento. Nenhum produto existente será sobrescrito. Todo lote é confirmado por inteiro ou rejeitado por inteiro.</p><h3>Cadastro individual</h3><form id="prodNovo" class="prod-filtros"><label>SKU *<input name="sku" required maxlength="80"></label><label>EAN<input name="ean" maxlength="80" inputmode="numeric" pattern="[0-9]*" title="EAN numérico; zeros à esquerda são preservados"></label><label class="prod-largo">Descrição *<input name="descricao" required maxlength="240"></label><label>Unidade *<select id="prodUnidadeCadastro" name="unidade" required><option value="">Selecione a unidade</option><option value="UNIDADE">Unidade</option><option value="PESO">Kg</option></select></label><label>Departamento *<select id="prodDepartamentoCadastro" name="departamento" required disabled><option value="">Carregando departamentos…</option></select></label><div class="prod-cadastro-acoes"><button type="button" class="sec" id="prodDepartamentoNovoBtn">+ Novo departamento</button><button type="submit">Cadastrar produto</button></div><div class="prod-departamento-criar" id="prodDepartamentoCriar" hidden><label>Novo departamento<input id="prodDepartamentoNome" maxlength="120" autocomplete="off" placeholder="Nome do departamento"></label><button type="button" id="prodDepartamentoSalvar">Adicionar departamento</button><button type="button" class="sec" id="prodDepartamentoCancelar">Cancelar</button></div></form><h3>Cadastro em lote</h3><p class="nota">CSV UTF-8: sku;ean;descricao;unidade;departamento. Máximo de 100 linhas por envio. Confira a prévia antes de confirmar.</p><div class="prod-filtros"><button type="button" class="sec" id="prodModelo">Modelo CSV vazio</button><label>Selecionar arquivo<input type="file" id="prodArquivo" accept=".csv,text/csv"></label></div><div class="prod-tabela tableWrap" id="prodPrevia"></div><div class="prod-rodape"><button type="button" id="prodImportar" disabled>Confirmar importação</button></div>';
     const selecaoDepartamento=$('#prodDepartamentoCadastro');
     const areaNovo=$('#prodDepartamentoCriar');
     const entradaNome=$('#prodDepartamentoNome');
@@ -390,7 +465,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     }
     $('#prodCestaSku').value=cesta.descricao;
     const detalhe=$('#prodDetalhe');
-    detalhe.innerHTML='<p class="prod-cesta-nome" id="prodNomeCesta"></p><p class="prod-totais" id="prodTotais"></p><p class="prod-alerta-composicao" id="prodRotuloDivergente" role="status"></p><div class="prod-tabela tableWrap" id="prodItens"></div><div class="prod-acoes"><button class="sec" type="button" id="prodAdicionar">+ Adicionar item</button><button type="button" id="prodSalvar">Salvar composição</button></div><h3>Etiquetas — produtos com marca apenas para impressão</h3><p class="nota">Após montar fisicamente as cestas, informe e confira o SKU da marca utilizada para cada componente. Esses SKUs não serão salvos na composição.</p><div class="prod-impressao" id="prodMarcas"></div><div class="prod-etiquetas-acoes"><label class="prod-qtd-etiquetas">Quantidade de cestas / etiquetas<input type="number" min="1" max="100" step="1" value="1" id="prodQtd"></label><label class="prod-modo-etiqueta">Conteúdo da impressão<select id="prodTipoImpressao"><option value="generica">Composição genérica — sem marcas</option><option value="marcas">Produtos efetivos — com marcas</option></select></label><div class="prod-etiquetas-botoes"><button type="button" id="prodConferir">Conferir SKUs</button><button type="button" class="sec" id="prodA4">Imprimir A4</button><button type="button" class="sec" id="prodArgox">Etiquetas Argox</button></div></div><p class="nota">Argox: no diálogo da impressora, selecione <strong>2 páginas por folha</strong> e confira o posicionamento na prévia. O navegador não define essa opção automaticamente.</p>';
+    detalhe.innerHTML='<p class="prod-cesta-nome" id="prodNomeCesta"></p><p class="prod-totais" id="prodTotais"></p><p class="prod-alerta-composicao" id="prodRotuloDivergente" role="status"></p><div class="prod-tabela tableWrap" id="prodItens"></div><div class="prod-acoes"><button class="sec" type="button" id="prodAdicionar">+ Adicionar item</button><button type="button" id="prodSalvar">Salvar composição</button></div><h3>Etiquetas — produtos com marca apenas para impressão</h3><p class="nota">Após montar fisicamente as cestas, informe e confira o SKU da marca utilizada para cada componente. Esses SKUs não serão salvos na composição.</p><div class="prod-impressao" id="prodMarcas"></div><div class="prod-etiquetas-acoes"><label class="prod-qtd-etiquetas">Quantidade de cestas / etiquetas<input type="number" min="1" max="100" step="1" value="1" id="prodQtd"></label><label class="prod-modo-etiqueta">Conteúdo da impressão<select id="prodTipoImpressao"><option value="generica">Composição genérica — sem marcas</option><option value="marcas">Produtos efetivos — com marcas</option></select></label><div class="prod-etiquetas-botoes"><button type="button" id="prodConferir">Conferir SKUs</button><button type="button" class="sec" id="prodA4">Imprimir A4</button><button type="button" class="sec" id="prodArgox">Etiquetas Argox</button></div></div>';
     $('#prodNomeCesta').textContent=cesta.descricao+' · SKU '+cesta.sku+' · versão '+cesta.versao;
     $('#prodAdicionar').hidden=!podeEditar();$('#prodSalvar').hidden=!podeEditar();
     $('#prodAdicionar').onclick=()=>{itens.push({descricao_generica:'',quantidade:1,peso_individual_kg:0,volumes_por_unidade:1});marcas.clear();desenhoItens();};
