@@ -1,4 +1,8 @@
-.prod-dialog{width:min(1150px,96vw);max-width:1150px;max-height:94dvh;overflow:auto;color:#253345}.prod-dialog::backdrop{background:rgba(15,23,42,.65)}
+/* Módulo Produtos no mesmo fluxo visual de Agenda, Produção e Colaboradores. */
+#painelProdutos{width:100%;min-width:0}
+#painelProdutos .prod-painel{width:100%;max-width:none;min-width:0;box-sizing:border-box;overflow:visible;color:#253345}
+#painelProdutos .prod-conteudo{min-width:0}
+#painelProdutos .prod-painel h3{font-size:1.08rem;margin:18px 0 10px;color:#26384b}
 .prod-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.prod-topo h2{margin:0;color:#bd0041}
 .prod-abas{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #d5e0e9;padding:12px 0}.prod-abas button[aria-pressed=true]{background:#d40048;color:#fff;border-color:#d40048}
 .prod-filtros{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:13px 0}.prod-filtros label{display:flex;flex-direction:column;gap:5px;flex:1 1 170px;font-weight:600;min-width:140px}.prod-filtros label.prod-largo{flex:2 1 280px}
@@ -13,4 +17,11 @@
 .prod-cestas-existentes button{max-width:320px;white-space:normal;text-align:left}
 .prod-mensagem{min-height:22px;margin:12px 0 0}.prod-mensagem[data-erro=true]{color:#af0038;font-weight:700}
 .prod-ocupado button{pointer-events:none;opacity:.6}
-@media(max-width:650px){.prod-dialog{width:97vw;max-height:95dvh;padding:12px}.prod-abas button{flex:1 1 120px;white-space:normal}.prod-filtros label{flex:1 1 100%}.prod-tabela th,.prod-tabela td,.prod-impressao th,.prod-impressao td{padding:6px;font-size:12px}}
+@media(max-width:650px){#painelProdutos .prod-painel{width:100%;padding:14px;border-radius:12px}.prod-abas button{flex:1 1 120px;white-space:normal}.prod-filtros label{flex:1 1 100%}.prod-tabela th,.prod-tabela td,.prod-impressao th,.prod-impressao td{padding:6px;font-size:12px}}
+#painelProdutos .prod-topo .nota{margin:5px 0 0;line-height:1.5}
+#painelProdutos .prod-abas button{min-height:40px}
+#painelProdutos .prod-abas button[aria-pressed="true"]{background:#c90045;color:white;border-color:#c90045}
+#painelProdutos .prod-ocupado button{pointer-events:none;opacity:.65}
+#painelProdutos .prod-tabela,#painelProdutos .prod-impressao{max-width:100%;overscroll-behavior:contain}
+#painelProdutos .prod-rodape{padding-bottom:4px}
+@media(max-width:650px){#painelProdutos .prod-topo{align-items:flex-start}#painelProdutos .prod-abas{gap:6px}#painelProdutos .prod-abas button{flex:1 1 140px}#painelProdutos .prod-topo .nota{font-size:.88rem}}
