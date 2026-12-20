@@ -45,7 +45,7 @@ Este guia ensina **como usar o portal**. Não é um manual de informática: apre
 ### Instalar no celular
 Quando aparecer **Instalar aplicativo**, siga as instruções do navegador. Em iPhones, abra o portal no Safari, toque em **Compartilhar** e escolha **Adicionar à Tela de Início**. Em Android, procure **Instalar** ou **Adicionar à tela inicial** no menu do navegador. A possibilidade e a aparência variam conforme o aparelho. A instalação não significa funcionamento integral sem internet.
 
-**Ajuda / Manual**: no portal oficial publicado, abre o documento no GitHub; nesta candidata de desenvolvimento, abre uma janela de ajuda da página atual com link para o manual completo. **Novidades do portal**: na candidata, o resumo global fica na tela inicial e os outros módulos mostram apenas novidades do respectivo assunto. Use **Entendi** ou **Ler depois**.
+**Ajuda / Manual**: no portal oficial publicado, o comportamento permanece próprio daquele ambiente. No desenvolvimento, abre instruções da área atual e oferece o **manual completo em PDF**, publicado no próprio portal. O texto correspondente permanece versionado no GitHub. **Novidades do portal**: na candidata, o resumo global fica na tela inicial e os outros módulos mostram apenas novidades do respectivo assunto. Use **Entendi** ou **Ler depois**.
 
 ## 2. Tela inicial, agenda e novidades
 
@@ -427,7 +427,7 @@ Este documento é a referência de treinamento da operação. **Toda nova funcio
 2. No cadastro individual, preencha **SKU**, **Descrição**, **EAN** (se existir), **Unidade** e **Departamento**. Confira e confirme o cadastro.
 3. No cadastro em lote, clique em **Modelo CSV vazio**. Preencha o arquivo no formato CSV UTF-8, com cabeçalho "sku;ean;descricao;unidade;departamento".
 4. Selecione o arquivo de até **100 produtos** e confira a prévia, SKU por SKU.
-5. Clique em **Confirmar importação**. Se houver dado inválido ou SKU já existente, o lote inteiro é rejeitado sem inclusão parcial. Corrija o arquivo e confira o cadastro antes de tentar novamente.
+5. Clique em **Confirmar importação**. Se houver dado inválido ou SKU já existente, o lote inteiro é rejeitado sem inclusão parcial. Corrija o arquivo e confira o cadastro antes de tentar novamente. Para EAN, insira apenas dígitos e preserve zeros à esquerda.
 
 **Regra:** o formato do cadastro comercial existente é preservado. Nenhum SKU já cadastrado é sobrescrito automaticamente. EANs duplicados no legado permanecem intocados; o sistema impede novas colisões nesses códigos.
 
@@ -435,7 +435,7 @@ Este documento é a referência de treinamento da operação. **Toda nova funcio
 
 1. Abra **Cestas e etiquetas**, digite **parte do nome da cesta** (por exemplo, "cesta básica") ou seu SKU e clique em **Buscar cesta**. Selecione **Abrir composição** no resultado correto. Buscar a palavra "cesta" não exige informar o SKU numérico.
 2. Use **+ Adicionar item** para informar uma linha por produto genérico: descrição sem marca, quantidade, peso individual em **quilogramas** e volumes por unidade.
-3. O sistema calcula o peso da linha e o resumo da cesta em **itens diferentes**, **volumes** e **peso total**.
+3. O sistema calcula o peso da linha e o resumo da cesta em **itens diferentes**, **volumes** e **peso total**. Quantidade e volumes aceitam somente números inteiros; o peso em kg é exibido com **três casas decimais e vírgula** (ex.: 0,500 kg). O EAN preserva zeros iniciais e usa teclado numérico.
 4. Confira os dados e use **Salvar composição**. Se houver conflito de versão, atualize e confira o conteúdo antes de tentar salvar novamente.
 5. A composição permanece independente do sistema comercial. Não desmembra pedidos nem substitui os SKUs que serão faturados.
 
@@ -450,21 +450,26 @@ O modelo de impressão de volumes enviado pela operação em dezembro de 2026 ut
 1. Após montar fisicamente a cesta, informe para cada item genérico o **SKU comercial efetivo**, com a marca usada.
 2. Clique em **Conferir SKUs**, verificando a descrição retornada do cadastro de produtos.
 3. Para imprimir a lista genérica, use **Imprimir A4 (uma folha)**; quando todos os SKUs efetivos estiverem conferidos, o A4 utilizará a composição com esses SKUs.
-4. Para etiquetas, é obrigatória a conferência dos SKUs reais. Informe a quantidade de cestas no campo compacto. A opção **Etiquetas Argox** gera **uma página física por cesta**, repetindo a lista completa de itens com SKU, descrição e quantidade. Por exemplo, 4 cestas geram 4 páginas de etiquetas.
+4. Selecione **Composição genérica** para imprimir a lista sem marcas ou **Produtos efetivos com marcas** para imprimir após conferir os SKUs. Informe a quantidade de cestas. A opção **Etiquetas Argox** gera **uma página lógica por cesta**, repetindo os produtos em ordem alfabética.
 5. Cada etiqueta informa descrição/modelo da cesta, quantidade, SKU e descrição comercial de cada componente, em ordem alfabética.
 
-**Importante:** as marcas são temporárias **somente para impressão**; não são salvas na composição genérica. A impressão é preparada no navegador, sem enviar itens ou dados de clientes ao site externo de etiquetas de pedidos. A etiqueta Argox utiliza formato inicial **100 × 150 mm** até que o modelo físico de impressão seja fornecido e homologado. Antes de imprimir, confira o resultado na prévia da impressora e ajuste o formato ao rolo utilizado. O A4 deve ser conferido para composição extensa.
+**Importante:** as marcas são temporárias **somente para impressão**; não são salvas na composição genérica. As duas modalidades, A4 e Argox, abrem o diálogo de impressão **na própria página do portal**, sem guia about:blank e sem transmitir itens ou clientes ao site externo. A referência Word da Argox indica página personalizada de **104,1 × 152,4 mm**. Para imprimir na mídia utilizada pela operação, selecione **duas páginas por folha** na configuração de impressão do navegador/driver. Essa escolha não pode ser automatizada pelo portal e precisa ser conferida na prévia e na impressora. Antes de imprimir, confira o resultado na prévia da impressora e ajuste o formato ao rolo utilizado. O A4 deve ser conferido para composição extensa.
 
 ### Melhorias de agenda, férias, folgas e auxílio
 
-- Em **Agenda > Eventos em lista > Detalhes**, confira horário, responsável principal, loja, frequência e demais participantes.
-- Com autorização, marque até **30 participantes adicionais** entre colaboradores da loja e salve. O principal não muda. Depois de criar um evento novo, abra seus detalhes para adicionar outros participantes.
+- Em **Agenda > Eventos em lista > Detalhes**, ou em **Colaboradores > Agenda > Detalhes**, confira horário, responsável principal, loja, frequência e participantes. A seleção de participantes usa uma busca recolhível e resumo com poucas etiquetas, sem telas extensas.
+- Com autorização, selecione até **30 participantes adicionais** da mesma loja usando o campo de busca, inclusive **ao criar o evento**. O colaborador principal não muda. A criação e os vínculos adicionais são salvos na mesma transação, para evitar evento parcialmente registrado.
 - **Editar** e **Excluir** só aparecem quando o servidor autoriza a alteração do evento. Eventos externos do Google continuam apenas para consulta. Eventos passados e perfis sem permissão poderão não oferecer edição.
 - **Férias e Folgas:** períodos vigentes e próximos aparecem antes dos já encerrados, que vão para o final.
 - **Jornada:** os horários e os resumos longos passam a quebrar linhas sem sobreposição.
-- **Ajuda / Manual** aparece com texto escuro no cabeçalho branco da tela inicial e texto branco no cabeçalho vermelho dos módulos. Abre a orientação contextual da página, sem baixar imagens pesadas. O link para o manual completo no GitHub permanece dentro da janela.
+- **Ajuda / Manual** aparece com texto escuro no cabeçalho branco da tela inicial e texto branco no cabeçalho vermelho dos módulos. Em Produtos, este é o único acesso à ajuda; o botão redundante no conteúdo foi removido. A ajuda abre texto contextual leve e o **manual PDF completo** somente quando solicitado. O link para o manual completo no GitHub permanece dentro da janela.
 - **Novidades:** resumo de todo o portal somente no início; nos módulos, assuntos relacionados à página aberta.
 
 ### Antes de considerar concluída a homologação
 
 Validar autenticação real, administrador e atendimento, escopo por loja, testes de negação, produtos e cestas reais, edição concorrente, lista da agenda, agenda externa, dispositivos móveis, A4 e modelo final da Argox. Também executar regressão dos módulos anteriores. **Nenhum cadastro fictício deve ser criado para testar.**
+
+
+### PDF completo e imagens demonstrativas
+
+O **Manual do Usuário em PDF** reproduz as orientações deste documento e inclui ilustrações esquemáticas da tela inicial, das consultas, da composição de cesta, das etiquetas e da agenda. Elas são exemplos visuais e **não** correspondem a cadastros de teste ou a dados de clientes. O PDF é publicado em `docs/MANUAL-DO-USUARIO.pdf` apenas no ambiente de desenvolvimento; o conteúdo-fonte continua registrado nesta página do GitHub. Toda alteração funcional deverá atualizar ambos.
