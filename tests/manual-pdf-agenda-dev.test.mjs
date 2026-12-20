@@ -14,7 +14,7 @@ test('Manual PDF tem 15 páginas, catálogo e objetos válidos',()=>{
  assert.ok(marker,'startxref ausente');
  assert.equal(pdf.slice(Number(marker[1]),Number(marker[1])+5),'xref\n');
  const root=Number(pdf.match(/\/Root (\d+) 0 R/)[1]);
- assert.match(pdf,new RegExp('\\\\n'+root+' 0 obj\\\\n'));
+ assert.ok(pdf.includes('\n'+root+' 0 obj\n'));
  const ids=[...pdf.matchAll(/^(\d+) 0 obj$/gm)].map(x=>Number(x[1]));
  assert.equal(ids.length,Math.max(...ids));
  const pages=[...pdf.matchAll(/\/Type \/Page \/Parent \d+ 0 R/g)];
