@@ -82,7 +82,8 @@ test('sugestões permanecem visíveis, sem expor vencimento ou decisão comercia
 test('HTML referencia o script atualizado e não cria filtro de outras datas', () => {
   const html = ler('consulta-separacao/index.html');
   const dev=ler('global/js/config.js').includes('"desenvolvimento"');
-  assert.match(html, dev ? /consulta\\.js\\?v=5-dev-v734/ : /consulta\\.js\\?v=4/);
+  assert.ok(html.includes(dev ? 'consulta.js?v=5-dev-v734' : 'consulta.js?v=4'));
+
   if (dev) assert.match(ler('consulta-separacao/consulta.js'),/bigmais-consulta-separacao-dev/);
   assert.match(html, /\.item\.parcial/);
   assert.match(html, /inputmode="numeric"/);
