@@ -3,10 +3,24 @@
 // Identificador editorial independente da versão técnica. Alterar somente em mudanças significativas.
 // Manter o mesmo id em hotfixes; revisar o conteúdo na preparação de cada lançamento.
 const PORTAL_COMUNICADO_ATUAL = {
-  "id": "2026-12-v733-producao",
-  "titulo": "Novidades do Portal Bigmais em Casa — 7.3.4",
-  "introducao": "Na Produção, os pedidos previstos para hoje aparecem por padrão, e os de amanhã podem ser selecionados. Designações antigas e dados históricos permanecem preservados. As demais áreas mantêm suas consultas.",
+  "id": "2026-12-dev-produtos-cestas",
+  "titulo": "Novidades do portal — candidata de desenvolvimento",
+  "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
+    ["Produtos e cestas — DEV", [
+      "Nova janela de produtos na tela inicial com consultas paginadas e cadastro individual ou CSV para administradores autorizados.",
+      "Cestas possuem composições genéricas sem marca, com quantidade, peso e volumes calculados, independentes dos itens faturados.",
+      "Marca e SKU comercial são usados somente para impressão A4 ou etiquetas Argox. A dimensão Argox definitiva depende de homologação da mídia."
+    ]],
+    ["Agenda e colaboradores — DEV", [
+      "Os detalhes do evento mostram seu responsável e participantes adicionais. Colaboradores autorizados podem vincular pessoas da mesma loja preservando o responsável principal.",
+      "Férias e folgas foram ordenadas por proximidade de data. A apresentação das jornadas foi ajustada para evitar sobreposição."
+    ]],
+    ["Acesso rápido e ajuda — DEV", [
+      "A entrada permite acesso direto às páginas independentes de consulta de protocolos, Consulta de Separação, Coletor e Açougue.",
+      "Ajuda contextual passou a explicar a página aberta e mantém o manual completo no GitHub.",
+      "Novidades globais aparecem na tela inicial; nos módulos, apenas as novidades relacionadas àquela área."
+    ]],
     ["Organização interna — 7.3.4", ["Os cálculos de entregas e o Excel de conferência do RH foram organizados em módulo próprio, sem mudança no preenchimento ou nos relatórios.", "O acesso à Produção, ao coletor, ao açougue e às demais guias permanece igual."]],
     ["Produção mais objetiva — 7.3.3", ["Pedidos operacionais são consultados no banco apenas para hoje e amanhã, sem varrer outros dias desnecessariamente.", "O painel abre em Hoje; Amanhã é uma seleção opcional. As guias históricas mantêm suas opções para conferência.", "Produtos de designações em andamento continuam disponíveis mesmo quando o pedido está fora da janela. O coletor, o açougue e o histórico comercial não tiveram seus fluxos alterados.", "O atalho Ajuda / Manual aparece no cabeçalho do portal autenticado e abre o guia de utilização atualizado em outra guia."]],
     ["Correções 7.3.2", ["O acesso à Consulta de separação acompanha o mesmo padrão visual dos botões de Produção.", "Colaboradores autorizados podem criar e editar eventos na própria ficha, sem obter permissão para cadastrar férias, advertências ou outros registros funcionais em seu nome."]],
