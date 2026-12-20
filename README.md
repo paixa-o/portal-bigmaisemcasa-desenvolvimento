@@ -12,6 +12,7 @@ Este repositório reúne o portal de testes, com Supabase **experimental separad
 ## Isolamento obrigatório
 - Banco DEV: `lnvasplogizmwksncqhs`. **Nunca** apontar os arquivos públicos para a base oficial.
 - Função Edge de Produção no DEV: `bigmais-producao-dev`, atualmente v30, com v3/v4 aditivas de leitura e rotas anteriores preservadas.
+- Consulta pública de Separação DEV: `bigmais-consulta-separacao-dev`, v1, com RPC exclusiva, controle de limite por origem, sem chave de serviço no frontend. Publicação da página ainda pendente da integração da candidata.
 - Domínio DEV: `https://paixa-o.github.io/portal-bigmaisemcasa-desenvolvimento/`.
 - Publicação oficial e Supabase de produção não recebem mudanças por uma atualização nesta candidata.
 - Coletor e PWA mantêm identidades e armazenamento próprios; não limpar pendências offline nem copiar dados reais.
@@ -25,6 +26,6 @@ Este repositório reúne o portal de testes, com Supabase **experimental separad
 ## Testes e publicação
 Execute `node --test tests/*.test.mjs` e acompanhe `.github/workflows/validar-paridade-dev-v734.yml`. O workflow `publicar-desenvolvimento-v734.yml` faz pré-validação da montagem na candidata, **sem publicar**; o deploy só pode ocorrer após liberação da branch de desenvolvimento.
 
-As migrações já executadas estão registradas em `supabase/desenvolvimento/`. As outras SQLs e Edge Functions copiadas da produção são **arquivos de referência, não instrução para aplicar em lote**. Para cada mudança, conferir o banco vivo, o escopo por loja, os grants e o plano de reversão.
+As **cinco migrações de paridade** já executadas no Supabase experimental estão registradas em `supabase/desenvolvimento/` (status, colunas, consultas v3/v4, quatro tabelas de histórico e consulta pública). As outras SQLs e Edge Functions copiadas da produção são **arquivos de referência, não instrução para aplicar em lote**. Para cada mudança, conferir o banco vivo, o escopo por loja, os grants e o plano de reversão.
 
 **Regra principal:** desenvolver no DEV, homologar com dados fictícios e só então promover alterações específicas ao oficial. Não editar nem sincronizar dados de produção nesta fase.
