@@ -22,7 +22,17 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   const podeEditar=()=>podeLer()&&contexto()?.perfil==='admin';
   const msg=(s,erro=false)=>{if(aviso){aviso.textContent=s;aviso.dataset.erro=String(erro);}};
   const trim=x=>String(x??'').trim();
+  // O campo de peso utiliza milésimos de quilo (gramas).
+  // Digitação somente numérica: 150 => 0,150 kg; 1000 => 1,000 kg.
+  // Digitação explícita com separador: 0,150 => 0,150 kg; 1,500 => 1,500 kg.
   const kg=x=>{const v=trim(x).replace(',','.');return v===''?NaN:Number(v);};
+  const pesoDigitadoKg=texto=>{
+    const v=trim(texto);
+    if(v==='')return 0;
+    if(/^\\d{1,6}$/.test(v))return Number(v)/1000;
+    if(/^\\d{1,4}[,.]\\d{0,3}$/.test(v))return Number(v.replace(',','.'));
+    return NaN;
+  };
   const pt=x=>Number(x||0).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
   const escapar=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function executar(fn) {
@@ -122,7 +132,13 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
        trim(p.ean).length>80||trim(p.unidade).length>80||trim(p.departamento).length>120)
       throw Error('SKU ou dados do produto inválidos. Confira descrição, EAN, unidade e departamento.');
     if(trim(p.ean)&&!/^[0-9]{1,80}$/.test(trim(p.ean)))throw Error('EAN deve conter apenas números, preservando zeros à esquerda.');
-    return {sku:trim(p.sku),ean:trim(p.ean),descricao:trim(p.descricao),unidade:trim(p.unidade),departamento:trim(p.departamento)};
+    // Os rótulos amigáveis não modificam os códigos canônicos existentes do banco.
+    const u=trim(p.unidade).toLocaleUpperCase('pt-BR');
+    const unidade=u==='KG'||u==='PESO'?'PESO':u==='UN'||u==='UNIDADE'?'UNIDADE':'';
+    const departamento=trim(p.departamento).toLocaleUpperCase('pt-BR');
+    if(!unidade||departamento.length<2||departamento==='__NOVO__')
+      throw Error('Selecione Unidade ou Kg e informe um departamento válido.');
+    return {sku:trim(p.sku),ean:trim(p.ean),descricao:trim(p.descricao),unidade,departamento};
   }
   function lerCSV(s) {
     s=String(s||'').replace(/^\uFEFF/,'');
@@ -150,7 +166,43 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   }
   function cadastro() {
     if(!podeEditar())return;
-    corpo.innerHTML='<p class="nota">O modelo do banco não muda: SKU, EAN, descrição, unidade e departamento. Nenhum produto existente será sobrescrito. Todo lote é confirmado por inteiro ou rejeitado por inteiro.</p><h3>Cadastro individual</h3><form id="prodNovo" class="prod-filtros"><label>SKU *<input name="sku" required maxlength="80"></label><label>EAN<input name="ean" maxlength="80" inputmode="numeric" pattern="[0-9]*" title="EAN numérico; zeros à esquerda são preservados"></label><label class="prod-largo">Descrição *<input name="descricao" required maxlength="240"></label><label>Unidade<input name="unidade" maxlength="80"></label><label>Departamento<input name="departamento" maxlength="120"></label><button type="submit">Cadastrar produto</button></form><h3>Cadastro em lote</h3><p class="nota">CSV UTF-8: sku;ean;descricao;unidade;departamento. Máximo de 100 linhas por envio. Confira a prévia antes de confirmar.</p><div class="prod-filtros"><button type="button" class="sec" id="prodModelo">Modelo CSV vazio</button><label>Selecionar arquivo<input type="file" id="prodArquivo" accept=".csv,text/csv"></label></div><div class="prod-tabela tableWrap" id="prodPrevia"></div><div class="prod-rodape"><button type="button" id="prodImportar" disabled>Confirmar importação</button></div>';
+    corpo.innerHTML='<p class="nota">O modelo do banco não muda: SKU, EAN, descrição, unidade e departamento. Nenhum produto existente será sobrescrito. Todo lote é confirmado por inteiro ou rejeitado por inteiro.</p><h3>Cadastro individual</h3><form id="prodNovo" class="prod-filtros"><label>SKU *<input name="sku" required maxlength="80"></label><label>EAN<input name="ean" maxlength="80" inputmode="numeric" pattern="[0-9]*" title="EAN numérico; zeros à esquerda são preservados"></label><label class="prod-largo">Descrição *<input name="descricao" required maxlength="240"></label><label>Unidade *<select id="prodUnidadeCadastro" name="unidade" required><option value="">Selecione a unidade</option><option value="UNIDADE">Unidade</option><option value="PESO">Kg</option></select></label><label>Departamento *<select id="prodDepartamentoCadastro" name="departamento" required disabled><option value="">Carregando departamentos…</option></select></label><div class="prod-departamento-acao"><button type="button" class="sec" id="prodDepartamentoNovoBtn">+ Novo departamento</button><div class="prod-departamento-criar" id="prodDepartamentoCriar" hidden><label>Novo departamento<input id="prodDepartamentoNome" maxlength="120" autocomplete="off" placeholder="Nome do departamento"></label><button type="button" id="prodDepartamentoSalvar">Adicionar departamento</button><button type="button" class="sec" id="prodDepartamentoCancelar">Cancelar</button></div></div><button type="submit">Cadastrar produto</button></form><h3>Cadastro em lote</h3><p class="nota">CSV UTF-8: sku;ean;descricao;unidade;departamento. Máximo de 100 linhas por envio. Confira a prévia antes de confirmar.</p><div class="prod-filtros"><button type="button" class="sec" id="prodModelo">Modelo CSV vazio</button><label>Selecionar arquivo<input type="file" id="prodArquivo" accept=".csv,text/csv"></label></div><div class="prod-tabela tableWrap" id="prodPrevia"></div><div class="prod-rodape"><button type="button" id="prodImportar" disabled>Confirmar importação</button></div>';
+    const selecaoDepartamento=$('#prodDepartamentoCadastro');
+    const areaNovo=$('#prodDepartamentoCriar');
+    const entradaNome=$('#prodDepartamentoNome');
+    function preencherDepartamentos(valores,selecionado=''){
+      if(!selecaoDepartamento?.isConnected)return;
+      const nomes=[...new Set(valores.map(x=>trim(x).toLocaleUpperCase('pt-BR')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      selecaoDepartamento.replaceChildren(new Option('Selecione o departamento',''));
+      for(const nome of nomes)selecaoDepartamento.add(new Option(nome,nome));
+      if(selecionado&&nomes.includes(selecionado))selecaoDepartamento.value=selecionado;
+      selecaoDepartamento.disabled=false;
+    }
+    let departamentosDisponiveis=[];
+    executar(async()=>{
+      const ambiente=abertura,lista=await rpc('bigmais_exp_catalogo_filtros_v1',{});
+      if(ambiente!==abertura||aba!=='novo'||!selecaoDepartamento.isConnected)return;
+      if(!Array.isArray(lista?.departamentos))throw Error('Não foi possível carregar os departamentos disponíveis.');
+      departamentosDisponiveis=lista.departamentos;
+      preencherDepartamentos(departamentosDisponiveis);
+    });
+    $('#prodDepartamentoNovoBtn').onclick=()=>{
+      areaNovo.hidden=!areaNovo.hidden;
+      if(!areaNovo.hidden)entradaNome.focus();
+    };
+    $('#prodDepartamentoCancelar').onclick=()=>{areaNovo.hidden=true;entradaNome.value='';};
+    $('#prodDepartamentoSalvar').onclick=()=>{
+      const nome=trim(entradaNome.value).replace(/\\s+/g,' ').toLocaleUpperCase('pt-BR');
+      if(nome.length<2||nome.length>120)return msg('Informe de 2 a 120 caracteres para o departamento.',true);
+      executar(async()=>{
+        const r=await rpc('bigmais_exp_catalogo_departamento_criar_v1',{p_nome:nome});
+        if(!r||typeof r.departamento!=='string')throw Error('Criação do departamento não confirmada.');
+        departamentosDisponiveis=[...departamentosDisponiveis,r.departamento];
+        preencherDepartamentos(departamentosDisponiveis,r.departamento);
+        areaNovo.hidden=true;entradaNome.value='';
+        msg(r.criado?'Departamento criado. Selecione o novo departamento no cadastro.':'Departamento já existente, selecionado para cadastro.');
+      });
+    };
     $('#prodNovo').onsubmit=e=>{e.preventDefault();let p;
       try{p=validarProduto(Object.fromEntries(new FormData(e.currentTarget).entries()));}catch(err){return msg(err.message,true);}
       if(!confirm('Cadastrar SKU '+p.sku+' no desenvolvimento?'))return;
@@ -232,15 +284,15 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
         input.value=c==='peso_individual_kg'?(kg(x[c])>0?pt(x[c]):''):x[c];
         if(type==='number'){input.min='1';input.step='1';input.max=c==='quantidade'?'1000':'100';input.inputMode='numeric';}
         if(c==='peso_individual_kg'){
-          input.inputMode='decimal';input.maxLength=9;input.placeholder='0,000';
+          input.inputMode='decimal';input.maxLength=10;input.placeholder='0,000';
           input.className='prod-peso-editor';
+          input.title='Digite 150 para 0,150 kg. Para 1,5 kg, digite 1500 ou 1,500.';
           input.addEventListener('focus',()=>input.select());
           input.addEventListener('blur',()=>{
-            const bruto=trim(input.value),valido=/^\d{1,4}(?:[,.]\d{1,3})?$/.test(bruto);
-            const valor=bruto===''?0:kg(bruto);
-            if(!valido&&bruto!==''||!Number.isFinite(valor)||valor<0||valor>1000){
+            const valor=pesoDigitadoKg(input.value);
+            if(!Number.isFinite(valor)||valor<0||valor>1000){
               input.setAttribute('aria-invalid','true');
-              return msg('Peso inválido. Use, por exemplo, 0,350 ou 1,000 kg (até três casas decimais).',true);
+              return msg('Peso inválido: 150 = 0,150 kg; 1500 = 1,500 kg.',true);
             }
             input.removeAttribute('aria-invalid');
             input.value=valor===0?'':pt(valor);
@@ -252,11 +304,14 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
         input.setAttribute('aria-label',c+' do item '+(i+1));
         input.oninput=()=>{
           if(c==='peso_individual_kg'){
-            const valor=trim(input.value),digitacaoValida=valor===''||/^\d{1,4}(?:[,.]\d{0,3})?$/.test(valor);
-            input.setAttribute('aria-invalid',String(!digitacaoValida));
-            if(!digitacaoValida)return;
-          }
-          x[c]=input.value;marcas.clear();
+            const valor=trim(input.value);
+            const digitacaoValida=valor===''||/^\\d{0,6}$/.test(valor)||/^\\d{1,4}[,.]\\d{0,3}$/.test(valor);
+            const calculado=pesoDigitadoKg(valor);
+            input.setAttribute('aria-invalid',String(!digitacaoValida||!Number.isFinite(calculado)||calculado>1000));
+            if(!digitacaoValida||!Number.isFinite(calculado)||calculado>1000)return;
+            x[c]=calculado;
+          } else x[c]=input.value;
+          marcas.clear();
           tot.textContent=totais();
           tr.querySelector('.prod-peso').textContent=pt((Number(x.quantidade)||0)*(kg(x.peso_individual_kg)||0));
           const aviso=$('#prodRotuloDivergente');if(aviso)aviso.textContent=avisoComposicao();
