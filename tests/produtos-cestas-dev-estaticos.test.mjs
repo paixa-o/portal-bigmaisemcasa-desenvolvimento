@@ -44,3 +44,19 @@ test('Entrada rápida mantém páginas independentes; manual marcado como DEV',(
   assert.match(manual,/Publicado exclusivamente no portal de desenvolvimento/);
   assert.match(manual,/não descrevem recursos disponíveis no portal oficial/);
 });
+
+test('Produtos abre no painel nativo e não em dialog sobre a página inicial',()=>{
+  const orquestrador=source('global/js/portal-supabase.js');
+  const ajuda=source('global/js/ajuda-contextual.js');
+  const sessao=source('global/js/politica-sessao.js');
+  assert.match(html, /id="painelProdutos"/);
+  assert.match(html, /id="gestaoProdutosDialog" class="painel/);
+  assert.match(html, /id="tabProdutos"/);
+  assert.match(orquestrador, /const podeAbrirProdutos = deliveries === 'produtos'/);
+  assert.match(orquestrador, /b\.addEventListener\('click',\(\)=>setModule\('produtos'\)\)/);
+  assert.match(orquestrador, /gestaoProdutos\.fechar\(\)/);
+  assert.match(catalogo, /function prepararPainel\(\)/);
+  assert.doesNotMatch(catalogo, /document\.createElement\('dialog'\)|\.showModal\(\)/);
+  assert.match(ajuda, /getElementById\('painelProdutos'\)/);
+  assert.match(sessao, /'agenda', 'produtos'/);
+});
