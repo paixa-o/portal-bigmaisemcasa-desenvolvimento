@@ -404,7 +404,7 @@ Este documento é a referência de treinamento da operação. **Toda nova funcio
 
 ## 17. Recursos em desenvolvimento: Produtos, Cestas e melhorias
 
-> **Somente ambiente DEV — candidata em homologação, 20/12/2026.** As instruções a seguir não descrevem recursos já disponíveis no portal oficial. O manual será revisado novamente antes de promover qualquer funcionalidade à produção.
+> **Publicado exclusivamente no portal de desenvolvimento em 20/12/2026 para testes reais.** As instruções a seguir não descrevem recursos disponíveis no portal oficial. A homologação prática ainda depende dos testes dos usuários, inclusive de etiquetas na impressora Argox.
 
 ### Onde encontrar o Cadastro de Produtos
 
