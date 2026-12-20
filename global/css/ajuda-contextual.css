@@ -17,3 +17,13 @@
 .col-agenda-acoes{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
 #agendaRealLista td,#colRealLista td{white-space:normal;overflow-wrap:anywhere;vertical-align:middle;line-height:1.45}
 #agendaRealLista .agenda-categoria-tag{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+.agenda-detalhes-dialog{width:min(680px,95vw);max-height:90dvh;overflow:auto;color:#223248}
+.agenda-detalhes-dialog h2{color:#c90048;margin:0 0 12px}
+.agenda-detalhes-conteudo{display:grid;gap:6px;margin-bottom:12px}
+.agenda-detalhes-conteudo p{margin:4px 0;line-height:1.5;overflow-wrap:anywhere}
+.agenda-detalhes-conteudo section{border-top:1px solid #dbe3eb;padding:9px 0}
+.agenda-detalhes-conteudo section h3{margin:0 0 5px;font-size:1rem}
+.agenda-participantes-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px}
+.agenda-participantes-form label{display:flex;gap:7px;align-items:center;border:1px solid #d4e0ea;border-radius:7px;padding:8px}
+.agenda-participantes-form button{grid-column:1/-1;justify-self:start}
