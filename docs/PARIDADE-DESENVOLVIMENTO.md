@@ -32,3 +32,37 @@ nomes de função, privilégios e contratos RPC.
 
 A ramificação `backup/desenvolvimento-antes-paridade-20261219` guarda a base anterior.
 Nenhuma publicação ou gravação em Supabase ocorre nesta preparação.
+
+---
+
+## Evolução validada em 19/12/2026 — banco DEV + Edge
+
+### Migrações aplicadas SOMENTE no Supabase experimental
+- `paridade_v734_status_elegiveis_dev_20261219`: tabela privada `bigmais_exp.producao_elegibilidade_v1` com status de configuração conhecidos e função privada `producao_status_elegiveis_v1`. RLS ativa, sem EXECUTE direto para `anon`, `authenticated` ou `service_role` na função interna; leitura somente via contexto autorizado do backend.
+- `paridade_v734_colunas_operacionais_dev_20261219`: colunas aditivas de modo de separação, origem dos itens, registro de encerramento, reserva e expiração de sugestões; sem mudança de dados históricos. A migração oficial v7.2.3 classifica designações anteriores ao modo por pedido como `DEPARTAMENTO`.
+- `paridade_v734_rpc_operacional_v3_v4_sombra_dev_20261219`: consultas v3 delegada e v4 administrativa copiadas de suas definições oficiais e instaladas em modo sombra. Suas definições `md5(pg_get_functiondef)` coincidem com a Produção: v3 `be2f8c403c3ea9d2dd5b5b25f37c7576` e v4 `c63c7264cd59ffa37b4df9e66e78aa7a`; `anon` e `authenticated` sem permissão; `service_role` autorizado. Ambas rejeitaram sessões inexistentes.
+
+**Integridade após DDL:** 13 designações e 116 itens existentes no DEV foram preservados. Não houve cópia de pedidos, colaboradores, clientes ou credenciais entre bancos. Nenhum trigger v7.4.0 foi ativado.
+
+### Edge Function de desenvolvimento
+- Função `bigmais-producao-dev` atualizada da versão 29 para **30**.
+- As rotas `consulta_operacional_v3` e `consulta_admin_operacional_v4` foram adicionadas ao handler anterior, sem substituir as rotas legadas de mutação, coletor ou açougue.
+- Publicação somente no projeto DEV `lnvasplogizmwksncqhs`, com `verify_jwt=true`, URLs do projeto experimental e autorização dupla no endpoint e na RPC.
+- `get_edge_function` confirmou conteúdo idêntico à fonte versionada nesta candidata. Testes de contrato mocked em `tests/producao-edge-v3-v4-dev.test.mjs` cobrem períodos autorizados, formato de payload, escopo do RPC chamado e falhas.
+- As rotas novas **não constituem homologação em sessão real autorizada** e não estão conectadas ao portal DEV publicado.
+
+### Pendências verificadas (não promover esta candidata ainda)
+| Categoria | Pendência |
+|---|---|
+| Banco | Ainda faltam **4 tabelas** de Produção presentes no oficial: `producao_acougue_config_v1`, `producao_designacao_pedidos_retirados_v740`, `producao_designacao_snapshot_v1` e `producao_reservas_complemento_v740`. |
+| Funções | Inventário em três schemas mostra **39 funções oficiais ausentes** (37 em `bigmais_exp`, 1 em `bigmais_consulta_privada`, 1 pública) e **30 funções com definições diferentes**, algumas intencionais de DEV. Não substituir em massa. |
+| Consulta pública | `public.bigmais_consultar_separacao_v1` e a privada `bigmais_consulta_privada.consultar_separacao_v1` ausentes; dependem de estruturas de janela/limite e de `producao_consulta_separacao_itens_v740`. O respectivo endpoint Edge DEV precisa ser preparado isoladamente. |
+| Edge e autorização | Demais funções Edge ainda não estão integralmente equivalentes; não reutilizar segredos, origens ou permissões do oficial. |
+| Fluxo imutável v740 | Preservar as designações anteriores e não ativar gatilhos nem substituições de escrita em bloco. Precisam de ensaios transacionais com cancelamento/edição do pedido e fila offline. |
+| Homologação funcional | Testar contas fictícias Admin, loja 8, loja 9, multiloja e dispositivos; separação, designações, açougue, importação, consulta simplificada, DEV/TRC, mapas e impressão. |
+| Publicação | `develop-v5.0.8` permanece na linha anterior; este PR está em rascunho e não deve ser mesclado até as verificações acima. |
+
+### Fontes de auditoria e testes
+Scripts versionados em `supabase/desenvolvimento/`; handler de fato instalado em `supabase/functions/bigmais-producao-dev/`; testes em `tests/producao-edge-v3-v4-dev.test.mjs`, `tests/dev-ambiente-paridade.test.mjs` e demais testes 7.3.4. Alterações no banco nunca ocorreram no projeto `vhjmucuhtgljqskxuhim`.
+
+**Importante:** paridade de arquivos e de contratos de leitura não significa paridade operacional do banco. A origem `paixa-o/portal-bigmaisemcasa` continua sendo a referência oficial, mas o desenvolvimento mantém serviços, dados, domínios, sessões e permissões independentes.
