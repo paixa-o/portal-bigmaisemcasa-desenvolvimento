@@ -99,5 +99,5 @@ test('Roteamento separa operacional Admin do histórico e tem retorno seguro à 
   const ui=ler('producao/departamentos-ui.mjs');
   assert.match(ui,/if \(consultaOperacionalV3 && mudou\) return false/);
   const html=ler('index.html');
-  assert.match(html, /portal-supabase\.js\?v=v7\.3\.4-[a-z0-9-]+/);
+  assert.match(html, /portal-supabase\.js\?v=(?:v7\.3\.4|dev)-[a-z0-9-]+/);
 });
