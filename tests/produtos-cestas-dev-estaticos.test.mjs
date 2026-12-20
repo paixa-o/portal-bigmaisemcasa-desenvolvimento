@@ -100,7 +100,7 @@ test('Argox imprime uma página por cesta sem enviar dados pessoais',()=>{
 test('Ajuda tem contraste no cabeçalho branco e no vermelho',()=>{
   const css=source('global/css/ajuda-contextual.css');
   assert.ok(css.includes("body[data-vista59='home'] header .acoes-cabecalho #portalManualAjuda"));
-  assert.ok(css.includes('background:#fff;color:#25344a'));
+  assert.ok(css.includes('background:#e3e8ee;color:#243449'));
   assert.ok(css.includes('background:rgba(255,255,255,.16);color:#fff'));
 });
 
