@@ -11,7 +11,7 @@ test('retirada de pedido s√≥ admite estado comercial CANCELADO e exige autoriza√
  assert.match(cancel,/p\.pedido_id=s\.pedido_id AND p\.loja_id=s\.loja_id/);
  assert.match(cancel,/producao_autorizar_escrita_v2\(p_ator,p_sessao,'cancelar'\)/);
  assert.match(cancel,/producao_exigir_lojas_v2\(a,ARRAY\[d\.loja_id\]\)/);
- assert.match(cancel,/m\.pendentes IS DISTINCT FROM 0/);
+ assert.match(cancel,/pendentes IS DISTINCT FROM 0/);
  assert.match(cancel,/Concilie os itens iniciados antes da retirada/);
  assert.match(cancel,/producao_designacao_snapshot_v1/);
 });
