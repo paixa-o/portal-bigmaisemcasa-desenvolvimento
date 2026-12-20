@@ -41,5 +41,6 @@ test('Impressão não salva seleção de marcas no banco',()=>{
 test('Entrada rápida mantém páginas independentes; manual marcado como DEV',()=>{
   for(const page of ['acompanhar/index.html','consulta-separacao/index.html',
     'coletor/index.html','coletor/acougue.html'])assert.ok(html.includes(page));
-  assert.match(manual,/Somente ambiente DEV/);
+  assert.match(manual,/Publicado exclusivamente no portal de desenvolvimento/);
+  assert.match(manual,/não descrevem recursos disponíveis no portal oficial/);
 });
