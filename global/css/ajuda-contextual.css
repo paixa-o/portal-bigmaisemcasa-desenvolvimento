@@ -9,13 +9,14 @@ header .acoes-cabecalho #portalManualAjuda.btn-cabecalho-secundario:hover,
 header .acoes-cabecalho #portalManualAjuda.btn-cabecalho-secundario:focus-visible{
  background:rgba(255,255,255,.28);border-color:#fff;color:#fff
 }
-/* Tela inicial com cabeçalho branco: texto escuro e contraste real. */
+/* Na tela inicial, Manual, Novidades e Meu perfil usam o mesmo botão neutro. */
 body[data-vista59='home'] header .acoes-cabecalho #portalManualAjuda.btn-cabecalho-secundario{
- background:#fff;color:#25344a;border:1px solid #aebcca;box-shadow:0 1px 3px #24344c12
+ background:#e3e8ee;color:#243449;border:1px solid #9cabbc;
+ box-shadow:none;font-weight:600;border-radius:14px;padding:9px 16px
 }
 body[data-vista59='home'] header .acoes-cabecalho #portalManualAjuda.btn-cabecalho-secundario:hover,
 body[data-vista59='home'] header .acoes-cabecalho #portalManualAjuda.btn-cabecalho-secundario:focus-visible{
- background:#eef2f6;color:#162538;border-color:#74869a
+ background:#d7dfe8;color:#162638;border-color:#75869b
 }
 .ajuda-contextual-dialog{width:min(690px,96vw);max-height:90dvh;overflow-y:auto;padding:20px;color:#203347}
 .ajuda-contextual-dialog::backdrop{background:rgba(14,23,41,.62)}

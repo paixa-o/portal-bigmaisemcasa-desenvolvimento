@@ -50,3 +50,14 @@
 #painelProdutos #prodItens input[inputmode="decimal"]{width:125px;min-width:112px;max-width:145px;text-align:right;font-variant-numeric:tabular-nums}
 #painelProdutos #prodItens input[type=number]{width:85px;max-width:100px;text-align:center}
 @media(max-width:650px){#painelProdutos .prod-modo-etiqueta{max-width:100%;flex-basis:100%}}
+
+/* Campos numéricos alinhados, sem deslocar a vírgula durante a digitação. */
+#painelProdutos #prodItens td:has(.prod-peso-editor){text-align:right}
+#painelProdutos #prodItens input.prod-peso-editor{
+ display:block;margin-inline:auto;width:105px;min-width:95px;max-width:112px;
+ text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+ font-family:inherit;letter-spacing:0;padding:8px 10px;border-radius:8px
+}
+#painelProdutos #prodItens input.prod-peso-editor[aria-invalid="true"]{border-color:#b42342;background:#fff7f8}
+#painelProdutos #prodItens .prod-item-embalagem{background:#f5f6f8;color:#475569}
+#painelProdutos #prodItens .prod-peso{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
