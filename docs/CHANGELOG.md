@@ -1,5 +1,14 @@
 # Histórico de mudanças documentadas
 
+## Gestão de cadastro de produtos — DEV, 20/12/2026
+- Removido o aviso explicativo sobre duas páginas por folha da área de impressão Argox; as opções de impressão e a orientação no manual permanecem.
+- No cadastro individual, os botões **+ Novo departamento** e **Cadastrar produto** agora aparecem na mesma linha, com adaptação a telas menores.
+- Produtos > Consultar: nova coluna **Ações** para administradores com **Editar** e **Excluir**. A ficha é aberta dentro do painel, com SKU somente para leitura, EAN, descrição, Unidade/Kg e departamento.
+- Edição protegida por snapshot original (evita sobrescrever alterações de outra sessão), validação de dados e de EAN duplicado, sem mudar SKU nem ID.
+- Exclusão definitiva somente quando não houver vínculos conhecidos com pedidos, cestas, açougue ou grupos de produção. Digitar o SKU exato e confirmar são obrigatórios. O banco mantém as proteções por chaves estrangeiras.
+- Alterações e exclusões registradas em tabela experimental de auditoria com controles de acesso e RLS; apenas administradores autorizados podem usar as novas RPCs.
+- Manual Markdown, ajuda contextual, novidades e manual PDF (18 páginas) atualizados. Nenhum produto real foi modificado no desenvolvimento durante a implementação.
+
 ## Peso em gramas, seleção de unidades e departamentos — DEV, 20/12/2026
 - O editor de peso das cestas interpreta a digitação apenas com algarismos como gramas: **150 → 0,150 kg**, 1000 → 1,000 kg. A digitação com separador continua aceita (ex.: 1,500). O cálculo é convertido para quilogramas e continua respeitando três casas decimais.
 - O cadastro individual de produtos agora usa seleção **Unidade** e **Kg**, preservando no banco as categorias **UNIDADE** e **PESO**. A importação CSV aceita esses códigos e seus rótulos correspondentes, sem criar uma terceira unidade.
