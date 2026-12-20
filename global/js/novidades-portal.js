@@ -104,7 +104,7 @@ function portalChaveNovidades(ambiente, uid, id) {
   return 'bigmais:novidades:'+ambiente+':'+uid.toLowerCase()+':'+id;
 }
 
-function portalCriarNovidades({ambiente, identidade, obterStorage, doc=document, comunicado=PORTAL_COMUNICADO_ATUAL}) {
+function portalCriarNovidades({ambiente, identidade, obterStorage, escopo=()=> 'home', doc=document, comunicado=PORTAL_COMUNICADO_ATUAL}) {
   const dialog=doc.getElementById('novidadesPortalDialog');
   const botao=doc.getElementById('novidadesPortalAbrir');
   const corpo=doc.getElementById('novidadesPortalConteudo');
@@ -112,22 +112,44 @@ function portalCriarNovidades({ambiente, identidade, obterStorage, doc=document,
   const depois=doc.getElementById('novidadesPortalDepois');
   let chaveAberta=null;
   const lidosNaPagina=new Set();
-  const chave=()=>comunicado?portalChaveNovidades(ambiente,identidade(),comunicado.id):null;
+  const modulo=()=>String(escopo()||'home');
+  const chave=()=>comunicado?portalChaveNovidades(ambiente,identidade(),comunicado.id+'-'+modulo()):null;
+  const mapa=Object.freeze({
+    solicitacoes:/solicita|troca|devolu|base compartilhada|pedido/i,
+    entregas:/entrega|motorista|rh/i,
+    producao:/produ|coletor|açougue|designa|separa|mapa/i,
+    agenda:/agenda|colaborador|jornada|férias|folga/i,
+    colaboradores:/colaborador|agenda|jornada|férias|folga/i,
+    acessos:/acesso|permiss|funcionário|cadastro/i,
+    horas:/jornada|hora|rh/i,
+    produtos:/produto|catálogo|cesta/i
+  });
+  function blocosAtuais(){
+    if(modulo()==='home')return comunicado.blocos;
+    const regra=mapa[modulo()];
+    return regra?comunicado.blocos.filter(([titulo])=>regra.test(titulo)):[];
+  }
+  function atualizarEscopo(){
+    botao.textContent=modulo()==='home'?'Novidades do portal':'Novidades desta página';
+    if(dialog.open)fechar();
+  }
   function lido(k){
     if(lidosNaPagina.has(k))return true;
     try{return obterStorage().getItem(k)==='1';}catch{return false;}
   }
   function el(tag,txt){const e=doc.createElement(tag);e.textContent=txt;return e;}
   function montar(){
-    corpo.replaceChildren(el('p',comunicado.introducao));
-    for(const [titulo,itens] of comunicado.blocos){
+    const blocos=blocosAtuais();
+    corpo.replaceChildren(el('p',modulo()==='home'?comunicado.introducao:
+      (blocos.length?'Mudanças relacionadas à página aberta.':'Não há novidades específicas registradas para esta página.')));
+    for(const [titulo,itens] of blocos){
       const sec=doc.createElement('section'),ul=doc.createElement('ul');
       sec.append(el('h3',titulo));
       for(const item of itens)ul.append(el('li',item));
       sec.append(ul);corpo.append(sec);
     }
     corpo.append(el('p',comunicado.encerramento));
-    doc.getElementById('novidadesPortalTitulo').textContent=comunicado.titulo;
+    doc.getElementById('novidadesPortalTitulo').textContent=modulo()==='home'?comunicado.titulo:'Novidades desta página';
   }
   function abrir(manual=false){
     const k=chave();
@@ -153,5 +175,5 @@ function portalCriarNovidades({ambiente, identidade, obterStorage, doc=document,
   confirmar.addEventListener('click',reconhecer);
   depois.addEventListener('click',fechar);
   dialog.addEventListener('cancel',e=>{e.preventDefault();fechar();});
-  return {abrir,limpar(){fechar();botao.hidden=true;corpo.replaceChildren();}};
+  return {abrir,atualizarEscopo,limpar(){fechar();botao.hidden=true;corpo.replaceChildren();}};
 }
