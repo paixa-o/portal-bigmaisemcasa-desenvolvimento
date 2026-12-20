@@ -191,19 +191,33 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
       return {descricao_generica:descricao,quantidade:q,peso_individual_kg:p,volumes_por_unidade:v};
     });
   }
+  // A capa-fardo é embalagem necessária à montagem, mas NÃO é produto/volume da cesta.
+  // Mantemos a linha no cadastro legado e na impressão; apenas excluímos seus indicadores.
+  const capaFardo=descricao=>/^capa\\s+(?:(?:de|do)\\s+)?fardo\\b/i.test(trim(descricao));
+  function resumoCesta(dados) {
+    const produtos=dados.filter(x=>!capaFardo(x.descricao_generica));
+    return {
+      itens:produtos.length,
+      volumes:produtos.reduce((a,x)=>a+(Number(x.quantidade)||0)*(Number(x.volumes_por_unidade)||0),0),
+      peso:dados.reduce((a,x)=>a+(Number(x.quantidade)||0)*(kg(x.peso_individual_kg)||0),0),
+      embalagens:dados.length-produtos.length
+    };
+  }
   function totais() {
-    return itens.length+' itens diferentes · '+itens.reduce((a,x)=>a+(Number(x.quantidade)||0)*(Number(x.volumes_por_unidade)||0),0)+' volumes · '+
-      pt(itens.reduce((a,x)=>a+(Number(x.quantidade)||0)*(kg(x.peso_individual_kg)||0),0))+' kg';
+    const r=resumoCesta(itens);
+    return r.itens+' itens diferentes · '+r.volumes+' volumes · '+pt(r.peso)+' kg'+
+      (r.embalagens?' · '+r.embalagens+' embalagem(ns) não contabilizada(s)':'');
   }
   function avisoComposicao(){
     if(!cesta)return '';
     const m=String(cesta.descricao||'').match(/\((\d+)\s*itens?\s*\/\s*(\d+)\s*volumes?\)/i);
     if(!m)return '';
     const previstosItens=Number(m[1]),previstosVol=Number(m[2]);
-    const volumes=itens.reduce((v,x)=>v+(Number(x.quantidade)||0)*(Number(x.volumes_por_unidade)||0),0);
-    if(previstosItens===itens.length&&previstosVol===volumes)return '';
+    const r=resumoCesta(itens);
+    if(previstosItens===r.itens&&previstosVol===r.volumes)return '';
     return 'Atenção: a descrição da cesta informa '+previstosItens+' itens e '+previstosVol+
-      ' volumes, mas a composição atual possui '+itens.length+' itens e '+volumes+' volumes. Confira antes de imprimir.';
+      ' volumes, mas a composição atual possui '+r.itens+' itens e '+r.volumes+
+      ' volumes (capa-fardo não contabilizada). Confira antes de imprimir.';
   }
   function desenhoItens() {
     const host=$('#prodItens'),tot=$('#prodTotais');if(!host)return;
@@ -212,22 +226,36 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     for(const x of ['Descrição genérica (sem marca)','Quantidade','Peso unit. kg','Volumes por unidade','Peso total kg',''])head.append(el('th',x));
     itens.forEach((x,i)=>{
       const tr=body.insertRow();
+      if(capaFardo(x.descricao_generica)){tr.classList.add('prod-item-embalagem');tr.title='Embalagem: não conta como item nem volume';}
       for(const [c,type] of [['descricao_generica','text'],['quantidade','number'],['peso_individual_kg','text'],['volumes_por_unidade','number']]){
-        const input=el('input');input.type=type;input.value=c==='peso_individual_kg'?pt(x[c]):x[c];input.disabled=!podeEditar();
+        const input=el('input');input.type=type;input.disabled=!podeEditar();
+        input.value=c==='peso_individual_kg'?(kg(x[c])>0?pt(x[c]):''):x[c];
         if(type==='number'){input.min='1';input.step='1';input.max=c==='quantidade'?'1000':'100';input.inputMode='numeric';}
         if(c==='peso_individual_kg'){
-          input.inputMode='decimal';input.maxLength=14;input.placeholder='0,000';
+          input.inputMode='decimal';input.maxLength=9;input.placeholder='0,000';
+          input.className='prod-peso-editor';
+          input.addEventListener('focus',()=>input.select());
           input.addEventListener('blur',()=>{
-            const valor=kg(input.value);
-            if(Number.isFinite(valor)&&valor>=0&&valor<=1000){
-              input.value=pt(valor);x[c]=valor;
-              if(tot)tot.textContent=totais();
-              tr.querySelector('.prod-peso').textContent=pt((Number(x.quantidade)||0)*valor);
+            const bruto=trim(input.value),valido=/^\\d{1,4}(?:[,.]\\d{1,3})?$/.test(bruto);
+            const valor=bruto===''?0:kg(bruto);
+            if(!valido&&bruto!==''||!Number.isFinite(valor)||valor<0||valor>1000){
+              input.setAttribute('aria-invalid','true');
+              return msg('Peso inválido. Use, por exemplo, 0,350 ou 1,000 kg (até três casas decimais).',true);
             }
+            input.removeAttribute('aria-invalid');
+            input.value=valor===0?'':pt(valor);
+            x[c]=valor;
+            tot.textContent=totais();
+            tr.querySelector('.prod-peso').textContent=pt((Number(x.quantidade)||0)*valor);
           });
         }
         input.setAttribute('aria-label',c+' do item '+(i+1));
         input.oninput=()=>{
+          if(c==='peso_individual_kg'){
+            const valor=trim(input.value),digitacaoValida=valor===''||/^\\d{1,4}(?:[,.]\\d{0,3})?$/.test(valor);
+            input.setAttribute('aria-invalid',String(!digitacaoValida));
+            if(!digitacaoValida)return;
+          }
           x[c]=input.value;marcas.clear();
           tot.textContent=totais();
           tr.querySelector('.prod-peso').textContent=pt((Number(x.quantidade)||0)*(kg(x.peso_individual_kg)||0));
@@ -319,7 +347,8 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
         if(!r?.sucesso)throw Error('Gravação não confirmada.');
         cesta.versao=r.versao;marcas.clear();desenhoMarcas();
         $('#prodNomeCesta').textContent=cesta.descricao+' · SKU '+cesta.sku+' · versão '+cesta.versao;
-        msg('Composição salva: '+r.itens+' itens · '+r.volumes+' volumes · '+pt(r.peso_kg)+' kg');
+        const resumo=resumoCesta(dados);
+        msg('Composição salva: '+resumo.itens+' itens · '+resumo.volumes+' volumes · '+pt(resumo.peso)+' kg. A capa-fardo é embalagem, não contabilizada.');
       });
     };
     $('#prodConferir').onclick=()=>executar(async()=>{
@@ -342,28 +371,32 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     const quantidade=Number($('#prodQtd')?.value),modo=$('#prodTipoImpressao')?.value||'generica';
     if(!Number.isInteger(quantidade)||quantidade<1||quantidade>100)return msg('Informe de 1 a 100 cestas.',true);
     if(modo==='marcas'&&marcas.size!==validos.length)
-      return msg('Para imprimir com marca, primeiro confira os SKUs efetivos de todos os produtos.',true);
-    if(modo==='generica'&&validos.some(x=>!trim(x.descricao_generica)))
-      return msg('Preencha a descrição genérica dos itens antes de imprimir.',true);
+      return msg('Para imprimir com marca, confira os SKUs efetivos de todos os produtos.',true);
     const conferido=modo==='marcas';
     const sortidos=validos.map((v,i)=>({
-      quantidade:v.quantidade,sku:conferido?marcas.get(i).sku:'—',
-      descricao:conferido?marcas.get(i).descricao:v.descricao_generica
+      quantidade:v.quantidade,
+      sku:conferido?marcas.get(i).sku:'',
+      descricao:conferido?marcas.get(i).descricao:v.descricao_generica,
+      embalagem:capaFardo(v.descricao_generica)
     })).sort((a,b)=>a.descricao.localeCompare(b.descricao,'pt-BR',{sensitivity:'base'}));
-    if(argox&&sortidos.length>36)
-      return msg('Mais de 36 itens não cabem com segurança nessa etiqueta. Utilize A4.',true);
-    if(!argox&&sortidos.length>70)
-      return msg('Mais de 70 itens não cabem numa única folha A4. Divida a composição antes de imprimir.',true);
-    const modelo=escapar(cesta.descricao),sku=escapar(cesta.sku);
-    const resumo=validos.length+' itens · '+validos.reduce((v,x)=>v+x.quantidade*x.volumes_por_unidade,0)+
-      ' volumes · '+pt(validos.reduce((v,x)=>v+x.quantidade*x.peso_individual_kg,0))+' kg';
-    const linhas=sortidos.map(x=>'<tr><td>'+x.quantidade+'×</td><td>'+escapar(x.sku)+'</td><td>'+escapar(x.descricao)+'</td></tr>').join('');
-    const tabela='<table><thead><tr><th>Qtd.</th><th>SKU</th><th>Produto</th></tr></thead><tbody>'+linhas+'</tbody></table>';
-    const etiqueta=n=>'<section class="prod-folha-cesta"><h1>'+modelo+'</h1><p class="prod-print-sub">Cesta '+n+' de '+quantidade+' · SKU '+sku+' · '+
-      (conferido?'Produtos com marca':'Composição genérica')+'</p><p class="prod-print-resumo">'+escapar(resumo)+'</p>'+tabela+'</section>';
+    if(argox&&sortidos.length>36)return msg('Mais de 36 linhas não cabem nesta etiqueta. Utilize A4.',true);
+    if(!argox&&sortidos.length>70)return msg('Mais de 70 linhas não cabem em uma folha A4.',true);
+    const contagem=resumoCesta(validos),modelo=escapar(cesta.descricao),sku=escapar(cesta.sku);
+    const unidade=contagem.itens+' itens · '+contagem.volumes+' volumes · '+pt(contagem.peso)+' kg por cesta';
+    const lote=quantidade+' cestas · '+(contagem.volumes*quantidade)+' volumes no lote · '+pt(contagem.peso*quantidade)+' kg no lote';
+    const celulas=sortidos.map(x=>argox
+      ?'<tr'+(x.embalagem?' class="embalagem"':'')+'><td>'+x.quantidade+'×</td><td>'+escapar(x.sku)+'</td><td>'+escapar(x.descricao)+'</td></tr>'
+      :'<tr'+(x.embalagem?' class="embalagem"':'')+'><td>'+x.quantidade+'×</td><td>'+(x.quantidade*quantidade)+'×</td><td>'+escapar(x.sku)+'</td><td>'+escapar(x.descricao)+'</td></tr>').join('');
+    const tituloTabela=argox?'<th>Qtd.</th><th>SKU</th><th>Produto</th>':
+      '<th>Por cesta</th><th>Total do lote</th><th>SKU</th><th>Produto</th>';
+    const tabela='<table class="'+(argox?'tabela-argox':'tabela-a4')+'"><thead><tr>'+tituloTabela+
+      '</tr></thead><tbody>'+celulas+'</tbody></table>';
+    const etiqueta=n=>'<section class="prod-folha-cesta"><h1>'+modelo+'</h1><p class="prod-print-sub">'+
+      (argox?'Cesta '+n+' de '+quantidade:'Lista de separação · '+lote)+' · SKU '+sku+' · '+
+      (conferido?'Produtos com marca':'Composição genérica')+'</p><p class="prod-print-resumo">'+escapar(unidade)+'</p>'+
+      tabela+(contagem.embalagens?'<p class="prod-print-nota">* Capa-fardo é embalagem: não integra a quantidade de itens ou volumes.</p>':'')+'</section>';
+    // Argox: uma etiqueta por cesta. A4: uma folha reunindo o lote inteiro.
     const paginas=argox?Array.from({length:quantidade},(_,i)=>etiqueta(i+1)).join(''):etiqueta(1);
-    // Imprime na PRÓPRIA página do portal, sem abrir about:blank.
-    // A configuração de duas páginas por folha é responsabilidade do driver/navegador.
     const area=document.createElement('div');area.id='prodAreaImprimir';area.innerHTML=paginas;
     const estilo=document.createElement('style');estilo.id='prodEstiloImprimir';
     const tamanho=argox?'104.1mm 152.4mm':'A4';
@@ -377,20 +410,25 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
       '.prod-folha-cesta h1{margin:0 0 1.5mm;text-align:center;font-size:'+(argox?'12':'17')+'pt;line-height:1.12;font-weight:800}'+
       '.prod-print-sub{font-size:'+(argox?'8':'10')+'pt;text-align:center;margin:0 0 1mm;font-weight:700}'+
       '.prod-print-resumo{font-size:'+(argox?'7':'9')+'pt;text-align:center;margin:0 0 2mm}'+
+      '.prod-print-nota{font-size:'+(argox?'6.4':'8')+'pt;margin-top:3mm}'+
       '.prod-folha-cesta table{font-size:'+(argox?fonte:'9.5pt')+';line-height:1.17;border-collapse:collapse;width:100%;table-layout:fixed}'+
       '.prod-folha-cesta :is(td,th){border-bottom:1px solid #ccc;text-align:left;vertical-align:top;padding:'+(argox?'0.9mm .5mm':'1.7mm 1mm')+';overflow-wrap:anywhere}'+
-      '.prod-folha-cesta :is(td,th):first-child{width:12%;font-weight:700}'+
-      '.prod-folha-cesta :is(td,th):nth-child(2){width:20%;font-weight:700}'+
+      '.prod-folha-cesta .tabela-argox :is(td,th):first-child{width:12%;font-weight:700}'+
+      '.prod-folha-cesta .tabela-argox :is(td,th):nth-child(2){width:20%;font-weight:700}'+
+      '.prod-folha-cesta .tabela-a4 :is(td,th):first-child{width:13%;font-weight:700}'+
+      '.prod-folha-cesta .tabela-a4 :is(td,th):nth-child(2){width:18%;font-weight:700}'+
+      '.prod-folha-cesta .tabela-a4 :is(td,th):nth-child(3){width:16%;font-weight:700}'+
+      '.prod-folha-cesta tr.embalagem{color:#4b5563}'+
       '.prod-folha-cesta thead{display:table-header-group}}';
-    if(document.getElementById('prodAreaImprimir'))return msg('Há outra impressão em andamento. Feche a prévia e tente novamente.',true);
+    if(document.getElementById('prodAreaImprimir'))return msg('Há outra impressão em andamento.',true);
     document.head.append(estilo);document.body.append(area);
     let terminado=false;
     function limpar(){if(terminado)return;terminado=true;window.removeEventListener('afterprint',limpar);area.remove();estilo.remove();}
     window.addEventListener('afterprint',limpar,{once:true});
-    // O diálogo é aberto pela interação direta do usuário.
-    try{window.print();}catch(e){limpar();return msg('Não foi possível abrir a impressão: '+e.message,true);}
+    try{window.print();}catch(e){limpar();return msg('Não foi possível imprimir: '+e.message,true);}
     setTimeout(limpar,45000);
-    msg(argox?'A Argox usa uma página por cesta. Selecione 2 páginas por folha no diálogo da impressora.':'A composição A4 está pronta para imprimir, sem abrir outra guia.');
+    msg(argox?'Argox: '+quantidade+' etiquetas, uma por cesta. Configure 2 páginas por folha na impressora.':
+      'A4: uma folha para '+quantidade+' cestas, com quantidades por cesta e totais do lote.');
   }
   return {abrir(){
     if(!podeLer()||ocupado()||document.getElementById('painelProdutos')?.hidden)return false;
