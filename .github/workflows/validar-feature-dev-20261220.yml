@@ -3,6 +3,7 @@ on:
   pull_request:
     branches:
       - sync/paridade-candidata-v734-20261219
+      - develop-v5.0.8
     paths:
       - 'index.html'
       - 'global/**'
