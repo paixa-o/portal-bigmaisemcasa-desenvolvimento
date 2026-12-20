@@ -55,7 +55,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
         for(const item of r.registros){
           const tr=body.insertRow();
           for(const c of ['sku','ean','descricao','unidade','departamento'])tr.insertCell().textContent=item[c]||'—';
-          const btn=el('button','Abrir','sec');btn.type='button';btn.onclick=()=>{selecionar('cestas');executar(()=>carregarCesta(item.id));};
+          const btn=el('button','Abrir','sec');btn.type='button';btn.onclick=()=>executar(()=>carregarCesta(item.id));
           tr.insertCell().append(btn);
         }
         $('#prodResultado').replaceChildren(table);msg('');
@@ -126,7 +126,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     const r=await rpc('bigmais_exp_cestas_consultar_v1',{p_produto_id:id});
     if(!r||!Array.isArray(r.itens))throw Error('Cesta indisponível.');
     cesta=r;itens=r.itens.map(x=>({...x}));marcas.clear();
-    aba='cestas';composicoes();msg('Composição de '+r.descricao+' carregada. Versão '+r.versao+'.');
+    aba='cestas';dialog.querySelectorAll('[data-prod-aba]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.prodAba==='cestas')));composicoes();msg('Composição de '+r.descricao+' carregada. Versão '+r.versao+'.');
   }
   function validarItens() {
     if(!cesta||!itens.length||itens.length>100)throw Error('Selecione uma cesta com até 100 itens.');
@@ -234,7 +234,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
       sortidos.map(x=>'<tr><td>'+x.quantidade+'</td><td>'+escapar(x.sku)+'</td><td>'+escapar(x.descricao)+'</td></tr>').join('')+'</tbody></table>';
     const folha='<section class="folha">'+cab+tabela+'</section>';
     const folhas=argox?Array.from({length:qtd},()=>folha).join(''):folha;
-    const css='@page{size:'+(argox?'100mm 150mm':'A4')+';margin:'+(argox?'3mm':'9mm')+'}body{font-family:Arial,sans-serif;color:#1d2939;margin:0}h1{font-size:'+(argox?'12':'18')+'pt;margin:0 0 4px}p{font-size:9pt}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:'+(argox?'7':'10')+'pt}td,th{border-bottom:1px solid #ddd;text-align:left;padding:3px;overflow-wrap:anywhere}td:first-child,th:first-child{width:11%}td:nth-child(2),th:nth-child(2){width:21%}.folha{break-after:page}.folha:last-child{break-after:auto}' + (argox?'':' .folha{max-height:270mm;overflow:hidden}');
+    const css='@page{size:'+(argox?'100mm 150mm':'A4')+';margin:'+(argox?'3mm':'9mm')+'}body{font-family:Arial,sans-serif;color:#1d2939;margin:0}h1{font-size:'+(argox?'12':'18')+'pt;margin:0 0 4px}p{font-size:9pt}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:'+(argox?'7':'10')+'pt}td,th{border-bottom:1px solid #ddd;text-align:left;padding:3px;overflow-wrap:anywhere}td:first-child,th:first-child{width:11%}td:nth-child(2),th:nth-child(2){width:21%}.folha{break-after:page}.folha:last-child{break-after:auto}';
     const w=window.open('','_blank');if(!w)return msg('Autorize a janela de impressão no navegador.',true);
     w.document.open();w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Composição da cesta</title><style>'+css+'</style></head><body>'+folhas+'</body></html>');
     w.document.close();w.focus();w.print();
