@@ -34,7 +34,7 @@ test('Impressão não salva seleção de marcas no banco',()=>{
   assert.match(catalogo,/marcas=new Map\(\)/);
   assert.match(catalogo,/marcas\.clear\(\)/);
   assert.match(catalogo,/sort\(\(a,b\)=>a\.descricao\.localeCompare/);
-  assert.match(catalogo,/Array\.from\(\{length:qtd\}/);
+  assert.match(catalogo,/Array\.from\(\{length:quantidade\}/);
   assert.match(manual,/somente para impressão/i);
 });
 
@@ -87,9 +87,9 @@ test('Busca de cesta aceita nome e SKU com seleção explícita do composto',()=
 
 test('Argox imprime uma página por cesta sem enviar dados pessoais',()=>{
   const css=source('global/css/gestao-produtos.css');
-  assert.ok(catalogo.includes('Array.from({length:qtd}'));
+  assert.ok(catalogo.includes('Array.from({length:quantidade}'));
   assert.ok(catalogo.includes('page-break-after:always'));
-  assert.ok(catalogo.includes('100mm 150mm'));
+  assert.ok(catalogo.includes('104.1mm 152.4mm'));
   assert.ok(catalogo.includes('<th>SKU</th><th>Produto</th>'));
   assert.ok(catalogo.includes('Quantidade de cestas / etiquetas'));
   assert.ok(css.includes('.prod-qtd-etiquetas input'));
@@ -102,4 +102,16 @@ test('Ajuda tem contraste no cabeçalho branco e no vermelho',()=>{
   assert.ok(css.includes("body[data-vista59='home'] header .acoes-cabecalho #portalManualAjuda"));
   assert.ok(css.includes('background:#fff;color:#25344a'));
   assert.ok(css.includes('background:rgba(255,255,255,.16);color:#fff'));
+});
+
+test('Impressão A4 não abre guia, Argox orienta duas páginas por folha e possui modo genérico',()=>{
+  assert.ok(catalogo.includes('Composição genérica — sem marcas'));
+  assert.ok(catalogo.includes('Produtos efetivos — com marcas'));
+  assert.ok(catalogo.includes('2 páginas por folha'));
+  assert.ok(catalogo.includes('document.body.append(area)'));
+  assert.ok(catalogo.includes('window.print()'));
+  assert.doesNotMatch(catalogo,/window\.open\(/);
+  assert.ok(catalogo.includes('id="prodRotuloDivergente"'));
+  assert.ok(catalogo.includes("input.inputMode='decimal'"));
+  assert.ok(catalogo.includes('pt(valor)'));
 });
