@@ -7,6 +7,11 @@ const PORTAL_COMUNICADO_ATUAL = {
   "titulo": "Novidades do portal — candidata de desenvolvimento",
   "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
+    ["Gerenciamento de produtos — DEV", [
+      "Em Produtos > Consultar, administradores podem editar EAN, descrição, unidade e departamento. O SKU permanece fixo.",
+      "A exclusão exige confirmação do SKU e é bloqueada quando houver vínculos com pedidos, cestas ou produção.",
+      "O aviso de duas páginas por folha foi retirado da página de cestas e os botões Novo departamento e Cadastrar produto aparecem alinhados."
+    ]],
     ["Cadastro de produtos e peso de cestas — DEV", [
       "Peso: digitar 150 equivale a 0,150 kg. Você também pode informar 0,150 ou 1,500 diretamente.",
       "No cadastro, Unidade e Kg são opções de seleção; departamentos podem ser escolhidos ou criados por administradores autorizados.",
