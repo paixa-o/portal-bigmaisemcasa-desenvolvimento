@@ -22,9 +22,10 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   function prepararDialogo() {
     dialog=document.createElement('dialog');dialog.id='gestaoProdutosDialog';
     dialog.className='prod-dialog dialogAmplo modal-operacional-dev';dialog.setAttribute('aria-labelledby','prodTitulo');
-    dialog.innerHTML='<div class="prod-topo"><h2 id="prodTitulo">Cadastro de Produtos</h2><button type="button" id="prodFechar" class="sec">Fechar</button></div><nav class="prod-abas" aria-label="Cadastro de produtos"><button class="sec" type="button" data-prod-aba="consulta">Consultar</button><button class="sec" type="button" data-prod-aba="novo">Cadastrar / importar</button><button class="sec" type="button" data-prod-aba="cestas">Cestas e etiquetas</button></nav><div id="prodCorpo"></div><p id="prodAviso" class="prod-mensagem" role="status" aria-live="polite"></p>';
+    dialog.innerHTML='<div class="prod-topo"><h2 id="prodTitulo">Cadastro de Produtos</h2><button type="button" id="prodFechar" class="sec">Fechar</button><button type="button" id="prodAjuda" class="sec">Ajuda desta janela</button></div><nav class="prod-abas" aria-label="Cadastro de produtos"><button class="sec" type="button" data-prod-aba="consulta">Consultar</button><button class="sec" type="button" data-prod-aba="novo">Cadastrar / importar</button><button class="sec" type="button" data-prod-aba="cestas">Cestas e etiquetas</button></nav><div id="prodCorpo"></div><p id="prodAviso" class="prod-mensagem" role="status" aria-live="polite"></p>';
     document.body.append(dialog);corpo=$('#prodCorpo');aviso=$('#prodAviso');
     $('#prodFechar').onclick=()=>{if(!executando)dialog.close();};
+    $('#prodAjuda').onclick=()=>document.dispatchEvent(new CustomEvent('portal-ajuda-contextual',{detail:{pagina:'produtos'}}));
     dialog.querySelectorAll('[data-prod-aba]').forEach(b=>b.onclick=()=>selecionar(b.dataset.prodAba));
     dialog.addEventListener('cancel',e=>{if(executando)e.preventDefault();});
     dialog.addEventListener('close',()=>{cesta=null;itens=[];marcas.clear();csv=[];abertura++;});
