@@ -36,6 +36,9 @@ jobs:
           for arquivo in .nojekyll index.html home.html recuperar-senha.html manifest.json versao.json sw.js; do
             if test -f "$arquivo"; then install -D -m 644 "$arquivo" "_site/$arquivo"; fi
           done
+          # Somente o PDF operacional público, nunca a documentação interna ou SQL.
+          test -s docs/MANUAL-DO-USUARIO.pdf
+          install -D -m 644 docs/MANUAL-DO-USUARIO.pdf _site/docs/MANUAL-DO-USUARIO.pdf
           for diretorio in global producao coletor consulta-separacao solicitacoes entregas acompanhar horas home login admin; do
             if test -d "$diretorio"; then
               mkdir -p "_site/$diretorio"
@@ -63,7 +66,8 @@ jobs:
             exit 1
           fi
           test ! -d _site/supabase
-          test ! -d _site/docs
+          test -s _site/docs/MANUAL-DO-USUARIO.pdf
+          test "$(find _site/docs -type f | wc -l)" -eq 1
           test -s _site/consulta-separacao/acesso-qr.svg
           test -s _site/coletor/acesso-qr.svg
       - uses: actions/configure-pages@v5
