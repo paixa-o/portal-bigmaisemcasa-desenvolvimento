@@ -435,11 +435,11 @@ Este documento é a referência de treinamento da operação. **Toda nova funcio
 
 1. Abra **Cestas e etiquetas**, digite **parte do nome da cesta** (por exemplo, "cesta básica") ou seu SKU e clique em **Buscar cesta**. Selecione **Abrir composição** no resultado correto. Buscar a palavra "cesta" não exige informar o SKU numérico.
 2. Use **+ Adicionar item** para informar uma linha por produto genérico: descrição sem marca, quantidade, peso individual em **quilogramas** e volumes por unidade.
-3. O sistema calcula o peso da linha e o resumo da cesta em **itens diferentes**, **volumes** e **peso total**. Quantidade e volumes aceitam somente números inteiros; o peso em kg é exibido com **três casas decimais e vírgula** (ex.: 0,500 kg). O EAN preserva zeros iniciais e usa teclado numérico.
+3. O sistema calcula o peso da linha e o resumo em **itens diferentes**, **volumes** e **peso total**. Quantidade e volumes são inteiros. O peso usa **vírgula e até três casas decimais** (ex.: 0,350 kg). Clique no campo para substituir o valor de uma vez; durante a digitação a vírgula não é deslocada automaticamente. Campos de peso zero ficam vazios com a dica `0,000`, mas continuam valendo zero. O EAN preserva zeros iniciais e usa teclado numérico.
 4. Confira os dados e use **Salvar composição**. Se houver conflito de versão, atualize e confira o conteúdo antes de tentar salvar novamente.
 5. A composição permanece independente do sistema comercial. Não desmembra pedidos nem substitui os SKUs que serão faturados.
 
-Por exemplo, duas unidades de Macarrão 500g correspondem a **1 item diferente, 2 volumes** quando cada unidade é um volume e **1 kg** de peso total. Nenhuma marca é definida nessa etapa.
+Por exemplo, duas unidades de Macarrão 500g correspondem a **1 item diferente, 2 volumes** quando cada unidade é um volume e **1 kg** de peso total. A **capa-fardo é embalagem**: aparece entre as linhas da composição, mas **não entra na contagem de itens diferentes nem de volumes**. Não é necessário excluir a capa do cadastro. Nenhuma marca é definida nessa etapa.
 
 ### Modelo de etiqueta enviado para referência
 
@@ -449,9 +449,9 @@ O modelo de impressão de volumes enviado pela operação em dezembro de 2026 ut
 
 1. Após montar fisicamente a cesta, informe para cada item genérico o **SKU comercial efetivo**, com a marca usada.
 2. Clique em **Conferir SKUs**, verificando a descrição retornada do cadastro de produtos.
-3. Para imprimir a lista genérica, use **Imprimir A4 (uma folha)**; quando todos os SKUs efetivos estiverem conferidos, o A4 utilizará a composição com esses SKUs.
-4. Selecione **Composição genérica** para imprimir a lista sem marcas ou **Produtos efetivos com marcas** para imprimir após conferir os SKUs. Informe a quantidade de cestas. A opção **Etiquetas Argox** gera **uma página lógica por cesta**, repetindo os produtos em ordem alfabética.
-5. Cada etiqueta informa descrição/modelo da cesta, quantidade, SKU e descrição comercial de cada componente, em ordem alfabética.
+3. No campo **Conteúdo da impressão**, escolha se deseja a composição **genérica, sem marca**, ou os **produtos com marca** após a conferência dos SKUs. A composição genérica imprime sem código no campo SKU; nenhum traço é acrescentado.
+4. Informe a quantidade de cestas. O **A4** utiliza **uma única folha para o lote todo**, com duas colunas: quantidade por cesta e quantidade total multiplicada pelo número de cestas (ex.: cinco cestas com dois leites por cesta = dez leites no lote). No cabeçalho aparecem o total de cestas, os volumes e o peso do lote. **Etiquetas Argox** gera uma página lógica por cesta, com os itens de cada unidade.
+5. Cada etiqueta informa descrição/modelo da cesta, quantidade, SKU (em branco na composição genérica) e descrição de cada componente, em ordem alfabética. **Capa-fardo permanece na lista de montagem como embalagem**, sem ser somada aos itens diferentes ou volumes.
 
 **Importante:** as marcas são temporárias **somente para impressão**; não são salvas na composição genérica. As duas modalidades, A4 e Argox, abrem o diálogo de impressão **na própria página do portal**, sem guia about:blank e sem transmitir itens ou clientes ao site externo. A referência Word da Argox indica página personalizada de **104,1 × 152,4 mm**. Para imprimir na mídia utilizada pela operação, selecione **duas páginas por folha** na configuração de impressão do navegador/driver. Essa escolha não pode ser automatizada pelo portal e precisa ser conferida na prévia e na impressora. Antes de imprimir, confira o resultado na prévia da impressora e ajuste o formato ao rolo utilizado. O A4 deve ser conferido para composição extensa.
 
@@ -462,7 +462,7 @@ O modelo de impressão de volumes enviado pela operação em dezembro de 2026 ut
 - **Editar** e **Excluir** só aparecem quando o servidor autoriza a alteração do evento. Eventos externos do Google continuam apenas para consulta. Eventos passados e perfis sem permissão poderão não oferecer edição.
 - **Férias e Folgas:** períodos vigentes e próximos aparecem antes dos já encerrados, que vão para o final.
 - **Jornada:** os horários e os resumos longos passam a quebrar linhas sem sobreposição.
-- **Ajuda / Manual** aparece com texto escuro no cabeçalho branco da tela inicial e texto branco no cabeçalho vermelho dos módulos. Em Produtos, este é o único acesso à ajuda; o botão redundante no conteúdo foi removido. A ajuda abre texto contextual leve e o **manual PDF completo** somente quando solicitado. O link para o manual completo no GitHub permanece dentro da janela.
+- **Ajuda / Manual** utiliza o mesmo acabamento dos botões **Novidades do portal** e **Meu perfil** na tela inicial; nas páginas de cabeçalho vermelho mantém texto branco. Em Produtos, este é o único acesso à ajuda. A janela oferece instruções leves e acesso ao **manual completo em PDF**; o Markdown de referência continua versionado no GitHub.
 - **Novidades:** resumo de todo o portal somente no início; nos módulos, assuntos relacionados à página aberta.
 
 ### Antes de considerar concluída a homologação
@@ -472,4 +472,4 @@ Validar autenticação real, administrador e atendimento, escopo por loja, teste
 
 ### PDF completo e imagens demonstrativas
 
-O **Manual do Usuário em PDF** reproduz as orientações deste documento e inclui ilustrações esquemáticas da tela inicial, das consultas, da composição de cesta, das etiquetas e da agenda. Elas são exemplos visuais e **não** correspondem a cadastros de teste ou a dados de clientes. O PDF é publicado em `docs/MANUAL-DO-USUARIO.pdf` apenas no ambiente de desenvolvimento; o conteúdo-fonte continua registrado nesta página do GitHub. Toda alteração funcional deverá atualizar ambos.
+O **Manual do Usuário em PDF** reproduz as orientações deste documento, com tabelas formatadas em colunas, títulos destacados e ilustrações esquemáticas das funcionalidades. Elas são exemplos visuais e **não** correspondem a cadastros de teste ou a dados de clientes. O PDF é publicado em `docs/MANUAL-DO-USUARIO.pdf` apenas no ambiente de desenvolvimento; o conteúdo-fonte continua registrado nesta página do GitHub. Toda alteração funcional deverá atualizar ambos.
