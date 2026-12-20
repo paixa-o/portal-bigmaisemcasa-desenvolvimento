@@ -19,7 +19,7 @@ Este repositório reúne o portal de testes, com Supabase **experimental separad
 
 ## Documentos essenciais
 - [Paridade e pendências do ambiente](docs/PARIDADE-DESENVOLVIMENTO.md) — **leitura obrigatória** antes de liberar DEV.
-- [Inventário de funções RPC](docs/AUDITORIA-FUNCOES-PARIDADE-20261220.md) — registra as 13 funções ausentes, 28 divergentes, riscos e ordem de homologação.
+- [Inventário de funções RPC](docs/AUDITORIA-FUNCOES-PARIDADE-20261220.md) — registra as 7 funções ausentes, 28 divergentes, riscos e ordem de homologação.
 - [Manual de utilização](docs/MANUAL-DO-USUARIO.md) — funções de negócio da versão 7.3.4; o acesso e as permissões no DEV dependem de homologação.
 - [Arquitetura](docs/ARQUITETURA-E-MAPA.md) e [Catálogo de módulos](docs/CATALOGO-DE-MODULOS-E-FLUXOS.md) — explicam a referência oficial; observar as adaptações desta branch.
 - [Política de documentação](docs/POLITICA-DOCUMENTACAO.md) — toda funcionalidade nova ou mudança visível exige revisão do manual.
@@ -27,6 +27,6 @@ Este repositório reúne o portal de testes, com Supabase **experimental separad
 ## Testes e publicação
 Execute `node --test tests/*.test.mjs` e acompanhe `.github/workflows/validar-paridade-dev-v734.yml`. O workflow `publicar-desenvolvimento-v734.yml` faz pré-validação da montagem na candidata, **sem publicar**; o deploy só pode ocorrer após liberação da branch de desenvolvimento.
 
-As **15 migrações de paridade** executadas no Supabase experimental estão registradas em `supabase/desenvolvimento/` (status, colunas, consultas v3/v4, quatro tabelas privadas, consulta pública, imutabilidade de designações, agrupamento PEDIDO, auxiliares de leitura, captura/proteção de snapshots, encerramento, contratos internos restritos, proteção de reservas/retiradas e cancelamento interno em sombra). As outras SQLs e Edge Functions copiadas da produção são **arquivos de referência, não instrução para aplicar em lote**. Para cada mudança, conferir o banco vivo, o escopo por loja, os grants e o plano de reversão.
+As **17 migrações de paridade** executadas no Supabase experimental estão registradas em `supabase/desenvolvimento/` (status, colunas, consultas v3/v4, quatro tabelas privadas, consulta pública, imutabilidade de designações, agrupamento PEDIDO, auxiliares de leitura, captura/proteção de snapshots, encerramento, contratos internos restritos, proteção de reservas/retiradas, cancelamento interno em sombra e contratos de complementação ainda sem acesso público). As outras SQLs e Edge Functions copiadas da produção são **arquivos de referência, não instrução para aplicar em lote**. Para cada mudança, conferir o banco vivo, o escopo por loja, os grants e o plano de reversão.
 
 **Regra principal:** desenvolver no DEV, homologar com dados fictícios e só então promover alterações específicas ao oficial. Não editar nem sincronizar dados de produção nesta fase.
