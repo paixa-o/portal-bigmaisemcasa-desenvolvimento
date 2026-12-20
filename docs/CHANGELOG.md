@@ -1,5 +1,14 @@
 # Histórico de mudanças documentadas
 
+## Refinamento do manual, A4 e cestas — desenvolvimento, 20/12/2026
+- Manual completo em PDF reconstruído com tabelas verdadeiras em colunas, células quebrando linhas, cabeçalhos e paginação legível; a seção de erros comuns deixa de aparecer como texto separado por barras.
+- A4 representa um lote de N cestas em **uma folha**: informa total de cestas, volumes e peso do lote; mostra quantidades por cesta e totais multiplicados. Argox continua uma página lógica por cesta.
+- Impressão genérica deixa SKU em branco; nenhum traço é colocado na coluna quando não existe código.
+- A linha **Capa Fardo** é mantida como embalagem para montagem, mas excluída da contagem de itens diferentes e volumes na tela, nos alertas e nas impressões. O cadastro original permanece intacto.
+- Campos de peso: clique seleciona o valor, digitação decimal com vírgula sem máscara automática, até três casas decimais, alinhamento numérico e peso zero com placeholder.
+- Na tela inicial, o botão Ajuda / Manual adota o mesmo acabamento neutro dos botões Novidades e Meu perfil; módulos de cabeçalho vermelho conservam estilo próprio.
+- Alterações apenas no DEV; testes de impressão e uso real da Argox ainda devem ser conferidos no equipamento.
+
 ## Ajustes de impressão, participantes e manual PDF — DEV, 20/12/2026
 - Etiquetas: saída compacta na Argox em páginas de referência 104,1 × 152,4 mm, com orientação de duas páginas por folha no driver. A4 abre somente o diálogo de impressão, sem nova guia.
 - Impressão com composição genérica sem marca **ou** com SKUs comerciais conferidos, em ordem alfabética. Os SKUs comerciais continuam temporários e não são registrados na composição.
