@@ -424,18 +424,18 @@ Este documento é a referência de treinamento da operação. **Toda nova funcio
 ### Cadastrar novos produtos, um a um ou por lote
 
 1. Com permissão de administrador, abra **Cadastrar / importar**.
-2. No cadastro individual, preencha **SKU**, **Descrição**, **EAN** (se existir), **Unidade** e **Departamento**. Confira e confirme o cadastro.
-3. No cadastro em lote, clique em **Modelo CSV vazio**. Preencha o arquivo no formato CSV UTF-8, com cabeçalho "sku;ean;descricao;unidade;departamento".
-4. Selecione o arquivo de até **100 produtos** e confira a prévia, SKU por SKU.
+2. No cadastro individual, preencha **SKU**, **Descrição**, **EAN** (se existir), selecione a **Unidade** na lista (**Unidade** para produtos em unidades, **Kg** para produtos vendidos por peso) e escolha o **Departamento** entre as opções existentes. O banco mantém os códigos originais **UNIDADE** e **PESO**, respectivamente.
+3. Para criar um departamento ainda não cadastrado, clique em **+ Novo departamento**, informe o nome e confirme em **Adicionar departamento**. Apenas administradores autorizados podem realizar esta ação. O departamento passa a aparecer nas listas mesmo antes de cadastrar produtos nele, sem alterar produtos existentes.
+4. No cadastro em lote, clique em **Modelo CSV vazio**. Preencha o arquivo CSV UTF-8 com cabeçalho `sku;ean;descricao;unidade;departamento`. Na coluna unidade, use **UNIDADE** ou **PESO**; o importador também interpreta `Unidade` e `Kg`. Selecione até **100 produtos** e confira a prévia, SKU por SKU.
 5. Clique em **Confirmar importação**. Se houver dado inválido ou SKU já existente, o lote inteiro é rejeitado sem inclusão parcial. Corrija o arquivo e confira o cadastro antes de tentar novamente. Para EAN, insira apenas dígitos e preserve zeros à esquerda.
 
-**Regra:** o formato do cadastro comercial existente é preservado. Nenhum SKU já cadastrado é sobrescrito automaticamente. EANs duplicados no legado permanecem intocados; o sistema impede novas colisões nesses códigos.
+**Regra:** o formato do cadastro comercial existente é preservado. Nenhum SKU já cadastrado é sobrescrito automaticamente. EANs duplicados no legado permanecem intocados; o sistema impede novas colisões nesses códigos. Novos departamentos são registrados em lista própria no banco experimental e podem ser utilizados por produtos posteriores; não reclassificam produtos já existentes.
 
 ### Montar uma composição genérica de cesta, sem marca
 
 1. Abra **Cestas e etiquetas**, digite **parte do nome da cesta** (por exemplo, "cesta básica") ou seu SKU e clique em **Buscar cesta**. Selecione **Abrir composição** no resultado correto. Buscar a palavra "cesta" não exige informar o SKU numérico.
 2. Use **+ Adicionar item** para informar uma linha por produto genérico: descrição sem marca, quantidade, peso individual em **quilogramas** e volumes por unidade.
-3. O sistema calcula o peso da linha e o resumo em **itens diferentes**, **volumes** e **peso total**. Quantidade e volumes são inteiros. O peso usa **vírgula e até três casas decimais** (ex.: 0,350 kg). Clique no campo para substituir o valor de uma vez; durante a digitação a vírgula não é deslocada automaticamente. Campos de peso zero ficam vazios com a dica `0,000`, mas continuam valendo zero. O EAN preserva zeros iniciais e usa teclado numérico.
+3. O sistema calcula o peso da linha e o resumo em **itens diferentes**, **volumes** e **peso total**. Quantidade e volumes são inteiros. No peso, a **digitação somente com números é interpretada como gramas**: digitar **150** representa **0,150 kg**; **350** equivale a **0,350 kg**; **1500** representa **1,500 kg**. Também é possível digitar o valor completo com vírgula, como `0,150` ou `1,500`. Ao sair do campo, o valor aparece formatado com três casas decimais. A regra vale somente para o editor de peso da composição, não para a busca, os preços ou os produtos cadastrados no banco. EAN preserva zeros iniciais.
 4. Confira os dados e use **Salvar composição**. Se houver conflito de versão, atualize e confira o conteúdo antes de tentar salvar novamente.
 5. A composição permanece independente do sistema comercial. Não desmembra pedidos nem substitui os SKUs que serão faturados.
 

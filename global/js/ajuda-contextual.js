@@ -47,8 +47,9 @@
     ]},
     produtos:{titulo:'Cadastro de Produtos e Cestas',passos:[
       ['Consultar produtos','Pesquise por nome, SKU ou EAN; filtre por departamento e unidade. Os resultados são exibidos alfabeticamente, até 25 por página. Use Limpar para reiniciar os filtros.'], 
-      ['Novo cadastro','Apenas administradores autorizados cadastram produtos individuais ou lotes CSV; nenhuma linha já cadastrada é sobrescrita.'],
-      ['Composição genérica','Busque a cesta pelo nome ou SKU, abra a composição e informe descrição sem marca, quantidade, peso individual em kg e volumes por unidade. Os totais são calculados automaticamente.'], 
+      ['Novo cadastro','Escolha Unidade ou Kg na lista. Selecione um departamento existente ou use + Novo departamento para cadastrar outro (somente administrador). Nenhum produto antigo é alterado.'],
+      ['Importação CSV','Para unidade, use UNIDADE ou PESO. São os valores já utilizados no banco; os rótulos Unidade e Kg são apenas mais claros na tela.'], 
+      ['Composição genérica','Pesquise a cesta pelo nome ou SKU. No peso, digite 150 para 0,150 kg, 1000 para 1,000 kg, ou informe diretamente 0,150. Quantidades e volumes são inteiros; a capa-fardo não conta nos totais.'],  
       ['Imprimir A4','Use a composição genérica ou confira os SKUs comerciais antes da impressão; a impressão A4 reúne a composição em uma folha quando couber.'],
       ['Etiquetas Argox','Selecione composição genérica ou produtos com marca. O diálogo de impressão abre na própria página; para o papel Argox, configure duas páginas por folha no navegador/driver e confira o tamanho físico.'], 
       ['Faturamento','O cadastro de cesta não desmembra automaticamente pedidos nem altera os itens a faturar.']

@@ -7,6 +7,11 @@ const PORTAL_COMUNICADO_ATUAL = {
   "titulo": "Novidades do portal — candidata de desenvolvimento",
   "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
+    ["Cadastro de produtos e peso de cestas — DEV", [
+      "Peso: digitar 150 equivale a 0,150 kg. Você também pode informar 0,150 ou 1,500 diretamente.",
+      "No cadastro, Unidade e Kg são opções de seleção; departamentos podem ser escolhidos ou criados por administradores autorizados.",
+      "Manual PDF de treinamento revisado, com exemplos do cadastro e tabelas melhoradas."
+    ]],
     ["Impressão de cestas e manual — DEV", [
       "O A4 agora resume a quantidade total de cestas em uma única folha, com quantidade por cesta e total do lote.",
       "A capa-fardo permanece na lista como embalagem, sem contar como item ou volume. Na composição genérica, o campo SKU sai em branco.",

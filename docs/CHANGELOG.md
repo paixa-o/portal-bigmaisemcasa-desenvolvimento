@@ -1,5 +1,12 @@
 # Histórico de mudanças documentadas
 
+## Peso em gramas, seleção de unidades e departamentos — DEV, 20/12/2026
+- O editor de peso das cestas interpreta a digitação apenas com algarismos como gramas: **150 → 0,150 kg**, 1000 → 1,000 kg. A digitação com separador continua aceita (ex.: 1,500). O cálculo é convertido para quilogramas e continua respeitando três casas decimais.
+- O cadastro individual de produtos agora usa seleção **Unidade** e **Kg**, preservando no banco as categorias **UNIDADE** e **PESO**. A importação CSV aceita esses códigos e seus rótulos correspondentes, sem criar uma terceira unidade.
+- Departamentos deixam de depender de texto livre na tela: o administrador escolhe entre valores do cadastro real ou cria um novo pela própria página. O novo departamento é registrado em tabela experimental protegida e aparece nos filtros mesmo sem produtos, sem alterar os produtos legados.
+- Manual Markdown e PDF sincronizados; PDF integral revisado em tabelas, hierarquia, quebra de páginas, exemplos e terminologia, incluindo ilustração da máscara de peso e do formulário de cadastro.
+- Supabase e GitHub alterados apenas em desenvolvimento, sem dados fictícios. Testes físicos e testes reais com login permanecem necessários.
+
 ## Refinamento do manual, A4 e cestas — desenvolvimento, 20/12/2026
 - Manual completo em PDF reconstruído com tabelas verdadeiras em colunas, células quebrando linhas, cabeçalhos e paginação legível; a seção de erros comuns deixa de aparecer como texto separado por barras.
 - A4 representa um lote de N cestas em **uma folha**: informa total de cestas, volumes e peso do lote; mostra quantidades por cesta e totais multiplicados. Argox continua uma página lógica por cesta.
