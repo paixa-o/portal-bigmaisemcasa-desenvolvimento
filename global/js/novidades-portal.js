@@ -7,6 +7,11 @@ const PORTAL_COMUNICADO_ATUAL = {
   "titulo": "Novidades do portal — candidata de desenvolvimento",
   "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
+    ["Impressão de cestas e manual — DEV", [
+      "O A4 agora resume a quantidade total de cestas em uma única folha, com quantidade por cesta e total do lote.",
+      "A capa-fardo permanece na lista como embalagem, sem contar como item ou volume. Na composição genérica, o campo SKU sai em branco.",
+      "Pesos permitem digitação natural com vírgula e o manual PDF foi refinado com tabelas legíveis e ilustrações."
+    ]],
     ["Manual e impressão de cestas — DEV", [
       "O manual completo está disponível em PDF, com exemplos visuais, e permanece versionado no GitHub.",
       "Argox tem orientação para duas páginas por folha; a impressão A4 usa o próprio navegador, sem abrir outra guia.",
