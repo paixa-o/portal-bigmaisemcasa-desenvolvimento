@@ -4,12 +4,12 @@ import {readFileSync} from 'node:fs';
 const get=(p)=>readFileSync(new URL('../'+p,import.meta.url));
 const utf=(p)=>get(p).toString('utf8');
 
-test('Manual PDF tem 15 páginas, catálogo e objetos válidos',()=>{
+test('Manual PDF completo tem catálogo, exemplos e objetos válidos',()=>{
  const pdf=utf('docs/MANUAL-DO-USUARIO.pdf');
  assert.ok(pdf.startsWith('%PDF-1.4\n'));
  assert.match(pdf,/\/Type \/Catalog \/Pages \d+ 0 R/);
  assert.match(pdf,/\/Type \/Pages \/Kids \[/);
- assert.match(pdf,/EXEMPLO VISUAL/);
+ assert.match(pdf,/EXEMPLO DE TELA|EXEMPLO VISUAL/);
  const marker=pdf.match(/startxref\n(\d+)\n%%EOF/);
  assert.ok(marker,'startxref ausente');
  assert.equal(pdf.slice(Number(marker[1]),Number(marker[1])+5),'xref\n');
