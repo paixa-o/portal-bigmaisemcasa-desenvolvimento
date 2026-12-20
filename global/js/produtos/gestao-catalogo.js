@@ -19,16 +19,16 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     try{await fn();}catch(e){msg(e.message||'Não foi possível concluir. Reconsulte antes de repetir.',true);}
     finally{executando=false;dialog.classList.remove('prod-ocupado');}
   }
-  function prepararDialogo() {
-    dialog=document.createElement('dialog');dialog.id='gestaoProdutosDialog';
-    dialog.className='prod-dialog dialogAmplo modal-operacional-dev';dialog.setAttribute('aria-labelledby','prodTitulo');
-    dialog.innerHTML='<div class="prod-topo"><h2 id="prodTitulo">Cadastro de Produtos</h2><button type="button" id="prodFechar" class="sec">Fechar</button><button type="button" id="prodAjuda" class="sec">Ajuda desta janela</button></div><nav class="prod-abas" aria-label="Cadastro de produtos"><button class="sec" type="button" data-prod-aba="consulta">Consultar</button><button class="sec" type="button" data-prod-aba="novo">Cadastrar / importar</button><button class="sec" type="button" data-prod-aba="cestas">Cestas e etiquetas</button></nav><div id="prodCorpo"></div><p id="prodAviso" class="prod-mensagem" role="status" aria-live="polite"></p>';
-    document.body.append(dialog);corpo=$('#prodCorpo');aviso=$('#prodAviso');
-    $('#prodFechar').onclick=()=>{if(!executando)dialog.close();};
+  // Produtos é uma página interna do portal, como Agenda, Produção e Colaboradores.
+  // Somente a área de conteúdo é criada sob demanda; nunca abrimos um modal.
+  function prepararPainel() {
+    dialog=document.getElementById('gestaoProdutosDialog');
+    if(!dialog)throw Error('Área de Produtos não encontrada no portal.');
+    dialog.setAttribute('aria-labelledby','prodTitulo');
+    dialog.innerHTML='<div class="prod-topo"><div><h2 id="prodTitulo">Produtos</h2><p class="nota">Consulta e gestão do cadastro de produtos e composições de cestas.</p></div><button type="button" id="prodAjuda" class="sec">Ajuda desta página</button></div><nav class="prod-abas" aria-label="Cadastro de produtos"><button class="sec" type="button" data-prod-aba="consulta">Consultar</button><button class="sec" type="button" data-prod-aba="novo">Cadastrar / importar</button><button class="sec" type="button" data-prod-aba="cestas">Cestas e etiquetas</button></nav><div id="prodCorpo"></div><p id="prodAviso" class="prod-mensagem" role="status" aria-live="polite"></p>';
+    corpo=$('#prodCorpo');aviso=$('#prodAviso');
     $('#prodAjuda').onclick=()=>document.dispatchEvent(new CustomEvent('portal-ajuda-contextual',{detail:{pagina:'produtos'}}));
     dialog.querySelectorAll('[data-prod-aba]').forEach(b=>b.onclick=()=>selecionar(b.dataset.prodAba));
-    dialog.addEventListener('cancel',e=>{if(executando)e.preventDefault();});
-    dialog.addEventListener('close',()=>{cesta=null;itens=[];marcas.clear();csv=[];abertura++;});
   }
   function selecionar(tipo) {
     if(!podeLer())return;if(tipo==='novo'&&!podeEditar())tipo='consulta';
@@ -242,10 +242,19 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     msg(argox?'Preparadas '+qtd+' etiquetas. Ajustar dimensões ao modelo físico Argox enviado posteriormente.':'Impressão A4 preparada com uma única folha.');
   }
   return {abrir(){
-    if(!podeLer()||ocupado())return false;
-    if(!dialog)prepararDialogo();
-    if(dialog.open)return true;
+    if(!podeLer()||ocupado()||document.getElementById('painelProdutos')?.hidden)return false;
+    if(!dialog)prepararPainel();
+    if(dialog.dataset.prodAtivo==='true')return true;
     abertura++;cesta=null;itens=[];marcas.clear();csv=[];
-    dialog.showModal();selecionar('consulta');return true;
-  },fechar(){if(dialog?.open&&!executando)dialog.close();}};
+    dialog.dataset.prodAtivo='true';
+    selecionar('consulta');
+    return true;
+  },fechar(){
+    if(!dialog||dialog.dataset.prodAtivo!=='true')return;
+    // Invalida buscas antigas ao sair do módulo ou encerrar a sessão.
+    abertura++;dialog.dataset.prodAtivo='false';
+    cesta=null;itens=[];marcas.clear();csv=[];
+    if(corpo)corpo.replaceChildren();
+    msg('');
+  }};
 }
