@@ -61,3 +61,14 @@
 #painelProdutos #prodItens input.prod-peso-editor[aria-invalid="true"]{border-color:#b42342;background:#fff7f8}
 #painelProdutos #prodItens .prod-item-embalagem{background:#f5f6f8;color:#475569}
 #painelProdutos #prodItens .prod-peso{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+
+/* Cadastro de produtos: seleção da unidade canônica e departamentos reais. */
+#painelProdutos #prodNovo select{min-height:39px;cursor:pointer}
+#painelProdutos #prodNovo select:disabled{cursor:progress;color:#60758b;background:#eff3f7}
+#painelProdutos #prodNovo .prod-departamento-acao{flex:1 1 100%;width:100%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:9px}
+#painelProdutos .prod-departamento-criar{width:min(720px,100%);display:flex;align-items:flex-end;flex-wrap:wrap;gap:9px;padding:12px 14px;border:1px solid #cfdbe6;border-radius:11px;background:#f4f7fb}
+#painelProdutos .prod-departamento-criar[hidden]{display:none!important}
+#painelProdutos .prod-departamento-criar label{flex:1 1 200px;max-width:350px;min-width:165px}
+#painelProdutos .prod-departamento-criar button{min-height:38px;max-width:100%}
+#painelProdutos .prod-peso-editor{font-variant-numeric:tabular-nums}
+@media(max-width:650px){#painelProdutos #prodNovo .prod-departamento-acao{align-items:stretch}#painelProdutos .prod-departamento-criar{width:100%;box-sizing:border-box}}
