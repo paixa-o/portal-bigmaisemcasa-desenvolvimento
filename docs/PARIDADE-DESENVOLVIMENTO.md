@@ -54,9 +54,9 @@ Nenhuma publicação ou gravação em Supabase ocorre nesta preparação.
 ### Pendências verificadas (não promover esta candidata ainda)
 | Categoria | Pendência |
 |---|---|
-| Banco | Ainda faltam **4 tabelas** de Produção presentes no oficial: `producao_acougue_config_v1`, `producao_designacao_pedidos_retirados_v740`, `producao_designacao_snapshot_v1` e `producao_reservas_complemento_v740`. |
-| Funções | Inventário em três schemas mostra **39 funções oficiais ausentes** (37 em `bigmais_exp`, 1 em `bigmais_consulta_privada`, 1 pública) e **30 funções com definições diferentes**, algumas intencionais de DEV. Não substituir em massa. |
-| Consulta pública | `public.bigmais_consultar_separacao_v1` e a privada `bigmais_consulta_privada.consultar_separacao_v1` ausentes; dependem de estruturas de janela/limite e de `producao_consulta_separacao_itens_v740`. O respectivo endpoint Edge DEV precisa ser preparado isoladamente. |
+| Banco | As quatro tabelas passaram a existir no DEV, sem dados importados e com RLS; seus gatilhos de proteção da 7.4.0 e os fluxos de escrita ainda precisam de homologação. Configuração nova do açougue começa **desativada** no DEV, intencionalmente diferente da oficial. |
+| Funções | Inventário atualizado mostra **35 funções oficiais ainda ausentes** (todas internas) e **30 definições divergentes**, algumas intencionais de DEV. Não substituir em massa; avaliar dependências e permissões. |
+| Consulta pública | RPC pública restrita a `service_role`, funções privadas de consulta e rate-limit implantados; função Edge **bigmais-consulta-separacao-dev v1** implantada e confirmada. Falta teste positivo com pedido do dia, pois o DEV tinha 0 pedidos para hoje, e validação no navegador após publicar a candidata. |
 | Edge e autorização | Demais funções Edge ainda não estão integralmente equivalentes; não reutilizar segredos, origens ou permissões do oficial. |
 | Fluxo imutável v740 | Preservar as designações anteriores e não ativar gatilhos nem substituições de escrita em bloco. Precisam de ensaios transacionais com cancelamento/edição do pedido e fila offline. |
 | Homologação funcional | Testar contas fictícias Admin, loja 8, loja 9, multiloja e dispositivos; separação, designações, açougue, importação, consulta simplificada, DEV/TRC, mapas e impressão. |
@@ -66,3 +66,20 @@ Nenhuma publicação ou gravação em Supabase ocorre nesta preparação.
 Scripts versionados em `supabase/desenvolvimento/`; handler de fato instalado em `supabase/functions/bigmais-producao-dev/`; testes em `tests/producao-edge-v3-v4-dev.test.mjs`, `tests/dev-ambiente-paridade.test.mjs` e demais testes 7.3.4. Alterações no banco nunca ocorreram no projeto `vhjmucuhtgljqskxuhim`.
 
 **Importante:** paridade de arquivos e de contratos de leitura não significa paridade operacional do banco. A origem `paixa-o/portal-bigmaisemcasa` continua sendo a referência oficial, mas o desenvolvimento mantém serviços, dados, domínios, sessões e permissões independentes.
+
+
+### Avanço adicional (19/12/2026, UTC 20/12) — estruturas e consulta livre
+
+**Migrações adicionais aplicadas exclusivamente no Supabase DEV:**
+- `paridade_v734_tabelas_snapshot_reservas_dev_20261219`: quatro tabelas `producao_acougue_config_v1`, `producao_designacao_pedidos_retirados_v740`, `producao_designacao_snapshot_v1`, `producao_reservas_complemento_v740`. As 22 restrições e 6 índices esperados foram conferidos no catálogo. Todas com RLS ativa, sem grants de consulta direta para `anon`, `authenticated` ou `service_role`.
+- A configuração de açougue no DEV tem `ativo=false` (não ligar a nova rotina sem testes). Todas as tabelas de designação/snapshot/reserva recém-criadas estão **vazias** e deliberadamente **sem gatilhos de escrita da 7.4.0**. Histórico de 13 designações/116 itens permaneceu intacto.
+- `paridade_v734_consulta_separacao_rpcs_dev_20261219`: tabela privada `bigmais_consulta_privada.separacao_limites_v1` e quatro funções de consulta/delegação, copiadas da referência oficial. A função pública só pode ser executada por `service_role`; demais funções privadas têm privilégios mínimos. Teste de sessão/role de serviço retornou `nao_encontrado` corretamente para número sintético, sem publicar dados. Teste de consulta dos itens de uma designação legada retornou dados estruturados sem nenhuma escrita.
+
+**Edge Function pública do DEV:** `bigmais-consulta-separacao-dev`, versão **1**, `verify_jwt=false` porque a consulta livre por número de pedido é intencionalmente pública. Impõe CORS da origem DEV, limite de payload, hash de origem e verificação exata da URL experimental; a RPC controla taxas por minuto. Nenhum segredo no frontend. O handler instalado foi conferido como idêntico ao repositório.
+
+**Interface candidata:** `consulta-separacao/consulta.js` aponta exclusivamente para a função `-dev`, com cache atualizado no HTML. A página publicada atualmente não foi alterada. A CI concluiu com sucesso os testes de contrato e isolamento e o preparo do pacote, sem deploy do portal.
+
+**Limitações que permanecem:**
+- O banco experimental tinha 1.164 pedidos históricos, mas **zero pedidos com data prevista de hoje**, impedindo um teste público positivo sem criar dados artificiais. Foi validada a montagem de itens de um pedido histórico em leitura; não significa homologação do fluxo de hoje no navegador.
+- 35 funções internas ainda faltam e 30 funções diferem da definição oficial; acougue e regras de envio/cancelamento/complemento exigem revisão individual. Ativar gatilhos da v7.4.0 ou substituir rotas de escrita sem essa revisão é proibido.
+- O linter de segurança do Supabase DEV ainda aponta verificações sobre `SECURITY DEFINER` e proteção de senhas. É preciso revisar os achados com contexto e escopo antes de promoção; o resultado do linter não deve ser interpretado como homologação de segurança completa.
