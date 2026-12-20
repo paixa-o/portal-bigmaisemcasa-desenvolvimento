@@ -1421,7 +1421,14 @@ function portalCriarEquipeColaboradores({
       const nomes = new Set(itens.map((p) => p.nome + '|' + p.loja));
       const linhas = descansos.filter(
         (i) => i.categoria === cat && nomes.has(i.nome + '|' + i.loja)
-      );
+      ).sort((a,b)=>{
+        // Vigentes primeiro, depois próximos; históricos ao final por proximidade.
+        const hoje=dados.hoje;
+        const ordem=x=>x.fim<hoje?2:x.inicio<=hoje?0:1;
+        const ca=ordem(a),cb=ordem(b);
+        return ca-cb||(ca===2?b.fim.localeCompare(a.fim):a.inicio.localeCompare(b.inicio))
+          ||a.nome.localeCompare(b.nome,'pt-BR');
+      });
       $('colRealResumo').textContent = linhas.length + ' ocorrência(s) neste mês';
       const [t, body] = tabela(['Colaborador', 'Loja', 'Início', 'Fim', 'Ação']);
       for (const i of linhas) {
