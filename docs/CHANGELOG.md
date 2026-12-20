@@ -1,5 +1,13 @@
 # Histórico de mudanças documentadas
 
+## Correções de Produtos, filtros, Argox e Manual — DEV, 20/12/2026
+- Busca de produtos por nome, SKU ou EAN, filtros reais de departamento e unidade, ordenação alfabética por descrição e paginação de 25 registros na nova RPC v2 do Supabase experimental.
+- Busca de cestas por nome ou SKU com seleção explícita do produto composto; sem confundir produtos comuns com cestas e sem criar registros de exemplo.
+- Correção da requisição inválida que produzia HTTP 400 quando o modo SKU/EAN/descrição estava selecionado sem termo; mensagens mais específicas para erros de validação.
+- Impressão de Argox com uma página por cesta, apresentando em cada etiqueta o modelo da cesta, quantidade, SKU e descrição dos itens em ordem alfabética. Marcas continuam somente na memória durante a impressão.
+- Campo de quantidade de etiquetas compacto, filtros responsivos e Ajuda/Manual com contraste adequado tanto no cabeçalho branco inicial quanto no vermelho dos módulos.
+- Manual interno e documento do GitHub atualizados; nenhuma alteração no banco oficial ou portal ativo. Tamanho final da mídia Argox ainda deve ser testado no equipamento físico.
+
 ## Ajuste de navegação de Produtos — desenvolvimento, 20/12/2026
 - Substituído o modal independente de Produtos por um painel nativo do portal, no mesmo padrão de Agenda, Produção e Colaboradores.
 - A área mantém as abas Consultar, Cadastrar/importar e Cestas e etiquetas. O cartão da tela inicial e a navegação superior abrem o mesmo painel; ← Início retorna à tela principal.

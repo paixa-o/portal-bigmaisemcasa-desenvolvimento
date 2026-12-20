@@ -60,3 +60,46 @@ test('Produtos abre no painel nativo e não em dialog sobre a página inicial',(
   assert.match(ajuda, /getElementById\('painelProdutos'\)/);
   assert.match(sessao, /'agenda', 'produtos'/);
 });
+
+test('Filtros alfabéticos usam RPC protegida e paginação por descrição, SKU e ID',()=>{
+  const v2=source('supabase/desenvolvimento/catalogo-filtros-alfabetico-v2-20261220.sql');
+  assert.ok(v2.includes('bigmais_exp_consultar_catalogo_v2'));
+  assert.ok(v2.includes('bigmais_exp_catalogo_filtros_v1'));
+  assert.ok(v2.includes('p_departamento text'));
+  assert.ok(v2.includes('p_unidade text'));
+  assert.ok(v2.includes('ORDER BY lower(btrim(f.descricao)),f.sku,f.id'));
+  assert.ok(v2.includes('p_cursor_descricao'));
+  assert.ok(v2.includes('bigmais_exp.pode_catalogo_exp()'));
+  assert.ok(v2.includes('REVOKE ALL ON FUNCTION public.bigmais_exp_consultar_catalogo_v2'));
+  assert.ok(catalogo.includes('bigmais_exp_consultar_catalogo_v2'));
+  assert.ok(catalogo.includes('bigmais_exp_catalogo_filtros_v1'));
+  assert.ok(catalogo.includes('id="prodDepartamento"'));
+  assert.ok(catalogo.includes('id="prodUnidade"'));
+  assert.ok(catalogo.includes("if(filtros.modo!=='TODOS'&&!termo)"));
+});
+
+test('Busca de cesta aceita nome e SKU com seleção explícita do composto',()=>{
+  assert.ok(catalogo.includes('Buscar cesta pelo nome ou SKU'));
+  assert.ok(catalogo.includes('p_modo:'));
+  assert.ok(catalogo.includes('candidatos=r.registros.filter'));
+  assert.ok(catalogo.includes('Abrir composição'));
+});
+
+test('Argox imprime uma página por cesta sem enviar dados pessoais',()=>{
+  const css=source('global/css/gestao-produtos.css');
+  assert.ok(catalogo.includes('Array.from({length:qtd}'));
+  assert.ok(catalogo.includes('page-break-after:always'));
+  assert.ok(catalogo.includes('100mm 150mm'));
+  assert.ok(catalogo.includes('<th>SKU</th><th>Produto</th>'));
+  assert.ok(catalogo.includes('Quantidade de cestas / etiquetas'));
+  assert.ok(css.includes('.prod-qtd-etiquetas input'));
+  assert.ok(css.includes('max-width:120px'));
+  assert.doesNotMatch(catalogo,/numeroPedido=|nome=Vinicius|telefone=/);
+});
+
+test('Ajuda tem contraste no cabeçalho branco e no vermelho',()=>{
+  const css=source('global/css/ajuda-contextual.css');
+  assert.ok(css.includes("body[data-vista59='home'] header .acoes-cabecalho #portalManualAjuda"));
+  assert.ok(css.includes('background:#fff;color:#25344a'));
+  assert.ok(css.includes('background:rgba(255,255,255,.16);color:#fff'));
+});

@@ -415,10 +415,10 @@ Este documento é a referência de treinamento da operação. **Toda nova funcio
 
 ### Consultar produtos
 
-1. Em **Consultar**, selecione o campo de busca: todos, SKU, EAN ou descrição.
-2. Digite o código ou a palavra, e clique em **Consultar**.
-3. Confira SKU, EAN, descrição, unidade e departamento. A busca retorna até **25 produtos por página**; use **Próxima página** para continuar.
-4. Use **Abrir** no produto desejado quando precisar examinar ou vincular a composição de uma cesta.
+1. Em **Consultar**, escolha o campo de busca: **Nome, SKU ou EAN**, **Nome / descrição**, **SKU** ou **EAN**. Você também pode filtrar por **Departamento** e **Unidade**, com opções carregadas do cadastro real.
+2. Digite o nome ou código e clique em **Consultar**. Para buscar todos os produtos sem preencher o termo, utilize **Nome, SKU ou EAN**. Se selecionar exclusivamente SKU, EAN ou descrição, informe um termo válido para evitar uma requisição rejeitada.
+3. Confira SKU, EAN, descrição, unidade e departamento. Os resultados são classificados em **ordem alfabética pela descrição**; a busca retorna até **25 produtos por página**. Use **Próxima página** para continuar, ou **Limpar** para remover os filtros.
+4. Use **Compor** nos produtos identificados como cesta, kit ou combo quando precisar editar sua composição. Produtos comuns permanecem disponíveis para consulta, sem abertura incorreta de composição.
 5. Atenção aos zeros à esquerda nos códigos. A pesquisa não modifica produtos.
 
 ### Cadastrar novos produtos, um a um ou por lote
@@ -433,7 +433,7 @@ Este documento é a referência de treinamento da operação. **Toda nova funcio
 
 ### Montar uma composição genérica de cesta, sem marca
 
-1. Abra **Cestas e etiquetas**, informe o SKU comercial da cesta já cadastrada e clique em **Abrir composição**.
+1. Abra **Cestas e etiquetas**, digite **parte do nome da cesta** (por exemplo, "cesta básica") ou seu SKU e clique em **Buscar cesta**. Selecione **Abrir composição** no resultado correto. Buscar a palavra "cesta" não exige informar o SKU numérico.
 2. Use **+ Adicionar item** para informar uma linha por produto genérico: descrição sem marca, quantidade, peso individual em **quilogramas** e volumes por unidade.
 3. O sistema calcula o peso da linha e o resumo da cesta em **itens diferentes**, **volumes** e **peso total**.
 4. Confira os dados e use **Salvar composição**. Se houver conflito de versão, atualize e confira o conteúdo antes de tentar salvar novamente.
@@ -450,10 +450,10 @@ O modelo de impressão de volumes enviado pela operação em dezembro de 2026 ut
 1. Após montar fisicamente a cesta, informe para cada item genérico o **SKU comercial efetivo**, com a marca usada.
 2. Clique em **Conferir SKUs**, verificando a descrição retornada do cadastro de produtos.
 3. Para imprimir a lista genérica, use **Imprimir A4 (uma folha)**; quando todos os SKUs efetivos estiverem conferidos, o A4 utilizará a composição com esses SKUs.
-4. Para etiquetas, é obrigatória a conferência dos SKUs reais. Informe a quantidade de cestas. A opção **Etiquetas Argox** prepara uma etiqueta por cesta.
+4. Para etiquetas, é obrigatória a conferência dos SKUs reais. Informe a quantidade de cestas no campo compacto. A opção **Etiquetas Argox** gera **uma página física por cesta**, repetindo a lista completa de itens com SKU, descrição e quantidade. Por exemplo, 4 cestas geram 4 páginas de etiquetas.
 5. Cada etiqueta informa descrição/modelo da cesta, quantidade, SKU e descrição comercial de cada componente, em ordem alfabética.
 
-**Importante:** as marcas são temporárias **somente para impressão**; não são salvas na composição genérica. A etiqueta Argox utiliza formato inicial **100 × 150 mm** até que o modelo físico de impressão seja fornecido e homologado. Antes de imprimir, confira o resultado na prévia da impressora e ajuste o formato ao rolo utilizado. O A4 deve ser conferido para composição extensa.
+**Importante:** as marcas são temporárias **somente para impressão**; não são salvas na composição genérica. A impressão é preparada no navegador, sem enviar itens ou dados de clientes ao site externo de etiquetas de pedidos. A etiqueta Argox utiliza formato inicial **100 × 150 mm** até que o modelo físico de impressão seja fornecido e homologado. Antes de imprimir, confira o resultado na prévia da impressora e ajuste o formato ao rolo utilizado. O A4 deve ser conferido para composição extensa.
 
 ### Melhorias de agenda, férias, folgas e auxílio
 
@@ -462,7 +462,7 @@ O modelo de impressão de volumes enviado pela operação em dezembro de 2026 ut
 - **Editar** e **Excluir** só aparecem quando o servidor autoriza a alteração do evento. Eventos externos do Google continuam apenas para consulta. Eventos passados e perfis sem permissão poderão não oferecer edição.
 - **Férias e Folgas:** períodos vigentes e próximos aparecem antes dos já encerrados, que vão para o final.
 - **Jornada:** os horários e os resumos longos passam a quebrar linhas sem sobreposição.
-- **Ajuda / Manual** abre a orientação contextual da página, sem baixar imagens pesadas. O link para o manual completo no GitHub permanece dentro da janela.
+- **Ajuda / Manual** aparece com texto escuro no cabeçalho branco da tela inicial e texto branco no cabeçalho vermelho dos módulos. Abre a orientação contextual da página, sem baixar imagens pesadas. O link para o manual completo no GitHub permanece dentro da janela.
 - **Novidades:** resumo de todo o portal somente no início; nos módulos, assuntos relacionados à página aberta.
 
 ### Antes de considerar concluída a homologação
