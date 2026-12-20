@@ -1,0 +1,16 @@
+.prod-dialog{width:min(1150px,96vw);max-width:1150px;max-height:94dvh;overflow:auto;color:#253345}.prod-dialog::backdrop{background:rgba(15,23,42,.65)}
+.prod-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.prod-topo h2{margin:0;color:#bd0041}
+.prod-abas{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid #d5e0e9;padding:12px 0}.prod-abas button[aria-pressed=true]{background:#d40048;color:#fff;border-color:#d40048}
+.prod-filtros{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:13px 0}.prod-filtros label{display:flex;flex-direction:column;gap:5px;flex:1 1 170px;font-weight:600;min-width:140px}.prod-filtros label.prod-largo{flex:2 1 280px}
+.prod-filtros input,.prod-filtros select,.prod-tabela input,.prod-impressao input{box-sizing:border-box;width:100%;padding:9px;border:1px solid #aabac8;border-radius:8px;background:#fff;color:#1c2939;min-height:36px}
+.prod-filtros button,.prod-acoes button{min-height:38px}.prod-tabela,.prod-impressao{max-height:390px;overflow:auto;border:1px solid #dbe3eb;border-radius:9px}
+.prod-tabela table,.prod-impressao table{width:100%;border-collapse:collapse}.prod-tabela th,.prod-tabela td,.prod-impressao th,.prod-impressao td{border-bottom:1px solid #dbe3eb;padding:8px;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+.prod-tabela th,.prod-impressao th{background:#d8e6f0;color:#29394c;position:sticky;top:0;z-index:1}.prod-tabela tr:nth-child(even),.prod-impressao tr:nth-child(even){background:#f2f6f9}
+.prod-tabela input[type=number]{min-width:74px;width:85px}.prod-tabela input[type=text]{min-width:140px}
+.prod-rodape,.prod-acoes{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin:12px 0}
+.prod-totais{border-left:4px solid #d40048;background:#fff0f4;border-radius:5px;padding:10px;font-weight:700}
+.prod-cesta-nome{font-weight:700;color:#26374d}.prod-cestas-existentes{display:flex;gap:8px;flex-wrap:wrap}
+.prod-cestas-existentes button{max-width:320px;white-space:normal;text-align:left}
+.prod-mensagem{min-height:22px;margin:12px 0 0}.prod-mensagem[data-erro=true]{color:#af0038;font-weight:700}
+.prod-ocupado button{pointer-events:none;opacity:.6}
+@media(max-width:650px){.prod-dialog{width:97vw;max-height:95dvh;padding:12px}.prod-abas button{flex:1 1 120px;white-space:normal}.prod-filtros label{flex:1 1 100%}.prod-tabela th,.prod-tabela td,.prod-impressao th,.prod-impressao td{padding:6px;font-size:12px}}
