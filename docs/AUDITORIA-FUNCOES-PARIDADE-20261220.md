@@ -10,16 +10,16 @@
 | Indicador | Total |
 |---|---:|
 | Funções no banco oficial (escopo auditado) | 310 |
-| Funções no banco experimental (mesmo escopo) | 305 |
-| Assinaturas oficiais ausentes no DEV | **7** |
-| Assinaturas compartilhadas com definição diferente | **28** |
+| Funções no banco experimental (mesmo escopo) | 312 |
+| Assinaturas oficiais ausentes no DEV | **0** |
+| Assinaturas compartilhadas com definição diferente | **26** |
 | Funções de leitura auxiliares 7.4.0 adicionadas sem EXECUTE externo | 10 |
 | Contratos de leitura v3/v4 equivalentes | 2 |
 | Definições de gatilho alinhadas: reconciliação e grupo por pedido | 2 |
 | Colunas da `bigmais_exp` presentes no oficial e ausentes no DEV | 0 |
 | Tipos divergentes nas colunas correspondentes | 0 |
 
-**Atenção:** as 7 funções ausentes são VOLATILE. Seis pertencem à família v7.4.0. Restam Coletor, Açougue e funções associadas a gatilhos explicitamente DESATIVADOS na referência oficial. Não instalar ou ativar em lote.
+**Status de encerramento da etapa estrutural:** as **310 funções oficiais possuem assinatura equivalente no banco DEV**; há duas funções adicionais específicas do DEV. As **26 diferenças de definição** não devem ser apagadas em lote: incluem controles de dados fictícios, rotas de autenticação, legado de Coletor/Açougue e integrações privadas que ainda exigem homologação funcional.
 
 ## Mudanças realizadas, validadas e limitadas ao Supabase DEV
 
@@ -35,19 +35,9 @@
 10. `producao_designar_pedidos_v1` e `producao_elegibilidade_admin_v1` estão instaladas como contratos internos com EXECUTE direto revogado. Sessões inválidas foram recusadas, mas a autorização positiva ainda requer homologação por perfil.
 11. Prova integrada: dois itens de rotas diferentes foram capturados em snapshots independentes. Mudança posterior no pedido comercial não mudou quantidades designadas ou a cópia do envio. Ensaio concluído com ROLLBACK.
 
-## Funções ausentes — exigem revisão por responsabilidade
+## Funções ausentes
 
-| Função/assinatura | Volatilidade | Decisão |
-|---|---|---|
-| `bigmais_exp.acougue_expirar_aguardando_v731()` | VOLATILE | Agendamento do Açougue; só instalar depois da revisão da rotina executora |
-| `bigmais_exp.producao_acougue_operar_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Açougue: validar preparo, sessões e estados de envio |
-| `bigmais_exp.producao_acougue_sugestoes_operar_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb, p_canal text)` | VOLATILE | Açougue: sugestões/estoque; risco de duplicidade |
-| `bigmais_exp.producao_bloquear_alternativa_duplicada_v740()` | VOLATILE | Gatilho DESATIVADO no oficial; não ativar sem decisão explícita |
-| `bigmais_exp.producao_bloquear_envio_reservado_v740()` | VOLATILE | Gatilhos DESATIVADOS no oficial; inspecionar contrato antes de instalar |
-| `bigmais_exp.producao_coletor_operar_v740(p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Coletor: autenticação, fila offline e compatibilidade legada |
-| `bigmais_exp.producao_conferir_cancelamento_item_v740()` | VOLATILE | Constraint trigger DESATIVADO no oficial; manter sem ativação |
-
-As funções do complemento estão instaladas **em sombra**, sem rota pública nem permissão de execução direta. A existência de uma função na base não significa liberação do fluxo ao usuário.
+**Nenhuma no escopo auditado.** São 310 funções oficiais com assinatura correspondente no DEV, além de duas funções exclusivas do ambiente experimental. Os quatro gatilhos opcionalmente desativados na Produção foram criados e mantidos **desativados** no DEV.
 
 ## Funções com definição divergente — não substituir em massa
 
@@ -114,3 +104,26 @@ Não integrar a candidata se os testes de gravação, cancelamento, snapshots, a
 - **Acesso positivo ainda não homologado:** não foi testado o ciclo completo com usuário autorizado; como os contratos não são chamados pelo backend atual, não se pode afirmar que o fluxo esteja utilizável. Bloqueios v740 de duplicidade/uso de reserva que estão DESATIVADOS no oficial permanecem sem ativação no DEV.
 
 **Próximas verificações obrigatórias:** Coletor (autenticação e fila offline), Açougue (sugestões, envio e estados), RPCs públicas divergentes, Admin/lojas 8 e 9 e PWA/dispositivos. A PR continua em rascunho, sem publicação.
+
+## Encerramento estrutural e preparação da publicação DEV — 20/12/2026
+
+**Inventário atualizado:** 310 funções no oficial e 312 no DEV, **zero assinaturas oficiais ausentes, 26 definições divergentes**, 2 funções específicas do DEV e 21 migrações de paridade aplicadas apenas no banco experimental.
+
+### Etapas finais implementadas
+
+- `paridade_v734_coletor_acougue_sete_contratos_dev_20261220`: as sete últimas funções internas (Coletor, Açougue, expiração e proteções) foram instaladas com definições idênticas às oficiais. Foram mantidas permissões de EXECUTE restritas e quatro gatilhos `v740` desativados, como no oficial. **A configuração do novo Açougue continua desativada no DEV**, e a rotina de expiração não foi agendada porque não há `pg_cron` no experimental.
+- `paridade_v734_contextos_status_elegiveis_dev_20261220`: as duas RPCs públicas de contexto receberam a lista configurável de status elegíveis, preservando autenticação, sessão e isolamento por loja. Teste positivo de consulta com Admin passou em transação revertida.
+- `paridade_v734_designar_status_configuraveis_dev_20261220`: os contratos de designação tradicional passaram a usar os status configurados e excluir itens comerciais já incluídos, **preservando as restrições exclusivas da massa fictícia DEV**.
+- `paridade_v734_rpc_publica_designacao_pedido_dev_20261220`: a RPC pública de mutação reconhece `modo_separacao=PEDIDO`, encaminha ao contrato interno por pedido, conserva a validação de itens/loja/sessão e mantém o modo tradicional `DEPARTAMENTO`.
+- Edge `bigmais-producao-dev` atualizada para **v31**, com normalização de CSV que recebe `status_elegiveis` nas duas rotas de importação; código implantado conferido com os três arquivos versionados.
+- **Testes de autorização positivos com sessões existentes e ROLLBACK:** Admin vê lojas 8 e 9; perfil Atendimento operacional da loja 9 vê só a loja 9; em configuração temporária para a loja 8, vê só a loja 8; com duas lojas, vê ambas. Os cadastros de teste não foram alterados permanentemente. As ações administrativas `designar`, `cancelar`, `complementar` reconheceram a sessão Admin.
+- Leituras funcionais com sessões ativas: painel de Produção do Admin retornou pedidos, consulta de separação retornou listas tipadas e Coletor legado trouxe designações de testes. A nova leitura de Coletor/Açougue em modo sombra foi validada sem dados de hoje; o histórico não foi reconstruído.
+- As automações de CI da branch candidata aprovaram testes de contrato/regressão e a preparação do pacote. A publicação do endereço DEV depende da integração à branch `develop-v5.0.8`.
+
+### Diferenças intencionais versus testes ainda necessários
+
+**Intencionais e obrigatórias:** o DEV usa Supabase próprio, massa fictícia autorizada, restrição de designações à origem DEV, URLs/QR/PWA separados e exceções de autenticação experimental; o novo fluxo independente de Açougue está desligado. Não reproduzir os filtros comerciais reais nem substituir `producao_exigir_designacao_v2` indiscriminadamente.
+
+**Pendências de homologação operacional (não impedem usar DEV como laboratório isolado):** 26 definições diferentes requerem revisão de comportamento por módulo (não são 26 funções ausentes), fluxos completos de escrita de Coletor e Açougue, ciclo positivo de cancelamento/complementação, fila offline e teste PWA em dispositivos, validação real de perfil dedicado para loja 8, comparação de Edge de autenticação/primeiro acesso/recuperação e divergência entre comprovante Drive oficial e Storage DEV. A ausência de um cron de expiração no DEV é deliberada até isolar a rotina.
+
+**Condição de promoção ao portal OFICIAL:** nenhuma alteração feita nesta candidata é automaticamente apta para produção. Implementar, homologar e promover funcionalidades individualmente em revisão independente. Preservar snapshots e designações históricas.
