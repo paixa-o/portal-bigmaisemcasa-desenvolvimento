@@ -55,7 +55,7 @@ A preparação inicial não publicou o portal. **As migrações documentadas nas
 | Categoria | Pendência |
 |---|---|
 | Banco | As quatro tabelas passaram a existir no DEV, sem dados importados e com RLS; seus gatilhos de proteção da 7.4.0 e os fluxos de escrita ainda precisam de homologação. Configuração nova do açougue começa **desativada** no DEV, intencionalmente diferente da oficial. |
-| Funções | Inventário atualizado mostra **7 funções oficiais ainda ausentes** (todas de volatilidade VOLATILE) e **28 definições divergentes**, algumas intencionais de DEV. Não substituir em massa; avaliar dependências e permissões. |
+| Funções | **Etapa estrutural concluída:** zero assinaturas oficiais ausentes; **26 definições divergentes** com diferenças experimentais intencionais e outras pendentes de homologação. Não substituir em massa. |
 | Consulta pública | RPC pública restrita a `service_role`, funções privadas de consulta e rate-limit implantados; função Edge **bigmais-consulta-separacao-dev v1** implantada e confirmada. Falta teste positivo com pedido do dia, pois o DEV tinha 0 pedidos para hoje, e validação no navegador após publicar a candidata. |
 | Edge e autorização | Demais funções Edge ainda não estão integralmente equivalentes; não reutilizar segredos, origens ou permissões do oficial. |
 | Fluxo imutável v740 | Preservar as designações anteriores e não ativar gatilhos nem substituições de escrita em bloco. Precisam de ensaios transacionais com cancelamento/edição do pedido e fila offline. |
@@ -115,7 +115,7 @@ Leia o documento [Auditoria de funções e priorização](AUDITORIA-FUNCOES-PARI
 
 **Segurança de ambiente:** `producao_exigir_designacao_v2` continua propositalmente diferente da função oficial, porque o DEV adiciona restrição à massa fictícia autorizada quando o piloto real está inativo. Não substituir esse corpo por uma cópia da Produção.
 
-**Pendências para liberação da candidata:** revisar **7 funções ausentes e 28 divergentes**, com foco em cancelamento de pedidos, reservas/complementos, RPCs públicas de mutação, Coletor, Açougue, isolamento das lojas 8/9, contas de homologação, aplicativo offline e publicação do DEV. Os cenários de teste reversíveis não substituem teste do navegador com usuários autorizados.
+**Pendências para homologação operacional:** revisar **26 definições divergentes**, com foco em cancelamento de pedidos, reservas/complementos, RPCs públicas de mutação, Coletor, Açougue, isolamento das lojas 8/9, contas de homologação, aplicativo offline e publicação do DEV. Os cenários de teste reversíveis não substituem teste do navegador com usuários autorizados.
 
 ### Atualização de 20/12/2026 — retirada de pedidos e reservas de complemento
 
@@ -142,3 +142,21 @@ Leia o documento [Auditoria de funções e priorização](AUDITORIA-FUNCOES-PARI
 **Inventário mais recente:** 310 funções na origem oficial e 305 no DEV; **7 ausentes**, todas VOLATILE (Coletor, Açougue e guardas não ativados), e **28 definições divergentes**, incluindo diferenças intencionais da massa fictícia DEV. Ver `docs/AUDITORIA-FUNCOES-PARIDADE-20261220.md`.
 
 **Bloqueios para publicação:** comparar os contratos públicos de escrita, autenticação e escopo multiloja, validar Coletor e fila offline, Açougue/sugestões e o ciclo completo de complementação com usuário de teste autorizado. A candidata permanece na PR #6 em rascunho; não mesclar a branch publicada nem alterar o oficial.
+
+### Situação de fechamento da paridade estrutural — 20/12/2026
+
+**Objetivo desta candidata:** usar no desenvolvimento o mesmo frontend funcional 7.3.4, com APIs e estrutura correspondente às do oficial, mas isolamento completo de base, autenticação, URLs e dados. A publicação do DEV é diferente de promover qualquer alteração ao portal oficial.
+
+**21 migrações de paridade aplicadas somente ao Supabase experimental**; nenhuma alteração no Supabase oficial. A atualização foi validada em transações SQL reversíveis e testes de regressão da branch candidata.
+
+- As sete funções internas faltantes foram instaladas no DEV e quatro gatilhos deliberadamente desativados no oficial permaneceram desativados; a configuração da nova operação do Açougue está `ativo=false`. A rotina automática de expiração não foi agendada, pois o banco experimental não tem `pg_cron`.
+- As RPCs de contexto `v1/v2` agora devolvem `status_elegiveis`. As rotinas `producao_designar_rascunho_v1/v2` respeitam os status configurados e excluem itens comerciais já incluídos, sem alterar os filtros específicos de massa fictícia DEV.
+- A função pública `bigmais_exp_producao_mutacao_v2` aceita `modo_separacao=PEDIDO` e encaminha ao contrato protegido por pedido. `DEPARTAMENTO` preserva o caminho anterior.
+- A Edge Function `bigmais-producao-dev` **v31**, com `verify_jwt=true`, recebeu o normalizador de CSV atualizado para os status elegíveis configuráveis. Os arquivos implantados correspondem ao conteúdo versionado.
+- Testes positivos por sessão real de homologação confirmaram escopo do Admin (8 e 9), Atendimento loja 9, atendimento temporariamente loja 8 e multiloja 8+9, com todas as mudanças de perfil revertidas no final. Leituras do painel e consultas de Produção/Coletor legado também retornaram a estrutura esperada.
+- Dados preservados: **13 designações e 116 itens** no banco DEV, zero snapshots históricos retroativos e zero reservas/retiradas de testes deixadas gravadas.
+- **Inventário atual:** 310 funções oficiais em `public`, `bigmais_exp` e `bigmais_consulta_privada`; 312 no DEV; **0 assinaturas oficiais faltando, 26 definições diferentes** e duas funções próprias do desenvolvimento. As diferenças foram classificadas por risco em `docs/AUDITORIA-FUNCOES-PARIDADE-20261220.md`.
+
+**Ainda não equivale a aprovação operacional de todos os aplicativos:** as 26 diferenças podem afetar integrações legadas, o novo açougue é propositalmente desligado, não houve ciclo completo positivo de complementos/cancelamentos por perfil autorizado nem ensaio físico offline/PWA em dispositivos, e não existe colaborador persistente de homologação dedicado à loja 8. As funções Edge de login, recuperação, primeiro acesso e comprovantes têm diferenças de ambiente e operação que devem ser preservadas/auditadas antes de qualquer promoção de novas funções.
+
+**Publicação:** após sucesso da CI de regressão e pacote da candidata, esta branch pode ser integrada **somente à branch de desenvolvimento** `develop-v5.0.8`, preservando o backup `backup/desenvolvimento-antes-paridade-20261219`. Não habilitar os quatro gatilhos opcionais nem executar os contratos de gravação v740 até a homologação funcional. O domínio e a base do portal oficial permanecem intocados.
