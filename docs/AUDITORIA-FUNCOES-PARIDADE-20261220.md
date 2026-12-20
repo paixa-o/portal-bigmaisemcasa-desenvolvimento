@@ -10,8 +10,8 @@
 | Indicador | Total |
 |---|---:|
 | Funções no banco oficial (escopo auditado) | 310 |
-| Funções no banco experimental (mesmo escopo) | 296 |
-| Assinaturas oficiais ausentes no DEV | **16** |
+| Funções no banco experimental (mesmo escopo) | 299 |
+| Assinaturas oficiais ausentes no DEV | **13** |
 | Assinaturas compartilhadas com definição diferente | **28** |
 | Funções de leitura auxiliares 7.4.0 adicionadas sem EXECUTE externo | 10 |
 | Contratos de leitura v3/v4 equivalentes | 2 |
@@ -19,7 +19,7 @@
 | Colunas da `bigmais_exp` presentes no oficial e ausentes no DEV | 0 |
 | Tipos divergentes nas colunas correspondentes | 0 |
 
-**Atenção:** as 16 funções ainda ausentes são VOLATILE, envolvendo operações de cancelamento, complemento, coletor, açougue e guardas relacionados. 15 pertencem à família v7.4.0. Não instalar em lote.
+**Atenção:** as 13 funções ainda ausentes são VOLATILE, envolvendo operações de complementos, Coletor, Açougue e guardas relacionados. 12 pertencem à família v7.4.0. Não instalar em lote.
 
 ## Mudanças realizadas, validadas e limitadas ao Supabase DEV
 
@@ -39,24 +39,22 @@
 
 | Função/assinatura | Volatilidade | Decisão |
 |---|---|---|
-| `bigmais_exp.acougue_expirar_aguardando_v731()` | VOLATILE | Expiração programada — testar |
-| `bigmais_exp.producao_acougue_operar_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Açougue: sugestões e estado |
-| `bigmais_exp.producao_acougue_sugestoes_operar_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb, p_canal text)` | VOLATILE | Açougue: sugestões e estado |
-| `bigmais_exp.producao_bloquear_alternativa_duplicada_v740()` | VOLATILE | Proteção de reserva/complemento — revisão isolada |
-| `bigmais_exp.producao_bloquear_envio_reservado_v740()` | VOLATILE | Proteção de reserva/complemento — revisão isolada |
-| `bigmais_exp.producao_coletor_operar_v740(p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Coletor: sessão e fila offline |
-| `bigmais_exp.producao_conferir_cancelamento_item_v740()` | VOLATILE | Escrita: cancelar/reservar/complementar — homologar |
-| `bigmais_exp.producao_conferir_complemento_encerrado_v740(p_ator uuid, p_sessao uuid, p_chave uuid, p_motivo text, p_confirmado boolean)` | VOLATILE | Escrita: cancelar/reservar/complementar — homologar |
-| `bigmais_exp.producao_consumir_reserva_v740(p_ator uuid, p_sessao uuid, p_chave uuid, p_confirmado boolean)` | VOLATILE | Escrita: cancelar/reservar/complementar — homologar |
-| `bigmais_exp.producao_gestao_cancelar_v740(p_ator uuid, p_sessao uuid, p_dados jsonb)` | VOLATILE | Escrita: cancelar/reservar/complementar — homologar |
-| `bigmais_exp.producao_gestao_complemento_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Escrita: cancelar/reservar/complementar — homologar |
-| `bigmais_exp.producao_impedir_liberacao_consumida_v740()` | VOLATILE | Proteção de reserva/complemento — revisão isolada |
-| `bigmais_exp.producao_liberar_reserva_complemento_v740(p_ator uuid, p_sessao uuid, p_chave uuid, p_motivo text)` | VOLATILE | Escrita: cancelar/reservar/complementar — homologar |
-| `bigmais_exp.producao_proteger_reserva_v740()` | VOLATILE | Proteção de reserva/complemento — revisão isolada |
-| `bigmais_exp.producao_reservar_complemento_v740(p_ator uuid, p_sessao uuid, p_designacao bigint, p_item bigint, p_conferencia text, p_chave uuid, p_confirmado boolean)` | VOLATILE | Escrita: cancelar/reservar/complementar — homologar |
-| `bigmais_exp.producao_retirar_pedido_cancelado_v740(p_ator uuid, p_sessao uuid, p_designacao bigint, p_pedido bigint, p_motivo text, p_confirmado boolean)` | VOLATILE | Escrita: cancelar/reservar/complementar — homologar |
+| `bigmais_exp.acougue_expirar_aguardando_v731()` | VOLATILE | Expiração agendada — revisar |
+| `bigmais_exp.producao_acougue_operar_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Açougue — fluxo ainda não homologado |
+| `bigmais_exp.producao_acougue_sugestoes_operar_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb, p_canal text)` | VOLATILE | Sugestões de Açougue — revisar autorização e estoque |
+| `bigmais_exp.producao_bloquear_alternativa_duplicada_v740()` | VOLATILE | Gatilho explicitamente DESATIVADO no oficial |
+| `bigmais_exp.producao_bloquear_envio_reservado_v740()` | VOLATILE | Gatilho explicitamente DESATIVADO no oficial |
+| `bigmais_exp.producao_coletor_operar_v740(p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Coletor — validar sessão e fila offline |
+| `bigmais_exp.producao_conferir_cancelamento_item_v740()` | VOLATILE | Gatilho explicitamente DESATIVADO no oficial |
+| `bigmais_exp.producao_conferir_complemento_encerrado_v740(p_ator uuid, p_sessao uuid, p_chave uuid, p_motivo text, p_confirmado boolean)` | VOLATILE | Conferência e saldo — homologar |
+| `bigmais_exp.producao_consumir_reserva_v740(p_ator uuid, p_sessao uuid, p_chave uuid, p_confirmado boolean)` | VOLATILE | Reserva consumida — homologar |
+| `bigmais_exp.producao_gestao_complemento_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Complemento — autorização e estoque |
+| `bigmais_exp.producao_impedir_liberacao_consumida_v740()` | VOLATILE | Gatilho ATIVO na produção — homologar antes de ativar no DEV |
+| `bigmais_exp.producao_liberar_reserva_complemento_v740(p_ator uuid, p_sessao uuid, p_chave uuid, p_motivo text)` | VOLATILE | Liberação auditada — homologar |
+| `bigmais_exp.producao_reservar_complemento_v740(p_ator uuid, p_sessao uuid, p_designacao bigint, p_item bigint, p_conferencia text, p_chave uuid, p_confirmado boolean)` | VOLATILE | Reserva original — homologar |
 
-Os gatilhos de captura, proteção de snapshots, itens, grupos, cabeçalhos e encerramento saíram da lista após migrações específicas e ensaios reversíveis. Isso **não** autoriza ativar automaticamente cancelamentos ou complementos.
+A instalação dos contratos internos de cancelamento não significa que a operação esteja liberada ao portal. **Nenhum gatilho de cancelamento que esteja desativado no oficial foi ligado no DEV.**
+
 ## Funções com definição divergente — não substituir em massa
 
 | Função/assinatura | Volatilidade | Prioridade de análise |
@@ -103,3 +101,11 @@ As diferenças em `public.bigmais_exp_producao_coletor_v1`, `public.bigmais_exp_
 ### Condições de bloqueio
 
 Não integrar a candidata se os testes de gravação, cancelamento, snapshots, autenticação, coletor offline ou isolamento entre lojas falharem. Não ativar os gatilhos `_v740` em lote. Não importar dados reais da produção para homologação. O banco e o site oficiais permanecem intocados nesta fase.
+
+## Fase de cancelamento e reservas — 20/12/2026
+
+- Migração `paridade_v734_protecao_reserva_retirada_dev_20261220`: criada a proteção ativa da reserva `producao_proteger_reserva_v740` e do registro imutável `producao_proteger_pedido_retirado_v740`. Teste com designação e reserva **sintéticas, revertidas** comprovou que quantidade e dados da reserva não podem ser editados, que DELETE é recusado, que a primeira liberação auditada é permitida e que edições após liberar são recusadas. Retirada auditada também não pode ser editada/excluída.
+- Migração `paridade_v734_cancelamento_interno_sombra_dev_20261220`: instaladas as duas rotinas internas de cancelamento `producao_retirar_pedido_cancelado_v740` e `producao_gestao_cancelar_v740`, sem `GRANT EXECUTE` para usuários ou serviço e **sem ligação a rotas públicas**. Testes com identidades e sessões inexistentes receberam recusa. Os corpos exigem pedido comercialmente `CANCELADO`, mesma loja e identificação, designação com snapshot, conferência física e sincronização offline.
+- **Não houve teste positivo de cancelamento com conta autorizada.** As rotinas de reserva/consumo/liberação e a integração com Coletor/Açougue permanecem pendentes. O teste negativo não prova que contas autorizadas operem corretamente.
+- Inventário atualizado do escopo `public`, `bigmais_exp`, `bigmais_consulta_privada`: oficial **310**, DEV **299**, **13 funções ausentes** e **28 definidas diferentemente**, incluindo restrições intencionais da massa fictícia DEV.
+- Integridade: **13 designações, 116 itens, 0 snapshots retroativos, 0 reservas e 0 retiradas** permanecem gravados no DEV após os ensaios.
