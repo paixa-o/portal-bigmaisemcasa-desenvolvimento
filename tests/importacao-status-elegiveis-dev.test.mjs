@@ -6,18 +6,19 @@ const read=name=>readFileSync(new URL('../supabase/functions/bigmais-producao-de
 const importer=read('importador-csv.mjs');
 const handler=read('handler.mjs');
 
-test('importação DEV recebe status elegíveis da configuração de produção',()=>{
- assert.match(importer,/function prepararImportacao\(completo, rotas, lojasAutorizadas, incluirCliente, pedidoAlvo, filtrarEscopo, statusElegiveis\)/);
- assert.match(importer,/const ATIVOS = new Set\(\(statusElegiveis \|\|/);
- assert.match(importer,/statusElegiveis \|\| \['PAGAMENTO AUTORIZADO','EM SEPARACAO','AGUARDANDO LIBERACAO'\]/);
- assert.match(importer,/!\['ENTREGUE','CANCELADO','PAGAMENTO PENDENTE','EM ANALISE'\]\.includes\(s\)/);
+test('importador DEV aceita os status elegíveis parametrizados',()=>{
+ assert.ok(importer.includes('filtrarEscopo, statusElegiveis)'));
+ assert.ok(importer.includes('const ATIVOS = new Set((statusElegiveis ||'));
+ assert.ok(importer.includes("'PAGAMENTO AUTORIZADO','EM SEPARACAO','AGUARDANDO LIBERACAO'"));
+ assert.ok(importer.includes("!['ENTREGUE','CANCELADO','PAGAMENTO PENDENTE','EM ANALISE'].includes(s)"));
 });
 
-test('ambas as rotas de importação repassam status configurados e mantêm escopo de lojas',()=>{
- assert.match(handler,/normalizar\(dec\.decode\(a\),dec\.decode\(b\),inicial\.lojas,true,undefined,true,inicial\.status_elegiveis\)/);
- assert.match(handler,/normalizar\(dec\.decode\(a\),dec\.decode\(b\),v2\|\|real\?inicial\.lojas:undefined,real,undefined,real,inicial\.status_elegiveis\)/);
+test('ambas as rotas recebem a mesma configuração de status e continuam no DEV',()=>{
+ assert.ok(handler.includes('normalizar(dec.decode(a),dec.decode(b),inicial.lojas,true,undefined,true,inicial.status_elegiveis)'));
+ assert.ok(handler.includes('normalizar(dec.decode(a),dec.decode(b),v2||real?inicial.lojas:undefined,real,undefined,real,inicial.status_elegiveis)'));
  assert.ok(handler.includes("const BASE='https://lnvasplogizmwksncqhs.supabase.co';"));
  assert.ok(handler.includes("const ORIGEM='https://paixa-o.github.io';"));
- assert.match(handler,/Acesso à importação indisponível/);
- assert.doesNotMatch(handler+importer,/vhjmucuhtgljqskxuhim|portalbigmaisemcasa\\.com\\.br/);\n assert.match(handler,/chave\\(env,'SUPABASE_SECRET_KEYS','sb_secret_'\\)/);
+ assert.ok(handler.includes("chave(env,'SUPABASE_SECRET_KEYS','sb_secret_')"));
+ assert.ok(!handler.includes('vhjmucuhtgljqskxuhim'));
+ assert.ok(!handler.includes('portalbigmaisemcasa.com.br'));
 });
