@@ -221,6 +221,7 @@ function portalCriarEquipeColaboradores({
   ocupado,
   definirOcupado,
   editarEvento,
+  detalharEvento,
   podeEditarCadastro,
   editarCadastro,
   atualizarAgenda,
@@ -1231,6 +1232,13 @@ function portalCriarEquipeColaboradores({
                 origem.itens.includes(i);
               if (valida() && !ocupado() && !emCurso)
                 editarEvento?.(i, acao, { valida, atualizar: consultarAgendaLista });
+            },
+            (i) => {
+              const valida = () =>
+                sessao() === t && agendaGeracao === g && aba === 'agenda' &&
+                podeAgendaLista() && agendaLista === origem && origem.itens.includes(i);
+              if(valida() && !ocupado())
+                detalharEvento?.(i,{valida,lojas:origem.lojas,atualizar:consultarAgendaLista});
             }
           )
         );

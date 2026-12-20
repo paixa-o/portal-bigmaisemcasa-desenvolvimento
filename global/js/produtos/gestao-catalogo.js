@@ -22,7 +22,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   const podeEditar=()=>podeLer()&&contexto()?.perfil==='admin';
   const msg=(s,erro=false)=>{if(aviso){aviso.textContent=s;aviso.dataset.erro=String(erro);}};
   const trim=x=>String(x??'').trim();
-  const kg=x=>Number(trim(x).replace(',','.'));
+  const kg=x=>{const v=trim(x).replace(',','.');return v===''?NaN:Number(v);};
   const pt=x=>Number(x||0).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
   const escapar=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   async function executar(fn) {
@@ -37,9 +37,8 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     dialog=document.getElementById('gestaoProdutosDialog');
     if(!dialog)throw Error('Área de Produtos não encontrada no portal.');
     dialog.setAttribute('aria-labelledby','prodTitulo');
-    dialog.innerHTML='<div class="prod-topo"><div><h2 id="prodTitulo">Produtos</h2><p class="nota">Consulta e gestão do cadastro de produtos e composições de cestas.</p></div><button type="button" id="prodAjuda" class="sec">Ajuda desta página</button></div><nav class="prod-abas" aria-label="Cadastro de produtos"><button class="sec" type="button" data-prod-aba="consulta">Consultar</button><button class="sec" type="button" data-prod-aba="novo">Cadastrar / importar</button><button class="sec" type="button" data-prod-aba="cestas">Cestas e etiquetas</button></nav><div id="prodCorpo"></div><p id="prodAviso" class="prod-mensagem" role="status" aria-live="polite"></p>';
+    dialog.innerHTML='<div class="prod-topo"><div><h2 id="prodTitulo">Produtos</h2><p class="nota">Consulta e gestão do cadastro de produtos e composições de cestas.</p></div></div><nav class="prod-abas" aria-label="Cadastro de produtos"><button class="sec" type="button" data-prod-aba="consulta">Consultar</button><button class="sec" type="button" data-prod-aba="novo">Cadastrar / importar</button><button class="sec" type="button" data-prod-aba="cestas">Cestas e etiquetas</button></nav><div id="prodCorpo"></div><p id="prodAviso" class="prod-mensagem" role="status" aria-live="polite"></p>';
     corpo=$('#prodCorpo');aviso=$('#prodAviso');
-    $('#prodAjuda').onclick=()=>document.dispatchEvent(new CustomEvent('portal-ajuda-contextual',{detail:{pagina:'produtos'}}));
     dialog.querySelectorAll('[data-prod-aba]').forEach(b=>b.onclick=()=>selecionar(b.dataset.prodAba));
   }
   function selecionar(tipo) {
@@ -122,6 +121,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     if(!/^[0-9a-z._-]{1,80}$/i.test(trim(p.sku))||trim(p.descricao).length<2||trim(p.descricao).length>240||
        trim(p.ean).length>80||trim(p.unidade).length>80||trim(p.departamento).length>120)
       throw Error('SKU ou dados do produto inválidos. Confira descrição, EAN, unidade e departamento.');
+    if(trim(p.ean)&&!/^[0-9]{1,80}$/.test(trim(p.ean)))throw Error('EAN deve conter apenas números, preservando zeros à esquerda.');
     return {sku:trim(p.sku),ean:trim(p.ean),descricao:trim(p.descricao),unidade:trim(p.unidade),departamento:trim(p.departamento)};
   }
   function lerCSV(s) {
@@ -150,7 +150,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   }
   function cadastro() {
     if(!podeEditar())return;
-    corpo.innerHTML='<p class="nota">O modelo do banco não muda: SKU, EAN, descrição, unidade e departamento. Nenhum produto existente será sobrescrito. Todo lote é confirmado por inteiro ou rejeitado por inteiro.</p><h3>Cadastro individual</h3><form id="prodNovo" class="prod-filtros"><label>SKU *<input name="sku" required maxlength="80"></label><label>EAN<input name="ean" maxlength="80"></label><label class="prod-largo">Descrição *<input name="descricao" required maxlength="240"></label><label>Unidade<input name="unidade" maxlength="80"></label><label>Departamento<input name="departamento" maxlength="120"></label><button type="submit">Cadastrar produto</button></form><h3>Cadastro em lote</h3><p class="nota">CSV UTF-8: sku;ean;descricao;unidade;departamento. Máximo de 100 linhas por envio. Confira a prévia antes de confirmar.</p><div class="prod-filtros"><button type="button" class="sec" id="prodModelo">Modelo CSV vazio</button><label>Selecionar arquivo<input type="file" id="prodArquivo" accept=".csv,text/csv"></label></div><div class="prod-tabela tableWrap" id="prodPrevia"></div><div class="prod-rodape"><button type="button" id="prodImportar" disabled>Confirmar importação</button></div>';
+    corpo.innerHTML='<p class="nota">O modelo do banco não muda: SKU, EAN, descrição, unidade e departamento. Nenhum produto existente será sobrescrito. Todo lote é confirmado por inteiro ou rejeitado por inteiro.</p><h3>Cadastro individual</h3><form id="prodNovo" class="prod-filtros"><label>SKU *<input name="sku" required maxlength="80"></label><label>EAN<input name="ean" maxlength="80" inputmode="numeric" pattern="[0-9]*" title="EAN numérico; zeros à esquerda são preservados"></label><label class="prod-largo">Descrição *<input name="descricao" required maxlength="240"></label><label>Unidade<input name="unidade" maxlength="80"></label><label>Departamento<input name="departamento" maxlength="120"></label><button type="submit">Cadastrar produto</button></form><h3>Cadastro em lote</h3><p class="nota">CSV UTF-8: sku;ean;descricao;unidade;departamento. Máximo de 100 linhas por envio. Confira a prévia antes de confirmar.</p><div class="prod-filtros"><button type="button" class="sec" id="prodModelo">Modelo CSV vazio</button><label>Selecionar arquivo<input type="file" id="prodArquivo" accept=".csv,text/csv"></label></div><div class="prod-tabela tableWrap" id="prodPrevia"></div><div class="prod-rodape"><button type="button" id="prodImportar" disabled>Confirmar importação</button></div>';
     $('#prodNovo').onsubmit=e=>{e.preventDefault();let p;
       try{p=validarProduto(Object.fromEntries(new FormData(e.currentTarget).entries()));}catch(err){return msg(err.message,true);}
       if(!confirm('Cadastrar SKU '+p.sku+' no desenvolvimento?'))return;
@@ -195,16 +195,44 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     return itens.length+' itens diferentes · '+itens.reduce((a,x)=>a+(Number(x.quantidade)||0)*(Number(x.volumes_por_unidade)||0),0)+' volumes · '+
       pt(itens.reduce((a,x)=>a+(Number(x.quantidade)||0)*(kg(x.peso_individual_kg)||0),0))+' kg';
   }
+  function avisoComposicao(){
+    if(!cesta)return '';
+    const m=String(cesta.descricao||'').match(/\((\d+)\s*itens?\s*\/\s*(\d+)\s*volumes?\)/i);
+    if(!m)return '';
+    const previstosItens=Number(m[1]),previstosVol=Number(m[2]);
+    const volumes=itens.reduce((v,x)=>v+(Number(x.quantidade)||0)*(Number(x.volumes_por_unidade)||0),0);
+    if(previstosItens===itens.length&&previstosVol===volumes)return '';
+    return 'Atenção: a descrição da cesta informa '+previstosItens+' itens e '+previstosVol+
+      ' volumes, mas a composição atual possui '+itens.length+' itens e '+volumes+' volumes. Confira antes de imprimir.';
+  }
   function desenhoItens() {
     const host=$('#prodItens'),tot=$('#prodTotais');if(!host)return;
+    const aviso=$('#prodRotuloDivergente');if(aviso)aviso.textContent=avisoComposicao();
     const t=el('table'),head=t.createTHead().insertRow(),body=t.createTBody();
     for(const x of ['Descrição genérica (sem marca)','Quantidade','Peso unit. kg','Volumes por unidade','Peso total kg',''])head.append(el('th',x));
     itens.forEach((x,i)=>{
       const tr=body.insertRow();
       for(const [c,type] of [['descricao_generica','text'],['quantidade','number'],['peso_individual_kg','text'],['volumes_por_unidade','number']]){
-        const input=el('input');input.type=type;input.value=x[c];input.disabled=!podeEditar();
+        const input=el('input');input.type=type;input.value=c==='peso_individual_kg'?pt(x[c]):x[c];input.disabled=!podeEditar();
+        if(type==='number'){input.min='1';input.step='1';input.max=c==='quantidade'?'1000':'100';input.inputMode='numeric';}
+        if(c==='peso_individual_kg'){
+          input.inputMode='decimal';input.maxLength=14;input.placeholder='0,000';
+          input.addEventListener('blur',()=>{
+            const valor=kg(input.value);
+            if(Number.isFinite(valor)&&valor>=0&&valor<=1000){
+              input.value=pt(valor);x[c]=valor;
+              if(tot)tot.textContent=totais();
+              tr.querySelector('.prod-peso').textContent=pt((Number(x.quantidade)||0)*valor);
+            }
+          });
+        }
         input.setAttribute('aria-label',c+' do item '+(i+1));
-        input.oninput=()=>{x[c]=input.value;marcas.clear();tot.textContent=totais();tr.querySelector('.prod-peso').textContent=pt((Number(x.quantidade)||0)*(kg(x.peso_individual_kg)||0));};
+        input.oninput=()=>{
+          x[c]=input.value;marcas.clear();
+          tot.textContent=totais();
+          tr.querySelector('.prod-peso').textContent=pt((Number(x.quantidade)||0)*(kg(x.peso_individual_kg)||0));
+          const aviso=$('#prodRotuloDivergente');if(aviso)aviso.textContent=avisoComposicao();
+        };
         tr.insertCell().append(input);
       }
       const peso=tr.insertCell();peso.className='prod-peso';peso.textContent=pt((Number(x.quantidade)||0)*(kg(x.peso_individual_kg)||0));
@@ -279,7 +307,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     }
     $('#prodCestaSku').value=cesta.descricao;
     const detalhe=$('#prodDetalhe');
-    detalhe.innerHTML='<p class="prod-cesta-nome" id="prodNomeCesta"></p><p class="prod-totais" id="prodTotais"></p><div class="prod-tabela tableWrap" id="prodItens"></div><div class="prod-acoes"><button class="sec" type="button" id="prodAdicionar">+ Adicionar item</button><button type="button" id="prodSalvar">Salvar composição</button></div><h3>Etiquetas — produtos com marca apenas para impressão</h3><p class="nota">Após montar fisicamente as cestas, informe e confira o SKU da marca utilizada para cada componente. Esses SKUs não serão salvos na composição.</p><div class="prod-impressao" id="prodMarcas"></div><div class="prod-etiquetas-acoes"><label class="prod-qtd-etiquetas">Quantidade de cestas / etiquetas<input type="number" min="1" max="100" step="1" value="1" id="prodQtd"></label><div class="prod-etiquetas-botoes"><button type="button" id="prodConferir">Conferir SKUs</button><button type="button" class="sec" id="prodA4">Imprimir A4 (uma folha)</button><button type="button" class="sec" id="prodArgox">Etiquetas Argox</button></div></div>';
+    detalhe.innerHTML='<p class="prod-cesta-nome" id="prodNomeCesta"></p><p class="prod-totais" id="prodTotais"></p><p class="prod-alerta-composicao" id="prodRotuloDivergente" role="status"></p><div class="prod-tabela tableWrap" id="prodItens"></div><div class="prod-acoes"><button class="sec" type="button" id="prodAdicionar">+ Adicionar item</button><button type="button" id="prodSalvar">Salvar composição</button></div><h3>Etiquetas — produtos com marca apenas para impressão</h3><p class="nota">Após montar fisicamente as cestas, informe e confira o SKU da marca utilizada para cada componente. Esses SKUs não serão salvos na composição.</p><div class="prod-impressao" id="prodMarcas"></div><div class="prod-etiquetas-acoes"><label class="prod-qtd-etiquetas">Quantidade de cestas / etiquetas<input type="number" min="1" max="100" step="1" value="1" id="prodQtd"></label><label class="prod-modo-etiqueta">Conteúdo da impressão<select id="prodTipoImpressao"><option value="generica">Composição genérica — sem marcas</option><option value="marcas">Produtos efetivos — com marcas</option></select></label><div class="prod-etiquetas-botoes"><button type="button" id="prodConferir">Conferir SKUs</button><button type="button" class="sec" id="prodA4">Imprimir A4</button><button type="button" class="sec" id="prodArgox">Etiquetas Argox</button></div></div><p class="nota">Argox: no diálogo da impressora, selecione <strong>2 páginas por folha</strong> e confira o posicionamento na prévia. O navegador não define essa opção automaticamente.</p>';
     $('#prodNomeCesta').textContent=cesta.descricao+' · SKU '+cesta.sku+' · versão '+cesta.versao;
     $('#prodAdicionar').hidden=!podeEditar();$('#prodSalvar').hidden=!podeEditar();
     $('#prodAdicionar').onclick=()=>{itens.push({descricao_generica:'',quantidade:1,peso_individual_kg:0,volumes_por_unidade:1});marcas.clear();desenhoItens();};
@@ -311,42 +339,58 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   }
   function imprimir(argox) {
     let validos;try{validos=validarItens();}catch(e){return msg(e.message,true);}
-    const qtd=Number($('#prodQtd')?.value);
-    if(!Number.isInteger(qtd)||qtd<1||qtd>100)return msg('Informe uma quantidade de 1 a 100 cestas.',true);
-    if(argox&&marcas.size!==validos.length)return msg('Antes de imprimir etiquetas, confira os SKUs reais de todos os itens.',true);
-    const conferido=marcas.size===validos.length;
+    const quantidade=Number($('#prodQtd')?.value),modo=$('#prodTipoImpressao')?.value||'generica';
+    if(!Number.isInteger(quantidade)||quantidade<1||quantidade>100)return msg('Informe de 1 a 100 cestas.',true);
+    if(modo==='marcas'&&marcas.size!==validos.length)
+      return msg('Para imprimir com marca, primeiro confira os SKUs efetivos de todos os produtos.',true);
+    if(modo==='generica'&&validos.some(x=>!trim(x.descricao_generica)))
+      return msg('Preencha a descrição genérica dos itens antes de imprimir.',true);
+    const conferido=modo==='marcas';
     const sortidos=validos.map((v,i)=>({
       quantidade:v.quantidade,sku:conferido?marcas.get(i).sku:'—',
       descricao:conferido?marcas.get(i).descricao:v.descricao_generica
     })).sort((a,b)=>a.descricao.localeCompare(b.descricao,'pt-BR',{sensitivity:'base'}));
-    if(argox&&sortidos.length>40)return msg('Esta composição tem mais de 40 itens. Confira o uso em A4; não será gerada uma etiqueta truncada.',true);
-    const titulo=escapar(cesta.descricao),sku=escapar(cesta.sku);
-    const informacoes=validos.length+' itens · '+validos.reduce((s,v)=>s+v.quantidade*v.volumes_por_unidade,0)+
-      ' volumes · '+pt(validos.reduce((s,v)=>s+v.quantidade*v.peso_individual_kg,0))+' kg';
-    const linhas=sortidos.map(x=>'<tr><td class="qtd">'+x.quantidade+'×</td><td class="sku">'+escapar(x.sku)+'</td><td>'+escapar(x.descricao)+'</td></tr>').join('');
+    if(argox&&sortidos.length>36)
+      return msg('Mais de 36 itens não cabem com segurança nessa etiqueta. Utilize A4.',true);
+    if(!argox&&sortidos.length>70)
+      return msg('Mais de 70 itens não cabem numa única folha A4. Divida a composição antes de imprimir.',true);
+    const modelo=escapar(cesta.descricao),sku=escapar(cesta.sku);
+    const resumo=validos.length+' itens · '+validos.reduce((v,x)=>v+x.quantidade*x.volumes_por_unidade,0)+
+      ' volumes · '+pt(validos.reduce((v,x)=>v+x.quantidade*x.peso_individual_kg,0))+' kg';
+    const linhas=sortidos.map(x=>'<tr><td>'+x.quantidade+'×</td><td>'+escapar(x.sku)+'</td><td>'+escapar(x.descricao)+'</td></tr>').join('');
     const tabela='<table><thead><tr><th>Qtd.</th><th>SKU</th><th>Produto</th></tr></thead><tbody>'+linhas+'</tbody></table>';
-    const folha=n=>'<section class="etiqueta"><header><h1>'+titulo+'</h1><div class="subtitulo">'+
-      (argox?'Cesta '+n+' de '+qtd:'Composição da cesta')+' · SKU '+sku+'</div><div class="resumo">'+
-      escapar(informacoes)+'</div></header>'+tabela+'</section>';
-    const folhas=argox?Array.from({length:qtd},(_,i)=>folha(i+1)).join(''):folha(1);
-    // Cada seção da Argox equivale a UMA etiqueta física e UMA página de impressão.
-    const fonte=sortidos.length<=15?'9pt':sortidos.length<=25?'7.5pt':'6.5pt';
-    const css='@page{size:'+(argox?'100mm 150mm':'A4')+';margin:0}*{box-sizing:border-box}html,body{padding:0;margin:0;font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff}'+
-      '.etiqueta{width:'+(argox?'100mm':'210mm')+';min-height:'+(argox?'150mm':'297mm')+';padding:'+(argox?'3mm 4mm':'13mm')+';break-after:page;page-break-after:always;break-inside:avoid}'+
-      '.etiqueta:last-child{break-after:auto;page-break-after:auto}header{text-align:center;margin:0 0 2mm}h1{font-size:'+(argox?'11':'19')+'pt;margin:0 0 2mm;font-weight:800;line-height:1.12}'+
-      '.subtitulo{font-size:'+(argox?'8':'11')+'pt;font-weight:700}.resumo{font-size:'+(argox?'7':'9')+'pt;margin-top:1mm}'+
-      'table{table-layout:fixed;width:100%;border-collapse:collapse;font-size:'+(argox?fonte:'10pt')+';line-height:1.18}td,th{text-align:left;vertical-align:top;padding:'+(argox?'1.1mm .5mm':'1.7mm 1mm')+';overflow-wrap:anywhere;border-bottom:1px solid #ddd}th{font-weight:800}'+
-      'td.qtd,th:first-child{width:12%;font-weight:700}td.sku,th:nth-child(2){width:22%;font-weight:700}'+
-      '@media screen{body{background:#eff2f5;padding:12px}.etiqueta{min-height:0;'+(argox?'height:150mm;':'')+'margin:0 auto 12px;background:white;box-shadow:0 1px 6px #0002}}'+
-      '@media print{body{background:white}.etiqueta{margin:0;box-shadow:none}thead{display:table-header-group}}';
-    const w=window.open('','_blank');
-    if(!w)return msg('Autorize a abertura da janela de impressão no navegador.',true);
-    w.document.open();
-    w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Etiquetas da cesta '+sku+'</title><style>'+css+'</style></head><body>'+folhas+'</body></html>');
-    w.document.close();
-    w.focus();
-    w.print();
-    msg(argox?'Preparadas '+qtd+' páginas: uma etiqueta por cesta. Confira a mídia configurada na impressora Argox.':'Composição A4 preparada para impressão.');
+    const etiqueta=n=>'<section class="prod-folha-cesta"><h1>'+modelo+'</h1><p class="prod-print-sub">Cesta '+n+' de '+quantidade+' · SKU '+sku+' · '+
+      (conferido?'Produtos com marca':'Composição genérica')+'</p><p class="prod-print-resumo">'+escapar(resumo)+'</p>'+tabela+'</section>';
+    const paginas=argox?Array.from({length:quantidade},(_,i)=>etiqueta(i+1)).join(''):etiqueta(1);
+    // Imprime na PRÓPRIA página do portal, sem abrir about:blank.
+    // A configuração de duas páginas por folha é responsabilidade do driver/navegador.
+    const area=document.createElement('div');area.id='prodAreaImprimir';area.innerHTML=paginas;
+    const estilo=document.createElement('style');estilo.id='prodEstiloImprimir';
+    const tamanho=argox?'104.1mm 152.4mm':'A4';
+    const fonte=sortidos.length<=16?'8.8pt':sortidos.length<=25?'7.4pt':'6.3pt';
+    estilo.textContent=
+      '@media screen{#prodAreaImprimir{display:none!important}}'+
+      '@media print{@page{size:'+tamanho+';margin:0}html,body{background:white!important;padding:0!important;margin:0!important}'+
+      'body> :not(#prodAreaImprimir){display:none!important}#prodAreaImprimir{display:block!important;width:100%!important;color:#111;font-family:Arial,sans-serif}'+
+      '.prod-folha-cesta{box-sizing:border-box;width:100%;height:'+(argox?'152.4mm':'297mm')+';padding:'+(argox?'4.5mm 5mm':'12mm')+';break-after:page;page-break-after:always;overflow:hidden}'+
+      '.prod-folha-cesta:last-child{break-after:auto;page-break-after:auto}'+
+      '.prod-folha-cesta h1{margin:0 0 1.5mm;text-align:center;font-size:'+(argox?'12':'17')+'pt;line-height:1.12;font-weight:800}'+
+      '.prod-print-sub{font-size:'+(argox?'8':'10')+'pt;text-align:center;margin:0 0 1mm;font-weight:700}'+
+      '.prod-print-resumo{font-size:'+(argox?'7':'9')+'pt;text-align:center;margin:0 0 2mm}'+
+      '.prod-folha-cesta table{font-size:'+(argox?fonte:'9.5pt')+';line-height:1.17;border-collapse:collapse;width:100%;table-layout:fixed}'+
+      '.prod-folha-cesta :is(td,th){border-bottom:1px solid #ccc;text-align:left;vertical-align:top;padding:'+(argox?'0.9mm .5mm':'1.7mm 1mm')+';overflow-wrap:anywhere}'+
+      '.prod-folha-cesta :is(td,th):first-child{width:12%;font-weight:700}'+
+      '.prod-folha-cesta :is(td,th):nth-child(2){width:20%;font-weight:700}'+
+      '.prod-folha-cesta thead{display:table-header-group}}';
+    if(document.getElementById('prodAreaImprimir'))return msg('Há outra impressão em andamento. Feche a prévia e tente novamente.',true);
+    document.head.append(estilo);document.body.append(area);
+    let terminado=false;
+    function limpar(){if(terminado)return;terminado=true;window.removeEventListener('afterprint',limpar);area.remove();estilo.remove();}
+    window.addEventListener('afterprint',limpar,{once:true});
+    // O diálogo é aberto pela interação direta do usuário.
+    try{window.print();}catch(e){limpar();return msg('Não foi possível abrir a impressão: '+e.message,true);}
+    setTimeout(limpar,45000);
+    msg(argox?'A Argox usa uma página por cesta. Selecione 2 páginas por folha no diálogo da impressora.':'A composição A4 está pronta para imprimir, sem abrir outra guia.');
   }
   return {abrir(){
     if(!podeLer()||ocupado()||document.getElementById('painelProdutos')?.hidden)return false;

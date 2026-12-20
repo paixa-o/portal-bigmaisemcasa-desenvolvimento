@@ -1,5 +1,15 @@
 # Histórico de mudanças documentadas
 
+## Ajustes de impressão, participantes e manual PDF — DEV, 20/12/2026
+- Etiquetas: saída compacta na Argox em páginas de referência 104,1 × 152,4 mm, com orientação de duas páginas por folha no driver. A4 abre somente o diálogo de impressão, sem nova guia.
+- Impressão com composição genérica sem marca **ou** com SKUs comerciais conferidos, em ordem alfabética. Os SKUs comerciais continuam temporários e não são registrados na composição.
+- Cadastro: EAN numérico preservando zeros iniciais, quantidade e volumes inteiros, peso individual em kg com três casas decimais e alerta quando quantidade/volumes não corresponderem à descrição nominal da cesta.
+- Agenda: seleção compacta e pesquisável de participantes (até 30), também durante a criação do evento. Gravação de novo evento e participantes em transação única com regras existentes de loja/permissão.
+- Colaboradores > Agenda agora também abre Detalhes, preservando a edição autorizada.
+- Produtos: removido segundo botão de ajuda; resta o Ajuda/Manual do cabeçalho.
+- Manual: arquivo PDF completo com 15 páginas e cinco ilustrações vetoriais de exemplo, servido no portal. Conteúdo-fonte segue documentado em Markdown no GitHub; PDF incluído na publicação por lista explícita de arquivos.
+- Nenhuma alteração no portal oficial. Validação física Argox e homologação de criação de eventos com usuários reais permanecem necessárias.
+
 ## Correções de Produtos, filtros, Argox e Manual — DEV, 20/12/2026
 - Busca de produtos por nome, SKU ou EAN, filtros reais de departamento e unidade, ordenação alfabética por descrição e paginação de 25 registros na nova RPC v2 do Supabase experimental.
 - Busca de cestas por nome ou SKU com seleção explícita do produto composto; sem confundir produtos comuns com cestas e sem criar registros de exemplo.

@@ -50,7 +50,7 @@
       ['Novo cadastro','Apenas administradores autorizados cadastram produtos individuais ou lotes CSV; nenhuma linha já cadastrada é sobrescrita.'],
       ['Composição genérica','Busque a cesta pelo nome ou SKU, abra a composição e informe descrição sem marca, quantidade, peso individual em kg e volumes por unidade. Os totais são calculados automaticamente.'], 
       ['Imprimir A4','Use a composição genérica ou confira os SKUs comerciais antes da impressão; a impressão A4 reúne a composição em uma folha quando couber.'],
-      ['Etiquetas Argox','Depois de conferir os SKUs com marca, informe a quantidade de cestas. Cada cesta recebe uma página de etiqueta, com todos os itens, em ordem alfabética. Confira o tamanho da mídia na impressora.'], 
+      ['Etiquetas Argox','Selecione composição genérica ou produtos com marca. O diálogo de impressão abre na própria página; para o papel Argox, configure duas páginas por folha no navegador/driver e confira o tamanho físico.'], 
       ['Faturamento','O cadastro de cesta não desmembra automaticamente pedidos nem altera os itens a faturar.']
     ]}
   };
@@ -82,8 +82,8 @@
       const sec=document.createElement('section'),h=document.createElement('h3'),p=document.createElement('p');
       h.textContent=assunto;p.textContent=descricao;sec.append(h,p);caixa.append(sec);
     }
-    const full=document.createElement('a');full.textContent='Consultar manual completo no GitHub';
-    full.href=btn.href;full.target='_blank';full.rel='noopener noreferrer';full.className='sec ajuda-contextual-link';
+    const full=document.createElement('a');full.textContent='Abrir manual completo em PDF';
+    full.href='docs/MANUAL-DO-USUARIO.pdf';full.target='_blank';full.rel='noopener noreferrer';full.className='sec ajuda-contextual-link';
     caixa.append(full);
     dlg.showModal();
   }
