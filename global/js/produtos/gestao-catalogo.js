@@ -29,8 +29,8 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
   const pesoDigitadoKg=texto=>{
     const v=trim(texto);
     if(v==='')return 0;
-    if(/^\\d{1,6}$/.test(v))return Number(v)/1000;
-    if(/^\\d{1,4}[,.]\\d{0,3}$/.test(v))return Number(v.replace(',','.'));
+    if(/^\d{1,6}$/.test(v))return Number(v)/1000;
+    if(/^\d{1,4}[,.]\d{0,3}$/.test(v))return Number(v.replace(',','.'));
     return NaN;
   };
   const pt=x=>Number(x||0).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
@@ -192,7 +192,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     };
     $('#prodDepartamentoCancelar').onclick=()=>{areaNovo.hidden=true;entradaNome.value='';};
     $('#prodDepartamentoSalvar').onclick=()=>{
-      const nome=trim(entradaNome.value).replace(/\\s+/g,' ').toLocaleUpperCase('pt-BR');
+      const nome=trim(entradaNome.value).replace(/\s+/g,' ').toLocaleUpperCase('pt-BR');
       if(nome.length<2||nome.length>120)return msg('Informe de 2 a 120 caracteres para o departamento.',true);
       executar(async()=>{
         const r=await rpc('bigmais_exp_catalogo_departamento_criar_v1',{p_nome:nome});
@@ -305,7 +305,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
         input.oninput=()=>{
           if(c==='peso_individual_kg'){
             const valor=trim(input.value);
-            const digitacaoValida=valor===''||/^\\d{0,6}$/.test(valor)||/^\\d{1,4}[,.]\\d{0,3}$/.test(valor);
+            const digitacaoValida=valor===''||/^\d{0,6}$/.test(valor)||/^\d{1,4}[,.]\d{0,3}$/.test(valor);
             const calculado=pesoDigitadoKg(valor);
             input.setAttribute('aria-invalid',String(!digitacaoValida||!Number.isFinite(calculado)||calculado>1000));
             if(!digitacaoValida||!Number.isFinite(calculado)||calculado>1000)return;
