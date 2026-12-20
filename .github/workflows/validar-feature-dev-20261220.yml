@@ -1,0 +1,43 @@
+name: Validar módulos de Produtos e Agenda (DEV, sem publicar)
+on:
+  pull_request:
+    branches:
+      - sync/paridade-candidata-v734-20261219
+    paths:
+      - 'index.html'
+      - 'global/**'
+      - 'supabase/desenvolvimento/**'
+      - 'tests/**'
+      - 'docs/**'
+      - '.github/workflows/validar-feature-dev-20261220.yml'
+permissions:
+  contents: read
+jobs:
+  validar:
+    name: Testes Node, sintaxe e isolamento
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar scripts JavaScript da aplicação
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check global/js/produtos/gestao-catalogo.js
+          node --check global/js/ajuda-contextual.js
+          node --check global/js/novidades-portal.js
+          node --check global/js/portal-supabase.js
+          node --check global/js/administracao/agenda-real.js
+          node --check global/js/administracao/equipe-colaboradores.js
+      - name: Executar testes sem gerar dados de exemplo
+        run: node --test tests/*.test.mjs
+      - name: Conferir isolamento do desenvolvimento
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -f CNAME
+          grep -Fq 'lnvasplogizmwksncqhs.supabase.co' index.html
+          node --test tests/dev-ambiente-paridade.test.mjs

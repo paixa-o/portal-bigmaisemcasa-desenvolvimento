@@ -1,0 +1,29 @@
+#portalManualAjuda.btn-cabecalho-secundario{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.55);opacity:1}
+#portalManualAjuda.btn-cabecalho-secundario:hover,#portalManualAjuda.btn-cabecalho-secundario:focus-visible{background:rgba(255,255,255,.16);border-color:#fff;color:#fff}
+.ajuda-contextual-dialog{width:min(690px,96vw);max-height:90dvh;overflow-y:auto;padding:20px;color:#203347}
+.ajuda-contextual-dialog::backdrop{background:rgba(14,23,41,.62)}
+.ajuda-contextual-cab{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.ajuda-contextual-cab h2{color:#c80045;margin:0}
+.ajuda-contextual-conteudo{display:grid;gap:10px;margin-top:10px}
+.ajuda-contextual-conteudo section{border-bottom:1px solid #dbe2e9;padding-bottom:7px}
+.ajuda-contextual-conteudo h3{margin:0 0 3px;color:#24384c;font-size:1rem}
+.ajuda-contextual-conteudo p{margin:0;line-height:1.55;overflow-wrap:anywhere}
+.ajuda-contextual-link{display:inline-block;padding:8px 12px;border:1px solid #a5b6c6;border-radius:8px;text-decoration:none;color:#24384c;font-weight:700}
+#colJornadaHistorico details{min-width:0;max-width:100%;padding:12px 14px;overflow-wrap:anywhere;line-height:1.65}
+#colJornadaHistorico details summary{white-space:normal;line-height:1.55;overflow-wrap:anywhere;font-weight:700;cursor:pointer}
+#colJornadaHistorico details p{margin:8px 0;max-width:100%;line-height:1.65;overflow-wrap:anywhere;white-space:normal}
+#colJornadaHistorico{min-width:0;max-width:100%}
+#colJornadaHistorico details .nota{font-size:.83rem;color:#53647a}
+.col-agenda-acoes{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
+#agendaRealLista td,#colRealLista td{white-space:normal;overflow-wrap:anywhere;vertical-align:middle;line-height:1.45}
+#agendaRealLista .agenda-categoria-tag{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+
+.agenda-detalhes-dialog{width:min(680px,95vw);max-height:90dvh;overflow:auto;color:#223248}
+.agenda-detalhes-dialog h2{color:#c90048;margin:0 0 12px}
+.agenda-detalhes-conteudo{display:grid;gap:6px;margin-bottom:12px}
+.agenda-detalhes-conteudo p{margin:4px 0;line-height:1.5;overflow-wrap:anywhere}
+.agenda-detalhes-conteudo section{border-top:1px solid #dbe3eb;padding:9px 0}
+.agenda-detalhes-conteudo section h3{margin:0 0 5px;font-size:1rem}
+.agenda-participantes-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px}
+.agenda-participantes-form label{display:flex;gap:7px;align-items:center;border:1px solid #d4e0ea;border-radius:7px;padding:8px}
+.agenda-participantes-form button{grid-column:1/-1;justify-self:start}

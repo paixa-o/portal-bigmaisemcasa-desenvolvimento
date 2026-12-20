@@ -1,5 +1,16 @@
 # Histórico de mudanças documentadas
 
+## Candidata exclusivamente de desenvolvimento — 20/12/2026 (não publicada)
+- Janela **Produtos**, com catálogo paginado, cadastro individual e importação CSV com conferência prévia. Inclusões restritas à autorização administrativa; os registros anteriores não são sobrescritos.
+- Cestas com composição genérica sem marcas, quantidades, peso individual, volumes, totais e versionamento isolado do sistema de pedidos.
+- A4 genérico ou com SKUs conferidos e etiquetas Argox ordenadas alfabeticamente, em quantidade equivalente ao número de cestas. Formato Argox inicial sujeito à definição da mídia.
+- Agenda com detalhes e associação de participantes adicionais ao evento, preservando o responsável principal e regras atuais de autorização e edição.
+- Classificação de férias e folgas por proximidade, quebra de textos longos no histórico de jornadas e nas tabelas.
+- Ajuda contextual sob demanda e novidades específicas por página; entradas independentes ampliadas no acesso rápido.
+- Migrações aplicadas SOMENTE em Supabase DEV (lnvasplogizmwksncqhs): catalogo_cestas_v1_dev_20261220 e agenda_participantes_v1_dev_20261220.
+- Sem criação de produtos, cestas ou eventos fictícios; sem edição de pedidos, designações e registros existentes. GitHub oficial e Supabase oficial inalterados.
+- **Pendente de liberação:** testes em contas autorizadas, aparelhos reais, impressora Argox e regressões end-to-end. A ramificação criada não foi mesclada à branch publicada.
+
 ## Ativação Admin da consulta diária v4 — 19/12/2026
 - Separação e Mapas passam a consultar apenas o período escolhido para Admin, reduzindo os itens comerciais carregados quando não se utiliza o histórico.
 - Designações, Relatórios e todas as operações administrativas de gravação continuam usando os contratos anteriores completos; a consulta v4 mantém diagnósticos, colaboradores e habilitações.

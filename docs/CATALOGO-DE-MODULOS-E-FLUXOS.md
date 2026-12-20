@@ -223,3 +223,25 @@ Para manter dados administrativos indisponíveis na v3, a função `bigmais_exp_
 ### Admin v4 ligada à operação com fallback seguro — 19/12/2026
 
 `supabase/functions/bigmais-producao/handler.mjs` aceita `consulta_admin_operacional_v4` apenas para leitura por período Hoje/Amanhã e retorna `itens`, `designacoes`, `habilitacoes`, `colaboradores` e `diagnostico` completos. `global/js/portal-supabase.js` escolhe a v4 quando Admin abre Separação/Mapas, usando o módulo UI diário já existente. Se a v4 falhar, o backend antigo é consultado com `{op:'departamentos',dados:{}}`, sem repassar `periodo` à v1 (que rejeita dados extras). Ao migrar entre abas operacionais e históricas, a instância é recriada e a consulta integral volta ao fluxo v1. **Não utilizar v4 para mutação ou histórico.** Contrato e rollback documentados na [seção 11](PRODUCAO-OTIMIZACAO-JANELA.md). Testes de endpoint Admin em `tests/producao-admin-v4-integracao.test.mjs`.
+
+
+## Candidata DEV 20/12/2026 — Cadastro de Produtos, Cestas e Agenda
+
+> Ainda não publicada nem homologada em navegador autorizado. Alterações limitadas ao branch feat/dev-catalogo-cestas-portal-20261220 e ao Supabase experimental lnvasplogizmwksncqhs. O portal e banco oficiais não fazem parte desse rollout.
+
+| Componente | Função | Segurança/impacto |
+|---|---|---|
+| global/js/produtos/gestao-catalogo.js | Janela de consulta paginada, cadastro individual/CSV, composição genérica, conferência de marca e impressão A4/Argox | Só usa RPCs; acesso de leitura para perfis de catálogo e gravação somente Admin; marcas em memória |
+| global/css/gestao-produtos.css | Estilos responsivos da janela | Seletor isolado para evitar regressões |
+| global/js/ajuda-contextual.js | Guia leve da página aberta, construído somente no clique | Não faz requisições nem carrega imagens automaticamente |
+| global/css/ajuda-contextual.css | Estilos do manual, organização de jornadas/agenda e detalhes dos eventos | Sem alterar regras de negócios |
+| global/js/novidades-portal.js | Novidades por módulo; global apenas no início | A identificação do aviso lido também inclui o módulo |
+| global/js/administracao/agenda-real.js | Detalhes e participantes adicionais em eventos | Eventos externos continuam consulta; edição respeita gerenciar_eventos |
+| global/js/administracao/equipe-colaboradores.js | Ordenação de férias e folgas por datas vigentes, próximas e encerradas | Só apresentação, sem editar lançamentos |
+| supabase/desenvolvimento/catalogo-cestas-v1-20261220.sql | Cria tabelas isoladas e quatro RPCs públicas para consultar, cadastrar e editar composição | RLS; nenhum acesso direto a tabelas; validações no servidor |
+| supabase/desenvolvimento/agenda-participantes-v1-20261220.sql | Evento principal segue em colaboradores_registros; tabela de vínculos adicionais e RPC de consulta/gravação | RLS, autenticação real, restrição por loja e revisão |
+| supabase/desenvolvimento/agenda-participantes-recorrentes-v1-20261220.sql | Permite gerenciar participantes nas séries com ocorrências futuras | Mantém autorização de gerenciar_eventos |
+
+**Fluxos:** Produtos abre da tela inicial; consulta usa bigmais_exp_consultar_catalogo, cadastro usa bigmais_exp_produtos_cadastrar_v1; composição usa bigmais_exp_cestas_listar_v1, bigmais_exp_cestas_consultar_v1, bigmais_exp_cestas_gravar_v1; impressão só gera documento no navegador. Agenda detalha por bigmais_exp_agenda_participantes_v1, preservando as rotinas preexistentes de edição/cancelamento da agenda.
+
+**Validação para liberar:** autenticação, escopo por loja, permissão Admin/atendimento, cadastro real sem colidir com SKU/EAN existentes, versões de cesta concorrentes, layout responsivo, impressão física Argox (modelo ainda não recebido), regressão de PWA/coletor/produção, CI. Nenhum dado fictício deve ser criado.

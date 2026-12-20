@@ -28,7 +28,15 @@ const politicaAdministrativaPortal = portalCriarPoliticaAdministrativa({
 // Sessão por aba: somente token temporário e identificação mínima; nunca senha ou dados de operação.
 const BASE = 'https://lnvasplogizmwksncqhs.supabase.co';
 const $ = (id) => document.getElementById(id);
+const gestaoProdutos = portalCriarGestaoProdutos({
+  post: (...args) => post(...args),
+  contexto: () => permissions,
+  podeAcessar: () => !!token && temAcao('consultar'),
+  ocupado: () => busy,
+});
+let moduloNovidadesAtual = 'home';
 const novidadesPortal = portalCriarNovidades({
+  escopo: () => moduloNovidadesAtual,
   ambiente: BASE,
   identidade: () => token ? portalLerUidEventos(token) : null,
   obterStorage: () => localStorage,
@@ -2475,6 +2483,8 @@ function syncEntControls() {
   syncEnt31();
 }
 function setModule(deliveries) {
+  moduloNovidadesAtual = deliveries === 'home' ? 'home' : deliveries === false ? 'solicitacoes' : deliveries === true ? 'entregas' : deliveries === 'ac' || deliveries === 'cad' ? 'acessos' : String(deliveries || 'home');
+  novidadesPortal.atualizarEscopo();
   if (deliveries !== 'producao') fecharAcessoColetor();
   $('painelAgendaReal').hidden = deliveries !== 'agenda' || !temAcao('consultar_agenda');
   $('agendaRealNovo').hidden = !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores');
@@ -8188,6 +8198,7 @@ function renderHome54() {
   const producao = producaoAbasPermitidas().length > 0;
   const colaboradoresVisivel = temAcao('consultar_colaboradores');
   const agendaVisivel = temAcao('consultar_agenda');
+  const produtosVisivel = temAcao('consultar') && ['admin','atendimento'].includes(permissions?.perfil);
   const assinatura = JSON.stringify([
     email,
     cards.map((c) => c[3]),
@@ -8195,6 +8206,7 @@ function renderHome54() {
     !!permissions,
     colaboradoresVisivel,
     agendaVisivel,
+    produtosVisivel,
   ]);
   if (assinaturaHome54 === assinatura && root.childElementCount > 0) {
     // Alterar apenas a disponibilidade evita recriar elementos e perder foco.
@@ -8218,6 +8230,16 @@ function renderHome54() {
     p.textContent = d;
     b.append(s, p);
     b.addEventListener('click', () => $(id).click());
+    root.append(b);
+  }
+  if (produtosVisivel) {
+    const b = document.createElement('button');
+    b.type='button';b.className='card-modulo';b.disabled=busy;
+    const titulo=document.createElement('strong'),descricao=document.createElement('small');
+    titulo.textContent='Produtos';
+    descricao.textContent='Consulta de cadastro, composições e etiquetas';
+    b.append(titulo,descricao);
+    b.addEventListener('click',()=>gestaoProdutos.abrir());
     root.append(b);
   }
   if (producao) {

@@ -1,6 +1,6 @@
 # Manual de utilização — Portal Bigmais em Casa
 
-**Edição:** 19/12/2026 · **Aplicação:** portal oficial e páginas auxiliares · **Público:** colaboradores de loja, separadores, açougue, atendimento, motoristas, gestores, RH e administração.
+**Edição:** 20/12/2026 · **Aplicação:** portal oficial e páginas auxiliares; recursos novos sinalizados separadamente como DEV · **Público:** colaboradores de loja, separadores, açougue, atendimento, motoristas, gestores, RH e administração.
 
 Este guia ensina **como usar o portal**. Não é um manual de informática: apresenta a finalidade das áreas, os botões, os procedimentos, os resultados esperados e os cuidados no dia a dia. O que você visualiza depende da sua função, da loja autorizada e das permissões da sua conta. Se uma opção descrita aqui não aparecer, não significa necessariamente que exista um erro.
 
@@ -24,6 +24,7 @@ Este guia ensina **como usar o portal**. Não é um manual de informática: apre
 14. [Erros comuns e como agir](#14-erros-comuns-e-como-agir)
 15. [Glossário](#15-glossário)
 16. [Roteiro de treinamento de novos usuários](#16-roteiro-de-treinamento-de-novos-usuários)
+17. [Recursos em desenvolvimento: Produtos, Cestas e melhorias](#17-recursos-em-desenvolvimento-produtos-cestas-e-melhorias)
 
 ## 1. Primeiro acesso, entrada e instalação
 
@@ -44,7 +45,7 @@ Este guia ensina **como usar o portal**. Não é um manual de informática: apre
 ### Instalar no celular
 Quando aparecer **Instalar aplicativo**, siga as instruções do navegador. Em iPhones, abra o portal no Safari, toque em **Compartilhar** e escolha **Adicionar à Tela de Início**. Em Android, procure **Instalar** ou **Adicionar à tela inicial** no menu do navegador. A possibilidade e a aparência variam conforme o aparelho. A instalação não significa funcionamento integral sem internet.
 
-**Ajuda / Manual** abre este documento em outra guia. **Novidades do portal** explica as mudanças comunicadas aos usuários; selecione **Entendi** quando terminar ou **Ler depois** quando quiser consultar posteriormente.
+**Ajuda / Manual**: no portal oficial publicado, abre o documento no GitHub; nesta candidata de desenvolvimento, abre uma janela de ajuda da página atual com link para o manual completo. **Novidades do portal**: na candidata, o resumo global fica na tela inicial e os outros módulos mostram apenas novidades do respectivo assunto. Use **Entendi** ou **Ler depois**.
 
 ## 2. Tela inicial, agenda e novidades
 
@@ -399,3 +400,67 @@ A ficha do funcionário poderá conter **Habilitar separador**, **Salvar atuaç�
 ### Manutenção deste manual
 
 Este documento é a referência de treinamento da operação. **Toda nova funcionalidade e toda alteração de comportamento visível ao usuário devem atualizar a seção correspondente**, com caminho para acessar, passo a passo, permissões, resultado esperado e alertas. Alterações exclusivamente internas devem registrar explicitamente que não modificam o uso. As revisões de código e os testes são documentados em arquivos técnicos separados; este manual deve permanecer acessível, objetivo e compreensível para novos colaboradores.
+
+
+## 17. Recursos em desenvolvimento: Produtos, Cestas e melhorias
+
+> **Somente ambiente DEV — candidata em homologação, 20/12/2026.** As instruções a seguir não descrevem recursos já disponíveis no portal oficial. O manual será revisado novamente antes de promover qualquer funcionalidade à produção.
+
+### Onde encontrar o Cadastro de Produtos
+
+1. Entre no portal de desenvolvimento com a sua conta.
+2. Na página inicial, abra **Produtos**.
+3. Na janela, escolha **Consultar**, **Cadastrar / importar** ou **Cestas e etiquetas**. O cadastro e a edição são exclusivos dos administradores autorizados; a consulta segue as permissões existentes.
+4. Na entrada do portal, os acessos rápidos independentes incluem **Consulta de protocolos**, **Consulta de separação**, **App do Coletor**, **App do Açougue** e **Cálculo de Horas**, além de outras opções permitidas.
+
+### Consultar produtos
+
+1. Em **Consultar**, selecione o campo de busca: todos, SKU, EAN ou descrição.
+2. Digite o código ou a palavra, e clique em **Consultar**.
+3. Confira SKU, EAN, descrição, unidade e departamento. A busca retorna até **25 produtos por página**; use **Próxima página** para continuar.
+4. Use **Abrir** no produto desejado quando precisar examinar ou vincular a composição de uma cesta.
+5. Atenção aos zeros à esquerda nos códigos. A pesquisa não modifica produtos.
+
+### Cadastrar novos produtos, um a um ou por lote
+
+1. Com permissão de administrador, abra **Cadastrar / importar**.
+2. No cadastro individual, preencha **SKU**, **Descrição**, **EAN** (se existir), **Unidade** e **Departamento**. Confira e confirme o cadastro.
+3. No cadastro em lote, clique em **Modelo CSV vazio**. Preencha o arquivo no formato CSV UTF-8, com cabeçalho "sku;ean;descricao;unidade;departamento".
+4. Selecione o arquivo de até **100 produtos** e confira a prévia, SKU por SKU.
+5. Clique em **Confirmar importação**. Se houver dado inválido ou SKU já existente, o lote inteiro é rejeitado sem inclusão parcial. Corrija o arquivo e confira o cadastro antes de tentar novamente.
+
+**Regra:** o formato do cadastro comercial existente é preservado. Nenhum SKU já cadastrado é sobrescrito automaticamente. EANs duplicados no legado permanecem intocados; o sistema impede novas colisões nesses códigos.
+
+### Montar uma composição genérica de cesta, sem marca
+
+1. Abra **Cestas e etiquetas**, informe o SKU comercial da cesta já cadastrada e clique em **Abrir composição**.
+2. Use **+ Adicionar item** para informar uma linha por produto genérico: descrição sem marca, quantidade, peso individual em **quilogramas** e volumes por unidade.
+3. O sistema calcula o peso da linha e o resumo da cesta em **itens diferentes**, **volumes** e **peso total**.
+4. Confira os dados e use **Salvar composição**. Se houver conflito de versão, atualize e confira o conteúdo antes de tentar salvar novamente.
+5. A composição permanece independente do sistema comercial. Não desmembra pedidos nem substitui os SKUs que serão faturados.
+
+Por exemplo, duas unidades de Macarrão 500g correspondem a **1 item diferente, 2 volumes** quando cada unidade é um volume e **1 kg** de peso total. Nenhuma marca é definida nessa etapa.
+
+### Preparar marcas e imprimir etiquetas
+
+1. Após montar fisicamente a cesta, informe para cada item genérico o **SKU comercial efetivo**, com a marca usada.
+2. Clique em **Conferir SKUs**, verificando a descrição retornada do cadastro de produtos.
+3. Para imprimir a lista genérica, use **Imprimir A4 (uma folha)**; quando todos os SKUs efetivos estiverem conferidos, o A4 utilizará a composição com esses SKUs.
+4. Para etiquetas, é obrigatória a conferência dos SKUs reais. Informe a quantidade de cestas. A opção **Etiquetas Argox** prepara uma etiqueta por cesta.
+5. Cada etiqueta informa descrição/modelo da cesta, quantidade, SKU e descrição comercial de cada componente, em ordem alfabética.
+
+**Importante:** as marcas são temporárias **somente para impressão**; não são salvas na composição genérica. A etiqueta Argox utiliza formato inicial **100 × 150 mm** até que o modelo físico de impressão seja fornecido e homologado. Antes de imprimir, confira o resultado na prévia da impressora e ajuste o formato ao rolo utilizado. O A4 deve ser conferido para composição extensa.
+
+### Melhorias de agenda, férias, folgas e auxílio
+
+- Em **Agenda > Eventos em lista > Detalhes**, confira horário, responsável principal, loja, frequência e demais participantes.
+- Com autorização, marque até **30 participantes adicionais** entre colaboradores da loja e salve. O principal não muda. Depois de criar um evento novo, abra seus detalhes para adicionar outros participantes.
+- **Editar** e **Excluir** só aparecem quando o servidor autoriza a alteração do evento. Eventos externos do Google continuam apenas para consulta. Eventos passados e perfis sem permissão poderão não oferecer edição.
+- **Férias e Folgas:** períodos vigentes e próximos aparecem antes dos já encerrados, que vão para o final.
+- **Jornada:** os horários e os resumos longos passam a quebrar linhas sem sobreposição.
+- **Ajuda / Manual** abre a orientação contextual da página, sem baixar imagens pesadas. O link para o manual completo no GitHub permanece dentro da janela.
+- **Novidades:** resumo de todo o portal somente no início; nos módulos, assuntos relacionados à página aberta.
+
+### Antes de considerar concluída a homologação
+
+Validar autenticação real, administrador e atendimento, escopo por loja, testes de negação, produtos e cestas reais, edição concorrente, lista da agenda, agenda externa, dispositivos móveis, A4 e modelo final da Argox. Também executar regressão dos módulos anteriores. **Nenhum cadastro fictício deve ser criado para testar.**

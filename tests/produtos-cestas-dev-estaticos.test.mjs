@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const source=(relative)=>readFileSync(new URL('../'+relative,import.meta.url),'utf8');
+const html=source('index.html');
+const catalogo=source('global/js/produtos/gestao-catalogo.js');
+const sql=source('supabase/desenvolvimento/catalogo-cestas-v1-20261220.sql');
+const manual=source('docs/MANUAL-DO-USUARIO.md');
+
+test('Cadastro de Produtos é exposto na página inicial com CSS e JS próprios',()=>{
+  assert.match(html,/global\/js\/produtos\/gestao-catalogo\.js/);
+  assert.match(html,/global\/css\/gestao-produtos\.css/);
+  assert.match(source('global/js/portal-supabase.js'),/textContent='Produtos'/);
+});
+
+test('Cadastro e composição utilizam somente RPCs do Supabase experimental',()=>{
+  for(const rpc of ['bigmais_exp_consultar_catalogo','bigmais_exp_produtos_cadastrar_v1',
+    'bigmais_exp_cestas_consultar_v1','bigmais_exp_cestas_gravar_v1'])
+    assert.ok(catalogo.includes(rpc),'RPC não encontrada: '+rpc);
+  assert.doesNotMatch(catalogo,/\.from\(\s*['"]produtos['"]\s*\)\.update\(/);
+  assert.match(sql,/pode_gerenciar_produtos_v1/);
+});
+
+test('RLS das composições e versionamento são obrigatórios',()=>{
+  assert.match(sql,/ALTER TABLE bigmais_exp\.cestas_composicoes_v1 ENABLE ROW LEVEL SECURITY/);
+  assert.match(sql,/ALTER TABLE bigmais_exp\.cestas_composicao_itens_v1 ENABLE ROW LEVEL SECURITY/);
+  assert.match(sql,/REVOKE ALL ON bigmais_exp\.cestas_composicao_itens_v1 FROM PUBLIC,anon,authenticated/);
+  assert.match(sql,/p_versao<>v_versao/);
+  assert.match(sql,/FOREIGN KEY|REFERENCES bigmais_exp\.produtos\(id\)/);
+});
+
+test('Impressão não salva seleção de marcas no banco',()=>{
+  assert.match(catalogo,/marcas=new Map\(\)/);
+  assert.match(catalogo,/marcas\.clear\(\)/);
+  assert.match(catalogo,/sort\(\(a,b\)=>a\.descricao\.localeCompare/);
+  assert.match(catalogo,/Array\.from\(\{length:qtd\}/);
+  assert.match(manual,/somente para impressão/i);
+});
+
+test('Entrada rápida mantém páginas independentes; manual marcado como DEV',()=>{
+  for(const page of ['acompanhar/index.html','consulta-separacao/index.html',
+    'coletor/index.html','coletor/acougue.html'])assert.ok(html.includes(page));
+  assert.match(manual,/Somente ambiente DEV/);
+});

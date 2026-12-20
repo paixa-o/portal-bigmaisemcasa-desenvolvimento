@@ -3,10 +3,24 @@
 // Identificador editorial independente da versão técnica. Alterar somente em mudanças significativas.
 // Manter o mesmo id em hotfixes; revisar o conteúdo na preparação de cada lançamento.
 const PORTAL_COMUNICADO_ATUAL = {
-  "id": "2026-12-v733-producao",
-  "titulo": "Novidades do Portal Bigmais em Casa — 7.3.4",
-  "introducao": "Na Produção, os pedidos previstos para hoje aparecem por padrão, e os de amanhã podem ser selecionados. Designações antigas e dados históricos permanecem preservados. As demais áreas mantêm suas consultas.",
+  "id": "2026-12-dev-produtos-cestas",
+  "titulo": "Novidades do portal — candidata de desenvolvimento",
+  "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
+    ["Produtos e cestas — DEV", [
+      "Nova janela de produtos na tela inicial com consultas paginadas e cadastro individual ou CSV para administradores autorizados.",
+      "Cestas possuem composições genéricas sem marca, com quantidade, peso e volumes calculados, independentes dos itens faturados.",
+      "Marca e SKU comercial são usados somente para impressão A4 ou etiquetas Argox. A dimensão Argox definitiva depende de homologação da mídia."
+    ]],
+    ["Agenda e colaboradores — DEV", [
+      "Os detalhes do evento mostram seu responsável e participantes adicionais. Colaboradores autorizados podem vincular pessoas da mesma loja preservando o responsável principal.",
+      "Férias e folgas foram ordenadas por proximidade de data. A apresentação das jornadas foi ajustada para evitar sobreposição."
+    ]],
+    ["Acesso rápido e ajuda — DEV", [
+      "A entrada permite acesso direto às páginas independentes de consulta de protocolos, Consulta de Separação, Coletor e Açougue.",
+      "Ajuda contextual passou a explicar a página aberta e mantém o manual completo no GitHub.",
+      "Novidades globais aparecem na tela inicial; nos módulos, apenas as novidades relacionadas àquela área."
+    ]],
     ["Organização interna — 7.3.4", ["Os cálculos de entregas e o Excel de conferência do RH foram organizados em módulo próprio, sem mudança no preenchimento ou nos relatórios.", "O acesso à Produção, ao coletor, ao açougue e às demais guias permanece igual."]],
     ["Produção mais objetiva — 7.3.3", ["Pedidos operacionais são consultados no banco apenas para hoje e amanhã, sem varrer outros dias desnecessariamente.", "O painel abre em Hoje; Amanhã é uma seleção opcional. As guias históricas mantêm suas opções para conferência.", "Produtos de designações em andamento continuam disponíveis mesmo quando o pedido está fora da janela. O coletor, o açougue e o histórico comercial não tiveram seus fluxos alterados.", "O atalho Ajuda / Manual aparece no cabeçalho do portal autenticado e abre o guia de utilização atualizado em outra guia."]],
     ["Correções 7.3.2", ["O acesso à Consulta de separação acompanha o mesmo padrão visual dos botões de Produção.", "Colaboradores autorizados podem criar e editar eventos na própria ficha, sem obter permissão para cadastrar férias, advertências ou outros registros funcionais em seu nome."]],
@@ -104,7 +118,7 @@ function portalChaveNovidades(ambiente, uid, id) {
   return 'bigmais:novidades:'+ambiente+':'+uid.toLowerCase()+':'+id;
 }
 
-function portalCriarNovidades({ambiente, identidade, obterStorage, doc=document, comunicado=PORTAL_COMUNICADO_ATUAL}) {
+function portalCriarNovidades({ambiente, identidade, obterStorage, escopo=()=> 'home', doc=document, comunicado=PORTAL_COMUNICADO_ATUAL}) {
   const dialog=doc.getElementById('novidadesPortalDialog');
   const botao=doc.getElementById('novidadesPortalAbrir');
   const corpo=doc.getElementById('novidadesPortalConteudo');
@@ -112,22 +126,44 @@ function portalCriarNovidades({ambiente, identidade, obterStorage, doc=document,
   const depois=doc.getElementById('novidadesPortalDepois');
   let chaveAberta=null;
   const lidosNaPagina=new Set();
-  const chave=()=>comunicado?portalChaveNovidades(ambiente,identidade(),comunicado.id):null;
+  const modulo=()=>String(escopo()||'home');
+  const chave=()=>comunicado?portalChaveNovidades(ambiente,identidade(),comunicado.id+'-'+modulo()):null;
+  const mapa=Object.freeze({
+    solicitacoes:/solicita|troca|devolu|base compartilhada|pedido/i,
+    entregas:/entrega|motorista|rh/i,
+    producao:/produ|coletor|açougue|designa|separa|mapa/i,
+    agenda:/agenda|colaborador|jornada|férias|folga/i,
+    colaboradores:/colaborador|agenda|jornada|férias|folga/i,
+    acessos:/acesso|permiss|funcionário|cadastro/i,
+    horas:/jornada|hora|rh/i,
+    produtos:/produto|catálogo|cesta/i
+  });
+  function blocosAtuais(){
+    if(modulo()==='home')return comunicado.blocos;
+    const regra=mapa[modulo()];
+    return regra?comunicado.blocos.filter(([titulo])=>regra.test(titulo)):[];
+  }
+  function atualizarEscopo(){
+    botao.textContent=modulo()==='home'?'Novidades do portal':'Novidades desta página';
+    if(dialog.open)fechar();
+  }
   function lido(k){
     if(lidosNaPagina.has(k))return true;
     try{return obterStorage().getItem(k)==='1';}catch{return false;}
   }
   function el(tag,txt){const e=doc.createElement(tag);e.textContent=txt;return e;}
   function montar(){
-    corpo.replaceChildren(el('p',comunicado.introducao));
-    for(const [titulo,itens] of comunicado.blocos){
+    const blocos=blocosAtuais();
+    corpo.replaceChildren(el('p',modulo()==='home'?comunicado.introducao:
+      (blocos.length?'Mudanças relacionadas à página aberta.':'Não há novidades específicas registradas para esta página.')));
+    for(const [titulo,itens] of blocos){
       const sec=doc.createElement('section'),ul=doc.createElement('ul');
       sec.append(el('h3',titulo));
       for(const item of itens)ul.append(el('li',item));
       sec.append(ul);corpo.append(sec);
     }
     corpo.append(el('p',comunicado.encerramento));
-    doc.getElementById('novidadesPortalTitulo').textContent=comunicado.titulo;
+    doc.getElementById('novidadesPortalTitulo').textContent=modulo()==='home'?comunicado.titulo:'Novidades desta página';
   }
   function abrir(manual=false){
     const k=chave();
@@ -153,5 +189,5 @@ function portalCriarNovidades({ambiente, identidade, obterStorage, doc=document,
   confirmar.addEventListener('click',reconhecer);
   depois.addEventListener('click',fechar);
   dialog.addEventListener('cancel',e=>{e.preventDefault();fechar();});
-  return {abrir,limpar(){fechar();botao.hidden=true;corpo.replaceChildren();}};
+  return {abrir,atualizarEscopo,limpar(){fechar();botao.hidden=true;corpo.replaceChildren();}};
 }
