@@ -1,5 +1,5 @@
 'use strict';
-const $=id=>document.getElementById(id), api='https://lnvasplogizmwksncqhs.supabase.co/functions/v1/bigmais-consulta-separacao';
+const $=id=>document.getElementById(id), api='https://lnvasplogizmwksncqhs.supabase.co/functions/v1/bigmais-consulta-separacao-dev';
 let pedidoAtual='',geracao=0,ocupado=false,ultimo='';
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);if(cls)n.className=cls;return n;}
 function quantidade(q,u){if(q===null||q===undefined||q==='')return '';const n=Number(q);return (Number.isFinite(n)?n.toLocaleString('pt-BR',{maximumFractionDigits:3}):String(q))+(u?' '+u:'');}

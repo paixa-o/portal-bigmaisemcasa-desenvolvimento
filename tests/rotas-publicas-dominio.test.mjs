@@ -34,7 +34,9 @@ test('compartilhamento e QR Codes usam o dominio proprio', () => {
   const consulta = ler('consulta-separacao/index.html');
   assert.ok(entrada.includes(basePublica + '/coletor/index.html'));
   assert.ok(consulta.includes(basePublica + '/consulta-separacao/'));
-  assert.ok(consulta.includes('consulta.js?v=4'));
+  assert.ok(consulta.includes(desenvolvimento ? 'consulta.js?v=5-dev-v734' : 'consulta.js?v=4'));
+  if (desenvolvimento) assert.ok(ler('consulta-separacao/consulta.js').includes('/functions/v1/bigmais-consulta-separacao-dev'));
+  else assert.doesNotMatch(ler('consulta-separacao/consulta.js'), /-consulta-separacao-dev/);
   assert.doesNotMatch(entrada, /bigmaisemcasa\.github\.io\/portal-bigmaisemcasa\/coletor\/index\.html/);
   assert.doesNotMatch(consulta, /bigmaisemcasa\.github\.io\/portal-bigmaisemcasa\/consulta-separacao/);
   for (const [file, destination] of [
