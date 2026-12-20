@@ -3,10 +3,19 @@
 // Identificador editorial independente da versão técnica. Alterar somente em mudanças significativas.
 // Manter o mesmo id em hotfixes; revisar o conteúdo na preparação de cada lançamento.
 const PORTAL_COMUNICADO_ATUAL = {
-  "id": "2026-12-dev-produtos-cestas-filtros-etiquetas",
+  "id": "2026-12-dev-manual-argox-participantes",
   "titulo": "Novidades do portal — candidata de desenvolvimento",
   "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
+    ["Manual e impressão de cestas — DEV", [
+      "O manual completo está disponível em PDF, com exemplos visuais, e permanece versionado no GitHub.",
+      "Argox tem orientação para duas páginas por folha; a impressão A4 usa o próprio navegador, sem abrir outra guia.",
+      "É possível escolher composição genérica sem marca ou produtos efetivos com marca para imprimir."
+    ]],
+    ["Agenda e participantes — DEV", [
+      "Na criação do evento, escolha participantes adicionais pela pesquisa compacta; a gravação respeita a autorização por loja.",
+      "O botão Detalhes também está disponível em Colaboradores > Agenda e os nomes não ocupam uma grade extensa."
+    ]],
     ["Produtos e cestas — DEV", [
       "Produtos abre em página interna padronizada, com busca por nome/SKU/EAN, filtros por departamento e unidade e ordenação alfabética. Cadastro individual ou CSV permanece restrito a administradores autorizados.",
       "Cestas possuem composições genéricas sem marca, com quantidade, peso e volumes calculados, independentes dos itens faturados. A cesta agora pode ser encontrada pelo nome ou SKU.",
