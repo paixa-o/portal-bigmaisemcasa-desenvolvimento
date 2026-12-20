@@ -1,0 +1,250 @@
+'use strict';
+/** Cadastro de produtos do DEV: nenhuma composição altera pedidos ou itens faturados.
+ * Seleção de produtos com marca existe apenas na memória até a janela ser fechada. */
+function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
+  let dialog,corpo,aviso,aba='consulta',cesta=null,itens=[],marcas=new Map(),csv=[],executando=false,abertura=0;
+  const $=s=>dialog?.querySelector(s);
+  const el=(tag,text,classe)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(classe)n.className=classe;return n;};
+  const rpc=(nome,dados)=>post('/rest/v1/rpc/'+nome,dados,true).then(r=>r.data);
+  const podeLer=()=>podeAcessar()&&['admin','atendimento'].includes(contexto()?.perfil)&&contexto()?.acoes?.includes('consultar');
+  const podeEditar=()=>podeLer()&&contexto()?.perfil==='admin';
+  const msg=(s,erro=false)=>{if(aviso){aviso.textContent=s;aviso.dataset.erro=String(erro);}};
+  const trim=x=>String(x??'').trim();
+  const kg=x=>Number(trim(x).replace(',','.'));
+  const pt=x=>Number(x||0).toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3});
+  const escapar=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  async function executar(fn) {
+    if(executando||ocupado()||!podeLer())return;
+    executando=true;dialog.classList.add('prod-ocupado');
+    try{await fn();}catch(e){msg(e.message||'Não foi possível concluir. Reconsulte antes de repetir.',true);}
+    finally{executando=false;dialog.classList.remove('prod-ocupado');}
+  }
+  function prepararDialogo() {
+    dialog=document.createElement('dialog');dialog.id='gestaoProdutosDialog';
+    dialog.className='prod-dialog dialogAmplo modal-operacional-dev';dialog.setAttribute('aria-labelledby','prodTitulo');
+    dialog.innerHTML='<div class="prod-topo"><h2 id="prodTitulo">Cadastro de Produtos</h2><button type="button" id="prodFechar" class="sec">Fechar</button></div><nav class="prod-abas" aria-label="Cadastro de produtos"><button class="sec" type="button" data-prod-aba="consulta">Consultar</button><button class="sec" type="button" data-prod-aba="novo">Cadastrar / importar</button><button class="sec" type="button" data-prod-aba="cestas">Cestas e etiquetas</button></nav><div id="prodCorpo"></div><p id="prodAviso" class="prod-mensagem" role="status" aria-live="polite"></p>';
+    document.body.append(dialog);corpo=$('#prodCorpo');aviso=$('#prodAviso');
+    $('#prodFechar').onclick=()=>{if(!executando)dialog.close();};
+    dialog.querySelectorAll('[data-prod-aba]').forEach(b=>b.onclick=()=>selecionar(b.dataset.prodAba));
+    dialog.addEventListener('cancel',e=>{if(executando)e.preventDefault();});
+    dialog.addEventListener('close',()=>{cesta=null;itens=[];marcas.clear();csv=[];abertura++;});
+  }
+  function selecionar(tipo) {
+    if(!podeLer())return;if(tipo==='novo'&&!podeEditar())tipo='consulta';
+    aba=tipo;msg('');corpo.replaceChildren();
+    dialog.querySelectorAll('[data-prod-aba]').forEach(b=>{b.hidden=b.dataset.prodAba==='novo'&&!podeEditar();b.setAttribute('aria-pressed',String(b.dataset.prodAba===tipo));});
+    if(tipo==='consulta')consulta();
+    if(tipo==='novo')cadastro();
+    if(tipo==='cestas')composicoes();
+  }
+  function consulta() {
+    corpo.innerHTML='<form id="prodConsultaForm" class="prod-filtros"><label>Campo<select id="prodFiltro"><option value="TODOS">Todos</option><option value="SKU">SKU</option><option value="EAN">EAN</option><option value="DESCRICAO">Descrição</option></select></label><label class="prod-largo">Buscar<input id="prodBusca" maxlength="160" placeholder="SKU, EAN ou descrição"></label><button type="submit">Consultar</button></form><p id="prodResumo" class="nota">Consulte o cadastro existente.</p><div id="prodResultado" class="prod-tabela tableWrap"></div><div class="prod-rodape"><button class="sec" id="prodProximo" disabled type="button">Próxima página</button></div>';
+    let modo='TODOS',termo='',cursor=null;
+    async function carregar(pagina=false) {
+      const aberto=abertura;
+      await executar(async()=>{
+        msg('Consultando catálogo...');
+        const r=await rpc('bigmais_exp_consultar_catalogo',{p_modo:modo,p_busca:termo||null,p_departamento:null,p_limite:25,
+          p_cursor_sku:pagina?cursor?.sku||null:null,p_cursor_id:pagina?cursor?.id||null:null});
+        if(aberto!==abertura||aba!=='consulta')return;
+        if(!r||!Array.isArray(r.registros))throw Error('Resposta inválida do catálogo');
+        cursor=r.proximoCursor||null;$('#prodProximo').disabled=!cursor;
+        $('#prodResumo').textContent=r.total+' produto(s) · até 25 por página';
+        const table=el('table'),h=table.createTHead().insertRow(),body=table.createTBody();
+        for(const c of ['SKU','EAN','Descrição','Unidade','Departamento','Composição'])h.append(el('th',c));
+        for(const item of r.registros){
+          const tr=body.insertRow();
+          for(const c of ['sku','ean','descricao','unidade','departamento'])tr.insertCell().textContent=item[c]||'—';
+          const btn=el('button','Abrir','sec');btn.type='button';btn.onclick=()=>{selecionar('cestas');executar(()=>carregarCesta(item.id));};
+          tr.insertCell().append(btn);
+        }
+        $('#prodResultado').replaceChildren(table);msg('');
+      });
+    }
+    $('#prodConsultaForm').onsubmit=e=>{e.preventDefault();modo=$('#prodFiltro').value;termo=trim($('#prodBusca').value);cursor=null;carregar(false);};
+    $('#prodProximo').onclick=()=>carregar(true);
+    carregar(false);
+  }
+  function validarProduto(p) {
+    if(!/^[0-9a-z._-]{1,80}$/i.test(trim(p.sku))||trim(p.descricao).length<2||trim(p.descricao).length>240||
+       trim(p.ean).length>80||trim(p.unidade).length>80||trim(p.departamento).length>120)
+      throw Error('SKU ou dados do produto inválidos. Confira descrição, EAN, unidade e departamento.');
+    return {sku:trim(p.sku),ean:trim(p.ean),descricao:trim(p.descricao),unidade:trim(p.unidade),departamento:trim(p.departamento)};
+  }
+  function lerCSV(s) {
+    s=String(s||'').replace(/^\uFEFF/,'');
+    const cab=s.split(/\r?\n/,1)[0]||'',sep=(cab.match(/;/g)||[]).length>=(cab.match(/,/g)||[]).length?';':',';
+    const linhas=[];let linha=[],campo='',aspas=false;
+    for(let i=0;i<s.length;i++){
+      const c=s[i];
+      if(c==='"'&&aspas&&s[i+1]==='"'){campo+='"';i++;continue;}
+      if(c==='"'){aspas=!aspas;continue;}
+      if(!aspas&&c===sep){linha.push(campo);campo='';continue;}
+      if(!aspas&&(c==='\n'||c==='\r')){if(c==='\r'&&s[i+1]==='\n')i++;linha.push(campo);if(linha.some(x=>trim(x)))linhas.push(linha);linha=[];campo='';continue;}
+      campo+=c;
+    }
+    if(aspas)throw Error('Há aspas não fechadas no CSV.');
+    linha.push(campo);if(linha.some(x=>trim(x)))linhas.push(linha);
+    const cols=['sku','ean','descricao','unidade','departamento'];
+    if(JSON.stringify((linhas.shift()||[]).map(x=>trim(x).toLowerCase()))!==JSON.stringify(cols))
+      throw Error('Cabeçalho requerido: sku;ean;descricao;unidade;departamento');
+    if(linhas.length<1||linhas.length>100)throw Error('Importe de 1 a 100 produtos por lote.');
+    const regs=linhas.map((x,i)=>{if(x.length!==5)throw Error('Número de colunas incorreto na linha '+(i+2));
+      return validarProduto(Object.fromEntries(cols.map((c,j)=>[c,x[j]])));
+    });
+    if(new Set(regs.map(x=>x.sku)).size!==regs.length)throw Error('SKUs duplicados dentro do arquivo.');
+    return regs;
+  }
+  function cadastro() {
+    if(!podeEditar())return;
+    corpo.innerHTML='<p class="nota">O modelo do banco não muda: SKU, EAN, descrição, unidade e departamento. Nenhum produto existente será sobrescrito. Todo lote é confirmado por inteiro ou rejeitado por inteiro.</p><h3>Cadastro individual</h3><form id="prodNovo" class="prod-filtros"><label>SKU *<input name="sku" required maxlength="80"></label><label>EAN<input name="ean" maxlength="80"></label><label class="prod-largo">Descrição *<input name="descricao" required maxlength="240"></label><label>Unidade<input name="unidade" maxlength="80"></label><label>Departamento<input name="departamento" maxlength="120"></label><button type="submit">Cadastrar produto</button></form><h3>Cadastro em lote</h3><p class="nota">CSV UTF-8: sku;ean;descricao;unidade;departamento. Máximo de 100 linhas por envio. Confira a prévia antes de confirmar.</p><div class="prod-filtros"><button type="button" class="sec" id="prodModelo">Modelo CSV vazio</button><label>Selecionar arquivo<input type="file" id="prodArquivo" accept=".csv,text/csv"></label></div><div class="prod-tabela tableWrap" id="prodPrevia"></div><div class="prod-rodape"><button type="button" id="prodImportar" disabled>Confirmar importação</button></div>';
+    $('#prodNovo').onsubmit=e=>{e.preventDefault();let p;
+      try{p=validarProduto(Object.fromEntries(new FormData(e.currentTarget).entries()));}catch(err){return msg(err.message,true);}
+      if(!confirm('Cadastrar SKU '+p.sku+' no desenvolvimento?'))return;
+      executar(async()=>{const r=await rpc('bigmais_exp_produtos_cadastrar_v1',{p_registros:[p]});
+        if(r?.inseridos!==1)throw Error('Gravação não confirmada.');$('#prodNovo').reset();msg('Produto cadastrado no banco experimental.');});
+    };
+    $('#prodModelo').onclick=()=>{const u=URL.createObjectURL(new Blob(['\uFEFFsku;ean;descricao;unidade;departamento\r\n'],{type:'text/csv;charset=utf-8'}));
+      const a=el('a');a.href=u;a.download='modelo-produtos.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+    $('#prodArquivo').onchange=async()=>{
+      csv=[];$('#prodImportar').disabled=true;$('#prodPrevia').replaceChildren();const f=$('#prodArquivo').files?.[0];if(!f)return;
+      try{if(f.size>250000)throw Error('Arquivo muito grande. Divida em lotes menores.');
+        csv=lerCSV(await f.text());
+        const t=el('table'),h=t.createTHead().insertRow(),b=t.createTBody();for(const c of ['SKU','EAN','Descrição','Unidade','Departamento'])h.append(el('th',c));
+        for(const p of csv){const tr=b.insertRow();for(const c of ['sku','ean','descricao','unidade','departamento'])tr.insertCell().textContent=p[c];}
+        $('#prodPrevia').append(t);$('#prodImportar').disabled=false;msg(csv.length+' registro(s) validados localmente, ainda não salvos.');
+      }catch(err){msg(err.message,true);}
+    };
+    $('#prodImportar').onclick=()=>{if(!podeEditar()||!csv.length)return;
+      if(!confirm('Cadastrar '+csv.length+' produtos no ambiente experimental?'))return;
+      executar(async()=>{const n=csv.length,r=await rpc('bigmais_exp_produtos_cadastrar_v1',{p_registros:csv});
+        if(r?.inseridos!==n)throw Error('Resultado diferente do lote enviado.');
+        csv=[];$('#prodArquivo').value='';$('#prodPrevia').replaceChildren();$('#prodImportar').disabled=true;msg(n+' produto(s) cadastrados.');});
+    };
+  }
+  async function carregarCesta(id) {
+    const r=await rpc('bigmais_exp_cestas_consultar_v1',{p_produto_id:id});
+    if(!r||!Array.isArray(r.itens))throw Error('Cesta indisponível.');
+    cesta=r;itens=r.itens.map(x=>({...x}));marcas.clear();
+    aba='cestas';composicoes();msg('Composição de '+r.descricao+' carregada. Versão '+r.versao+'.');
+  }
+  function validarItens() {
+    if(!cesta||!itens.length||itens.length>100)throw Error('Selecione uma cesta com até 100 itens.');
+    return itens.map((x,i)=>{
+      const descricao=trim(x.descricao_generica),q=Number(x.quantidade),p=kg(x.peso_individual_kg),v=Number(x.volumes_por_unidade);
+      if(descricao.length<2||descricao.length>160||!Number.isInteger(q)||q<1||q>1000||!Number.isFinite(p)||
+        p<0||p>1000||Math.abs(p*1000-Math.round(p*1000))>.000001||!Number.isInteger(v)||v<1||v>100)
+        throw Error('Revise a linha '+(i+1)+': descrição, quantidade, peso unitário (kg) e volumes.');
+      return {descricao_generica:descricao,quantidade:q,peso_individual_kg:p,volumes_por_unidade:v};
+    });
+  }
+  function totais() {
+    return itens.length+' itens diferentes · '+itens.reduce((a,x)=>a+(Number(x.quantidade)||0)*(Number(x.volumes_por_unidade)||0),0)+' volumes · '+
+      pt(itens.reduce((a,x)=>a+(Number(x.quantidade)||0)*(kg(x.peso_individual_kg)||0),0))+' kg';
+  }
+  function desenhoItens() {
+    const host=$('#prodItens'),tot=$('#prodTotais');if(!host)return;
+    const t=el('table'),head=t.createTHead().insertRow(),body=t.createTBody();
+    for(const x of ['Descrição genérica (sem marca)','Quantidade','Peso unit. kg','Volumes por unidade','Peso total kg',''])head.append(el('th',x));
+    itens.forEach((x,i)=>{
+      const tr=body.insertRow();
+      for(const [c,type] of [['descricao_generica','text'],['quantidade','number'],['peso_individual_kg','text'],['volumes_por_unidade','number']]){
+        const input=el('input');input.type=type;input.value=x[c];input.disabled=!podeEditar();
+        input.setAttribute('aria-label',c+' do item '+(i+1));
+        input.oninput=()=>{x[c]=input.value;marcas.clear();tot.textContent=totais();tr.querySelector('.prod-peso').textContent=pt((Number(x.quantidade)||0)*(kg(x.peso_individual_kg)||0));};
+        tr.insertCell().append(input);
+      }
+      const peso=tr.insertCell();peso.className='prod-peso';peso.textContent=pt((Number(x.quantidade)||0)*(kg(x.peso_individual_kg)||0));
+      const td=tr.insertCell();if(podeEditar()){const excluir=el('button','Remover','sec');excluir.type='button';excluir.onclick=()=>{itens.splice(i,1);marcas.clear();desenhoItens();};td.append(excluir);}
+    });
+    host.replaceChildren(t);tot.textContent=totais();
+    desenhoMarcas();
+  }
+  function desenhoMarcas() {
+    const host=$('#prodMarcas');if(!host)return;
+    const t=el('table'),h=t.createTHead().insertRow(),body=t.createTBody();
+    for(const x of ['Item genérico','Qtd.','SKU com marca para etiqueta','Descrição conferida'])h.append(el('th',x));
+    itens.forEach((x,i)=>{
+      const tr=body.insertRow();tr.insertCell().textContent=x.descricao_generica||'Item '+(i+1);
+      tr.insertCell().textContent=x.quantidade;
+      const input=el('input');input.maxLength=80;input.value=marcas.get(i)?.sku||'';input.setAttribute('aria-label','SKU com marca do item '+(i+1));
+      input.oninput=()=>{marcas.delete(i);tr.lastChild.textContent='Pendente de conferência';};
+      tr.insertCell().append(input);tr.insertCell().textContent=marcas.get(i)?.descricao||'Pendente de conferência';
+    });
+    host.replaceChildren(t);
+  }
+  function composicoes() {
+    corpo.innerHTML='<form id="prodAbrirCesta" class="prod-filtros"><label>SKU do produto cesta<input id="prodCestaSku" maxlength="80" placeholder="SKU da cesta" inputmode="numeric"></label><button type="submit">Abrir composição</button></form><div id="prodCestasLista" class="prod-cestas-existentes"></div><h3>Composição genérica da cesta</h3><div id="prodDetalhe"></div>';
+    $('#prodAbrirCesta').onsubmit=e=>{e.preventDefault();const sku=trim($('#prodCestaSku').value);if(!sku)return msg('Informe o SKU.',true);
+      executar(async()=>{const r=await rpc('bigmais_exp_consultar_catalogo',{p_modo:'SKU',p_busca:sku,p_limite:3,p_departamento:null,p_cursor_sku:null,p_cursor_id:null});
+        const achados=(r?.registros||[]).filter(p=>p.sku===sku);if(achados.length!==1)throw Error('SKU não localizado de forma única.');
+        await carregarCesta(achados[0].id);});
+    };
+    if(!cesta){
+      $('#prodDetalhe').textContent='Selecione um produto cadastrado para vincular a composição genérica, sem marca.';
+      executar(async()=>{const d=await rpc('bigmais_exp_cestas_listar_v1',{p_busca:null});
+        if(!Array.isArray(d))throw Error('Lista de cestas indisponível.');
+        const box=$('#prodCestasLista');if(!box)return;
+        box.replaceChildren(el('p',d.length?'Composições já cadastradas:':'Não há composições cadastradas.','nota'));
+        for(const item of d.slice(0,100)){const b=el('button',item.sku+' · '+item.descricao,'sec');b.type='button';b.onclick=()=>executar(()=>carregarCesta(item.produto_id));box.append(b);}
+      });
+      return;
+    }
+    $('#prodCestaSku').value=cesta.sku;
+    const detalhe=$('#prodDetalhe');
+    detalhe.innerHTML='<p class="prod-cesta-nome" id="prodNomeCesta"></p><p class="prod-totais" id="prodTotais"></p><div class="prod-tabela tableWrap" id="prodItens"></div><div class="prod-acoes"><button class="sec" type="button" id="prodAdicionar">+ Adicionar item</button><button type="button" id="prodSalvar">Salvar composição</button></div><h3>Etiquetas — produtos com marca apenas para impressão</h3><p class="nota">Preencha o SKU comercial de cada item depois da montagem. Essa escolha não será salva no banco. A descrição comercial vem do catálogo existente.</p><div class="prod-impressao" id="prodMarcas"></div><div class="prod-filtros"><label>Quantidade de cestas / etiquetas<input type="number" min="1" max="100" value="1" id="prodQtd"></label><button type="button" id="prodConferir">Conferir SKUs</button><button type="button" class="sec" id="prodA4">Imprimir A4 (uma folha)</button><button type="button" class="sec" id="prodArgox">Etiquetas Argox</button></div>';
+    $('#prodNomeCesta').textContent=cesta.descricao+' • SKU '+cesta.sku+' • versão '+cesta.versao;
+    $('#prodAdicionar').hidden=!podeEditar();$('#prodSalvar').hidden=!podeEditar();
+    $('#prodAdicionar').onclick=()=>{itens.push({descricao_generica:'',quantidade:1,peso_individual_kg:0,volumes_por_unidade:1});marcas.clear();desenhoItens();};
+    $('#prodSalvar').onclick=()=>{
+      let dados;try{dados=validarItens();}catch(err){return msg(err.message,true);}
+      if(!confirm('Atualizar composição genérica da cesta '+cesta.sku+'? Os pedidos existentes não serão alterados.'))return;
+      executar(async()=>{const r=await rpc('bigmais_exp_cestas_gravar_v1',{p_produto_id:cesta.produto_id,p_versao:cesta.versao,p_itens:dados});
+        if(!r?.sucesso)throw Error('Gravação não confirmada.');
+        cesta.versao=r.versao;marcas.clear();desenhoMarcas();$('#prodNomeCesta').textContent=cesta.descricao+' • SKU '+cesta.sku+' • versão '+cesta.versao;
+        msg('Composição salva. '+r.itens+' itens · '+r.volumes+' volumes · '+pt(r.peso_kg)+' kg');});
+    };
+    $('#prodConferir').onclick=()=>executar(async()=>{
+      const campos=[...$('#prodMarcas').querySelectorAll('input')],novos=new Map();
+      if(!itens.length||campos.some(x=>!trim(x.value)))throw Error('Informe o SKU real de todos os itens.');
+      for(let i=0;i<campos.length;i++){
+        const sku=trim(campos[i].value),r=await rpc('bigmais_exp_buscar_produto',{p_tipo:'SKU',p_codigo:sku});
+        if(!r?.encontrado||r.ambiguo||r.produto?.sku!==sku)throw Error('SKU inválido ou ambíguo na linha '+(i+1)+': '+sku);
+        novos.set(i,{sku:r.produto.sku,descricao:r.produto.descricao});
+      }
+      marcas=novos;desenhoMarcas();msg('SKUs conferidos; seleção de marcas apenas para esta impressão.');
+    });
+    $('#prodA4').onclick=()=>imprimir(false);
+    $('#prodArgox').onclick=()=>imprimir(true);
+    desenhoItens();
+  }
+  function imprimir(argox) {
+    let validos;try{validos=validarItens();}catch(e){return msg(e.message,true);}
+    const qtd=Number($('#prodQtd')?.value);
+    if(!Number.isInteger(qtd)||qtd<1||qtd>100)return msg('Informe uma quantidade entre 1 e 100.',true);
+    if(argox&&marcas.size!==validos.length)return msg('Confirme os SKUs reais de todos os itens antes de imprimir as etiquetas.',true);
+    const marcaCompleta=marcas.size===validos.length;
+    const sortidos=validos.map((v,i)=>({quantidade:v.quantidade,sku:marcaCompleta?marcas.get(i).sku:'—',
+      descricao:marcaCompleta?marcas.get(i).descricao:v.descricao_generica}))
+      .sort((a,b)=>a.descricao.localeCompare(b.descricao,'pt-BR',{sensitivity:'base'}));
+    const cab='<h1>'+escapar(cesta.descricao)+'</h1><p>SKU da cesta: '+escapar(cesta.sku)+' · '+validos.length+' itens · '+
+      validos.reduce((s,v)=>s+v.quantidade*v.volumes_por_unidade,0)+' volumes · '+
+      pt(validos.reduce((s,v)=>s+v.quantidade*v.peso_individual_kg,0))+' kg</p>';
+    const tabela='<table><thead><tr><th>Qtd.</th><th>SKU</th><th>Descrição</th></tr></thead><tbody>'+
+      sortidos.map(x=>'<tr><td>'+x.quantidade+'</td><td>'+escapar(x.sku)+'</td><td>'+escapar(x.descricao)+'</td></tr>').join('')+'</tbody></table>';
+    const folha='<section class="folha">'+cab+tabela+'</section>';
+    const folhas=argox?Array.from({length:qtd},()=>folha).join(''):folha;
+    const css='@page{size:'+(argox?'100mm 150mm':'A4')+';margin:'+(argox?'3mm':'9mm')+'}body{font-family:Arial,sans-serif;color:#1d2939;margin:0}h1{font-size:'+(argox?'12':'18')+'pt;margin:0 0 4px}p{font-size:9pt}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:'+(argox?'7':'10')+'pt}td,th{border-bottom:1px solid #ddd;text-align:left;padding:3px;overflow-wrap:anywhere}td:first-child,th:first-child{width:11%}td:nth-child(2),th:nth-child(2){width:21%}.folha{break-after:page}.folha:last-child{break-after:auto}' + (argox?'':' .folha{max-height:270mm;overflow:hidden}');
+    const w=window.open('','_blank');if(!w)return msg('Autorize a janela de impressão no navegador.',true);
+    w.document.open();w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Composição da cesta</title><style>'+css+'</style></head><body>'+folhas+'</body></html>');
+    w.document.close();w.focus();w.print();
+    msg(argox?'Preparadas '+qtd+' etiquetas. Ajustar dimensões ao modelo físico Argox enviado posteriormente.':'Impressão A4 preparada com uma única folha.');
+  }
+  return {abrir(){
+    if(!podeLer()||ocupado())return false;
+    if(!dialog)prepararDialogo();
+    if(dialog.open)return true;
+    abertura++;cesta=null;itens=[];marcas.clear();csv=[];
+    dialog.showModal();selecionar('consulta');return true;
+  },fechar(){if(dialog?.open&&!executando)dialog.close();}};
+}
