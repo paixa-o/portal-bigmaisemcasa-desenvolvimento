@@ -46,11 +46,11 @@
       ['Resultado','Confira as horas trabalhadas e eventuais diferenças; o cálculo é um auxiliar e não altera a folha.']
     ]},
     produtos:{titulo:'Cadastro de Produtos e Cestas',passos:[
-      ['Consultar produtos','Pesquise por SKU, EAN ou descrição. A listagem utiliza páginas de até 25 produtos por vez.'],
+      ['Consultar produtos','Pesquise por nome, SKU ou EAN; filtre por departamento e unidade. Os resultados são exibidos alfabeticamente, até 25 por página. Use Limpar para reiniciar os filtros.'], 
       ['Novo cadastro','Apenas administradores autorizados cadastram produtos individuais ou lotes CSV; nenhuma linha já cadastrada é sobrescrita.'],
-      ['Composição genérica','Selecione o SKU de uma cesta existente, informe descrição sem marca, quantidade, peso individual em kg e volumes por unidade. Os totais são calculados automaticamente.'],
+      ['Composição genérica','Busque a cesta pelo nome ou SKU, abra a composição e informe descrição sem marca, quantidade, peso individual em kg e volumes por unidade. Os totais são calculados automaticamente.'], 
       ['Imprimir A4','Use a composição genérica ou confira os SKUs comerciais antes da impressão; a impressão A4 reúne a composição em uma folha quando couber.'],
-      ['Etiquetas Argox','Informe e confira cada SKU com marca; a seleção é temporária. A quantidade informada determina o número de etiquetas. Confira o tamanho da mídia no diálogo da impressora.'],
+      ['Etiquetas Argox','Depois de conferir os SKUs com marca, informe a quantidade de cestas. Cada cesta recebe uma página de etiqueta, com todos os itens, em ordem alfabética. Confira o tamanho da mídia na impressora.'], 
       ['Faturamento','O cadastro de cesta não desmembra automaticamente pedidos nem altera os itens a faturar.']
     ]}
   };
