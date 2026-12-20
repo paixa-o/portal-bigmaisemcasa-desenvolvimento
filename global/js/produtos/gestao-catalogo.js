@@ -37,9 +37,8 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     dialog=document.getElementById('gestaoProdutosDialog');
     if(!dialog)throw Error('Área de Produtos não encontrada no portal.');
     dialog.setAttribute('aria-labelledby','prodTitulo');
-    dialog.innerHTML='<div class="prod-topo"><div><h2 id="prodTitulo">Produtos</h2><p class="nota">Consulta e gestão do cadastro de produtos e composições de cestas.</p></div><button type="button" id="prodAjuda" class="sec">Ajuda desta página</button></div><nav class="prod-abas" aria-label="Cadastro de produtos"><button class="sec" type="button" data-prod-aba="consulta">Consultar</button><button class="sec" type="button" data-prod-aba="novo">Cadastrar / importar</button><button class="sec" type="button" data-prod-aba="cestas">Cestas e etiquetas</button></nav><div id="prodCorpo"></div><p id="prodAviso" class="prod-mensagem" role="status" aria-live="polite"></p>';
+    dialog.innerHTML='<div class="prod-topo"><div><h2 id="prodTitulo">Produtos</h2><p class="nota">Consulta e gestão do cadastro de produtos e composições de cestas.</p></div></div><nav class="prod-abas" aria-label="Cadastro de produtos"><button class="sec" type="button" data-prod-aba="consulta">Consultar</button><button class="sec" type="button" data-prod-aba="novo">Cadastrar / importar</button><button class="sec" type="button" data-prod-aba="cestas">Cestas e etiquetas</button></nav><div id="prodCorpo"></div><p id="prodAviso" class="prod-mensagem" role="status" aria-live="polite"></p>';
     corpo=$('#prodCorpo');aviso=$('#prodAviso');
-    $('#prodAjuda').onclick=()=>document.dispatchEvent(new CustomEvent('portal-ajuda-contextual',{detail:{pagina:'produtos'}}));
     dialog.querySelectorAll('[data-prod-aba]').forEach(b=>b.onclick=()=>selecionar(b.dataset.prodAba));
   }
   function selecionar(tipo) {
