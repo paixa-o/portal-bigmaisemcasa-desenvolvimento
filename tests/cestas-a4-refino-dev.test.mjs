@@ -45,7 +45,7 @@ test('Manual Markdown e PDF tratam lote A4 e embalagem, com tabela verdadeira',(
  const m=pdf.match(/startxref\n(\d+)\n%%EOF/);
  assert.ok(m);
  assert.equal(pdf.slice(Number(m[1]),Number(m[1])+5),'xref\n');
- assert.match(pdf,//Type /Pages /Kids/);
- assert.ok((pdf.match(//Type /Page /Parent/g)||[]).length>=10);
+ assert.ok(pdf.includes('/Type /Pages /Kids'));
+ assert.ok(pdf.split('/Type /Page /Parent').length-1>=10);
  assert.ok(pdf.includes('O que conferir primeiro'));
 });
