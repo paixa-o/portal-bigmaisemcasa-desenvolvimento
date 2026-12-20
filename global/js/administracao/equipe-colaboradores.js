@@ -1306,7 +1306,16 @@ function portalCriarEquipeColaboradores({
     const inicio=$('colFeriasInicio').value, fim=$('colFeriasFim').value;
     return (feriasLista||[]).filter(i=>(!busca||normal(i.nome+' '+(i.chapa||'')).includes(busca))&&
       (!loja||i.loja===loja)&&(status==='todos'||i.ferias_marcadas===(status==='marcadas'))&&
-      (!inicio||i.fim>=inicio)&&(!fim||i.inicio<=fim));
+      (!inicio||i.fim>=inicio)&&(!fim||i.inicio<=fim))
+      .sort((a,b)=>{
+        // Em andamento, próximas e por último encerradas. Sempre a partir do dia atual.
+        const hoje=dados?.hoje||new Date().toLocaleDateString('en-CA');
+        const classe=x=>x.fim<hoje?2:x.inicio<=hoje?0:1;
+        const ca=classe(a),cb=classe(b);
+        if(ca!==cb)return ca-cb;
+        const datas=ca===2?b.fim.localeCompare(a.fim):a.inicio.localeCompare(b.inicio);
+        return datas||a.nome.localeCompare(b.nome,'pt-BR');
+      });
   }
   async function consultarFerias() {
     if(!dados||aba!=='ferias'||!podeAcessar()||!contexto()?.acoes?.includes('consultar_ferias_folgas'))return;
