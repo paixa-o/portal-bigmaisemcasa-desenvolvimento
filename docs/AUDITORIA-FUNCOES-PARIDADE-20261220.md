@@ -10,8 +10,8 @@
 | Indicador | Total |
 |---|---:|
 | Funções no banco oficial (escopo auditado) | 310 |
-| Funções no banco experimental (mesmo escopo) | 299 |
-| Assinaturas oficiais ausentes no DEV | **13** |
+| Funções no banco experimental (mesmo escopo) | 305 |
+| Assinaturas oficiais ausentes no DEV | **7** |
 | Assinaturas compartilhadas com definição diferente | **28** |
 | Funções de leitura auxiliares 7.4.0 adicionadas sem EXECUTE externo | 10 |
 | Contratos de leitura v3/v4 equivalentes | 2 |
@@ -19,7 +19,7 @@
 | Colunas da `bigmais_exp` presentes no oficial e ausentes no DEV | 0 |
 | Tipos divergentes nas colunas correspondentes | 0 |
 
-**Atenção:** as 13 funções ainda ausentes são VOLATILE, envolvendo operações de complementos, Coletor, Açougue e guardas relacionados. 12 pertencem à família v7.4.0. Não instalar em lote.
+**Atenção:** as 7 funções ausentes são VOLATILE. Seis pertencem à família v7.4.0. Restam Coletor, Açougue e funções associadas a gatilhos explicitamente DESATIVADOS na referência oficial. Não instalar ou ativar em lote.
 
 ## Mudanças realizadas, validadas e limitadas ao Supabase DEV
 
@@ -39,21 +39,15 @@
 
 | Função/assinatura | Volatilidade | Decisão |
 |---|---|---|
-| `bigmais_exp.acougue_expirar_aguardando_v731()` | VOLATILE | Expiração agendada — revisar |
-| `bigmais_exp.producao_acougue_operar_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Açougue — fluxo ainda não homologado |
-| `bigmais_exp.producao_acougue_sugestoes_operar_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb, p_canal text)` | VOLATILE | Sugestões de Açougue — revisar autorização e estoque |
-| `bigmais_exp.producao_bloquear_alternativa_duplicada_v740()` | VOLATILE | Gatilho explicitamente DESATIVADO no oficial |
-| `bigmais_exp.producao_bloquear_envio_reservado_v740()` | VOLATILE | Gatilho explicitamente DESATIVADO no oficial |
-| `bigmais_exp.producao_coletor_operar_v740(p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Coletor — validar sessão e fila offline |
-| `bigmais_exp.producao_conferir_cancelamento_item_v740()` | VOLATILE | Gatilho explicitamente DESATIVADO no oficial |
-| `bigmais_exp.producao_conferir_complemento_encerrado_v740(p_ator uuid, p_sessao uuid, p_chave uuid, p_motivo text, p_confirmado boolean)` | VOLATILE | Conferência e saldo — homologar |
-| `bigmais_exp.producao_consumir_reserva_v740(p_ator uuid, p_sessao uuid, p_chave uuid, p_confirmado boolean)` | VOLATILE | Reserva consumida — homologar |
-| `bigmais_exp.producao_gestao_complemento_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Complemento — autorização e estoque |
-| `bigmais_exp.producao_impedir_liberacao_consumida_v740()` | VOLATILE | Gatilho ATIVO na produção — homologar antes de ativar no DEV |
-| `bigmais_exp.producao_liberar_reserva_complemento_v740(p_ator uuid, p_sessao uuid, p_chave uuid, p_motivo text)` | VOLATILE | Liberação auditada — homologar |
-| `bigmais_exp.producao_reservar_complemento_v740(p_ator uuid, p_sessao uuid, p_designacao bigint, p_item bigint, p_conferencia text, p_chave uuid, p_confirmado boolean)` | VOLATILE | Reserva original — homologar |
+| `bigmais_exp.acougue_expirar_aguardando_v731()` | VOLATILE | Agendamento do Açougue; só instalar depois da revisão da rotina executora |
+| `bigmais_exp.producao_acougue_operar_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Açougue: validar preparo, sessões e estados de envio |
+| `bigmais_exp.producao_acougue_sugestoes_operar_v740(p_ator uuid, p_sessao uuid, p_operacao text, p_dados jsonb, p_canal text)` | VOLATILE | Açougue: sugestões/estoque; risco de duplicidade |
+| `bigmais_exp.producao_bloquear_alternativa_duplicada_v740()` | VOLATILE | Gatilho DESATIVADO no oficial; não ativar sem decisão explícita |
+| `bigmais_exp.producao_bloquear_envio_reservado_v740()` | VOLATILE | Gatilhos DESATIVADOS no oficial; inspecionar contrato antes de instalar |
+| `bigmais_exp.producao_coletor_operar_v740(p_auth_id uuid, p_session_id uuid, p_operacao text, p_dados jsonb)` | VOLATILE | Coletor: autenticação, fila offline e compatibilidade legada |
+| `bigmais_exp.producao_conferir_cancelamento_item_v740()` | VOLATILE | Constraint trigger DESATIVADO no oficial; manter sem ativação |
 
-A instalação dos contratos internos de cancelamento não significa que a operação esteja liberada ao portal. **Nenhum gatilho de cancelamento que esteja desativado no oficial foi ligado no DEV.**
+As funções do complemento estão instaladas **em sombra**, sem rota pública nem permissão de execução direta. A existência de uma função na base não significa liberação do fluxo ao usuário.
 
 ## Funções com definição divergente — não substituir em massa
 
@@ -109,3 +103,14 @@ Não integrar a candidata se os testes de gravação, cancelamento, snapshots, a
 - **Não houve teste positivo de cancelamento com conta autorizada.** As rotinas de reserva/consumo/liberação e a integração com Coletor/Açougue permanecem pendentes. O teste negativo não prova que contas autorizadas operem corretamente.
 - Inventário atualizado do escopo `public`, `bigmais_exp`, `bigmais_consulta_privada`: oficial **310**, DEV **299**, **13 funções ausentes** e **28 definidas diferentemente**, incluindo restrições intencionais da massa fictícia DEV.
 - Integridade: **13 designações, 116 itens, 0 snapshots retroativos, 0 reservas e 0 retiradas** permanecem gravados no DEV após os ensaios.
+
+## Fase complementar — 20/12/2026 (proteções e contratos em sombra)
+
+- `paridade_v734_impedir_liberacao_consumida_dev_20261220`: reproduz o gatilho **ATIVO no oficial** que bloqueia a liberação de reservas já consumidas sem encerramento físico inequívoco. Cenários reversíveis: reserva sem consumo liberada com justificativa; reserva com item complementar ainda sem registro de encerramento teve liberação negada. O teste inicialmente falhou por campos de saldo ausentes no registro sintético; foi corrigido para usar `saldo_anterior` e `alvo_origem`, sem afrouxar constraints. Teste final passou com `ROLLBACK`.
+- `paridade_v734_ciclo_complemento_interno_sombra_dev_20261220`: cinco contratos internos `producao_reservar_complemento_v740`, `producao_consumir_reserva_v740`, `producao_liberar_reserva_complemento_v740`, `producao_conferir_complemento_encerrado_v740` e `producao_gestao_complemento_v740` copiados das definições oficiais. Todos `SECURITY INVOKER`, `EXECUTE` negado diretamente a `anon`, `authenticated` e `service_role`, **sem endpoints novos**. Testes transacionais rejeitaram cinco chamadas com sessão falsa; testes adicionais confirmaram a restrição de uma única reserva ativa por item.
+- Testes de regressão versionados em `tests/complementos-ciclo-v740-dev.test.mjs`, além de verificações diretas no banco.
+- **Estado atual:** 310 funções no oficial, 305 no DEV; **7 ausentes e 28 divergentes**. **17 migrações** de paridade aplicadas somente ao DEV.
+- Não houve cópia de dados reais: permanecem **13 designações e 116 itens**, sem snapshots retroativos, reservas ou retiradas persistentes geradas por estes testes.
+- **Acesso positivo ainda não homologado:** não foi testado o ciclo completo com usuário autorizado; como os contratos não são chamados pelo backend atual, não se pode afirmar que o fluxo esteja utilizável. Bloqueios v740 de duplicidade/uso de reserva que estão DESATIVADOS no oficial permanecem sem ativação no DEV.
+
+**Próximas verificações obrigatórias:** Coletor (autenticação e fila offline), Açougue (sugestões, envio e estados), RPCs públicas divergentes, Admin/lojas 8 e 9 e PWA/dispositivos. A PR continua em rascunho, sem publicação.
