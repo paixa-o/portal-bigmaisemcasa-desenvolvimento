@@ -31,7 +31,7 @@ nomes de função, privilégios e contratos RPC.
 6. Apenas depois integrar esta candidata à branch publicada de desenvolvimento.
 
 A ramificação `backup/desenvolvimento-antes-paridade-20261219` guarda a base anterior.
-Nenhuma publicação ou gravação em Supabase ocorre nesta preparação.
+A preparação inicial não publicou o portal. **As migrações documentadas nas seções seguintes foram aplicadas somente ao Supabase experimental; nenhuma ao oficial.**
 
 ---
 
@@ -42,7 +42,7 @@ Nenhuma publicação ou gravação em Supabase ocorre nesta preparação.
 - `paridade_v734_colunas_operacionais_dev_20261219`: colunas aditivas de modo de separação, origem dos itens, registro de encerramento, reserva e expiração de sugestões; sem mudança de dados históricos. A migração oficial v7.2.3 classifica designações anteriores ao modo por pedido como `DEPARTAMENTO`.
 - `paridade_v734_rpc_operacional_v3_v4_sombra_dev_20261219`: consultas v3 delegada e v4 administrativa copiadas de suas definições oficiais e instaladas em modo sombra. Suas definições `md5(pg_get_functiondef)` coincidem com a Produção: v3 `be2f8c403c3ea9d2dd5b5b25f37c7576` e v4 `c63c7264cd59ffa37b4df9e66e78aa7a`; `anon` e `authenticated` sem permissão; `service_role` autorizado. Ambas rejeitaram sessões inexistentes.
 
-**Integridade após DDL:** 13 designações e 116 itens existentes no DEV foram preservados. Não houve cópia de pedidos, colaboradores, clientes ou credenciais entre bancos. Nenhum trigger v7.4.0 foi ativado.
+**Integridade da primeira fase:** 13 designações e 116 itens existentes no DEV foram preservados. Não houve cópia de pedidos, colaboradores, clientes ou credenciais entre bancos. Os três gatilhos de proteção v740 foram ativados somente em fase posterior, com os testes descritos ao final.
 
 ### Edge Function de desenvolvimento
 - Função `bigmais-producao-dev` atualizada da versão 29 para **30**.
@@ -55,7 +55,7 @@ Nenhuma publicação ou gravação em Supabase ocorre nesta preparação.
 | Categoria | Pendência |
 |---|---|
 | Banco | As quatro tabelas passaram a existir no DEV, sem dados importados e com RLS; seus gatilhos de proteção da 7.4.0 e os fluxos de escrita ainda precisam de homologação. Configuração nova do açougue começa **desativada** no DEV, intencionalmente diferente da oficial. |
-| Funções | Inventário atualizado mostra **24 funções oficiais ainda ausentes** (todas de volatilidade VOLATILE) e **28 definições divergentes**, algumas intencionais de DEV. Não substituir em massa; avaliar dependências e permissões. |
+| Funções | Inventário atualizado mostra **16 funções oficiais ainda ausentes** (todas de volatilidade VOLATILE) e **28 definições divergentes**, algumas intencionais de DEV. Não substituir em massa; avaliar dependências e permissões. |
 | Consulta pública | RPC pública restrita a `service_role`, funções privadas de consulta e rate-limit implantados; função Edge **bigmais-consulta-separacao-dev v1** implantada e confirmada. Falta teste positivo com pedido do dia, pois o DEV tinha 0 pedidos para hoje, e validação no navegador após publicar a candidata. |
 | Edge e autorização | Demais funções Edge ainda não estão integralmente equivalentes; não reutilizar segredos, origens ou permissões do oficial. |
 | Fluxo imutável v740 | Preservar as designações anteriores e não ativar gatilhos nem substituições de escrita em bloco. Precisam de ensaios transacionais com cancelamento/edição do pedido e fila offline. |
@@ -81,7 +81,7 @@ Scripts versionados em `supabase/desenvolvimento/`; handler de fato instalado em
 
 **Limitações que permanecem:**
 - O banco experimental tinha 1.164 pedidos históricos, mas **zero pedidos com data prevista de hoje**, impedindo um teste público positivo sem criar dados artificiais. Foi validada a montagem de itens de um pedido histórico em leitura; não significa homologação do fluxo de hoje no navegador.
-- **Na auditoria anterior**, 35 funções internas faltavam e 30 eram divergentes; **o inventário atualizado é de 24 ausentes e 28 divergentes**, após as migrações seguras de 20/12/2026; acougue e regras de envio/cancelamento/complemento exigem revisão individual. Ativar gatilhos da v7.4.0 ou substituir rotas de escrita sem essa revisão é proibido.
+- **Na auditoria anterior**, 35 funções internas faltavam e 30 eram divergentes; **naquela fase o inventário era de 24 ausentes e 28 divergentes**; nesta atualização são **16 ausentes e 28 divergentes**, após as migrações seguras de 20/12/2026; acougue e regras de envio/cancelamento/complemento exigem revisão individual. Ativar gatilhos da v7.4.0 ou substituir rotas de escrita sem essa revisão é proibido.
 - O linter de segurança do Supabase DEV ainda aponta verificações sobre `SECURITY DEFINER` e proteção de senhas. É preciso revisar os achados com contexto e escopo antes de promoção; o resultado do linter não deve ser interpretado como homologação de segurança completa.
 
 ### Atualização de 20/12/2026 — imutabilidade, modos e auxiliares de leitura
@@ -95,8 +95,24 @@ Scripts versionados em `supabase/desenvolvimento/`; handler de fato instalado em
 
 **Verificações:** as duas definições de gatilho alteradas têm hashes iguais aos oficiais; o modo PEDIDO funcionou com rotas distintas nos ensaios com rollback; registros do DEV continuam com 13 designações, 116 itens e nenhum snapshot importado. O esquema `bigmais_exp` não tem colunas oficiais ausentes nem diferenças de tipo nas colunas compartilhadas.
 
-**Inventário atual:** 310 funções na origem oficial, 288 no DEV, **24 funções faltantes**, todas VOLATILE, e **28 definições distintas**. As funções restantes incluem escrita, captura/proteção de snapshots, alterações de sugestões, cancelamentos e complementos e devem ser revisadas individualmente — **não implantar em massa**.
+**Inventário atualizado em 20/12/2026:** 310 funções no oficial, 296 no DEV, **16 ausentes** (todas VOLATILE) e **28 definições distintas**. As funções restantes incluem escrita, captura/proteção de snapshots, alterações de sugestões, cancelamentos e complementos e devem ser revisadas individualmente — **não implantar em massa**.
 
 Leia o documento [Auditoria de funções e priorização](AUDITORIA-FUNCOES-PARIDADE-20261220.md), que identifica cada função e a ordem recomendada.
 
-**Bloqueios preservados:** falta homologar contratos públicos de mutação/designação/coletor/açougue, captura e proteção de snapshots, escopo de lojas, dispositivos e fila offline. Este PR continua em rascunho; o site DEV publicado e o portal oficial permanecem inalterados.
+**Bloqueios preservados:** falta homologar contratos públicos de mutação/designação/coletor/açougue, operações de retirada/cancelamento/reserva, escopo de lojas, dispositivos e fila offline. A captura e as proteções dos novos snapshots já estão instaladas. Este PR continua em rascunho; o site DEV publicado e o portal oficial permanecem inalterados.
+
+### Atualização de 20/12/2026 — novos envios selados e contratos de escrita internos
+
+**Quatro migrações adicionais, exclusivas do Supabase DEV:**
+- `paridade_v734_captura_snapshot_imutavel_dev_20261220`: cria as funções e gatilhos que capturam snapshots no INSERT do item e bloqueiam UPDATE/DELETE do snapshot. Antes da instalação, um teste com designação sintética criou e protegeu a cópia, dentro de transação com ROLLBACK.
+- `paridade_v734_proteger_envios_selados_dev_20261220`: cria três funções e gatilhos de proteção v740 para cabeçalho, item e grupo das designações com snapshot. O ensaio com ROLLBACK verificou bloqueio de mudança de rota/quantidade/grupo/exclusão, operações de execução válidas e impossibilidade de reabrir designação cancelada.
+- `paridade_v734_fixar_encerramento_dev_20261220`: captura um registro operacional de encerramento ao finalizar uma designação, sem editar o snapshot anterior. Teste sintético passou e foi revertido.
+- `paridade_v734_designar_pedido_elegibilidade_interno_dev_20261220`: instala os contratos internos `producao_designar_pedidos_v1` e `producao_elegibilidade_admin_v1`. São funções VOLATILE mas não ficam diretamente executáveis por `anon`, `authenticated` ou `service_role`; testes com sessões/usuários inexistentes retornaram recusa antes de qualquer escrita. **Não significa homologação de operações positivas por usuários reais.**
+
+**Teste integrado adicional:** modo PEDIDO reuniu itens de duas rotas da mesma loja, cada um com snapshot de origem próprio. Alterar a quantidade do pedido na base comercial não modificou o snapshot nem a quantidade designada. O teste inteiro foi revertido (ROLLBACK).
+
+**Estado posterior:** 13 designações e 116 itens legados continuam presentes; snapshot retroativo = 0; seis gatilhos novos de captura/proteção/encerramento estão ativos no DEV. Foram aplicadas **13 migrações de paridade** desde o início desta candidata. O oficial permanece intocado.
+
+**Segurança de ambiente:** `producao_exigir_designacao_v2` continua propositalmente diferente da função oficial, porque o DEV adiciona restrição à massa fictícia autorizada quando o piloto real está inativo. Não substituir esse corpo por uma cópia da Produção.
+
+**Pendências para liberação da candidata:** revisar **16 funções ausentes e 28 divergentes**, com foco em cancelamento de pedidos, reservas/complementos, RPCs públicas de mutação, Coletor, Açougue, isolamento das lojas 8/9, contas de homologação, aplicativo offline e publicação do DEV. Os cenários de teste reversíveis não substituem teste do navegador com usuários autorizados.
