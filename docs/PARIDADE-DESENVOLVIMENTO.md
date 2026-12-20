@@ -55,7 +55,7 @@ A preparação inicial não publicou o portal. **As migrações documentadas nas
 | Categoria | Pendência |
 |---|---|
 | Banco | As quatro tabelas passaram a existir no DEV, sem dados importados e com RLS; seus gatilhos de proteção da 7.4.0 e os fluxos de escrita ainda precisam de homologação. Configuração nova do açougue começa **desativada** no DEV, intencionalmente diferente da oficial. |
-| Funções | Inventário atualizado mostra **16 funções oficiais ainda ausentes** (todas de volatilidade VOLATILE) e **28 definições divergentes**, algumas intencionais de DEV. Não substituir em massa; avaliar dependências e permissões. |
+| Funções | Inventário atualizado mostra **13 funções oficiais ainda ausentes** (todas de volatilidade VOLATILE) e **28 definições divergentes**, algumas intencionais de DEV. Não substituir em massa; avaliar dependências e permissões. |
 | Consulta pública | RPC pública restrita a `service_role`, funções privadas de consulta e rate-limit implantados; função Edge **bigmais-consulta-separacao-dev v1** implantada e confirmada. Falta teste positivo com pedido do dia, pois o DEV tinha 0 pedidos para hoje, e validação no navegador após publicar a candidata. |
 | Edge e autorização | Demais funções Edge ainda não estão integralmente equivalentes; não reutilizar segredos, origens ou permissões do oficial. |
 | Fluxo imutável v740 | Preservar as designações anteriores e não ativar gatilhos nem substituições de escrita em bloco. Precisam de ensaios transacionais com cancelamento/edição do pedido e fila offline. |
@@ -81,7 +81,7 @@ Scripts versionados em `supabase/desenvolvimento/`; handler de fato instalado em
 
 **Limitações que permanecem:**
 - O banco experimental tinha 1.164 pedidos históricos, mas **zero pedidos com data prevista de hoje**, impedindo um teste público positivo sem criar dados artificiais. Foi validada a montagem de itens de um pedido histórico em leitura; não significa homologação do fluxo de hoje no navegador.
-- **Na auditoria anterior**, 35 funções internas faltavam e 30 eram divergentes; **naquela fase o inventário era de 24 ausentes e 28 divergentes**; nesta atualização são **16 ausentes e 28 divergentes**, após as migrações seguras de 20/12/2026; acougue e regras de envio/cancelamento/complemento exigem revisão individual. Ativar gatilhos da v7.4.0 ou substituir rotas de escrita sem essa revisão é proibido.
+- **Na auditoria anterior**, 35 funções internas faltavam e 30 eram divergentes; **naquela fase o inventário era de 24 ausentes e 28 divergentes**; nesta atualização são **13 ausentes e 28 divergentes**, após as migrações seguras de 20/12/2026; acougue e regras de envio/cancelamento/complemento exigem revisão individual. Ativar gatilhos da v7.4.0 ou substituir rotas de escrita sem essa revisão é proibido.
 - O linter de segurança do Supabase DEV ainda aponta verificações sobre `SECURITY DEFINER` e proteção de senhas. É preciso revisar os achados com contexto e escopo antes de promoção; o resultado do linter não deve ser interpretado como homologação de segurança completa.
 
 ### Atualização de 20/12/2026 — imutabilidade, modos e auxiliares de leitura
@@ -95,7 +95,7 @@ Scripts versionados em `supabase/desenvolvimento/`; handler de fato instalado em
 
 **Verificações:** as duas definições de gatilho alteradas têm hashes iguais aos oficiais; o modo PEDIDO funcionou com rotas distintas nos ensaios com rollback; registros do DEV continuam com 13 designações, 116 itens e nenhum snapshot importado. O esquema `bigmais_exp` não tem colunas oficiais ausentes nem diferenças de tipo nas colunas compartilhadas.
 
-**Inventário atualizado em 20/12/2026:** 310 funções no oficial, 296 no DEV, **16 ausentes** (todas VOLATILE) e **28 definições distintas**. As funções restantes incluem escrita, captura/proteção de snapshots, alterações de sugestões, cancelamentos e complementos e devem ser revisadas individualmente — **não implantar em massa**.
+**Inventário atualizado em 20/12/2026:** 310 funções no oficial, 296 no DEV, **13 ausentes** (todas VOLATILE) e **28 definições distintas**. As funções restantes incluem escrita, captura/proteção de snapshots, alterações de sugestões, cancelamentos e complementos e devem ser revisadas individualmente — **não implantar em massa**.
 
 Leia o documento [Auditoria de funções e priorização](AUDITORIA-FUNCOES-PARIDADE-20261220.md), que identifica cada função e a ordem recomendada.
 
@@ -111,8 +111,19 @@ Leia o documento [Auditoria de funções e priorização](AUDITORIA-FUNCOES-PARI
 
 **Teste integrado adicional:** modo PEDIDO reuniu itens de duas rotas da mesma loja, cada um com snapshot de origem próprio. Alterar a quantidade do pedido na base comercial não modificou o snapshot nem a quantidade designada. O teste inteiro foi revertido (ROLLBACK).
 
-**Estado posterior:** 13 designações e 116 itens legados continuam presentes; snapshot retroativo = 0; seis gatilhos novos de captura/proteção/encerramento estão ativos no DEV. Foram aplicadas **13 migrações de paridade** desde o início desta candidata. O oficial permanece intocado.
+**Estado posterior:** 13 designações e 116 itens legados continuam presentes; snapshot retroativo = 0; seis gatilhos novos de captura/proteção/encerramento estão ativos no DEV. Foram aplicadas **15 migrações de paridade** desde o início desta candidata. O oficial permanece intocado.
 
 **Segurança de ambiente:** `producao_exigir_designacao_v2` continua propositalmente diferente da função oficial, porque o DEV adiciona restrição à massa fictícia autorizada quando o piloto real está inativo. Não substituir esse corpo por uma cópia da Produção.
 
-**Pendências para liberação da candidata:** revisar **16 funções ausentes e 28 divergentes**, com foco em cancelamento de pedidos, reservas/complementos, RPCs públicas de mutação, Coletor, Açougue, isolamento das lojas 8/9, contas de homologação, aplicativo offline e publicação do DEV. Os cenários de teste reversíveis não substituem teste do navegador com usuários autorizados.
+**Pendências para liberação da candidata:** revisar **13 funções ausentes e 28 divergentes**, com foco em cancelamento de pedidos, reservas/complementos, RPCs públicas de mutação, Coletor, Açougue, isolamento das lojas 8/9, contas de homologação, aplicativo offline e publicação do DEV. Os cenários de teste reversíveis não substituem teste do navegador com usuários autorizados.
+
+### Atualização de 20/12/2026 — retirada de pedidos e reservas de complemento
+
+- `paridade_v734_protecao_reserva_retirada_dev_20261220`: a tabela de registros de pedidos retirados agora proíbe exclusões/alterações posteriores, e reservas de complemento não aceitam alterações de quantidade ou eliminação. A primeira liberação com usuário/motivo/data pode ser auditada; uma segunda alteração não pode ser feita.
+- Testes dentro de transações com `ROLLBACK` validaram negativa de edição/deleção, uma liberação legítima e a imutabilidade subsequente. Nenhuma reserva, retirada ou designação de teste foi mantida.
+- `paridade_v734_cancelamento_interno_sombra_dev_20261220`: as rotinas de retirada de pedido cancelado e gestão de cancelamento foram instaladas com as mesmas definições da Produção, mas **somente como contratos internos**; sem `EXECUTE` direto e sem rota HTTP nova. Negativas para identidades/sessões inválidas testadas depois de aplicar. Positivas por perfis autorizados **ainda faltam**.
+- Conferidos gatilhos oficiais: alguns bloqueios v740 de cancelamento, alternativa duplicada e reserva de complemento estão deliberadamente `DISABLED` na Produção, razão pela qual **não foram habilitados em bloco** no DEV. A rotina de proteção da reserva e do registro retirado está ativa nos dois ambientes.
+- Inventário atualizado (três schemas de negócio): 310 funções oficiais, 299 no DEV, **13 ausentes e 28 divergentes**. Restam principalmente funções de complemento, coletor e açougue e a avaliação das diferenças públicas de autorização.
+- Estado dos dados de desenvolvimento: 13 designações antigas, 116 itens e nenhuma cópia retroativa de snapshots. O portal oficial e o desenvolvimento já publicado não sofreram alterações.
+
+**Não liberar a PR #6 ainda:** finalizar homologação de criação/cancelamento com perfil autorizado e massa fictícia, consumo/liberação de reservas, integrações Coletor/Açougue, acesso por loja e testes nos dispositivos.
