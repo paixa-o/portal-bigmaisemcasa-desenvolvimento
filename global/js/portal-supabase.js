@@ -34,7 +34,9 @@ const gestaoProdutos = portalCriarGestaoProdutos({
   podeAcessar: () => !!token && temAcao('consultar'),
   ocupado: () => busy,
 });
+let moduloNovidadesAtual = 'home';
 const novidadesPortal = portalCriarNovidades({
+  escopo: () => moduloNovidadesAtual,
   ambiente: BASE,
   identidade: () => token ? portalLerUidEventos(token) : null,
   obterStorage: () => localStorage,
@@ -2481,6 +2483,8 @@ function syncEntControls() {
   syncEnt31();
 }
 function setModule(deliveries) {
+  moduloNovidadesAtual = deliveries === 'home' ? 'home' : deliveries === false ? 'solicitacoes' : deliveries === true ? 'entregas' : deliveries === 'ac' || deliveries === 'cad' ? 'acessos' : String(deliveries || 'home');
+  novidadesPortal.atualizarEscopo();
   if (deliveries !== 'producao') fecharAcessoColetor();
   $('painelAgendaReal').hidden = deliveries !== 'agenda' || !temAcao('consultar_agenda');
   $('agendaRealNovo').hidden = !temAcao('gerenciar_eventos') || !temAcao('consultar_colaboradores');
