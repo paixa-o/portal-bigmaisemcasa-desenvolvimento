@@ -544,74 +544,125 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
       '<table class="tabela-a4"><thead><tr><th>Por cesta</th><th>Total do lote</th><th>SKU</th><th>Produto</th>'+
       '</tr></thead><tbody>'+celulas+'</tbody></table>';
     const etiqueta=n=>'<section class="prod-folha-cesta"><h1>'+modelo+'</h1><p class="prod-print-sub">'+
-      (argox?'Cesta '+n+' de '+quantidade:'Lista de separação · '+lote)+' · SKU '+sku+' · '+
-      (conferido?'Produtos com marca':'Composição genérica')+'</p><p class="prod-print-resumo">'+escapar(unidade)+'</p>'+
-      tabela+(contagem.embalagens?'<p class="prod-print-nota">* Capa-fardo é embalagem: não integra a quantidade de itens ou volumes.</p>':'')+'</section>';
+      (argox?'Cesta '+n+'/'+quantidade+' · SKU '+sku+' · '+(conferido?'Com marcas':'Genérica'):
+        'Lista de separação · '+lote+' · SKU '+sku+' · '+(conferido?'Produtos com marca':'Composição genérica'))+
+      '</p><p class="prod-print-resumo">'+(argox?
+        (contagem.itens+' itens · '+contagem.volumes+' vol. · '+pt(contagem.peso)+' kg'):escapar(unidade))+'</p>'+
+      tabela+(contagem.embalagens?'<p class="prod-print-nota">'+(argox?
+        '* Capa-fardo: embalagem (fora dos itens e volumes).':
+        '* Capa-fardo é embalagem: não integra a quantidade de itens ou volumes.')+'</p>':'')+'</section>';
     // Argox: uma etiqueta por cesta. A4: uma folha reunindo o lote inteiro.
+    const tamanho=argox?'104.1mm 152.4mm':'A4';
+    // Mais itens: preferir menos espaços e uma coluna SKU menor quando vazia.
+    // A fonte do nome do produto nunca desce abaixo de 9pt.
+    // O perfil é escolhido pela altura REAL renderizada, não pelo tamanho do texto.
+    const perfis=argox?[
+      {fonte:sortidos.length<=16?10.5:10,compacto:false},
+      {fonte:9.6,compacto:true},
+      {fonte:9,compacto:true}
+    ]:[{fonte:9.5,compacto:false}];
+    function estiloDeImpressao(perfil){
+      const fontePontos=perfil.fonte,fonte=fontePontos+'pt',compacto=perfil.compacto;
+      const paddingLinha=compacto?'0.16mm':'0.75mm';
+      const espacamentoLinha=compacto?'1.14':'1.23';
+      const fonteTitulo=compacto?'11.5':'13';
+      const fonteSub=compacto?'8.2':'9';
+      const fonteResumo=compacto?'8.2':'9';
+      const fonteNota=compacto?'7.5':'8';
+      const colunas=conferido?'13% 18% minmax(0,1fr)':'13% 9% minmax(0,1fr)';
+      return '@media screen{#prodAreaImprimir{display:none!important}}'+
+        '@media print{@page{size:'+tamanho+';margin:0}html,body{background:white!important;padding:0!important;margin:0!important}'+
+        'body> :not(#prodAreaImprimir){display:none!important}#prodAreaImprimir{display:block!important;width:'+(argox?'104.1mm':'100%')+'!important;color:#000;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+        '.prod-folha-cesta{box-sizing:border-box;width:100%;height:'+(argox?'152.4mm':'297mm')+';padding:'+(argox?(compacto?'3mm 4mm':'3.6mm 4mm'):'12mm')+';break-after:page;page-break-after:always;overflow:hidden}'+
+        '.prod-folha-cesta:last-child{break-after:auto;page-break-after:auto}'+
+        '.prod-folha-cesta h1{margin:0 0 '+(compacto?'0.7mm':'1.5mm')+';text-align:center;font-size:'+(argox?fonteTitulo:'17')+'pt;line-height:1.10;font-weight:800;color:#000}'+
+        '.prod-print-sub{font-size:'+(argox?fonteSub:'10')+'pt;text-align:center;margin:0 0 '+(compacto?'0.4mm':'1mm')+';font-weight:700;color:#000}'+
+        '.prod-print-resumo{font-size:'+(argox?fonteResumo:'9')+'pt;text-align:center;margin:0 0 '+(compacto?'0.8mm':'2mm')+';font-weight:700;color:#000}'+
+        '.prod-print-nota{font-size:'+(argox?fonteNota:'8')+'pt;margin-top:'+(compacto?'0.8mm':'2mm')+';color:#000}'+
+        '.prod-folha-cesta table{font-size:'+(argox?fonte:'9.5pt')+';line-height:'+(argox?'1.22':'1.17')+';border-collapse:collapse;width:100%;table-layout:fixed;color:#000}'+
+        '.prod-folha-cesta :is(td,th){border-bottom:'+(argox?'0.25mm solid #000':'1px solid #ccc')+';text-align:left;vertical-align:top;padding:'+(argox?'0.45mm .45mm':'1.7mm 1mm')+';overflow-wrap:break-word;word-break:normal}'+
+        '.prod-folha-cesta .tabela-argox tbody td{font-weight:600}'+
+        '.prod-folha-cesta .tabela-argox th{font-weight:800;border-bottom:0.35mm solid #000}'+
+        '.prod-folha-cesta .tabela-argox :is(td,th):first-child{width:12%;font-weight:800}'+
+        '.prod-folha-cesta .tabela-argox :is(td,th):nth-child(2){width:18%;font-weight:800}'+
+        '.prod-folha-cesta .tabela-a4 :is(td,th):first-child{width:13%;font-weight:700}'+
+        '.prod-folha-cesta .tabela-a4 :is(td,th):nth-child(2){width:18%;font-weight:700}'+
+        '.prod-folha-cesta .tabela-a4 :is(td,th):nth-child(3){width:16%;font-weight:700}'+
+        '.prod-folha-cesta tr.embalagem{color:#4b5563}'+
+        // Seletor exclusivo da Argox: monocromático, sem tabelas herdadas.
+        (argox?
+          '#prodAreaImprimir,#prodAreaImprimir *{background-color:#fff!important;background-image:none!important;color:#000!important;'+
+          'text-shadow:none!important;box-shadow:none!important;filter:none!important;opacity:1!important;'+
+          'border-radius:0!important;outline:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+          '#prodAreaImprimir *::before,#prodAreaImprimir *::after{content:none!important;display:none!important}'+
+          '#prodAreaImprimir .prod-etiqueta-itens{display:block!important;width:100%!important;border:0!important;margin:'+(compacto?'1.0mm':'2mm')+' 0 0!important;padding:0!important}'+
+          '#prodAreaImprimir .prod-etiqueta-cabecalho,#prodAreaImprimir .prod-etiqueta-linha{'+
+          'display:grid!important;grid-template-columns:'+colunas+'!important;'+
+          'column-gap:0!important;align-items:start!important;break-inside:avoid!important;page-break-inside:avoid!important}'+
+          '#prodAreaImprimir .prod-etiqueta-cabecalho{font-size:'+(compacto?'9':'9.5')+'pt!important;font-weight:800!important;'+
+          'line-height:1.16!important;border:0!important;border-bottom:0.28mm solid #000!important;padding:0 0 '+(compacto?'0.35mm':'1mm')+'!important}'+
+          '#prodAreaImprimir .prod-etiqueta-linha{font-size:'+fonte+'!important;line-height:'+espacamentoLinha+'!important;'+
+          'font-weight:650!important;padding:'+paddingLinha+' 0!important;border:0!important;border-bottom:0.18mm solid #000!important}'+
+          '#prodAreaImprimir .prod-etiqueta-cabecalho span,#prodAreaImprimir .prod-etiqueta-linha span{'+
+          'display:block!important;min-width:0!important;max-width:100%!important;overflow-wrap:break-word!important;'+
+          'white-space:normal!important;padding:0 0.8mm 0 0!important;margin:0!important;border:0!important}'+
+          '#prodAreaImprimir .prod-etiqueta-linha span:first-child,#prodAreaImprimir .prod-etiqueta-linha span:nth-child(2){'+
+          'font-weight:800!important}'+
+          '#prodAreaImprimir .prod-folha-cesta{background:#fff!important;border:0!important}'+
+          '#prodAreaImprimir .prod-print-nota{font-size:'+fonteNota+'pt!important;font-weight:600!important;color:#000!important;'+
+          'margin-top:'+(compacto?'0.8mm':'2mm')+'!important;line-height:1.15!important}'
+         :'')+
+        '.prod-folha-cesta thead{display:table-header-group}}';
+    }
+    // A aferição usa o próprio mecanismo de layout do navegador em um
+    // documento temporário isolado, sem CSS das telas operacionais.
+    // Confere o último elemento (incluindo a capa-fardo) contra a área
+    // interna da etiqueta. Não imprime conteúdo truncado.
+    function cabeNaEtiqueta(css){
+      const frame=document.createElement('iframe');
+      frame.setAttribute('aria-hidden','true');
+      frame.setAttribute('tabindex','-1');
+      frame.style.cssText='position:fixed;left:-12000px;top:0;width:104.1mm;height:152.4mm;'+
+        'visibility:hidden;pointer-events:none;border:0;opacity:0';
+      try{
+        document.body.append(frame);
+        const doc=frame.contentDocument;
+        if(!doc)return false;
+        const cssDeMedicao=css.replace('@media screen{#prodAreaImprimir{display:none!important}}','')
+          .replace('@media print{','@media all{');
+        doc.open();
+        doc.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>'+
+          cssDeMedicao+'</style></head><body><div id="prodAreaImprimir">'+
+          etiqueta(quantidade)+'</div></body></html>');
+        doc.close();
+        const folha=doc.querySelector('.prod-folha-cesta');
+        const ultimo=folha?.lastElementChild;
+        if(!folha||!ultimo)return false;
+        const estilo=frame.contentWindow.getComputedStyle(folha);
+        const folhar=folha.getBoundingClientRect();
+        const limite=folhar.bottom-parseFloat(estilo.paddingBottom)-2;
+        return ultimo.getBoundingClientRect().bottom<=limite;
+      }catch(_){
+        return false;
+      }finally{
+        frame.remove();
+      }
+    }
+    let cssFinal=estiloDeImpressao(perfis[0]);
+    if(argox){
+      cssFinal='';
+      for(const perfil of perfis){
+        const candidato=estiloDeImpressao(perfil);
+        if(cabeNaEtiqueta(candidato)){cssFinal=candidato;break;}
+      }
+      if(!cssFinal)return msg(
+        'A composição não cabe com legibilidade na etiqueta de 104,1 × 152,4 mm. '+
+        'Use A4 ou reduza as descrições dos produtos antes de imprimir.',true);
+    }
     const paginas=argox?Array.from({length:quantidade},(_,i)=>etiqueta(i+1)).join(''):etiqueta(1);
     const area=document.createElement('div');area.id='prodAreaImprimir';area.innerHTML=paginas;
     const estilo=document.createElement('style');estilo.id='prodEstiloImprimir';
-    const tamanho=argox?'104.1mm 152.4mm':'A4';
-    // Em impressoras térmicas, fontes de 6–8 pt e impressão "2 por folha"
-    // sacrificam a leitura. Geramos 1 página em tamanho físico de etiqueta,
-    // com tipografia maior e sem reduzir automaticamente.
-    const fontePontos=sortidos.length<=16?10.5:sortidos.length<=24?10:9.5;
-    const fonte=fontePontos+'pt';
-    // Impede ocultar linhas pelo overflow da etiqueta em composições extensas.
-    // Estimativa conservadora para nomes comerciais que precisam quebrar linha.
-    const linhasEstimadas=sortidos.reduce((total,item)=>total+Math.max(
-      1,Math.ceil(String(item.descricao).length/(fontePontos>=10.5?38:43)),
-      Math.ceil(String(item.sku||'').length/12)
-    ),0);
-    const alturaEstimativaMm=35+
-      linhasEstimadas*(fontePontos*0.352778*1.22)+sortidos.length*0.85;
-    if(argox&&alturaEstimativaMm>143)
-      return msg('A composição está extensa para uma etiqueta legível. Use a impressão A4, sem reduzir a fonte da Argox.',true);
-    estilo.textContent=
-      '@media screen{#prodAreaImprimir{display:none!important}}'+
-      '@media print{@page{size:'+tamanho+';margin:0}html,body{background:white!important;padding:0!important;margin:0!important}'+
-      'body> :not(#prodAreaImprimir){display:none!important}#prodAreaImprimir{display:block!important;width:'+(argox?'104.1mm':'100%')+'!important;color:#000;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
-      '.prod-folha-cesta{box-sizing:border-box;width:100%;height:'+(argox?'152.4mm':'297mm')+';padding:'+(argox?'4.5mm 5mm':'12mm')+';break-after:page;page-break-after:always;overflow:hidden}'+
-      '.prod-folha-cesta:last-child{break-after:auto;page-break-after:auto}'+
-      '.prod-folha-cesta h1{margin:0 0 1.5mm;text-align:center;font-size:'+(argox?'13':'17')+'pt;line-height:1.12;font-weight:800;color:#000}'+
-      '.prod-print-sub{font-size:'+(argox?'9':'10')+'pt;text-align:center;margin:0 0 1mm;font-weight:700;color:#000}'+
-      '.prod-print-resumo{font-size:'+(argox?'9':'9')+'pt;text-align:center;margin:0 0 2mm;font-weight:700;color:#000}'+
-      '.prod-print-nota{font-size:'+(argox?'8':'8')+'pt;margin-top:2mm;color:#000}'+
-      '.prod-folha-cesta table{font-size:'+(argox?fonte:'9.5pt')+';line-height:'+(argox?'1.22':'1.17')+';border-collapse:collapse;width:100%;table-layout:fixed;color:#000}'+
-      '.prod-folha-cesta :is(td,th){border-bottom:'+(argox?'0.25mm solid #000':'1px solid #ccc')+';text-align:left;vertical-align:top;padding:'+(argox?'0.45mm .45mm':'1.7mm 1mm')+';overflow-wrap:break-word;word-break:normal}'+
-      '.prod-folha-cesta .tabela-argox tbody td{font-weight:600}'+
-      '.prod-folha-cesta .tabela-argox th{font-weight:800;border-bottom:0.35mm solid #000}'+
-      '.prod-folha-cesta .tabela-argox :is(td,th):first-child{width:12%;font-weight:800}'+
-      '.prod-folha-cesta .tabela-argox :is(td,th):nth-child(2){width:18%;font-weight:800}'+
-      '.prod-folha-cesta .tabela-a4 :is(td,th):first-child{width:13%;font-weight:700}'+
-      '.prod-folha-cesta .tabela-a4 :is(td,th):nth-child(2){width:18%;font-weight:700}'+
-      '.prod-folha-cesta .tabela-a4 :is(td,th):nth-child(3){width:16%;font-weight:700}'+
-      '.prod-folha-cesta tr.embalagem{color:#4b5563}'+
-      // Somente Argox: papel branco, tinta 100% preta. Nenhum tom cinza,
-      // pseudo-elemento, gradiente, sombra, zebramento ou cabeçalho repetido.
-      (argox?
-        '#prodAreaImprimir,#prodAreaImprimir *{background-color:#fff!important;background-image:none!important;color:#000!important;'+
-        'text-shadow:none!important;box-shadow:none!important;filter:none!important;opacity:1!important;'+
-        'border-radius:0!important;outline:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
-        '#prodAreaImprimir *::before,#prodAreaImprimir *::after{content:none!important;display:none!important}'+
-        '#prodAreaImprimir .prod-etiqueta-itens{display:block!important;width:100%!important;border:0!important;margin:2mm 0 0!important;padding:0!important}'+
-        '#prodAreaImprimir .prod-etiqueta-cabecalho,#prodAreaImprimir .prod-etiqueta-linha{'+
-        'display:grid!important;grid-template-columns:13% 18% minmax(0,1fr)!important;'+
-        'column-gap:0!important;align-items:start!important;break-inside:avoid!important;page-break-inside:avoid!important}'+
-        '#prodAreaImprimir .prod-etiqueta-cabecalho{font-size:9.5pt!important;font-weight:800!important;'+
-        'line-height:1.22!important;border:0!important;border-bottom:0.28mm solid #000!important;padding:0 0 1mm!important}'+
-        '#prodAreaImprimir .prod-etiqueta-linha{font-size:'+fonte+'!important;line-height:1.23!important;'+
-        'font-weight:650!important;padding:0.75mm 0!important;border:0!important;border-bottom:0.18mm solid #000!important}'+
-        '#prodAreaImprimir .prod-etiqueta-cabecalho span,#prodAreaImprimir .prod-etiqueta-linha span{'+
-        'display:block!important;min-width:0!important;max-width:100%!important;overflow-wrap:break-word!important;'+
-        'white-space:normal!important;padding:0 0.8mm 0 0!important;margin:0!important;border:0!important}'+
-        '#prodAreaImprimir .prod-etiqueta-linha span:first-child,#prodAreaImprimir .prod-etiqueta-linha span:nth-child(2){'+
-        'font-weight:800!important}'+
-        '#prodAreaImprimir .prod-folha-cesta{background:#fff!important;border:0!important}'+
-        '#prodAreaImprimir .prod-print-nota{font-size:8pt!important;font-weight:600!important;color:#000!important;'+
-        'margin-top:2mm!important;line-height:1.15!important}'
-       :'')+
-      '.prod-folha-cesta thead{display:table-header-group}}';
+    estilo.textContent=cssFinal;
     if(document.getElementById('prodAreaImprimir'))return msg('Há outra impressão em andamento.',true);
     document.head.append(estilo);document.body.append(area);
     let terminado=false;

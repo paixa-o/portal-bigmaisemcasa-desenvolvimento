@@ -7,6 +7,11 @@ const PORTAL_COMUNICADO_ATUAL = {
   "titulo": "Novidades do portal — candidata de desenvolvimento",
   "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
+    ["Etiquetas grandes de cestas — DEV", [
+      "Para composições de até 20 itens mais a capa-fardo, a Argox usa perfil compacto com letras de pelo menos 9 pt e uma etiqueta por cesta.",
+      "O espaço é conferido pelo tamanho real do conteúdo diagramado, incluindo nomes longos, SKU e embalagem. Se não couber, a impressão é bloqueada e o A4 é recomendado.",
+      "Na composição genérica, a coluna SKU vazio ocupa menos espaço. Mantidos fundo branco, texto preto e o formato A4 anterior."
+    ]],
     ["Impressão Argox monocromática — DEV", [
       "Etiqueta com fundo branco puro, textos e linhas pretos; removidos tons cinza, efeitos, linhas duplicadas e preenchimentos.",
       "O cabeçalho Qtd. / SKU / Produto passou a utilizar linhas independentes, sem herdar estilos da tabela visual do portal.",
