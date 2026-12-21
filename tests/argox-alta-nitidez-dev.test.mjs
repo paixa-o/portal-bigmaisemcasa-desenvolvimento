@@ -24,7 +24,7 @@ test('Argox prioriza legibilidade, preservando versão A4',()=>{
  assert.ok(js.includes('function cabeNaEtiqueta(css)'));
  assert.ok(js.includes('if(cabeNaEtiqueta(candidato))'));
  assert.ok(js.includes('A composição não cabe com legibilidade'));
- assert.ok(js.includes("Use a impressão A4"));
+ assert.ok(js.includes('Use A4 ou reduza as descrições'));
  assert.ok(js.includes("argox?'0.25mm solid #000':'1px solid #ccc'"));
  assert.ok(js.includes("font-weight:800"));
  assert.ok(js.includes("argox?fonte:'9.5pt'"));
