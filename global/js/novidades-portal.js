@@ -7,6 +7,11 @@ const PORTAL_COMUNICADO_ATUAL = {
   "titulo": "Novidades do portal — candidata de desenvolvimento",
   "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
+    ["Leitura de etiquetas de balança no coletor — DEV", [
+      "Etiquetas válidas de balança podem identificar produtos vendidos por unidade ou por kg, usando o EAN curto cadastrado.",
+      "Para UN, o separador informa quantidades inteiras; para KG, o peso líquido real. Valores de preço/peso codificados na etiqueta nunca são aplicados automaticamente.",
+      "Etiquetas inválidas ou ambíguas continuam bloqueadas e o catálogo offline recebe a mesma regra; nenhum pedido ou designação existente é alterado."
+    ]],
     ["Etiquetas Argox com maior legibilidade — DEV", [
       "A impressão térmica passou a priorizar fonte maior, contraste preto e página no tamanho nativo de referência (104,1 × 152,4 mm).",
       "Faça um teste com uma etiqueta, em 1 página por folha e escala 100%, conferindo antes o tamanho real do rolo. A impressão A4 continua inalterada.",
