@@ -359,9 +359,10 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
         input.value=c==='peso_individual_kg'?(kg(x[c])>0?pt(x[c]):''):x[c];
         if(type==='number'){input.min='1';input.step='1';input.max=c==='quantidade'?'1000':'100';input.inputMode='numeric';}
         if(c==='peso_individual_kg'){
-          input.inputMode='decimal';input.maxLength=10;input.placeholder='0,000';
+          input.inputMode='numeric';input.maxLength=10;input.placeholder='0,000';
           input.className='prod-peso-editor';
-          input.title='Digite 150 para 0,150 kg. Para 1,5 kg, digite 1500 ou 1,500.';
+          input.autocomplete='off';
+          input.title='Vírgula móvel: 1 = 0,001 kg; 12 = 0,012 kg; 150 = 0,150 kg.';
           input.addEventListener('focus',()=>input.select());
           input.addEventListener('blur',()=>{
             const valor=pesoDigitadoKg(input.value);
@@ -379,11 +380,19 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
         input.setAttribute('aria-label',c+' do item '+(i+1));
         input.oninput=()=>{
           if(c==='peso_individual_kg'){
-            const valor=trim(input.value);
-            const digitacaoValida=valor===''||/^\d{0,6}$/.test(valor)||/^\d{1,4}[,.]\d{0,3}$/.test(valor);
-            const calculado=pesoDigitadoKg(valor);
-            input.setAttribute('aria-invalid',String(!digitacaoValida||!Number.isFinite(calculado)||calculado>1000));
-            if(!digitacaoValida||!Number.isFinite(calculado)||calculado>1000)return;
+            // Mesmo comportamento já homologado em Devolução/Troca:
+            // 1 -> 0,001; 12 -> 0,012; 150 -> 0,150; 1500 -> 1,500 kg.
+            // Aplica a máscara A CADA TECLA; não espera perder o foco.
+            const formatado=portalQuantidadeDigitada(input.value,'Kg');
+            const calculado=formatado===''?0:kg(formatado);
+            const valido=Number.isFinite(calculado)&&calculado>=0&&calculado<=1000
+              &&/^\d{1,6},\d{3}$/.test(formatado||'0,000');
+            input.setAttribute('aria-invalid',String(!valido));
+            if(!valido)return;
+            input.value=formatado;
+            // A edição de quantidade fracionada ocorre sempre da direita para a esquerda.
+            if(input.value&&input.setSelectionRange)
+              input.setSelectionRange(input.value.length,input.value.length);
             x[c]=calculado;
           } else x[c]=input.value;
           marcas.clear();
