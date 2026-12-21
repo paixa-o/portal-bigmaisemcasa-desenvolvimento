@@ -1,5 +1,13 @@
 # Histórico de mudanças documentadas
 
+## Etiquetas de balança para produtos por unidade — DEV, 21/12/2026
+- O coletor reconhece EAN-13 de balança válido com prefixo `2` e EAN curto para itens designados como **UN**, além de **KG**, somente quando a identificação é inequívoca e o modo real está ativo.
+- As consultas de sugestão do backend experimental foram alinhadas (RPC atual e rota legada) com a interface, inclusive leitura offline do catálogo previamente consultado.
+- Em **UN**, não usa peso ou preço codificado no campo variável: exige quantidade inteira efetivamente separada; em **KG**, solicita peso líquido real. O botão de quantidade integral permanece disponível para UN.
+- Código inválido, sem vínculo ou que identifique mais de um produto não gera baixa automática. Permanecem prioritários SKU/EAN exatos, autenticação, designações independentes e regras existentes.
+- O cache do PWA foi versionado para atualizar coletor e app de açougue instalados; nenhuma tabela, pedido, designação ou produto foi alterado.
+- Manual Markdown/PDF, ajuda contextual e novidades atualizados para o desenvolvimento.
+
 ## Legibilidade das etiquetas Argox — desenvolvimento, 21/12/2026
 - Corrigido o risco de **redução dupla**: a saída Argox já utiliza página personalizada de 104,1 × 152,4 mm e agora orienta imprimir **uma página por folha**, **100%**, sem margens (somente se a mídia física tiver essas dimensões).
 - Tipografia Argox ampliada (mínimo de 9,5 pt) e cor preta, cabeçalho e SKU reforçados, divisórias com contraste; não gera imagens rasterizadas nem depende de screenshots.
