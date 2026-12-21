@@ -53,7 +53,7 @@
       ['Importação CSV','Para unidade, use UNIDADE ou PESO. São os valores já utilizados no banco; os rótulos Unidade e Kg são apenas mais claros na tela.'], 
       ['Composição genérica','Pesquise a cesta pelo nome ou SKU. No peso, a vírgula acompanha a digitação: 1 → 0,001 kg; 12 → 0,012 kg; 150 → 0,150 kg; 1500 → 1,500 kg. O total é atualizado na hora. Quantidades e volumes são inteiros; a capa-fardo não conta nos totais.'],  
       ['Imprimir A4','Use a composição genérica ou confira os SKUs comerciais antes da impressão; a impressão A4 reúne a composição em uma folha quando couber.'],
-      ['Etiquetas Argox','Selecione composição genérica ou produtos com marca. A impressão agora usa página no tamanho físico de referência (104,1 × 152,4 mm), letras maiores e alto contraste. Imprima 1 página por folha, em tamanho real (100%) e sem margens, se o rolo tiver essas medidas. Imprima só uma etiqueta para conferir o resultado.'], 
+      ['Etiquetas Argox','Selecione composição genérica ou produtos com marca. A impressão agora é exclusivamente preta sobre fundo branco, sem cinza, sombras ou linhas duplicadas, no tamanho de referência (104,1 × 152,4 mm). Imprima 1 página por folha, em tamanho real (100%) e sem margens, se o rolo tiver essas medidas. Imprima só uma etiqueta para conferir o resultado.'], 
       ['Faturamento','O cadastro de cesta não desmembra automaticamente pedidos nem altera os itens a faturar.']
     ]}
   };
