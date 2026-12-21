@@ -17,9 +17,13 @@ test('Argox imprime uma etiqueta por página física sem reescalonamento duplica
  assert.doesNotMatch(js,/window\.open\(/);
 });
 test('Argox prioriza legibilidade, preservando versão A4',()=>{
- assert.ok(js.includes("sortidos.length<=16?10.5:sortidos.length<=24?10:9.5"));
+ assert.ok(js.includes('const perfis=argox?['));
+ assert.ok(js.includes('{fonte:9.6,compacto:true}'));
+ assert.ok(js.includes('{fonte:9,compacto:true}'));
  assert.doesNotMatch(js,/6\.3pt|7\.4pt|8\.8pt/);
- assert.ok(js.includes("alturaEstimativaMm>143"));
+ assert.ok(js.includes('function cabeNaEtiqueta(css)'));
+ assert.ok(js.includes('if(cabeNaEtiqueta(candidato))'));
+ assert.ok(js.includes('A composição não cabe com legibilidade'));
  assert.ok(js.includes("Use a impressão A4"));
  assert.ok(js.includes("argox?'0.25mm solid #000':'1px solid #ccc'"));
  assert.ok(js.includes("font-weight:800"));
