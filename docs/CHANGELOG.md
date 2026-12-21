@@ -1,5 +1,12 @@
 # Histórico de mudanças documentadas
 
+## Argox monocromática sem fundo cinza — DEV, 21/12/2026
+- Etiquetas de cestas passam a gerar **marcação própria em linhas**, independente da tabela HTML do portal; isso elimina a herança de zebra, cores, sombras e cabeçalhos duplicados observada na impressão física.
+- Impressão térmica definida exclusivamente como **preto (#000) sobre branco (#fff)**, removendo gradientes, transparências, filtros, pseudoelementos e efeitos de impressão na composição Argox. Quantidades, SKU, produtos e embalagem permanecem presentes.
+- Separadores e rótulos pretos, sem blocos cinza. O modo A4 permanece com sua tabela e todas as regras de lote anteriores.
+- Documentação sincronizada no manual Markdown/PDF, ajuda contextual e novidades; nenhum dado do banco, cesta ou pedido foi alterado.
+- A correção da apresentação não substitui a configuração física do driver, densidade e limpeza do cabeçote da impressora.
+
 ## Etiquetas de balança para produtos por unidade — DEV, 21/12/2026
 - O coletor reconhece EAN-13 de balança válido com prefixo `2` e EAN curto para itens designados como **UN**, além de **KG**, somente quando a identificação é inequívoca e o modo real está ativo.
 - As consultas de sugestão do backend experimental foram alinhadas (RPC atual e rota legada) com a interface, inclusive leitura offline do catálogo previamente consultado.
