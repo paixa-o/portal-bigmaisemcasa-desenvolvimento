@@ -16,7 +16,8 @@ test('Argox usa linhas próprias em vez de tabela com estilos globais do portal'
   assert.ok(js.includes('class="prod-etiqueta-itens"'));
   assert.ok(js.includes('class="prod-etiqueta-cabecalho"'));
   assert.ok(js.includes('prod-etiqueta-linha'));
-  assert.ok(js.includes('grid-template-columns:13% 18% minmax(0,1fr)'));
+  assert.ok(js.includes("conferido?'13% 18% minmax(0,1fr)':'13% 9% minmax(0,1fr)'"));
+  assert.ok(js.includes('grid-template-columns:'+colunas));
   assert.ok(js.includes('prod-etiqueta-cabecalho span'));
   assert.ok(js.includes('prod-etiqueta-linha span'));
   assert.ok(js.includes('<table class="tabela-a4">'));
