@@ -1,5 +1,12 @@
 # Histórico de mudanças documentadas
 
+## Legibilidade das etiquetas Argox — desenvolvimento, 21/12/2026
+- Corrigido o risco de **redução dupla**: a saída Argox já utiliza página personalizada de 104,1 × 152,4 mm e agora orienta imprimir **uma página por folha**, **100%**, sem margens (somente se a mídia física tiver essas dimensões).
+- Tipografia Argox ampliada (mínimo de 9,5 pt) e cor preta, cabeçalho e SKU reforçados, divisórias com contraste; não gera imagens rasterizadas nem depende de screenshots.
+- Composição extensa: estimativa de ocupação impede impressão potencialmente truncada ou ilegível, com orientação para usar A4 em vez de reduzir a fonte.
+- A4 permanece com uma folha para o lote, sem alteração em quantidades, SKUs, composições ou dados. Estilos alterados apenas no modo Argox.
+- Manual Markdown, ajuda contextual, PDF e novidades alinhados com novo procedimento de teste de impressão física. Ajustes de velocidade, densidade e limpeza continuam no driver/impressora e exigem conferência prática.
+
 ## Campo de peso com vírgula móvel nas cestas — DEV, 21/12/2026
 - **Produtos > Cestas e etiquetas:** campo de peso unitário passa a reutilizar o formatador de quantidade de **Devolução/Troca** já existente, deslocando a vírgula conforme são digitados números: 1 → 0,001 kg; 12 → 0,012 kg; 150 → 0,150 kg; 1500 → 1,500 kg.
 - O peso individual, o total de cada produto e o peso da cesta são recalculados durante a digitação; o formato no banco continua em quilogramas com três casas decimais.

@@ -7,6 +7,11 @@ const PORTAL_COMUNICADO_ATUAL = {
   "titulo": "Novidades do portal — candidata de desenvolvimento",
   "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
+    ["Etiquetas Argox com maior legibilidade — DEV", [
+      "A impressão térmica passou a priorizar fonte maior, contraste preto e página no tamanho nativo de referência (104,1 × 152,4 mm).",
+      "Faça um teste com uma etiqueta, em 1 página por folha e escala 100%, conferindo antes o tamanho real do rolo. A impressão A4 continua inalterada.",
+      "Se muitos produtos não couberem legivelmente na etiqueta, o portal sugere a impressão A4, em vez de encolher o texto."
+    ]],
     ["Peso com vírgula móvel nas cestas — DEV", [
       "O peso unitário das cestas agora é formatado enquanto se digita: 1 = 0,001 kg; 12 = 0,012 kg; 150 = 0,150 kg.",
       "A soma do peso da linha e da cesta acompanha as alterações imediatamente; as quantidades de Devolução/Troca continuam como já funcionavam."

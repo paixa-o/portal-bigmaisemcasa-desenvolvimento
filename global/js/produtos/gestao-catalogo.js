@@ -542,21 +542,37 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     const area=document.createElement('div');area.id='prodAreaImprimir';area.innerHTML=paginas;
     const estilo=document.createElement('style');estilo.id='prodEstiloImprimir';
     const tamanho=argox?'104.1mm 152.4mm':'A4';
-    const fonte=sortidos.length<=16?'8.8pt':sortidos.length<=25?'7.4pt':'6.3pt';
+    // Em impressoras térmicas, fontes de 6–8 pt e impressão "2 por folha"
+    // sacrificam a leitura. Geramos 1 página em tamanho físico de etiqueta,
+    // com tipografia maior e sem reduzir automaticamente.
+    const fontePontos=sortidos.length<=16?10.5:sortidos.length<=24?10:9.5;
+    const fonte=fontePontos+'pt';
+    // Impede ocultar linhas pelo overflow da etiqueta em composições extensas.
+    // Estimativa conservadora para nomes comerciais que precisam quebrar linha.
+    const linhasEstimadas=sortidos.reduce((total,item)=>total+Math.max(
+      1,Math.ceil(String(item.descricao).length/(fontePontos>=10.5?38:43)),
+      Math.ceil(String(item.sku||'').length/12)
+    ),0);
+    const alturaEstimativaMm=35+
+      linhasEstimadas*(fontePontos*0.352778*1.22)+sortidos.length*0.85;
+    if(argox&&alturaEstimativaMm>143)
+      return msg('A composição está extensa para uma etiqueta legível. Use a impressão A4, sem reduzir a fonte da Argox.',true);
     estilo.textContent=
       '@media screen{#prodAreaImprimir{display:none!important}}'+
       '@media print{@page{size:'+tamanho+';margin:0}html,body{background:white!important;padding:0!important;margin:0!important}'+
-      'body> :not(#prodAreaImprimir){display:none!important}#prodAreaImprimir{display:block!important;width:100%!important;color:#111;font-family:Arial,sans-serif}'+
+      'body> :not(#prodAreaImprimir){display:none!important}#prodAreaImprimir{display:block!important;width:'+(argox?'104.1mm':'100%')+'!important;color:#000;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
       '.prod-folha-cesta{box-sizing:border-box;width:100%;height:'+(argox?'152.4mm':'297mm')+';padding:'+(argox?'4.5mm 5mm':'12mm')+';break-after:page;page-break-after:always;overflow:hidden}'+
       '.prod-folha-cesta:last-child{break-after:auto;page-break-after:auto}'+
-      '.prod-folha-cesta h1{margin:0 0 1.5mm;text-align:center;font-size:'+(argox?'12':'17')+'pt;line-height:1.12;font-weight:800}'+
-      '.prod-print-sub{font-size:'+(argox?'8':'10')+'pt;text-align:center;margin:0 0 1mm;font-weight:700}'+
-      '.prod-print-resumo{font-size:'+(argox?'7':'9')+'pt;text-align:center;margin:0 0 2mm}'+
-      '.prod-print-nota{font-size:'+(argox?'6.4':'8')+'pt;margin-top:3mm}'+
-      '.prod-folha-cesta table{font-size:'+(argox?fonte:'9.5pt')+';line-height:1.17;border-collapse:collapse;width:100%;table-layout:fixed}'+
-      '.prod-folha-cesta :is(td,th){border-bottom:1px solid #ccc;text-align:left;vertical-align:top;padding:'+(argox?'0.9mm .5mm':'1.7mm 1mm')+';overflow-wrap:anywhere}'+
-      '.prod-folha-cesta .tabela-argox :is(td,th):first-child{width:12%;font-weight:700}'+
-      '.prod-folha-cesta .tabela-argox :is(td,th):nth-child(2){width:20%;font-weight:700}'+
+      '.prod-folha-cesta h1{margin:0 0 1.5mm;text-align:center;font-size:'+(argox?'13':'17')+'pt;line-height:1.12;font-weight:800;color:#000}'+
+      '.prod-print-sub{font-size:'+(argox?'9':'10')+'pt;text-align:center;margin:0 0 1mm;font-weight:700;color:#000}'+
+      '.prod-print-resumo{font-size:'+(argox?'9':'9')+'pt;text-align:center;margin:0 0 2mm;font-weight:700;color:#000}'+
+      '.prod-print-nota{font-size:'+(argox?'8':'8')+'pt;margin-top:2mm;color:#000}'+
+      '.prod-folha-cesta table{font-size:'+(argox?fonte:'9.5pt')+';line-height:'+(argox?'1.22':'1.17')+';border-collapse:collapse;width:100%;table-layout:fixed;color:#000}'+
+      '.prod-folha-cesta :is(td,th){border-bottom:'+(argox?'0.25mm solid #000':'1px solid #ccc')+';text-align:left;vertical-align:top;padding:'+(argox?'0.45mm .45mm':'1.7mm 1mm')+';overflow-wrap:break-word;word-break:normal}'+
+      '.prod-folha-cesta .tabela-argox tbody td{font-weight:600}'+
+      '.prod-folha-cesta .tabela-argox th{font-weight:800;border-bottom:0.35mm solid #000}'+
+      '.prod-folha-cesta .tabela-argox :is(td,th):first-child{width:12%;font-weight:800}'+
+      '.prod-folha-cesta .tabela-argox :is(td,th):nth-child(2){width:18%;font-weight:800}'+
       '.prod-folha-cesta .tabela-a4 :is(td,th):first-child{width:13%;font-weight:700}'+
       '.prod-folha-cesta .tabela-a4 :is(td,th):nth-child(2){width:18%;font-weight:700}'+
       '.prod-folha-cesta .tabela-a4 :is(td,th):nth-child(3){width:16%;font-weight:700}'+
@@ -569,7 +585,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     window.addEventListener('afterprint',limpar,{once:true});
     try{window.print();}catch(e){limpar();return msg('Não foi possível imprimir: '+e.message,true);}
     setTimeout(limpar,45000);
-    msg(argox?'Argox: '+quantidade+' etiquetas, uma por cesta. Configure 2 páginas por folha na impressora.':
+    msg(argox?'Argox: '+quantidade+' etiquetas, uma por cesta. Imprima 1 página por folha, tamanho 104,1 × 152,4 mm, escala 100% e margens zero. Não use 2 páginas por folha.':
       'A4: uma folha para '+quantidade+' cestas, com quantidades por cesta e totais do lote.');
   }
   return {abrir(){

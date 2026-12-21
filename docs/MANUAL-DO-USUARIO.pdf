@@ -935,7 +935,7 @@ endobj
 << /Type /Page /Parent 3 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 32 0 R >>
 endobj
 34 0 obj
-<< /Length 7831 >>
+<< /Length 7796 >>
 stream
 q 0.765 0.000 0.224 rg 0.00 798.89 595.28 43.00 re f Q
 BT 1.000 1.000 1.000 rg /F2 11.00 Tf 1 0 0 1 48.00 815.89 Tm (BIGMAIS EM CASA) Tj ET
@@ -957,7 +957,7 @@ BT 0.118 0.180 0.255 rg /F1 7.00 Tf 1 0 0 1 317.00 715.89 Tm (1x                
 BT 0.118 0.180 0.255 rg /F1 7.00 Tf 1 0 0 1 317.00 704.89 Tm (1x                  Item gen\351rico) Tj ET
 BT 0.118 0.180 0.255 rg /F1 7.00 Tf 1 0 0 1 317.00 693.89 Tm (1x                  Item gen\351rico) Tj ET
 BT 0.118 0.180 0.255 rg /F1 7.00 Tf 1 0 0 1 317.00 682.89 Tm (1x                  Item gen\351rico) Tj ET
-BT 0.322 0.392 0.455 rg /F1 7.10 Tf 1 0 0 1 129.00 657.89 Tm (Exemplo: duas paginas por folha na configuracao da impressora.) Tj ET
+BT 0.322 0.392 0.455 rg /F1 7.10 Tf 1 0 0 1 129.00 657.89 Tm (Exemplo: 1 pagina por etiqueta, 100% (sem reducao).) Tj ET
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 633.89 Tm (1. Ap\363s montar fisicamente a cesta, informe para cada item gen\351rico o SKU comercial efetivo, com a marca usada.) Tj ET
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 615.99 Tm (2. Clique em Conferir SKUs, verificando a descri\347\343o retornada do cadastro de produtos.) Tj ET
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 598.09 Tm (3. No campo Conte\372do da impress\343o, escolha se deseja a composi\347\343o gen\351rica, sem marca, ou os produtos com marca ap\363s a) Tj ET
@@ -972,10 +972,10 @@ BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 482.49 Tm (diferentes ou volum
 BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 462.59 Tm (Importante: as marcas s\343o tempor\341rias somente para impress\343o; n\343o s\343o salvas na composi\347\343o gen\351rica. As duas) Tj ET
 BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 448.99 Tm (modalidades, A4 e Argox, abrem o di\341logo de impress\343o na pr\363pria p\341gina do portal, sem guia about:blank e sem transmitir) Tj ET
 BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 435.39 Tm (itens ou clientes ao site externo. A refer\352ncia Word da Argox indica p\341gina personalizada de 104,1 x 152,4 mm. Para) Tj ET
-BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 421.79 Tm (imprimir na m\355dia utilizada pela opera\347\343o, selecione duas p\341ginas por folha na configura\347\343o de impress\343o do) Tj ET
-BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 408.19 Tm (navegador/driver. Essa escolha n\343o pode ser automatizada pelo portal e precisa ser conferida na pr\351via e na) Tj ET
-BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 394.59 Tm (impressora. Antes de imprimir, confira o resultado na pr\351via da impressora e ajuste o formato ao rolo utilizado. O A4 deve) Tj ET
-BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 380.99 Tm (ser conferido para composi\347\343o extensa.) Tj ET
+BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 421.79 Tm (Para etiqueta no tamanho real, escolha 1 pagina por folha, escala 100% e margens zero, no driver.) Tj ET
+BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 408.19 Tm (Confirme a medida fisica do rolo: se for diferente de 104,1 x 152,4 mm, ajuste o papel primeiro.) Tj ET
+BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 394.59 Tm (Evite 2 paginas por folha; isso reduz as letras. Teste apenas uma etiqueta antes de imprimir o lote.) Tj ET
+BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 380.99 Tm (Para lista extensa ou muito pequena, use A4. Ajuste densidade, velocidade e limpeza na Argox.) Tj ET
 BT 0.118 0.180 0.255 rg /F2 11.10 Tf 1 0 0 1 61.00 353.79 Tm (Melhorias de agenda, f\351rias, folgas e aux\355lio) Tj ET
 q 0.765 0.000 0.224 rg 48.00 341.69 4.00 19.10 re f Q
 q 0.965 0.973 0.980 rg 0.804 0.847 0.894 RG 48.00 203.69 499.28 129.00 re B Q
@@ -1114,14 +1114,14 @@ xref
 0000099437 00000 n 
 0000105697 00000 n 
 0000105841 00000 n 
-0000113724 00000 n 
-0000113868 00000 n 
-0000117220 00000 n 
-0000117364 00000 n 
-0000117414 00000 n 
-0000120700 00000 n 
+0000113689 00000 n 
+0000113833 00000 n 
+0000117185 00000 n 
+0000117329 00000 n 
+0000117379 00000 n 
+0000120665 00000 n 
 trailer
 << /Size 41 /Root 38 0 R >>
 startxref
-120844
+120809
 %%EOF

@@ -104,10 +104,10 @@ test('Ajuda tem contraste no cabeçalho branco e no vermelho',()=>{
   assert.ok(css.includes('background:rgba(255,255,255,.16);color:#fff'));
 });
 
-test('Impressão A4 não abre guia, Argox orienta duas páginas por folha e possui modo genérico',()=>{
+test('Impressão A4 não abre guia, Argox evita dupla redução e possui modo genérico',()=>{
   assert.ok(catalogo.includes('Composição genérica — sem marcas'));
   assert.ok(catalogo.includes('Produtos efetivos — com marcas'));
-  assert.ok(catalogo.includes('2 páginas por folha'));
+  assert.ok(catalogo.includes('Não use 2 páginas por folha'));
   assert.ok(catalogo.includes('document.body.append(area)'));
   assert.ok(catalogo.includes('window.print()'));
   assert.doesNotMatch(catalogo,/window\.open\(/);
