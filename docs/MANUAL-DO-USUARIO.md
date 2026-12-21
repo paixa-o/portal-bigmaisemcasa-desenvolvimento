@@ -252,9 +252,12 @@ O **coletor** é a interface usada pela pessoa responsável pela atividade desig
 2. Veja os itens pendentes e leia o código de barras ou pesquise o produto quando necessário.
 3. Confirme SKU/EAN e a descrição antes de registrar uma quantidade.
 4. Para etiquetas e EAN com zeros à esquerda, utilize o leitor normalmente; não elimine zeros do código.
-5. Registre a separação, falta ou divergência conforme os comandos da tela.
-6. Verifique sugestões apresentadas, usando a identificação por código e descrição.
-7. Ao concluir, confira o estado da atividade e se todos os registros foram sincronizados.
+5. **Etiquetas de balança em produtos por unidade:** o coletor reconhece etiquetas EAN-13 válidas com prefixo `2` tanto em produtos vendidos por **UN** quanto por **KG**, desde que o EAN curto esteja corretamente vinculado ao produto na designação. A etiqueta serve para **identificação**, não para calcular automaticamente a quantidade: o campo variável pode representar preço ou peso.
+6. Em produtos **UN**, conte e informe a quantidade inteira realmente separada (por exemplo, `1`, `2` ou `3`). Em produtos **KG**, pese e informe o peso líquido real em quilogramas. A tela orienta conforme a unidade do pedido, não conforme o tipo de etiqueta.
+7. Quando a etiqueta for inválida, não corresponder a nenhum item ou identificar mais de um produto, o coletor não realiza baixa; confira a descrição, o SKU e, se necessário, peça conferência ao responsável. No modo offline, sugestões precisam já estar disponíveis no catálogo local.
+8. Registre a separação, falta ou divergência conforme os comandos da tela.
+9. Verifique sugestões apresentadas, usando a identificação por código e descrição.
+10. Ao concluir, confira o estado da atividade e se todos os registros foram sincronizados.
 
 ### Conexão e atualização
 O coletor possui mecanismos de operação offline. Se a internet cair, não limpe dados do navegador, não desinstale o aplicativo nem troque de equipamento sem conferir pendências de envio. Uma ação feita offline pode precisar de sincronização para ser visível aos demais.
