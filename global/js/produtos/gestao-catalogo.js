@@ -563,7 +563,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     ]:[{fonte:9.5,compacto:false}];
     function estiloDeImpressao(perfil){
       const fontePontos=perfil.fonte,fonte=fontePontos+'pt',compacto=perfil.compacto;
-      const paddingLinha=compacto?'0.25mm':'0.75mm';
+      const paddingLinha=compacto?'0.16mm':'0.75mm';
       const espacamentoLinha=compacto?'1.14':'1.23';
       const fonteTitulo=compacto?'11.5':'13';
       const fonteSub=compacto?'8.2':'9';
@@ -573,7 +573,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
       return '@media screen{#prodAreaImprimir{display:none!important}}'+
         '@media print{@page{size:'+tamanho+';margin:0}html,body{background:white!important;padding:0!important;margin:0!important}'+
         'body> :not(#prodAreaImprimir){display:none!important}#prodAreaImprimir{display:block!important;width:'+(argox?'104.1mm':'100%')+'!important;color:#000;font-family:Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
-        '.prod-folha-cesta{box-sizing:border-box;width:100%;height:'+(argox?'152.4mm':'297mm')+';padding:'+(argox?'3.6mm 4mm':'12mm')+';break-after:page;page-break-after:always;overflow:hidden}'+
+        '.prod-folha-cesta{box-sizing:border-box;width:100%;height:'+(argox?'152.4mm':'297mm')+';padding:'+(argox?(compacto?'3mm 4mm':'3.6mm 4mm'):'12mm')+';break-after:page;page-break-after:always;overflow:hidden}'+
         '.prod-folha-cesta:last-child{break-after:auto;page-break-after:auto}'+
         '.prod-folha-cesta h1{margin:0 0 '+(compacto?'0.7mm':'1.5mm')+';text-align:center;font-size:'+(argox?fonteTitulo:'17')+'pt;line-height:1.10;font-weight:800;color:#000}'+
         '.prod-print-sub{font-size:'+(argox?fonteSub:'10')+'pt;text-align:center;margin:0 0 '+(compacto?'0.4mm':'1mm')+';font-weight:700;color:#000}'+
