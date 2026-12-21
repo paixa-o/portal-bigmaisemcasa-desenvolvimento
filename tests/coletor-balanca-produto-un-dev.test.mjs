@@ -66,7 +66,7 @@ test('interface mantém quantidade por UN e não pede KG após etiqueta unitári
  const ui=readFileSync(new URL('../producao/coletor-ui.mjs',import.meta.url),'utf8');
  assert.match(ui,/etiqueta && pesavel/);
  assert.match(ui,/Conte as unidades separadas; não utilize o peso ou preço da etiqueta como quantidade/);
- assert.match(ui,/i\.unidade_designada === 'KG' \?/);
+ assert.match(ui,/const pesavel = g\[0\]\.unidade_designada === 'KG';/);
  assert.match(ui,/eanCurtoCorrespondeEtiqueta\(i\.ean, etiqueta\)/);
  assert.doesNotMatch(ui,/i\.unidade_designada === 'KG' &&\s*i\.piloto_real === true/);
 });
