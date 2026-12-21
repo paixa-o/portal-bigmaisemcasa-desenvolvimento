@@ -21,7 +21,7 @@
     producao:{titulo:'Produção e separação',passos:[
       ['Pedidos','As consultas operacionais iniciam em Hoje; selecione Amanhã quando necessário.'],
       ['Designar','Confira rotas, grupos, pedidos e produtos antes de enviar uma designação. Uma designação já enviada não deve ser recalculada ao mudar um pedido comercial.'],
-      ['Coletor e açougue','O coletor registra a execução física e o tablet do açougue acompanha o preparo. Consulte a fila correta antes de confirmar ações.'],
+      ['Coletor e açougue','O coletor registra a execução física e o tablet do açougue acompanha o preparo. Etiquetas de balança também identificam produtos vendidos por unidade: em UN, conte unidades inteiras; em KG, informe o peso real. O campo variável da etiqueta não define quantidade.'],
       ['Impressão','Mapas e listas são auxiliares de conferência; o faturamento permanece no sistema comercial.']
     ]},
     colaboradores:{titulo:'Colaboradores, férias e folgas',passos:[
