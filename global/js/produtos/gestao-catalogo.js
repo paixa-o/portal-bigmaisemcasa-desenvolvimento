@@ -526,12 +526,22 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
     const contagem=resumoCesta(validos),modelo=escapar(cesta.descricao),sku=escapar(cesta.sku);
     const unidade=contagem.itens+' itens · '+contagem.volumes+' volumes · '+pt(contagem.peso)+' kg por cesta';
     const lote=quantidade+' cestas · '+(contagem.volumes*quantidade)+' volumes no lote · '+pt(contagem.peso*quantidade)+' kg no lote';
-    const celulas=sortidos.map(x=>argox
-      ?'<tr'+(x.embalagem?' class="embalagem"':'')+'><td>'+x.quantidade+'×</td><td>'+escapar(x.sku)+'</td><td>'+escapar(x.descricao)+'</td></tr>'
-      :'<tr'+(x.embalagem?' class="embalagem"':'')+'><td>'+x.quantidade+'×</td><td>'+(x.quantidade*quantidade)+'×</td><td>'+escapar(x.sku)+'</td><td>'+escapar(x.descricao)+'</td></tr>').join('');
-    const tituloTabela=argox?'<th>Qtd.</th><th>SKU</th><th>Produto</th>':
-      '<th>Por cesta</th><th>Total do lote</th><th>SKU</th><th>Produto</th>';
-    const tabela='<table class="'+(argox?'tabela-argox':'tabela-a4')+'"><thead><tr>'+tituloTabela+
+    // A Argox usa linhas próprias, sem <table>/<thead>: assim os estilos
+    // globais da tabela do portal (fundo alternado, cabeçalho e sombras)
+    // não interferem no desenho monocromático nem repetem o cabeçalho.
+    const linhasTermicas=argox?sortidos.map(x=>
+      '<div class="prod-etiqueta-linha'+(x.embalagem?' prod-etiqueta-embalagem':'')+'">'+
+      '<span>'+x.quantidade+'×</span><span>'+escapar(x.sku)+'</span><span>'+escapar(x.descricao)+'</span></div>'
+    ).join(''):'';
+    const celulas=argox?'':sortidos.map(x=>
+      '<tr'+(x.embalagem?' class="embalagem"':'')+'><td>'+x.quantidade+'×</td><td>'+
+      (x.quantidade*quantidade)+'×</td><td>'+escapar(x.sku)+'</td><td>'+
+      escapar(x.descricao)+'</td></tr>'
+    ).join('');
+    const tabela=argox?
+      '<div class="prod-etiqueta-itens"><div class="prod-etiqueta-cabecalho">'+
+      '<span>Qtd.</span><span>SKU</span><span>Produto</span></div>'+linhasTermicas+'</div>':
+      '<table class="tabela-a4"><thead><tr><th>Por cesta</th><th>Total do lote</th><th>SKU</th><th>Produto</th>'+
       '</tr></thead><tbody>'+celulas+'</tbody></table>';
     const etiqueta=n=>'<section class="prod-folha-cesta"><h1>'+modelo+'</h1><p class="prod-print-sub">'+
       (argox?'Cesta '+n+' de '+quantidade:'Lista de separação · '+lote)+' · SKU '+sku+' · '+
@@ -577,6 +587,30 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
       '.prod-folha-cesta .tabela-a4 :is(td,th):nth-child(2){width:18%;font-weight:700}'+
       '.prod-folha-cesta .tabela-a4 :is(td,th):nth-child(3){width:16%;font-weight:700}'+
       '.prod-folha-cesta tr.embalagem{color:#4b5563}'+
+      // Somente Argox: papel branco, tinta 100% preta. Nenhum tom cinza,
+      // pseudo-elemento, gradiente, sombra, zebramento ou cabeçalho repetido.
+      (argox?
+        '#prodAreaImprimir,#prodAreaImprimir *{background-color:#fff!important;background-image:none!important;color:#000!important;'+
+        'text-shadow:none!important;box-shadow:none!important;filter:none!important;opacity:1!important;'+
+        'border-radius:0!important;outline:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+        '#prodAreaImprimir *::before,#prodAreaImprimir *::after{content:none!important;display:none!important}'+
+        '#prodAreaImprimir .prod-etiqueta-itens{display:block!important;width:100%!important;border:0!important;margin:2mm 0 0!important;padding:0!important}'+
+        '#prodAreaImprimir .prod-etiqueta-cabecalho,#prodAreaImprimir .prod-etiqueta-linha{'+
+        'display:grid!important;grid-template-columns:13% 18% minmax(0,1fr)!important;'+
+        'column-gap:0!important;align-items:start!important;break-inside:avoid!important;page-break-inside:avoid!important}'+
+        '#prodAreaImprimir .prod-etiqueta-cabecalho{font-size:9.5pt!important;font-weight:800!important;'+
+        'line-height:1.22!important;border:0!important;border-bottom:0.28mm solid #000!important;padding:0 0 1mm!important}'+
+        '#prodAreaImprimir .prod-etiqueta-linha{font-size:'+fonte+'!important;line-height:1.23!important;'+
+        'font-weight:650!important;padding:0.75mm 0!important;border:0!important;border-bottom:0.18mm solid #000!important}'+
+        '#prodAreaImprimir .prod-etiqueta-cabecalho span,#prodAreaImprimir .prod-etiqueta-linha span{'+
+        'display:block!important;min-width:0!important;max-width:100%!important;overflow-wrap:break-word!important;'+
+        'white-space:normal!important;padding:0 0.8mm 0 0!important;margin:0!important;border:0!important}'+
+        '#prodAreaImprimir .prod-etiqueta-linha span:first-child,#prodAreaImprimir .prod-etiqueta-linha span:nth-child(2){'+
+        'font-weight:800!important}'+
+        '#prodAreaImprimir .prod-folha-cesta{background:#fff!important;border:0!important}'+
+        '#prodAreaImprimir .prod-print-nota{font-size:8pt!important;font-weight:600!important;color:#000!important;'+
+        'margin-top:2mm!important;line-height:1.15!important}'
+       :'')+
       '.prod-folha-cesta thead{display:table-header-group}}';
     if(document.getElementById('prodAreaImprimir'))return msg('Há outra impressão em andamento.',true);
     document.head.append(estilo);document.body.append(area);
