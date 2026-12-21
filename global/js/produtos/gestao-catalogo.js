@@ -378,12 +378,15 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
           });
         }
         input.setAttribute('aria-label',c+' do item '+(i+1));
-        input.oninput=()=>{
+        input.oninput=(evento)=>{
           if(c==='peso_individual_kg'){
             // Mesmo comportamento já homologado em Devolução/Troca:
             // 1 -> 0,001; 12 -> 0,012; 150 -> 0,150; 1500 -> 1,500 kg.
             // Aplica a máscara A CADA TECLA; não espera perder o foco.
-            const formatado=portalQuantidadeDigitada(input.value,'Kg');
+            // Ao apagar o último dígito, permite limpar o campo (sem travar em 0,000).
+            const digitado=evento?.inputType?.startsWith('delete')&&/^0,0{0,3}$/.test(input.value)
+              ? '' : input.value;
+            const formatado=portalQuantidadeDigitada(digitado,'Kg');
             const calculado=formatado===''?0:kg(formatado);
             const valido=Number.isFinite(calculado)&&calculado>=0&&calculado<=1000
               &&/^\d{1,6},\d{3}$/.test(formatado||'0,000');
