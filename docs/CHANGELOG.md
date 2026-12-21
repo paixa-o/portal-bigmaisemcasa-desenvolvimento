@@ -1,5 +1,13 @@
 # Histórico de mudanças documentadas
 
+## Capacidade de etiquetas Argox com até 20 itens — DEV, 21/12/2026
+- Impressão Argox passa a escolher o perfil de fonte e espaçamento pela **altura real renderizada no navegador**, em vez de estimar apenas o comprimento das descrições.
+- Testes de perfis com fonte entre 10,5 e 9 pt para cestas maiores, reduzindo margens/espaçamentos sem reduzir abaixo de 9 pt; cestas com **20 itens + capa-fardo** podem caber conforme as descrições de cada produto.
+- Cabeçalho e resumo mais concisos. A coluna SKU fica mais estreita na composição genérica sem marcas, disponibilizando maior largura para os nomes. Itens com marca conservam coluna SKU completa.
+- O último elemento da etiqueta, incluindo observação da capa-fardo, precisa caber dentro das margens medidas; quando não couber, a Argox é bloqueada com orientação para imprimir em A4 ou ajustar descrições. Não há truncamento silencioso.
+- O formato, fontes térmicas monocromáticas, uma página por cesta, composição A4 e quantidades permanecem preservados.
+- Conferência visual de estresse realizada no Chromium com nomes reais do catálogo, sem criar produtos/cestas de teste ou alterar dados. Homologação física na Argox ainda obrigatória.
+
 ## Argox monocromática sem fundo cinza — DEV, 21/12/2026
 - Etiquetas de cestas passam a gerar **marcação própria em linhas**, independente da tabela HTML do portal; isso elimina a herança de zebra, cores, sombras e cabeçalhos duplicados observada na impressão física.
 - Impressão térmica definida exclusivamente como **preto (#000) sobre branco (#fff)**, removendo gradientes, transparências, filtros, pseudoelementos e efeitos de impressão na composição Argox. Quantidades, SKU, produtos e embalagem permanecem presentes.
