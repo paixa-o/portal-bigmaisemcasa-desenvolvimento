@@ -50,7 +50,7 @@ test('novo departamento só é gravado em DEV com autorização admin e RLS',()=
  assert.match(sql,/jsonb_build_array\('UNIDADE','PESO'\)/);
 });
 test('ajuda e manuais informam regra de conversão de peso e seleção',()=>{
- assert.ok(ajuda.includes('150 para 0,150 kg'));
+ assert.ok(ajuda.includes('a vírgula acompanha a digitação'));
  assert.ok(manual.includes('150'));
  assert.ok(manual.includes('Adicionar departamento'));
  assert.ok(manual.includes('UNIDADE'));
