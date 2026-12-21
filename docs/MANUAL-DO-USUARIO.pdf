@@ -935,7 +935,7 @@ endobj
 << /Type /Page /Parent 3 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 32 0 R >>
 endobj
 34 0 obj
-<< /Length 7784 >>
+<< /Length 7775 >>
 stream
 q 0.765 0.000 0.224 rg 0.00 798.89 595.28 43.00 re f Q
 BT 1.000 1.000 1.000 rg /F2 11.00 Tf 1 0 0 1 48.00 815.89 Tm (BIGMAIS EM CASA) Tj ET
@@ -974,7 +974,7 @@ BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 448.99 Tm (modalidades, A4 e A
 BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 435.39 Tm (itens ou clientes ao site externo. A refer\352ncia Word da Argox indica p\341gina personalizada de 104,1 x 152,4 mm. Para) Tj ET
 BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 421.79 Tm (Para etiqueta no tamanho real, escolha 1 pagina por folha, escala 100% e margens zero, no driver.) Tj ET
 BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 408.19 Tm (Confirme a medida fisica do rolo: se for diferente de 104,1 x 152,4 mm, ajuste o papel primeiro.) Tj ET
-BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 394.59 Tm (Evite 2 paginas por folha; isso reduz as letras. Teste apenas uma etiqueta antes de imprimir o lote.) Tj ET
+BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 394.59 Tm (Evite 2 paginas por folha. Ate 20 itens + capa: fonte minima de 9pt; se nao couber, use A4.) Tj ET
 BT 0.118 0.180 0.255 rg /F1 9.20 Tf 1 0 0 1 48.00 380.99 Tm (Argox: fundo branco, texto e linhas pretos. Sem cinza, sombras ou preenchimentos.) Tj ET
 BT 0.118 0.180 0.255 rg /F2 11.10 Tf 1 0 0 1 61.00 353.79 Tm (Melhorias de agenda, f\351rias, folgas e aux\355lio) Tj ET
 q 0.765 0.000 0.224 rg 48.00 341.69 4.00 19.10 re f Q
@@ -1114,14 +1114,14 @@ xref
 0000099429 00000 n 
 0000105689 00000 n 
 0000105833 00000 n 
-0000113669 00000 n 
-0000113813 00000 n 
-0000117165 00000 n 
-0000117309 00000 n 
-0000117359 00000 n 
-0000120645 00000 n 
+0000113660 00000 n 
+0000113804 00000 n 
+0000117156 00000 n 
+0000117300 00000 n 
+0000117350 00000 n 
+0000120636 00000 n 
 trailer
 << /Size 41 /Root 38 0 R >>
 startxref
-120789
+120780
 %%EOF
