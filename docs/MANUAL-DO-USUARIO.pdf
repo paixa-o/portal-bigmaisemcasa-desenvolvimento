@@ -465,14 +465,14 @@ endobj
 << /Type /Page /Parent 3 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 18 0 R >>
 endobj
 20 0 obj
-<< /Length 6461 >>
+<< /Length 6453 >>
 stream
 q 0.765 0.000 0.224 rg 0.00 798.89 595.28 43.00 re f Q
 BT 1.000 1.000 1.000 rg /F2 11.00 Tf 1 0 0 1 48.00 815.89 Tm (BIGMAIS EM CASA) Tj ET
 BT 1.000 1.000 1.000 rg /F2 8.00 Tf 1 0 0 1 293.28 816.89 Tm (MANUAL OPERACIONAL  \267  DESENVOLVIMENTO) Tj ET
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 779.89 Tm (3. Confirme SKU/EAN e a descri\347\343o antes de registrar uma quantidade.) Tj ET
-BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 761.99 Tm (4. Para etiquetas e EAN com zeros \340 esquerda, utilize o leitor normalmente; n\343o elimine zeros do c\363digo.) Tj ET
-BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 744.09 Tm (5. Registre a separa\347\343o, falta ou diverg\352ncia conforme os comandos da tela.) Tj ET
+BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 761.99 Tm (4. Etiqueta de balan\347a identifica UN ou KG; confira SKU e descri\347\343o antes de registrar.) Tj ET
+BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 744.09 Tm (5. UN: conte unidades inteiras. KG: pese. Pre\347o/peso da etiqueta n\343o define quantidade.) Tj ET
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 726.19 Tm (6. Verifique sugest\365es apresentadas, usando a identifica\347\343o por c\363digo e descri\347\343o.) Tj ET
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 708.29 Tm (7. Ao concluir, confira o estado da atividade e se todos os registros foram sincronizados.) Tj ET
 BT 0.118 0.180 0.255 rg /F2 11.10 Tf 1 0 0 1 61.00 681.39 Tm (Conex\343o e atualiza\347\343o) Tj ET
@@ -1100,28 +1100,28 @@ xref
 0000047527 00000 n 
 0000054438 00000 n 
 0000054582 00000 n 
-0000061095 00000 n 
-0000061239 00000 n 
-0000067279 00000 n 
-0000067423 00000 n 
-0000074775 00000 n 
-0000074919 00000 n 
-0000085075 00000 n 
-0000085219 00000 n 
-0000092097 00000 n 
-0000092241 00000 n 
-0000099293 00000 n 
-0000099437 00000 n 
-0000105697 00000 n 
-0000105841 00000 n 
-0000113689 00000 n 
-0000113833 00000 n 
-0000117185 00000 n 
-0000117329 00000 n 
-0000117379 00000 n 
-0000120665 00000 n 
+0000061087 00000 n 
+0000061231 00000 n 
+0000067271 00000 n 
+0000067415 00000 n 
+0000074767 00000 n 
+0000074911 00000 n 
+0000085067 00000 n 
+0000085211 00000 n 
+0000092089 00000 n 
+0000092233 00000 n 
+0000099285 00000 n 
+0000099429 00000 n 
+0000105689 00000 n 
+0000105833 00000 n 
+0000113681 00000 n 
+0000113825 00000 n 
+0000117177 00000 n 
+0000117321 00000 n 
+0000117371 00000 n 
+0000120657 00000 n 
 trailer
 << /Size 41 /Root 38 0 R >>
 startxref
-120809
+120801
 %%EOF
