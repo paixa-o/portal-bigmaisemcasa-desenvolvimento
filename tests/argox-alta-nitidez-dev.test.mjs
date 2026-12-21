@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const js=source('global/js/produtos/gestao-catalogo.js');
+const manual=source('docs/MANUAL-DO-USUARIO.md');
+const ajuda=source('global/js/ajuda-contextual.js');
+const pdf=source('docs/MANUAL-DO-USUARIO.pdf');
+test('Argox imprime uma etiqueta por página física sem reescalonamento duplicado',()=>{
+ assert.ok(js.includes("const tamanho=argox?'104.1mm 152.4mm':'A4'"));
+ assert.ok(js.includes("'104.1mm':'100%'"));
+ assert.ok(js.includes('1 página por folha'));
+ assert.ok(js.includes('escala 100%'));
+ assert.ok(js.includes('margens zero'));
+ assert.ok(js.includes('Array.from({length:quantidade}'));
+ assert.ok(js.includes("document.body.append(area)"));
+ assert.doesNotMatch(js,/window\.open\(/);
+});
+test('Argox prioriza legibilidade, preservando versão A4',()=>{
+ assert.ok(js.includes("sortidos.length<=16?10.5:sortidos.length<=24?10:9.5"));
+ assert.doesNotMatch(js,/6\.3pt|7\.4pt|8\.8pt/);
+ assert.ok(js.includes("alturaEstimativaMm>143"));
+ assert.ok(js.includes("Use a impressão A4"));
+ assert.ok(js.includes("argox?'0.25mm solid #000':'1px solid #ccc'"));
+ assert.ok(js.includes("font-weight:800"));
+ assert.ok(js.includes("argox?fonte:'9.5pt'"));
+ assert.ok(js.includes("const paginas=argox?Array.from({length:quantidade}"));
+ assert.ok(js.includes("x.quantidade*quantidade"));
+ assert.ok(js.includes("sku:conferido?marcas.get(i).sku:''"));
+});
+test('Ajuda, manual e PDF explicam novo teste da Argox com 1 etiqueta',()=>{
+ assert.ok(manual.includes('**1 página por folha**'));
+ assert.ok(manual.includes('**escala 100%'));
+ assert.ok(manual.includes('Se o rolo físico tiver outras medidas'));
+ assert.ok(ajuda.includes('Imprima 1 página por folha'));
+ assert.ok(pdf.includes('Evite 2 paginas por folha'));
+ assert.equal((pdf.match(/\/Type \/Page \/Parent/g)||[]).length,18);
+ const xref=pdf.match(/startxref\n(\d+)\n%%EOF/);assert.ok(xref);
+ assert.equal(pdf.slice(Number(xref[1]),Number(xref[1])+5),'xref\n');
+});
