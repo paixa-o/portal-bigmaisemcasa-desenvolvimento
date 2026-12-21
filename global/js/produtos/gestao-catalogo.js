@@ -544,9 +544,13 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
       '<table class="tabela-a4"><thead><tr><th>Por cesta</th><th>Total do lote</th><th>SKU</th><th>Produto</th>'+
       '</tr></thead><tbody>'+celulas+'</tbody></table>';
     const etiqueta=n=>'<section class="prod-folha-cesta"><h1>'+modelo+'</h1><p class="prod-print-sub">'+
-      (argox?'Cesta '+n+' de '+quantidade:'Lista de separação · '+lote)+' · SKU '+sku+' · '+
-      (conferido?'Produtos com marca':'Composição genérica')+'</p><p class="prod-print-resumo">'+escapar(unidade)+'</p>'+
-      tabela+(contagem.embalagens?'<p class="prod-print-nota">* Capa-fardo é embalagem: não integra a quantidade de itens ou volumes.</p>':'')+'</section>';
+      (argox?'Cesta '+n+'/'+quantidade+' · SKU '+sku+' · '+(conferido?'Com marcas':'Genérica'):
+        'Lista de separação · '+lote+' · SKU '+sku+' · '+(conferido?'Produtos com marca':'Composição genérica'))+
+      '</p><p class="prod-print-resumo">'+(argox?
+        (contagem.itens+' itens · '+contagem.volumes+' vol. · '+pt(contagem.peso)+' kg'):escapar(unidade))+'</p>'+
+      tabela+(contagem.embalagens?'<p class="prod-print-nota">'+(argox?
+        '* Capa-fardo: embalagem (fora dos itens e volumes).':
+        '* Capa-fardo é embalagem: não integra a quantidade de itens ou volumes.')+'</p>':'')+'</section>';
     // Argox: uma etiqueta por cesta. A4: uma folha reunindo o lote inteiro.
     const paginas=argox?Array.from({length:quantidade},(_,i)=>etiqueta(i+1)).join(''):etiqueta(1);
     const area=document.createElement('div');area.id='prodAreaImprimir';area.innerHTML=paginas;
