@@ -7,6 +7,10 @@ const PORTAL_COMUNICADO_ATUAL = {
   "titulo": "Novidades do portal — candidata de desenvolvimento",
   "introducao": "Esta é uma candidata exclusivamente de desenvolvimento. As novas funções de Produtos, Cestas e Agenda estão em homologação e não foram publicadas no portal oficial. Os fluxos comerciais e as designações anteriores permanecem preservados.",
   "blocos": [
+    ["Peso com vírgula móvel nas cestas — DEV", [
+      "O peso unitário das cestas agora é formatado enquanto se digita: 1 = 0,001 kg; 12 = 0,012 kg; 150 = 0,150 kg.",
+      "A soma do peso da linha e da cesta acompanha as alterações imediatamente; as quantidades de Devolução/Troca continuam como já funcionavam."
+    ]],
     ["Gerenciamento de produtos — DEV", [
       "Em Produtos > Consultar, administradores podem editar EAN, descrição, unidade e departamento. O SKU permanece fixo.",
       "A exclusão exige confirmação do SKU e é bloqueada quando houver vínculos com pedidos, cestas ou produção.",
