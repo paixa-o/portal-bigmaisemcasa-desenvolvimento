@@ -51,7 +51,7 @@
       ['Editar produto','Em Consultar, encontre o produto e clique em Editar. Altere EAN, descrição, unidade ou departamento. O SKU permanece fixo para preservar vínculos.'],
       ['Excluir produto','Em Consultar, use Excluir. Produtos com pedidos, cestas ou vínculos de produção não podem ser excluídos. Quando permitido, confirme digitando o SKU exato.'], 
       ['Importação CSV','Para unidade, use UNIDADE ou PESO. São os valores já utilizados no banco; os rótulos Unidade e Kg são apenas mais claros na tela.'], 
-      ['Composição genérica','Pesquise a cesta pelo nome ou SKU. No peso, digite 150 para 0,150 kg, 1000 para 1,000 kg, ou informe diretamente 0,150. Quantidades e volumes são inteiros; a capa-fardo não conta nos totais.'],  
+      ['Composição genérica','Pesquise a cesta pelo nome ou SKU. No peso, a vírgula acompanha a digitação: 1 → 0,001 kg; 12 → 0,012 kg; 150 → 0,150 kg; 1500 → 1,500 kg. O total é atualizado na hora. Quantidades e volumes são inteiros; a capa-fardo não conta nos totais.'],  
       ['Imprimir A4','Use a composição genérica ou confira os SKUs comerciais antes da impressão; a impressão A4 reúne a composição em uma folha quando couber.'],
       ['Etiquetas Argox','Selecione composição genérica ou produtos com marca. O diálogo de impressão abre na própria página; para o papel Argox, configure duas páginas por folha no navegador/driver e confira o tamanho físico.'], 
       ['Faturamento','O cadastro de cesta não desmembra automaticamente pedidos nem altera os itens a faturar.']

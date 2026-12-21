@@ -1,5 +1,11 @@
 # Histórico de mudanças documentadas
 
+## Campo de peso com vírgula móvel nas cestas — DEV, 21/12/2026
+- **Produtos > Cestas e etiquetas:** campo de peso unitário passa a reutilizar o formatador de quantidade de **Devolução/Troca** já existente, deslocando a vírgula conforme são digitados números: 1 → 0,001 kg; 12 → 0,012 kg; 150 → 0,150 kg; 1500 → 1,500 kg.
+- O peso individual, o total de cada produto e o peso da cesta são recalculados durante a digitação; o formato no banco continua em quilogramas com três casas decimais.
+- Não altera a tela de Devolução/Troca, seus contratos ou quantidades por unidade; não altera dados do banco.
+- Ajuda contextual, manual Markdown, manual PDF e novidades sincronizados com o comportamento novo; somente desenvolvimento.
+
 ## Gestão de cadastro de produtos — DEV, 20/12/2026
 - Removido o aviso explicativo sobre duas páginas por folha da área de impressão Argox; as opções de impressão e a orientação no manual permanecem.
 - No cadastro individual, os botões **+ Novo departamento** e **Cadastrar produto** agora aparecem na mesma linha, com adaptação a telas menores.

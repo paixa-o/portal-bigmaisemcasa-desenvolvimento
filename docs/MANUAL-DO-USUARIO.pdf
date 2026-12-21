@@ -882,7 +882,7 @@ endobj
 << /Type /Page /Parent 3 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 30 0 R >>
 endobj
 32 0 obj
-<< /Length 6278 >>
+<< /Length 6208 >>
 stream
 q 0.765 0.000 0.224 rg 0.00 798.89 595.28 43.00 re f Q
 BT 1.000 1.000 1.000 rg /F2 11.00 Tf 1 0 0 1 48.00 815.89 Tm (BIGMAIS EM CASA) Tj ET
@@ -906,10 +906,10 @@ BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 531.49 Tm (Selecione Abrir com
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 513.59 Tm (2. Use + Adicionar item para informar uma linha por produto gen\351rico: descri\347\343o sem marca, quantidade, peso individual em) Tj ET
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 500.29 Tm (quilogramas e volumes por unidade.) Tj ET
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 482.39 Tm (3. O sistema calcula o peso da linha e o resumo em itens diferentes, volumes e peso total. Quantidade e volumes s\343o inteiros.) Tj ET
-BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 469.09 Tm (No peso, a digita\347\343o somente com n\372meros \351 interpretada como gramas: digitar 150 representa 0,150 kg; 350 equivale a 0,350) Tj ET
-BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 455.79 Tm (kg; 1500 representa 1,500 kg. Tamb\351m \351 poss\355vel digitar o valor completo com v\355rgula, como 0,150 ou 1,500. Ao sair do campo,) Tj ET
-BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 442.49 Tm (o valor aparece formatado com tr\352s casas decimais. A regra vale somente para o editor de peso da composi\347\343o, n\343o para a) Tj ET
-BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 429.19 Tm (busca, os pre\347os ou os produtos cadastrados no banco. EAN preserva zeros iniciais.) Tj ET
+BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 469.09 Tm (No peso da cesta, a v\355rgula se move a cada d\355gito: 1 = 0,001 kg; 12 = 0,012 kg; 123 = 0,123 kg.) Tj ET
+BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 455.79 Tm (Digite 150 para 0,150 kg ou 1500 para 1,500 kg. O campo mostra a formata\347\343o imediatamente.) Tj ET
+BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 442.49 Tm (Ao apagar um d\355gito, a v\355rgula tamb\351m se ajusta. Os pesos da linha e da cesta mudam na mesma hora.) Tj ET
+BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 429.19 Tm (A m\341scara vale somente para composi\347\343o de cestas; pedidos, pre\347os e unidades n\343o foram alterados.) Tj ET
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 411.29 Tm (4. Confira os dados e use Salvar composi\347\343o. Se houver conflito de vers\343o, atualize e confira o conte\372do antes de tentar) Tj ET
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 397.99 Tm (salvar novamente.) Tj ET
 BT 0.118 0.180 0.255 rg /F1 8.90 Tf 1 0 0 1 56.00 380.09 Tm (5. A composi\347\343o permanece independente do sistema comercial. N\343o desmembra pedidos nem substitui os SKUs que ser\343o) Tj ET
@@ -1112,16 +1112,16 @@ xref
 0000092241 00000 n 
 0000099293 00000 n 
 0000099437 00000 n 
-0000105767 00000 n 
-0000105911 00000 n 
-0000113794 00000 n 
-0000113938 00000 n 
-0000117290 00000 n 
-0000117434 00000 n 
-0000117484 00000 n 
-0000120770 00000 n 
+0000105697 00000 n 
+0000105841 00000 n 
+0000113724 00000 n 
+0000113868 00000 n 
+0000117220 00000 n 
+0000117364 00000 n 
+0000117414 00000 n 
+0000120700 00000 n 
 trailer
 << /Size 41 /Root 38 0 R >>
 startxref
-120914
+120844
 %%EOF
