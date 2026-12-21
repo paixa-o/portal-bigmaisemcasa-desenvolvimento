@@ -359,7 +359,7 @@ function portalCriarGestaoProdutos({post,contexto,podeAcessar,ocupado}) {
         input.value=c==='peso_individual_kg'?(kg(x[c])>0?pt(x[c]):''):x[c];
         if(type==='number'){input.min='1';input.step='1';input.max=c==='quantidade'?'1000':'100';input.inputMode='numeric';}
         if(c==='peso_individual_kg'){
-          input.inputMode='numeric';input.maxLength=10;input.placeholder='0,000';
+          input.inputMode='decimal';input.maxLength=10;input.placeholder='0,000';
           input.className='prod-peso-editor';
           input.autocomplete='off';
           input.title='Vírgula móvel: 1 = 0,001 kg; 12 = 0,012 kg; 150 = 0,150 kg.';
