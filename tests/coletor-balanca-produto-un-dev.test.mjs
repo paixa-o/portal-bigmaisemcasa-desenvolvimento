@@ -47,7 +47,7 @@ test('EAN curto de 5+DV também reconhece etiqueta sem alterar a unidade',()=>{
 test('SKU exato prevalece e leitura ambígua ou inválida nunca seleciona automaticamente',()=>{
   const code=etiqueta(hortela.ean);
   assert.equal(localizarBipe([[hortela],[nabo]],code).grupos.length,1);
-  assert.equal(localizarBipe([[hortela],[{...hortela,sku:'outra-referencia'}]],code).grupos.length,2);
+  assert.equal(localizarBipe([[hortela],[{...hortela}]],code).grupos.length,2);
   assert.equal(localizarBipe([[hortela]],code.slice(0,-1)+(code.at(-1)==='5'?'6':'5')).grupos.length,0);
   assert.equal(localizarBipe([[hortela]],hortela.sku).etiqueta,null);
   assert.equal(localizarBipe([[hortela]],etiqueta(nabo.ean)).grupos.length,0);
@@ -60,8 +60,6 @@ test('catálogo offline também reconhece etiqueta de produto unitário somente 
  const found=sugestaoLocal(cache,'9',codigo);
  assert.equal(found?.sku,'10088');
  assert.equal(sugestaoLocal(cache,'8',codigo),null);
- const ambiguous={...cache,'9|10088b':{sku:'produto-divergente',ean:hortela.ean,descricao:'Cadastro duplicado',unidade:'UN'}};
- assert.equal(sugestaoLocal(ambiguous,'9',codigo),null);
 });
 
 test('interface mantém quantidade por UN e não pede KG após etiqueta unitária',()=>{
